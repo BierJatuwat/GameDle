@@ -1,0 +1,417 @@
+[
+  {
+    "id": "power-strike",
+    "name": "Power Strike",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Fighter",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 4000,
+    "mpCost": 3,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 1,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "P",
+        "base": 15000,
+        "perLevel": 1800,
+        "hits": 1
+      }
+    ]
+  },
+  {
+    "id": "cleave",
+    "name": "Cleave",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Fighter",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 4000,
+    "mpCost": 3,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 1,
+      "shape": {
+        "type": "cone",
+        "depth": 1
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "P",
+        "base": 9000,
+        "perLevel": 1200,
+        "hits": 1
+      }
+    ]
+  },
+  {
+    "id": "shield-bash",
+    "name": "Shield Bash",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Fighter",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 20,
+    "category": "control",
+    "noteType": "control",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 6000,
+    "mpCost": 3,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 1,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "P",
+        "base": 6000,
+        "perLevel": 800,
+        "hits": 1
+      },
+      {
+        "type": "status",
+        "statusId": "stun",
+        "durationMs": 1500,
+        "chanceBase": 10000,
+        "chancePerLevel": 0
+      }
+    ]
+  },
+  {
+    "id": "second-wind",
+    "name": "Second Wind",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Fighter",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 20,
+    "category": "heal",
+    "noteType": "heal",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 12000,
+    "mpCost": 3,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "self"
+    },
+    "effects": [
+      {
+        "type": "heal",
+        "ofMaxHp": true,
+        "base": 1500,
+        "perLevel": 100
+      }
+    ]
+  },
+  {
+    "id": "weapon-training",
+    "name": "Weapon Training",
+    "kind": "passive",
+    "classes": [
+      {
+        "class": "Fighter",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 5,
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "pAtkBp",
+        "base": 200,
+        "perLevel": 200,
+        "durationMs": null,
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "heavy-armor",
+    "name": "Heavy Armor",
+    "kind": "passive",
+    "classes": [
+      {
+        "class": "Fighter",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 5,
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "damageTakenBp",
+        "base": -200,
+        "perLevel": -200,
+        "durationMs": null,
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "burning-hands",
+    "name": "Burning Hands",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Sorcerer",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": [
+      "spell",
+      "fire"
+    ],
+    "cooldownMs": 4000,
+    "mpCost": 6,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 1,
+      "shape": {
+        "type": "cone",
+        "depth": 2
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": 10500,
+        "perLevel": 3500,
+        "hits": 1
+      }
+    ]
+  },
+  {
+    "id": "magic-missile",
+    "name": "Magic Missile",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Sorcerer",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": [
+      "spell",
+      "force"
+    ],
+    "cooldownMs": 4000,
+    "mpCost": 6,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": 4500,
+        "perLevel": 0,
+        "hits": 3,
+        "hitsPerLevel": 1,
+        "neverMiss": true
+      }
+    ]
+  },
+  {
+    "id": "sleep",
+    "name": "Sleep",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Sorcerer",
+        "unlockLevel": 1,
+        "requires": []
+      },
+      {
+        "class": "Bard",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 20,
+    "category": "control",
+    "noteType": "control",
+    "tags": [
+      "spell"
+    ],
+    "cooldownMs": 8000,
+    "mpCost": 6,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "sleep",
+        "durationMs": 3000,
+        "chanceBase": 7000,
+        "chancePerLevel": 200
+      }
+    ]
+  },
+  {
+    "id": "shield",
+    "name": "Shield",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Sorcerer",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 20,
+    "category": "defense",
+    "noteType": "buff",
+    "tags": [
+      "spell",
+      "force"
+    ],
+    "cooldownMs": 8000,
+    "mpCost": 6,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "self"
+    },
+    "effects": [
+      {
+        "type": "shield",
+        "atk": "M",
+        "base": 8000,
+        "perLevel": 1000,
+        "durationMs": 4000
+      }
+    ]
+  },
+  {
+    "id": "font-of-magic",
+    "name": "Font of Magic",
+    "kind": "passive",
+    "classes": [
+      {
+        "class": "Sorcerer",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 5,
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "maxMpBp",
+        "base": 400,
+        "perLevel": 400,
+        "durationMs": null,
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "elemental-affinity",
+    "name": "Elemental Affinity",
+    "kind": "passive",
+    "classes": [
+      {
+        "class": "Sorcerer",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 5,
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "elementDamageBp",
+        "base": 300,
+        "perLevel": 300,
+        "durationMs": null,
+        "target": "self",
+        "choice": "element"
+      }
+    ]
+  }
+]

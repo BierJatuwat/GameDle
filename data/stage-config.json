@@ -1,0 +1,76 @@
+{
+  "growthBpPerStage": 10600,
+  "maxEnemiesOnBoard": 14,
+  "spawnRows": [
+    5,
+    6,
+    7
+  ],
+  "presets": [
+    {
+      "id": "swarm",
+      "count": 20,
+      "hp": 60,
+      "atk": 7,
+      "composition": [
+        {
+          "enemy": "grunt",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "id": "pack",
+      "count": 12,
+      "hp": 100,
+      "atk": 10,
+      "composition": [
+        {
+          "enemy": "grunt",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "id": "squad",
+      "count": 5,
+      "hp": 190,
+      "atk": 22,
+      "composition": [
+        {
+          "enemy": "grunt",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "id": "duo",
+      "count": 2,
+      "hp": 390,
+      "atk": 42,
+      "composition": [
+        {
+          "enemy": "grunt",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "id": "single",
+      "count": 1,
+      "hp": 700,
+      "atk": 45,
+      "composition": [
+        {
+          "enemy": "brute",
+          "weight": 1
+        }
+      ]
+    }
+  ],
+  "betweenStages": {
+    "winHealBp": 3000,
+    "winMpBp": 3000,
+    "loseStageBack": 1
+  }
+}

@@ -1,0 +1,65 @@
+[
+  {
+    "id": "grunt",
+    "name": "Grunt",
+    "tags": [
+      "humanoid"
+    ],
+    "hpScaleBp": 10000,
+    "atkScaleBp": 10000,
+    "attackRange": 1,
+    "armor": 0,
+    "magicResist": 0,
+    "evasionBp": 0,
+    "behavior": "frontline",
+    "skills": []
+  },
+  {
+    "id": "brute",
+    "name": "Brute",
+    "tags": [
+      "boss"
+    ],
+    "hpScaleBp": 10000,
+    "atkScaleBp": 10000,
+    "attackRange": 1,
+    "armor": 0,
+    "magicResist": 0,
+    "evasionBp": 0,
+    "behavior": "frontline",
+    "skills": [
+      {
+        "id": "slam",
+        "cooldownMs": 8000,
+        "initialCooldownMs": 4000,
+        "castTimeMs": 1200,
+        "isBig": true,
+        "targeting": {
+          "range": 1,
+          "shape": {
+            "type": "circle",
+            "radius": 1
+          },
+          "affects": "enemies",
+          "lockCellAtCastStart": true
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "atk": "P",
+            "base": 25000,
+            "perLevel": 0,
+            "hits": 1
+          },
+          {
+            "type": "status",
+            "statusId": "knockdown",
+            "durationMs": 1000,
+            "chanceBase": 10000,
+            "chancePerLevel": 0
+          }
+        ]
+      }
+    ]
+  }
+]

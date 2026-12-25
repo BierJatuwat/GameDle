@@ -1,0 +1,30 @@
+{
+  "tickMs": 100,
+  "maxDurationMs": 120000,
+  "board": {
+    "cols": 7,
+    "rows": 8,
+    "playerRows": 4
+  },
+  "hitMinBp": 500,
+  "hitMaxBp": 9500,
+  "statusMinBp": 500,
+  "statusMaxBp": 9500,
+  "varianceMinBp": 8500,
+  "varianceMaxBp": 11500,
+  "basicAttackBp": 6000,
+  "actionLockMs": 500,
+  "bigCastTimeMs": 600,
+  "bigCooldownThresholdMs": 12000,
+  "defaultSlowBp": 3000,
+  "bossStatusImmunityMs": 6000,
+  "poison": {
+    "totalBp": 6000,
+    "durationMs": 8000,
+    "maxStacks": 10
+  },
+  "treeSynergyBpPerLevel": 200,
+  "maxActiveSlots": 6,
+  "maxGaugeUses": 3,
+  "overTimeIntervalMs": 1000
+}
