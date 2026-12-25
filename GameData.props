@@ -1,0 +1,6 @@
+<Project>
+  <!-- Imported by projects that need the game data next to their binaries. -->
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)data\**\*" LinkBase="data" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
