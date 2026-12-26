@@ -4326,5 +4326,369 @@
         "perLevel": 7000
       }
     ]
+  },
+  {
+    "id": "fire-storm",
+    "name": "Fire Storm",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Cleric",
+        "unlockLevel": 7,
+        "requires": [
+          {
+            "skill": "flame-strike",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": [
+      "spell",
+      "fire"
+    ],
+    "cooldownMs": 12000,
+    "mpCost": 24,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "circle",
+        "radius": 2
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": 38500,
+        "perLevel": 4000,
+        "hits": 1
+      },
+      {
+        "type": "overTime",
+        "kind": "damage",
+        "atk": "M",
+        "totalBase": 12000,
+        "totalPerLevel": 0,
+        "durationMs": 6000,
+        "statusId": "burn"
+      }
+    ]
+  },
+  {
+    "id": "regenerate",
+    "name": "Regenerate",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Cleric",
+        "unlockLevel": 7,
+        "requires": [
+          {
+            "skill": "heal",
+            "level": 3
+          }
+        ]
+      },
+      {
+        "class": "Bard",
+        "unlockLevel": 7,
+        "requires": [
+          {
+            "skill": "cure-wounds",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "heal",
+    "noteType": "heal",
+    "tags": [
+      "spell"
+    ],
+    "cooldownMs": 18000,
+    "mpCost": 24,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 3,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "allies"
+    },
+    "effects": [
+      {
+        "type": "overTime",
+        "kind": "heal",
+        "atk": "M",
+        "totalBase": 80000,
+        "totalPerLevel": 8000,
+        "durationMs": 16000
+      }
+    ]
+  },
+  {
+    "id": "holy-aura",
+    "name": "Holy Aura",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Cleric",
+        "unlockLevel": 8,
+        "requires": [
+          {
+            "skill": "death-ward",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "buff",
+    "noteType": "buff",
+    "tags": [
+      "spell",
+      "radiant"
+    ],
+    "cooldownMs": 18000,
+    "mpCost": 27,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "circle",
+        "radius": 2
+      },
+      "affects": "allies"
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "hitTakenBp",
+        "base": -2000,
+        "perLevel": -100,
+        "durationMs": 8000,
+        "target": "allies"
+      },
+      {
+        "type": "trigger",
+        "on": "attacked",
+        "durationMs": 8000,
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "blind",
+            "durationMs": 3000,
+            "valueBp": 2000,
+            "chanceBase": 10000,
+            "chancePerLevel": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "earthquake",
+    "name": "Earthquake",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Cleric",
+        "unlockLevel": 8,
+        "requires": [
+          {
+            "skill": "harm",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": [
+      "spell"
+    ],
+    "cooldownMs": 14000,
+    "mpCost": 27,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "circle",
+        "radius": 2
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": 45000,
+        "perLevel": 4500,
+        "hits": 1
+      },
+      {
+        "type": "status",
+        "statusId": "knockdown",
+        "durationMs": 1500,
+        "valueBp": 0,
+        "chanceBase": 10000,
+        "chancePerLevel": 0
+      }
+    ]
+  },
+  {
+    "id": "mass-heal",
+    "name": "Mass Heal",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Cleric",
+        "unlockLevel": 9,
+        "requires": [
+          {
+            "skill": "regenerate",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "heal",
+    "noteType": "heal",
+    "tags": [
+      "spell"
+    ],
+    "cooldownMs": 24000,
+    "mpCost": 30,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "circle",
+        "radius": 20
+      },
+      "affects": "allies"
+    },
+    "cooldownStepEvery": 5,
+    "cooldownStepMs": 1000,
+    "effects": [
+      {
+        "type": "custom",
+        "handler": "massHeal",
+        "params": {}
+      }
+    ]
+  },
+  {
+    "id": "gate",
+    "name": "Gate",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Cleric",
+        "unlockLevel": 9,
+        "requires": [
+          {
+            "skill": "guardian-of-faith",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "summon",
+    "noteType": "attack",
+    "tags": [
+      "spell",
+      "radiant"
+    ],
+    "cooldownMs": 24000,
+    "mpCost": 30,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "self"
+    },
+    "effects": [
+      {
+        "type": "summon",
+        "unitId": "angel",
+        "count": 1,
+        "durationMs": 8000,
+        "statsFrom": "caster",
+        "totalBase": 160000,
+        "totalPerLevel": 16000,
+        "intervalMs": 1000,
+        "range": 1,
+        "hpShareBp": 10000,
+        "moves": true
+      }
+    ]
+  },
+  {
+    "id": "divine-intervention",
+    "name": "Divine Intervention",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Cleric",
+        "unlockLevel": 10,
+        "requires": [
+          {
+            "anyOfUnlockLevel": 9,
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "buff",
+    "noteType": "buff",
+    "tags": [
+      "spell"
+    ],
+    "cooldownMs": 30000,
+    "mpCost": 33,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "self"
+    },
+    "effects": [
+      {
+        "type": "custom",
+        "handler": "resetCooldowns",
+        "params": {}
+      },
+      {
+        "type": "modifier",
+        "stat": "mAtkBp",
+        "base": 0,
+        "perLevel": 400,
+        "durationMs": 8000,
+        "target": "self"
+      }
+    ]
   }
 ]
