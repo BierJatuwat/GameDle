@@ -11,6 +11,7 @@ const string Help = """
       gate [--builds <file>] [--seed N] [--threads N]
       balance [--out <dir>] [--notes <file>] [--builds-per-level N] [--fights N] [--seed N] [--threads N]
       compare --before <balance.json> --after <balance.json> [--out <file>]
+      snapshot [--out <file>]
 
     run prints a table, or csv/json with --out. Defaults: stage 1, 100 fights, seed 1,
     one thread per processor. Results do not depend on the thread count.
@@ -18,6 +19,7 @@ const string Help = """
     balance looks for builds that are too strong or weak and writes report.md and balance.json
     (defaults: docs/balance, 400 builds per level, 20 fights per stage).
     compare shows what changed between two balance.json files.
+    snapshot prints a hash of the event log of a fixed set of fights, to prove behaviour did not change.
     """;
 
 if (args.Length == 0 || args[0] is "--help" or "-h" or "help")
@@ -35,6 +37,7 @@ try
         "gate" => new[] { "--builds", "--seed", "--threads" },
         "balance" => new[] { "--out", "--notes", "--builds-per-level", "--fights", "--seed", "--threads" },
         "compare" => new[] { "--before", "--after", "--out" },
+        "snapshot" => new[] { "--out" },
         _ => throw new ArgumentException($"Unknown command '{command}'."),
     };
 
@@ -99,6 +102,25 @@ try
         Console.WriteLine($"Wrote report.md and balance.json to {directory} in {watch.Elapsed.TotalSeconds:0}s.");
         return 0;
     }
+    if (command == "snapshot")
+    {
+        var named = BuildFile.Load(Path.Combine(dataPath, "test-builds.json"))
+            .Concat(BuildFile.Load(Path.Combine(dataPath, "companion-builds.json")))
+            .ToList();
+        var lines = Snapshot.Run(GameData.Load(dataPath), named);
+        if (options.TryGetValue("--out", out var snapshotFile))
+        {
+            File.WriteAllText(snapshotFile, lines);
+            Console.WriteLine($"Wrote {lines.Count(c => c == '\n')} fights to {snapshotFile}.");
+        }
+        else
+        {
+            Console.Write(lines);
+        }
+
+        return 0;
+    }
+
     var builds = BuildFile.Load(options.TryGetValue("--builds", out var file)
         ? file
         : command == "gate"

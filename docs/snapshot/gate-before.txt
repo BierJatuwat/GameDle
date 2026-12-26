@@ -1,0 +1,29 @@
+Stage 5, 500 fights per cell, seed 1
+
+build            preset  win%   clear(s)  hp%   mp%   dps   damage share / uses per fight
+fighter-aoe      swarm   100.0      31.0   62    87    64   basic=19% cleave=76% freeAttack=4% | basic=19.7 cleave=8.4 freeAttack=5.9
+fighter-aoe      pack    100.0      26.5   50    89    66   basic=25% cleave=70% freeAttack=4% | basic=17.0 cleave=7.3 freeAttack=5.0
+fighter-aoe      squad   100.0      20.0   55    91    61   basic=31% cleave=63% freeAttack=4% | basic=12.6 cleave=5.4 freeAttack=3.6
+fighter-aoe      duo     100.0      17.1   55    92    56   basic=36% cleave=58% freeAttack=5% | basic=11.4 cleave=4.9 freeAttack=3.1
+fighter-aoe      single  100.0      18.7   49    91    43   basic=46% cleave=47% freeAttack=6% | basic=12.0 cleave=5.3 freeAttack=3.2
+fighter-single   swarm   100.0      45.5   43    84    43   basic=39% freeAttack=6% power-strike=53% | basic=29.1 freeAttack=8.7 power-strike=12.2
+fighter-single   pack    100.0      36.5   30    86    49   basic=32% freeAttack=5% power-strike=62% | basic=22.6 freeAttack=6.7 power-strike=9.6
+fighter-single   squad   100.0      23.0   40    89    52   basic=34% freeAttack=4% power-strike=60% | basic=14.5 freeAttack=4.1 power-strike=6.4
+fighter-single   duo     100.0      17.3   47    91    53   basic=36% freeAttack=4% power-strike=59% | basic=11.5 freeAttack=3.1 power-strike=5.2
+fighter-single   single  100.0      14.2   62    91    56   basic=35% freeAttack=4% power-strike=59% | basic=9.1 freeAttack=2.3 power-strike=4.3
+sorcerer-aoe     swarm   100.0      24.1   69    83    87   basic=22% burning-hands=77% | basic=14.1 burning-hands=6.5 empowered=1.0
+sorcerer-aoe     pack    100.0      16.6   63    86   107   basic=14% burning-hands=85% | basic=10.7 burning-hands=4.8 empowered=0.7
+sorcerer-aoe     squad   100.0      13.2   57    89    82   basic=22% burning-hands=77% | basic=9.4 burning-hands=4.0 empowered=0.2
+sorcerer-aoe     duo     100.0      12.6   48    90    78   basic=25% burning-hands=74% | basic=8.3 burning-hands=3.5 empowered=0.1
+sorcerer-aoe     single  100.0      12.6   45    87    58   basic=34% burning-hands=65% | basic=8.9 burning-hands=4.3 empowered=0.3
+sorcerer-single  swarm    96.2      44.1   25    72    44   basic=41% magic-missile=58% | basic=28.1 empowered=2.0 magic-missile=11.9
+sorcerer-single  pack     94.6      31.5   20    80    57   basic=32% magic-missile=67% | basic=19.6 empowered=1.0 magic-missile=8.4
+sorcerer-single  squad    97.0      20.0   23    85    61   basic=28% magic-missile=71% | basic=12.4 empowered=1.0 magic-missile=5.6
+sorcerer-single  duo     100.0      14.5   36    88    68   basic=29% magic-missile=70% | basic=9.4 empowered=0.2 magic-missile=4.2
+sorcerer-single  single  100.0      12.2   57    91    69   basic=29% magic-missile=70% | basic=7.7 magic-missile=3.3
+
+PASS  swarm  fighter-aoe vs fighter-single: 31.9% faster, needs 25%, by median clear time
+PASS  swarm  sorcerer-aoe vs sorcerer-single: 45.4% faster, needs 25%, by median clear time
+PASS  single fighter-single vs fighter-aoe: 24.1% faster, needs 10%, by median clear time
+FAIL  single sorcerer-single vs sorcerer-aoe: 3.2% faster, needs 10%, by median clear time
+GATE: FAIL
