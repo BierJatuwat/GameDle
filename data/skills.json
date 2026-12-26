@@ -3219,5 +3219,264 @@
         "hits": 1
       }
     ]
+  },
+  {
+    "id": "sunburst",
+    "name": "Sunburst",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Sorcerer",
+        "unlockLevel": 8,
+        "requires": [
+          {
+            "skill": "chain-lightning",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": [
+      "spell",
+      "radiant"
+    ],
+    "cooldownMs": 12000,
+    "mpCost": 27,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "circle",
+        "radius": 2
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": 42000,
+        "perLevel": 4200,
+        "hits": 1
+      },
+      {
+        "type": "status",
+        "statusId": "blind",
+        "durationMs": 3000,
+        "valueBp": 2000,
+        "chanceBase": 10000,
+        "chancePerLevel": 0
+      }
+    ]
+  },
+  {
+    "id": "incendiary-cloud",
+    "name": "Incendiary Cloud",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Sorcerer",
+        "unlockLevel": 8,
+        "requires": [
+          {
+            "skill": "delayed-blast-fireball",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": [
+      "spell",
+      "fire"
+    ],
+    "cooldownMs": 14000,
+    "mpCost": 27,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "circle",
+        "radius": 2
+      },
+      "affects": "enemies"
+    },
+    "traits": [
+      {
+        "name": "driftsForward"
+      }
+    ],
+    "effects": [
+      {
+        "type": "area",
+        "durationMs": 6000,
+        "intervalMs": 1000,
+        "effects": [
+          {
+            "type": "damage",
+            "atk": "M",
+            "base": 11000,
+            "perLevel": 1100,
+            "hits": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "meteor-swarm",
+    "name": "Meteor Swarm",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Sorcerer",
+        "unlockLevel": 9,
+        "requires": [
+          {
+            "skill": "incendiary-cloud",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": [
+      "spell",
+      "fire"
+    ],
+    "cooldownMs": 18000,
+    "mpCost": 30,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 12,
+      "shape": {
+        "type": "circle",
+        "radius": 1
+      },
+      "affects": "enemies"
+    },
+    "traits": [
+      {
+        "name": "centers",
+        "value": 4
+      }
+    ],
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": 140000,
+        "perLevel": 14000,
+        "hits": 1
+      }
+    ]
+  },
+  {
+    "id": "time-stop",
+    "name": "Time Stop",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Sorcerer",
+        "unlockLevel": 9,
+        "requires": [
+          {
+            "skill": "greater-invisibility",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "control",
+    "noteType": "control",
+    "tags": [
+      "spell"
+    ],
+    "cooldownMs": 28000,
+    "mpCost": 30,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 12,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "cooldownStepEvery": 5,
+    "cooldownStepMs": 1000,
+    "effects": [
+      {
+        "type": "custom",
+        "handler": "timeStop",
+        "params": {
+          "durationMs": 3000,
+          "bossDurationMs": 1500
+        }
+      }
+    ]
+  },
+  {
+    "id": "arcane-apotheosis",
+    "name": "Arcane Apotheosis",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Sorcerer",
+        "unlockLevel": 10,
+        "requires": [
+          {
+            "anyOfUnlockLevel": 9,
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "buff",
+    "noteType": "buff",
+    "tags": [
+      "spell"
+    ],
+    "cooldownMs": 24000,
+    "mpCost": 33,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "self"
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "metamagicAllBp",
+        "base": 10000,
+        "perLevel": 0,
+        "durationMs": 8000,
+        "target": "self"
+      },
+      {
+        "type": "modifier",
+        "stat": "mAtkBp",
+        "base": 0,
+        "perLevel": 400,
+        "durationMs": 8000,
+        "target": "self"
+      }
+    ]
   }
 ]
