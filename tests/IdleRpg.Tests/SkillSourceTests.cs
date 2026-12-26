@@ -49,16 +49,12 @@ public class SkillSourceTests
         Assert.Empty(missing);
     }
 
-    // Shared skills whose Rogue entry needs Rogue prerequisites that task 13 converts. Remove then.
-    private static readonly string[] RogueEntryPending = { "riposte", "rampage" };
-
     [Fact]
     public void Converted_skills_agree_with_the_source_table()
     {
         foreach (var skill in GameData.Load(TestPaths.Data).Skills)
         {
-            var rows = Rows.Where(r => Text(r, "id") == skill.Id
-                && !(RogueEntryPending.Contains(skill.Id) && Text(r, "class") == "Rogue")).ToList();
+            var rows = Rows.Where(r => Text(r, "id") == skill.Id).ToList();
             Assert.Equal(
                 rows.Select(r => Text(r, "class")).Order(),
                 skill.Classes.Select(c => c.Class.ToString()).Order());

@@ -87,3 +87,11 @@ passive ใช้ `modifier` แบบ `durationMs: null` หรือ `trigger`
 - stat ใหม่ของ modifier: `skillSpeedBp` (cooldown เดินเร็วขึ้น), `parryBp` (มากกว่า 0 = ปัดการโจมตีประชิด), `reflectBp`, `undyingBp` (HP ไม่ต่ำกว่า 1), `freeAttackBp`, `momentumFullAt` (จำนวนครั้งที่ Momentum ต้องการ)
 - trigger `on` เพิ่ม `parry`
 - custom handler ใน passive: `intercept` {radius, cooldownMs} และ `lowHpRegen` {base, perLevel, hpBelowBp} ใช้ custom เพราะแต่ละอย่างมีสกิลเดียว
+
+## ฟิลด์ที่เพิ่มในงาน 13
+- effect `nextHit` {base, perLevel, crit}: การตีโดยตรงครั้งถัดไปของผู้ใช้แรงขึ้น (และคริแน่นอนถ้า `crit`)
+- effect `status`: `valuePerLevelBp` เพิ่ม `valueBp` ต่อเลเวล สำหรับพิษ ค่านี้คือดาเมจพิษที่เพิ่ม
+- awake: `overTimeScaleBp` คูณดาเมจต่อเนื่อง
+- stat ใหม่: `healTakenBp`, `sneakBonusBp`, `firstHitTakenBp`, `areaTakenBp`, `hitFloorBp`, `sureStrikeBp`, `cloneBp`
+- custom: `randomHits` {base, perLevel, hits}, `rupture` {base, perLevel}, `plague` {radius, base, perLevel}
+- trait: `refundMpOnSneak`, `armorPierceBp`, `strikeNextOnKill`, `overTimeCanCrit`, `poisonMaxStacks`, `poisonPersists`, `poisonAroundSelf` {value = ชั้น, radius}, `startHidden`, `critBeforeMs`, `stealthOnKillMs`, `targetsFarthest`
