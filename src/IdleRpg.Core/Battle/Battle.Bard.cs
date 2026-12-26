@@ -69,9 +69,13 @@ internal sealed partial class Battle
             return;
         }
 
-        var gauge = unit.Spec.Gauges[index];
+        AddNote(unit, unit.Spec.Gauges[index], notes, skill.NoteType ?? NoteType.Attack);
+    }
+
+    private void AddNote(BattleUnit unit, EquippedGauge gauge, (TierPassiveDef Def, int Tier) notes, NoteType note)
+    {
         var full = gauge.Def.FullAtTier(gauge.Tier);
-        unit.Notes.Add(skill.NoteType ?? NoteType.Attack);
+        unit.Notes.Add(note);
         _events.Add(new GaugeChangeEvent(_now, unit.Id, gauge.Def.Id, unit.Notes.Count % full, full));
         if (unit.Notes.Count >= full)
         {
@@ -129,6 +133,7 @@ internal sealed partial class Battle
                 _events.Add(new GaugeChangeEvent(
                     _now, unit.Id, ChargeGauge, unit.Charges.Count, gauge.Def.MaxCharges[gauge.Tier - 1]));
                 handler.Apply(context, (int)Bp.Mul(use.ValueAt(gauge.Tier), charge.StrengthBp));
+                ChargeSpent(unit);
                 if (charge.AllTypes && unit.Passive("notes") is { } notes)
                 {
                     var amount = Bp.Mul(HigherAtk(unit), notes.Def.Param("allTypesHealBp"));
@@ -153,7 +158,10 @@ internal sealed partial class Battle
         unit.Casting is not null
         || (!unit.Immobilized && unit.BusyUntil <= _now
             && unit.Spec.Skills.Select((s, i) => (Skill: s.Def, Index: i)).Any(x =>
-                x.Skill.Kind == SkillKind.Active && (x.Skill.IsBig || x.Skill.CooldownMs >= bigCooldownMs)
+                x.Skill.Kind == SkillKind.Active
+                // Grand Finale wants the charges themselves, so it does not call for Inspire.
+                && !x.Skill.Effects.OfType<CustomEffect>().Any(e => e.Handler == GrandFinaleHandler.Name)
+                && (x.Skill.IsBig || x.Skill.CooldownMs >= bigCooldownMs)
                 && unit.SkillReadyAt[x.Index] <= _now && unit.Mp >= x.Skill.MpCost));
 
     internal List<BattleUnit> BigCastersOpenToCutting(BattleUnit unit) =>
@@ -236,7 +244,7 @@ internal sealed partial class Battle
         var best = 0;
         foreach (var bard in _units)
         {
-            if (bard.Alive && bard.Side == unit.Side && bard.Song == song && bard.Passive("songs") is { } songs
+            if (bard.Alive && bard.Side == unit.Side && (bard.Song == song || bard.Sum(Stat.AllSongs) > 0) && bard.Passive("songs") is { } songs
                 && (unit == bard || unit.Spec.Tags.Contains(UnitTag.Companion)
                     || unit.Cell.DistanceTo(bard.Cell) <= songs.Def.Param("radius")))
             {

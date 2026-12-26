@@ -102,6 +102,11 @@ public static class BuildJson
                 Strings(json, "gaugeUses", uses.Select(u => u.UseId));
             }
 
+            if (build.MagicalSecrets.Count > 0)
+            {
+                Strings(json, "magicalSecrets", build.MagicalSecrets);
+            }
+
             Strings(json, "loadout", build.Loadout.Select(l => l.SkillId));
             json.WriteStartObject("conditions");
             var conditions = build.Loadout.Select(l => (Id: l.SkillId, l.Conditions))
@@ -227,6 +232,7 @@ public static class BuildJson
             Behavior = o.Has("behavior") ? o.Enum<Behavior>("behavior") : (Behavior?)null,
             Element = o.Has("element") ? o.Enum<SkillTag>("element") : (SkillTag?)null,
             StartCell = start,
+            MagicalSecrets = o.Has("magicalSecrets") ? o.StringList("magicalSecrets") : Array.Empty<string>(),
             UnknownClasses = unknown,
             SongConditions = conditions
                 .Where(c => c.Key is "songHeal" or "songCharm")

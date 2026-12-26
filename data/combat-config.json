@@ -47,6 +47,9 @@
     "jobLevelsPerClassLevel": 20,
     "activeCapPerClassLevel": 5,
     "awakeLevels": [6, 11, 16],
-    "subclassTiers": [2, 4]
+    "subclassTiers": [2, 4],
+    "secretSlotLevels": [3, 6],
+    "secretUnlockGap": 2,
+    "secretCap": 10
   }
 }

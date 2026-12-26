@@ -104,7 +104,12 @@ internal static class ConfigParser
             o.Int("triggerMaxDepth"),
             Child(o, "progression", p => new ProgressionConfig(
                 p.Int("maxClassLevel"), p.Int("jobLevelsPerClassLevel"), p.Int("activeCapPerClassLevel"),
-                p.IntList("awakeLevels"), p.IntList("subclassTiers")))!);
+                p.IntList("awakeLevels"), p.IntList("subclassTiers"))
+            {
+                SecretSlotLevels = p.IntList("secretSlotLevels"),
+                SecretUnlockGap = p.Int("secretUnlockGap"),
+                SecretCap = p.Int("secretCap"),
+            })!);
         o.Finish();
         return result;
     }

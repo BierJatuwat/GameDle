@@ -18,6 +18,7 @@ internal sealed class BattleUnit : IUnitView
         SkillReadyAt = spec.Skills.Select(s => s.InitialCooldownMs).ToArray();
         GaugeValues = new int[spec.Gauges.Count];
         Blocked = new int[spec.Skills.Count, 3];
+        FreeCast = new bool[spec.Skills.Count];
         IsCharacter = spec.Side == Side.Player
             && !spec.Tags.Any(t => t == UnitTag.Companion || t == UnitTag.Summon);
     }
@@ -58,6 +59,15 @@ internal sealed class BattleUnit : IUnitView
 
     /// <summary>Per skill: times passed over for cooldown, MP and conditions.</summary>
     public int[,] Blocked { get; }
+
+    /// <summary>Per skill: the next cast costs no MP.</summary>
+    public bool[] FreeCast { get; }
+
+    /// <summary>The active skill cast before the current one, for Words of Creation.</summary>
+    public EquippedSkill? PreviousSkill { get; set; }
+
+    /// <summary>Lit targets that already gave their note. Never iterated.</summary>
+    public HashSet<(int Target, int Until)> Glowed { get; } = new HashSet<(int, int)>();
 
     public PendingCast? Casting { get; set; }
 

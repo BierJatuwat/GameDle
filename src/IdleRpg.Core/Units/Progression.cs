@@ -44,15 +44,29 @@ public sealed class Progression
     public int Cap(CharacterBuild build, SkillDef skill)
     {
         var steps = skill.Classes.Sum(c => Math.Max(0, ClassLevel(build, c.Class) - c.UnlockLevel + 1));
+        var secret = IsSecret(build, skill) ? Math.Min(skill.MaxLevel, _config.SecretCap) : 0;
         if (steps == 0)
         {
-            return 0;
+            return secret;
         }
 
         return skill.Kind == SkillKind.Passive
             ? skill.MaxLevel
-            : Math.Min(skill.MaxLevel, _config.ActiveCapPerClassLevel * steps);
+            : Math.Max(secret, Math.Min(skill.MaxLevel, _config.ActiveCapPerClassLevel * steps));
     }
+
+    public int SecretSlots(CharacterBuild build) =>
+        _config.SecretSlotLevels.Count(l => ClassLevel(build, ClassId.Bard) >= l);
+
+    /// <summary>Whether a Bard of this level may take the skill as a Magical Secret.</summary>
+    public bool CanBeSecret(CharacterBuild build, SkillDef skill) =>
+        skill.Kind == SkillKind.Active
+        && skill.Classes.All(c => c.Class != ClassId.Bard)
+        && skill.Classes.Any(c => c.UnlockLevel <= ClassLevel(build, ClassId.Bard) - _config.SecretUnlockGap);
+
+    /// <summary>A legal pick among the build's Magical Secrets.</summary>
+    public bool IsSecret(CharacterBuild build, SkillDef skill) =>
+        build.MagicalSecrets.Take(SecretSlots(build)).Contains(skill.Id) && CanBeSecret(build, skill);
 
     public static bool Unlocked(CharacterBuild build, SkillClassDef tree) =>
         ClassLevel(build, tree.Class) >= tree.UnlockLevel;
@@ -70,7 +84,10 @@ public sealed class Progression
             .Where(s => build.LevelOf(s.Id) < Cap(build, s))
             .SelectMany(s => s.Classes
                 .Where(t => Unlocked(build, t) && free[t.Class] > 0 && PrerequisitesMet(build, t))
-                .Select(t => new Learnable(s.Id, t.Class)))
+                .Select(t => new Learnable(s.Id, t.Class))
+                .Concat(IsSecret(build, s) && free[ClassId.Bard] > 0
+                    ? new[] { new Learnable(s.Id, ClassId.Bard) }
+                    : Array.Empty<Learnable>()))
             .ToList();
     }
 

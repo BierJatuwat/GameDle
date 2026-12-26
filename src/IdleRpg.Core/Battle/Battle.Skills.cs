@@ -31,8 +31,10 @@ internal sealed partial class Battle
                 if (unit.Shields[i].ExpiresAt <= _now)
                 {
                     var source = unit.Shields[i].SourceId;
+                    var faded = unit.Shields[i];
                     unit.Shields.RemoveAt(i--);
                     _events.Add(new ShieldBreakEvent(_now, unit.Id, source, true, ShieldOf(unit)));
+                    FadedShield(unit, faded);
                 }
             }
 
@@ -126,7 +128,7 @@ internal sealed partial class Battle
                 continue;
             }
 
-            if (unit.Mp < skill.Def.MpCost && HpInstead(unit, skill.Def) <= 0)
+            if (unit.Mp < skill.Def.MpCost && !unit.FreeCast[i] && HpInstead(unit, skill.Def) <= 0)
             {
                 unit.Blocked[i, 1]++;
                 continue;
@@ -153,7 +155,11 @@ internal sealed partial class Battle
     private void StartCast(BattleUnit unit, int index, EquippedSkill skill, CastAim aim)
     {
         var def = skill.Def;
-        if (unit.Mp < def.MpCost)
+        if (unit.FreeCast[index])
+        {
+            unit.FreeCast[index] = false;
+        }
+        else if (unit.Mp < def.MpCost)
         {
             unit.Hp -= HpInstead(unit, def);
         }
@@ -163,6 +169,14 @@ internal sealed partial class Battle
         }
 
         unit.SkillReadyAt[index] = _now + def.CooldownAt(skill.Level);
+
+        // Encore: the roll is made only by those who have it, so other fights keep their sequence.
+        var encore = unit.Sum(Stat.Encore);
+        if (encore > 0 && _rng.Roll(encore))
+        {
+            unit.SkillReadyAt[index] = _now;
+        }
+
         unit.Facing = aim.Facing;
 
         var castMs = def.CastTimeMs > 0 ? def.CastTimeMs
@@ -303,6 +317,7 @@ internal sealed partial class Battle
             Cleanse(unit, cleanse.Value);
         }
 
+        Echo(unit, skill);
         ShareBuff(unit, skill, perTarget);
         DashOnKill(unit, skill, targets);
         AfterRogueSkill(unit, skill, action, targets, perTarget, aim);

@@ -37,7 +37,7 @@ internal static class BardUses
 
             foreach (var target in targets.Take(context.Reach))
             {
-                Modify(context, target, Stat.DamageDealt, valueBp);
+                Modify(context, target, Stat.DamageDealt, valueBp + context.Owner.Sum(Stat.InspireBonus));
                 Modify(context, target, Stat.Accuracy, Second(context));
             }
         }

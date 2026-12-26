@@ -91,6 +91,16 @@ internal sealed partial class Battle
             return;
         }
 
+        if (status == StatusId.Stealth && target.HasStatus(StatusId.Exposed))
+        {
+            return;
+        }
+
+        if (status == StatusId.Exposed)
+        {
+            RemoveStatus(target, StatusId.Stealth);
+        }
+
         if (target.IsImmuneTo(status, _now))
         {
             _events.Add(new StatusResistEvent(_now, caster.Id, target.Id, status, sourceId, true));

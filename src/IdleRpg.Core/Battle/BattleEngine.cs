@@ -363,7 +363,7 @@ internal sealed partial class Battle
         // Guiding Bolt helps this many direct attacks, hit or miss.
         var guided = direct && target.GuidedHits > 0;
         var radiantBp = guided && skill?.Tags.Contains(SkillTag.Radiant) == true ? target.GuidedRadiantBp : 0;
-        if (!neverMiss && !target.Statuses.Any(s => StatusRules.AlwaysHit(s.Status)))
+        if (!neverMiss && !target.Statuses.Any(s => StatusRules.AlwaysHit(s.Status) || s.Status == StatusId.Exposed))
         {
             var accuracy = unit.Stats.AccuracyBp + unit.Sum(Stat.Accuracy) - unit.StatusValue(StatusId.Blind);
             var evasion = target.HasStatus(StatusId.Dance) ? 0 : target.Stats.EvasionBp + target.Sum(Stat.Evasion);
@@ -383,13 +383,14 @@ internal sealed partial class Battle
                 Fire("miss", unit, target);
                 Fire("evade", target, unit);
                 FireAttacked(direct, target, unit);
+                FreeCastOnEvade(target);
                 return false;
             }
         }
 
         var held = target.HasStatus(StatusId.Hold) && unit.Cell.DistanceTo(target.Cell) == 1;
         var bonusCrit = skill != null && _action?.Unit == unit ? _action.CritBonusBp : 0;
-        var crit = held || sure || _rng.Roll(unit.Stats.CritChanceBp + unit.Sum(Stat.CritChance) + bonusCrit);
+        var crit = held || sure || _rng.Roll(unit.Stats.CritChanceBp + unit.Sum(Stat.CritChance) + bonusCrit + target.Sum(Stat.CritTaken));
         var variance = _rng.NextInt(_config.VarianceMinBp, _config.VarianceMaxBp);
         var type = DamageFormula.SelectAtk(atkType, unit.Atk(AtkType.P), unit.Atk(AtkType.M)).Type;
         var asleep = target.HasStatus(StatusId.Sleep);
@@ -419,7 +420,7 @@ internal sealed partial class Battle
 
         var pierce = skill?.Trait(SkillTrait.ArmorPierce)?.Value ?? 0;
         var amount = DamageFormula.Damage(
-            _config, unit.Atk(type), skillBp, DamageDealtBp(unit, skill) + damageDealtBp + sneakBp,
+            _config, unit.Atk(type) + CrossAtkBonus(unit, skill, type), skillBp, DamageDealtBp(unit, skill) + damageDealtBp + sneakBp,
             takenBp, crit,
             unit.Stats.CritDamageBp + unit.Sum(Stat.CritDamage), variance, (int)Bp.Mul(Defense(target, type), Bp.One - pierce));
 
@@ -451,6 +452,7 @@ internal sealed partial class Battle
 
         Fire("hit", unit, target);
         FireAttacked(direct, target, unit);
+        GlowNote(unit, target);
         AfterDamage(unit, target, broken, killed);
 
         return true;

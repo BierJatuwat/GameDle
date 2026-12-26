@@ -96,7 +96,8 @@ internal sealed partial class Battle
                 owner.Side, state.Effect.UnitId,
                 owner.Stats with
                 {
-                    MaxHp = hp, MaxMp = 0, MAtk = owner.Atk(AtkType.M), AttackRange = state.Effect.Range,
+                    MaxHp = hp, MaxMp = 0, AttackRange = state.Effect.Range,
+                    PAtk = owner.Atk(AtkType.P), MAtk = owner.Atk(AtkType.M),
                 },
                 Behavior.Frontline, AtkType.M, new[] { UnitTag.Summon });
             var unit = new BattleUnit(_units.Count + 1, spec)
@@ -170,7 +171,7 @@ internal sealed partial class Battle
         // A body gets Shepherd through its tag; a bodiless one through its owner's side here.
         var bonus = attacker == state.Owner ? SummonBonusBp(state.Owner) : 0;
         Strike(
-            attacker, target, AtkType.M, state.StrikeBp, state.Skill.Def.Id,
+            attacker, target, state.Effect.StatsFrom == "casterMax" ? AtkType.Max : AtkType.M, state.StrikeBp, state.Skill.Def.Id,
             damageDealtBp: bonus + state.Skill.SynergyBp);
     }
 

@@ -208,6 +208,111 @@ internal sealed class ResetCooldownsHandler : IEffectHandler
     public void Apply(EffectContext context, EffectDef effect) => context.ResetOtherCooldowns();
 }
 
+/// <summary>The caster gains a shield for every target the skill reaches.</summary>
+internal sealed class ShieldPerHitHandler : IEffectHandler
+{
+    public const string Name = "shieldPerHit";
+
+    public bool PerCast(EffectDef effect) => false;
+
+    public bool CanUse(EffectContext context, EffectDef effect) => true;
+
+    public void Apply(EffectContext context, EffectDef effect)
+    {
+        var rule = (CustomEffect)effect;
+        context.ShieldPerHit(context.Param(rule, "bp"), context.Param(rule, "durationMs"));
+    }
+}
+
+/// <summary>Spends every Inspiration charge on one blow.</summary>
+internal sealed class GrandFinaleHandler : IEffectHandler
+{
+    public const string Name = "grandFinale";
+
+    public bool PerCast(EffectDef effect) => false;
+
+    public bool CanUse(EffectContext context, EffectDef effect) => context.Charges > 0;
+
+    public void Apply(EffectContext context, EffectDef effect)
+    {
+        var rule = (CustomEffect)effect;
+        var bp = context.Param(rule, "base") + context.Param(rule, "perLevel") * (context.Level - 1);
+        context.Strike(AtkType.Max, bp + context.Param(rule, "perCharge") * context.TakeCharges());
+    }
+}
+
+/// <summary>One of several statuses, picked at random for each target.</summary>
+internal sealed class RandomStatusHandler : IEffectHandler
+{
+    public const string Name = "randomStatus";
+
+    public bool PerCast(EffectDef effect) => false;
+
+    public bool CanUse(EffectContext context, EffectDef effect) => true;
+
+    public void Apply(EffectContext context, EffectDef effect)
+    {
+        var rule = (CustomEffect)effect;
+        switch (context.Roll(3))
+        {
+            case 0:
+                context.ApplyStatus(StatusId.Slow, context.Param(rule, "slowMs"), context.Param(rule, "slowBp"), Bp.One);
+                break;
+            case 1:
+                context.ApplyStatus(StatusId.Blind, context.Param(rule, "blindMs"), context.Param(rule, "blindBp"), Bp.One);
+                break;
+            default:
+                context.ApplyStatus(StatusId.Stun, context.Param(rule, "stunMs"), 0, Bp.One);
+                break;
+        }
+    }
+}
+
+/// <summary>A stun that cannot fail on a badly hurt target.</summary>
+internal sealed class PowerStunHandler : IEffectHandler
+{
+    public const string Name = "powerStun";
+
+    public bool PerCast(EffectDef effect) => false;
+
+    public bool CanUse(EffectContext context, EffectDef effect) => true;
+
+    public void Apply(EffectContext context, EffectDef effect)
+    {
+        var rule = (CustomEffect)effect;
+        var below = context.Param(rule, "thresholdBp") + context.Param(rule, "perLevelBp") * (context.Level - 1);
+        context.ApplyStatus(
+            StatusId.Stun, context.Param(rule, "durationMs"), 0,
+            context.TargetBelow(below) ? Bp.One : context.Param(rule, "chanceBp"));
+    }
+}
+
+/// <summary>Kills a badly hurt enemy outright; a boss takes a heavy blow instead.</summary>
+internal sealed class WordKillHandler : IEffectHandler
+{
+    public const string Name = "wordKill";
+
+    public bool PerCast(EffectDef effect) => false;
+
+    public bool CanUse(EffectContext context, EffectDef effect) =>
+        context.TargetHasTag(UnitTag.Boss)
+        || context.TargetBelow(context.Param((CustomEffect)effect, "thresholdBp"));
+
+    public void Apply(EffectContext context, EffectDef effect)
+    {
+        var rule = (CustomEffect)effect;
+        if (context.TargetHasTag(UnitTag.Boss))
+        {
+            var bp = context.Param(rule, "bossBp") + context.Param(rule, "bossPerLevelBp") * (context.Level - 1);
+            context.Strike(AtkType.Max, bp);
+        }
+        else if (context.TargetBelow(context.Param(rule, "thresholdBp")))
+        {
+            context.Slay();
+        }
+    }
+}
+
 /// <summary>A self modifier lands once on the caster; others land on each matching target.</summary>
 internal sealed class ModifierHandler : EffectHandler<ModifierEffect>
 {
@@ -264,7 +369,9 @@ internal sealed class DisplaceHandler : EffectHandler<DisplaceEffect>
         }
         else
         {
-            context.Push(effect.Distance, effect.Mode == DisplaceMode.Pull);
+            context.Push(
+                effect.Distance,
+                effect.Mode == DisplaceMode.Pull || context.Skill.Def.Trait(SkillTrait.PullInstead) is not null);
         }
     }
 }

@@ -26,6 +26,8 @@ public static class BuildErrorCodes
     public const string ElementMissing = "ELEMENT_MISSING";
     public const string AwakeChoiceMissing = "AWAKE_CHOICE_MISSING";
     public const string AwakeChoiceInvalid = "AWAKE_CHOICE_INVALID";
+    public const string TooManySecrets = "TOO_MANY_SECRETS";
+    public const string SecretNotAllowed = "SECRET_NOT_ALLOWED";
     public const string SubclassNotAvailable = "SUBCLASS_NOT_AVAILABLE";
     public const string TooManyGaugeUses = "TOO_MANY_GAUGE_USES";
     public const string GaugeUseNotAvailable = "GAUGE_USE_NOT_AVAILABLE";
@@ -89,6 +91,7 @@ public sealed class BuildValidator
         }
 
         Points(build, Add);
+        Secrets(build, Add);
         Skills(build, Add);
         Loadout(build, Add);
         Subclasses(build, Add);
@@ -122,6 +125,12 @@ public sealed class BuildValidator
             }
 
             var tree = skill.Classes.FirstOrDefault(c => c.Class == point.From);
+            if (tree is null && point.From == ClassId.Bard && _progression.IsSecret(build, skill))
+            {
+                // A Magical Secret is paid with Bard points and skips the other class's tree.
+                continue;
+            }
+
             if (tree is null)
             {
                 add(BuildErrorCodes.WrongClassPoints, $"'{skill.Id}' is not a skill of {point.From}", skill.Id);
@@ -173,7 +182,7 @@ public sealed class BuildValidator
 
             // With points the unlock rules are per spending class; without, any tree may satisfy them.
             var open = skill.Classes.Where(c => Progression.Unlocked(build, c)).ToList();
-            if (build.SpentPoints is null)
+            if (build.SpentPoints is null && !_progression.IsSecret(build, skill))
             {
                 if (open.Count == 0)
                 {
@@ -215,6 +224,34 @@ public sealed class BuildValidator
         }
 
         int rules(int tier) => _config.Progression.AwakeLevels[tier - 1];
+    }
+
+    private void Secrets(CharacterBuild build, Action<string, string, string?> add)
+    {
+        var slots = _progression.SecretSlots(build);
+        if (build.MagicalSecrets.Count > slots)
+        {
+            add(BuildErrorCodes.TooManySecrets,
+                $"{build.MagicalSecrets.Count} magical secrets, {slots} open", null);
+        }
+
+        foreach (var repeated in build.MagicalSecrets.GroupBy(s => s).Where(g => g.Count() > 1))
+        {
+            add(BuildErrorCodes.DuplicateSkill, $"'{repeated.Key}' is taken twice", repeated.Key);
+        }
+
+        foreach (var id in build.MagicalSecrets.Distinct())
+        {
+            var skill = Find(id);
+            if (skill is null)
+            {
+                add(BuildErrorCodes.UnknownSkill, $"there is no skill '{id}'", id);
+            }
+            else if (slots > 0 && !_progression.CanBeSecret(build, skill))
+            {
+                add(BuildErrorCodes.SecretNotAllowed, $"'{id}' cannot be a magical secret at this Bard level", id);
+            }
+        }
     }
 
     private void Loadout(CharacterBuild build, Action<string, string, string?> add)

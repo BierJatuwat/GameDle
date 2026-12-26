@@ -53,6 +53,9 @@ public sealed record CharacterBuild(
 
     public HexCell? StartCell { get; init; }
 
+    /// <summary>A Bard's Magical Secrets: active skills taken from other classes.</summary>
+    public IReadOnlyList<string> MagicalSecrets { get; init; } = Array.Empty<string>();
+
     /// <summary>The player's own conditions for a Bard's songs, by song id.</summary>
     public IReadOnlyDictionary<string, SkillConditions> SongConditions { get; init; } =
         new Dictionary<string, SkillConditions>();

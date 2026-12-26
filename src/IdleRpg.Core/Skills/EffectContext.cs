@@ -128,6 +128,18 @@ public sealed class EffectContext
 
     internal void AfterHeal() => _battle.AfterHeal(_caster, _target, Skill);
 
+    internal void ShieldPerHit(int bp, int durationMs) => _battle.ShieldPerHit(_caster, SourceId, bp, durationMs);
+
+    internal int Charges => _caster.Charges.Count;
+
+    internal int TakeCharges() => _battle.TakeCharges(_caster);
+
+    internal int Roll(int sides) => _battle.RollOneOf(sides);
+
+    internal bool TargetBelow(int bp) => (long)_target.Hp * Bp.One < (long)_target.MaxHp * bp;
+
+    internal void Slay() => _battle.Slay(_caster, _target, SourceId);
+
     internal void EmpowerNextHit(int damageBp, bool crit)
     {
         _caster.NextHitBp = System.Math.Max(_caster.NextHitBp, damageBp);

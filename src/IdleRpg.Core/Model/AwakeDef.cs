@@ -45,6 +45,11 @@ public sealed record SkillTrait(string Name, int Value = 0, int Radius = 0)
     public const string SmiteAfterHeal = "smiteAfterHealBp";
     public const string CastAtStart = "castAtStart";
     public const string FollowsCaster = "followsCaster";
+    public const string PullInstead = "pullInstead";
+    public const string FreeOnCharge = "freeCastOnCharge";
+    public const string FreeOnEvade = "freeCastOnEvade";
+    public const string GlowNote = "glowNote";
+    public const string ShieldToHeal = "shieldToHeal";
     public const string CastBeforeBigHit = "castBeforeBigHit";
 
     public static readonly IReadOnlyList<string> Known = new[]
@@ -56,6 +61,7 @@ public sealed record SkillTrait(string Name, int Value = 0, int Radius = 0)
         PoisonAroundSelf, StartHidden, CritBeforeMs, StealthOnKill, TargetsFarthest,
         RaiseOnKill, Centers, DriftsForward, StrikesOnEntry,
         GuideHits, GuideRadiant, Lifesteal, HpForMp, CleanseTarget, OverhealScale, SmiteAfterHeal, CastAtStart, FollowsCaster,
+        PullInstead, FreeOnCharge, FreeOnEvade, GlowNote, ShieldToHeal,
     };
 }
 

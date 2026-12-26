@@ -57,6 +57,10 @@ public sealed class UnitFactory
             var level = build.LevelOf(skill.Id);
             var choice = build.AwakeChoices.TryGetValue(skill.Id, out var picked) ? picked : (int?)null;
             var awake = Awakening.Apply(skill, level, choice, _config.Progression.AwakeLevels);
+            if (build.ClassLevels.Contains(ClassId.Bard) && skill.Classes.Any(c => c.Class == ClassId.Bard))
+            {
+                awake = awake with { Effects = awake.Effects.Select(HigherAttack).ToList() };
+            }
             equipped.Add(new EquippedSkill(awake, level, entry.Conditions) { SynergyBp = Synergy(build, skill) });
         }
 
@@ -75,6 +79,17 @@ public sealed class UnitFactory
 
         return equipped;
     }
+
+    // A Bard's skills use whichever attack is higher (docs/04).
+    private static EffectDef HigherAttack(EffectDef effect) => effect switch
+    {
+        DamageEffect d => d with { Atk = AtkType.Max },
+        HealEffect { Atk: not null } h => h with { Atk = AtkType.Max },
+        ShieldEffect { Atk: not null } s => s with { Atk = AtkType.Max },
+        OverTimeEffect { Atk: not null } o => o with { Atk = AtkType.Max },
+        AreaEffect a => a with { Effects = a.Effects.Select(HigherAttack).ToList() },
+        _ => effect,
+    };
 
     private int Synergy(CharacterBuild build, SkillDef skill) =>
         _progression.SynergyBp(build, skill, _config.TreeSynergyBpPerLevel);

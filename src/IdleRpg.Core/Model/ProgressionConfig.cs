@@ -11,4 +11,13 @@ public sealed record ProgressionConfig(
     int JobLevelsPerClassLevel,
     int ActiveCapPerClassLevel,
     IReadOnlyList<int> AwakeLevels,
-    IReadOnlyList<int> SubclassTiers);
+    IReadOnlyList<int> SubclassTiers)
+{
+    /// <summary>Bard levels that each open one Magical Secrets pick.</summary>
+    public IReadOnlyList<int> SecretSlotLevels { get; init; } = System.Array.Empty<int>();
+
+    /// <summary>A secret must unlock this many levels below the Bard level.</summary>
+    public int SecretUnlockGap { get; init; }
+
+    public int SecretCap { get; init; }
+}
