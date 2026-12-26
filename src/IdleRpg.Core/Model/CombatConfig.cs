@@ -4,6 +4,9 @@ public sealed record BoardConfig(int Cols, int Rows, int PlayerRows);
 
 public sealed record PoisonConfig(int TotalBp, int DurationMs, int MaxStacks);
 
+public sealed record BehaviorConfig(
+    int RetargetRangeMultiplier, int FlankerSearchRange, int GuardBackMaxDistance, int RetreatCooldownMs);
+
 public sealed record CombatConfig(
     int TickMs,
     int MaxDurationMs,
@@ -24,4 +27,6 @@ public sealed record CombatConfig(
     int TreeSynergyBpPerLevel,
     int MaxActiveSlots,
     int MaxGaugeUses,
-    int OverTimeIntervalMs);
+    int OverTimeIntervalMs,
+    int DamageModifierMinBp,
+    BehaviorConfig Behavior);

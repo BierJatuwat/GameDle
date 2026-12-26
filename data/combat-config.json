@@ -23,6 +23,13 @@
     "durationMs": 8000,
     "maxStacks": 10
   },
+  "damageModifierMinBp": -9000,
+  "behavior": {
+    "retargetRangeMultiplier": 2,
+    "flankerSearchRange": 4,
+    "guardBackMaxDistance": 2,
+    "retreatCooldownMs": 3000
+  },
   "treeSynergyBpPerLevel": 200,
   "maxActiveSlots": 6,
   "maxGaugeUses": 3,

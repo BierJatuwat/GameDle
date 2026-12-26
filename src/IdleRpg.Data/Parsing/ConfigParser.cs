@@ -55,7 +55,11 @@ internal static class ConfigParser
             o.Int("treeSynergyBpPerLevel"),
             o.Int("maxActiveSlots"),
             o.Int("maxGaugeUses"),
-            o.Ms("overTimeIntervalMs"));
+            o.Ms("overTimeIntervalMs"),
+            o.Int("damageModifierMinBp"),
+            Child(o, "behavior", b => new BehaviorConfig(
+                b.Int("retargetRangeMultiplier"), b.Int("flankerSearchRange"),
+                b.Int("guardBackMaxDistance"), b.Ms("retreatCooldownMs")))!);
         o.Finish();
         return result;
     }
