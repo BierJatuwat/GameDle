@@ -1,0 +1,43 @@
+namespace IdleRpg.Core;
+
+/// <summary>Metamagic's subclass uses. Each changes the spell being cast.</summary>
+internal static class SorcererUses
+{
+    public static void Register(GaugeRegistry registry)
+    {
+        registry.Register("twinSpell", new Twinned());
+        registry.Register("quickenSpell", new Quickened());
+        registry.Register("heightenSpell", new Heightened());
+    }
+
+    private sealed class Twinned : IGaugeUseHandler
+    {
+        public bool CanUse(GaugeContext context) => Battle.SingleEnemySpell(context.Spell!);
+
+        public bool Wants(GaugeContext context) =>
+            context.Battle.EnemiesInRange(context.Owner, context.Spell!.Targeting!.Range)
+                >= context.Use.Param("minTargets");
+
+        public void Apply(GaugeContext context, int valueBp) => context.Battle.Twin(context.Owner, valueBp);
+    }
+
+    private sealed class Quickened : IGaugeUseHandler
+    {
+        public bool CanUse(GaugeContext context) => context.Spell!.CooldownMs > 0;
+
+        public bool Wants(GaugeContext context) =>
+            context.Spell!.CooldownMs >= context.Use.Param("minCooldownMs");
+
+        public void Apply(GaugeContext context, int valueBp) =>
+            context.Battle.CutCooldown(context.Owner, context.Spell!, valueBp);
+    }
+
+    private sealed class Heightened : IGaugeUseHandler
+    {
+        public bool CanUse(GaugeContext context) => true;
+
+        public bool Wants(GaugeContext context) => context.Spell!.Category == SkillCategory.Control;
+
+        public void Apply(GaugeContext context, int valueBp) => context.Battle.Heighten(context.Owner, valueBp);
+    }
+}

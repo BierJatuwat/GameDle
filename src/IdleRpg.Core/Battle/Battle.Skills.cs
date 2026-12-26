@@ -236,14 +236,22 @@ internal sealed partial class Battle
             }
         }
 
-        // Targets in id order; all of one target's effects before the next target.
-        for (var index = 0; index < aim.Targets.Count; index++)
+        var targets = aim.Targets;
+        var twin = action.TwinBp > 0 && targets.Count == 1 ? TwinTarget(unit, skill, targets[0]) : null;
+        if (twin is not null)
         {
-            var target = aim.Targets[index];
+            targets = new[] { targets[0], twin };
+        }
+
+        // Targets in id order; all of one target's effects before the next target.
+        for (var index = 0; index < targets.Count; index++)
+        {
+            var target = targets[index];
             var context = new EffectContext(this, unit, target, skill, aim.Cells)
             {
-                TargetIndex = index,
-                TargetCount = aim.Targets.Count,
+                TargetIndex = target == twin ? 0 : index,
+                TargetCount = twin is null ? targets.Count : 1,
+                ScaleBp = target == twin ? action.TwinBp : Bp.One,
             };
             foreach (var (effect, handler) in perTarget)
             {
@@ -272,6 +280,8 @@ internal sealed partial class Battle
         {
             Cleanse(unit, cleanse.Value);
         }
+
+        ShareBuff(unit, skill, perTarget);
 
         if (!spent)
         {

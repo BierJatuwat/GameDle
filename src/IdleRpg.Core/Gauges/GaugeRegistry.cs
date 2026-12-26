@@ -36,6 +36,7 @@ public sealed class GaugeRegistry
         FighterUses.Register(registry);
         RogueUses.Register(registry);
         ClericUses.Register(registry);
+        SorcererUses.Register(registry);
         return registry;
     }
 

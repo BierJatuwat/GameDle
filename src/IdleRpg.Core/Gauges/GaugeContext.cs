@@ -29,6 +29,9 @@ public sealed class GaugeContext
         _useId = useId;
     }
 
+    /// <summary>The spell being cast, for uses that change it.</summary>
+    internal SkillDef? Spell => _battle.CurrentSpell;
+
     public IUnitView Unit => _unit;
 
     public bool HasAttackTarget => _target is not null;

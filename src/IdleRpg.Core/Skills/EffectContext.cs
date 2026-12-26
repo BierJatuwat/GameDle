@@ -41,7 +41,7 @@ public sealed class EffectContext
     public void Strike(AtkType atk, int skillBp, bool neverMiss = false, int damageDealtBp = 0, int hit = 0)
     {
         if (_battle.Strike(
-            _caster, _target, atk, skillBp, SourceId, neverMiss, damageDealtBp + Skill.SynergyBp, Skill.Def, hit))
+            _caster, _target, atk, Scaled(skillBp), SourceId, neverMiss, damageDealtBp + Skill.SynergyBp, Skill.Def, hit))
         {
             _hits++;
         }
@@ -50,6 +50,14 @@ public sealed class EffectContext
             _misses++;
         }
     }
+
+    /// <summary>Strength of the effects on this target.</summary>
+    internal int ScaleBp { get; init; } = Bp.One;
+
+    /// <summary>A copy of the caster's own buff, given to a friend.</summary>
+    internal bool Shared { get; init; }
+
+    private int Scaled(int value) => (int)Bp.Mul(value, ScaleBp);
 
     /// <summary>This target's place among the cast's targets, for skills that share hits out.</summary>
     internal int TargetIndex { get; init; }
@@ -84,10 +92,10 @@ public sealed class EffectContext
         return (int)Bp.Mul(value, bp);
     }
 
-    public void Heal(int amount) => _battle.Heal(_caster, _target, SourceId, WithHealPower(amount));
+    public void Heal(int amount) => _battle.Heal(_caster, _target, SourceId, Scaled(WithHealPower(amount)));
 
     public void AddShield(int amount, int durationMs) =>
-        _battle.AddShield(_caster, _target, SourceId, amount, durationMs, Skill.Def.Traits);
+        _battle.AddShield(_caster, _target, SourceId, Scaled(amount), durationMs, Skill.Def.Traits);
 
     public void Push(int distance, bool pull) => _battle.Push(_caster, _target, distance, pull);
 
@@ -103,11 +111,13 @@ public sealed class EffectContext
         _battle.TryApplyStatus(
             _caster, _target, status, SourceId, durationMs, valueBp, chanceBp,
             Skill.Def.Trait(SkillTrait.SleepWakeBonus)?.Value ?? 0,
-            Skill.Def.Trait(SkillTrait.SleepDrain)?.Value ?? 0);
+            Skill.Def.Trait(SkillTrait.SleepDrain)?.Value ?? 0,
+            _battle.ActionStatusBonusBp(_caster));
 
     /// <summary>On the caster when toCaster, else on the current target.</summary>
     public void ApplyModifier(bool toCaster, string stat, int valueBp, int? durationMs) =>
-        _battle.AddModifier(_caster, toCaster ? _caster : _target, SourceId, stat, valueBp, durationMs);
+        _battle.AddModifier(
+            _caster, toCaster && !Shared ? _caster : _target, SourceId, stat, Scaled(valueBp), durationMs);
 
     /// <summary>The attack value is locked now; bp is the total over the whole duration.</summary>
     public void ApplyOverTime(OverTimeKind kind, StatusId? status, AtkType? atk, int bp, int durationMs)
@@ -115,7 +125,7 @@ public sealed class EffectContext
         var type = atk is { } wanted
             ? DamageFormula.SelectAtk(wanted, _caster.Atk(AtkType.P), _caster.Atk(AtkType.M)).Type
             : AtkType.P;
-        var total = (int)Bp.Mul(atk is null ? _target.MaxHp : _caster.Atk(type), bp);
+        var total = (int)Bp.Mul(atk is null ? _target.MaxHp : _caster.Atk(type), Scaled(bp));
         _battle.AddOverTime(
             _caster, _target, SourceId, kind, status, type,
             kind == OverTimeKind.Heal ? WithHealPower(total) : total,

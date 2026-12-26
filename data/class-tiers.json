@@ -38,7 +38,24 @@
           "isBase": true,
           "effect": "empowerSpell",
           "valueBp": [1200, 1800, 2400, 3200, 4000]
-        }
+        },
+        {
+          "id": "twinned",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "twinSpell",
+          "valueBp": [0, 4500, 6000, 8000, 10000],
+          "params": { "minTargets": 2 }
+        },
+        {
+          "id": "quickened",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "quickenSpell",
+          "valueBp": [0, 4500, 6000, 8000, 10000],
+          "params": { "minCooldownMs": 12000 }
+        },
+        { "id": "heightened", "minTier": 2, "isBase": false, "effect": "heightenSpell", "valueBp": [0, 1400, 1800, 2400, 3000] }
       ]
     }
     ,{
@@ -115,6 +132,8 @@
     { "id": "overheal", "class": "Cleric", "minTier": 1, "valueBp": [900, 1400, 1800, 2400, 3000], "params": { "durationMs": 6000 } },
     { "id": "shepherd", "class": "Cleric", "minTier": 3, "params": { "allyBp": 4000 } },
     { "id": "startShield", "class": "Cleric", "minTier": 4, "params": { "capShareBp": 5000 } },
-    { "id": "lastingShield", "class": "Cleric", "minTier": 5 }
+    { "id": "lastingShield", "class": "Cleric", "minTier": 5 },
+    { "id": "twinSoul", "class": "Sorcerer", "minTier": 3, "params": { "shareBp": 5000 } },
+    { "id": "doubleModify", "class": "Sorcerer", "minTier": 5 }
   ]
 }

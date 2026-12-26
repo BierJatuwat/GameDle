@@ -34,6 +34,7 @@ internal sealed partial class Battle
     private bool SpendOnSpell(BattleUnit unit, SkillDef skill)
     {
         var spent = false;
+        _spell = skill;
         for (var i = 0; i < unit.Spec.Gauges.Count; i++)
         {
             var gauge = unit.Spec.Gauges[i];
@@ -138,6 +139,9 @@ internal sealed partial class Battle
             candidates.Add(fallback);
         }
 
+        // A tier can let one full spell gauge change the spell in two ways.
+        var wanted = gauge.Def.CountsOn == GaugeCount.SpellCast && unit.Passive("doubleModify") is not null ? 2 : 1;
+        var spent = 0;
         foreach (var use in candidates)
         {
             var context = Context(unit, gauge, use, target);
@@ -148,7 +152,10 @@ internal sealed partial class Battle
 
             unit.GaugeValues[index] = 0;
             _events.Add(new GaugeUseEvent(_now, unit.Id, gauge.Def.Id, use.Id));
-            _events.Add(new GaugeChangeEvent(_now, unit.Id, gauge.Def.Id, 0, Full(unit, gauge)));
+            if (spent == 0)
+            {
+                _events.Add(new GaugeChangeEvent(_now, unit.Id, gauge.Def.Id, 0, Full(unit, gauge)));
+            }
 
             // The use itself is not an action, so its hits are not counted.
             var action = _action;
@@ -158,10 +165,13 @@ internal sealed partial class Battle
             }
 
             handler.Apply(context, use.ValueAt(gauge.Tier));
-            return true;
+            if (++spent == wanted)
+            {
+                break;
+            }
         }
 
-        return false;
+        return spent > 0;
     }
 
     // A gauge that counts healing and damage is measured against the holder's max HP.
@@ -194,6 +204,11 @@ internal sealed partial class Battle
         public int DamageBonusBp { get; set; }
 
         public int CritBonusBp { get; set; }
+
+        /// <summary>Strength of a second target for a single-target spell; 0 for none.</summary>
+        public int TwinBp { get; set; }
+
+        public int StatusChanceBonusBp { get; set; }
 
         /// <summary>A basic attack or a cast, as opposed to an area pulse.</summary>
         public bool Direct { get; init; } = true;

@@ -81,7 +81,7 @@ internal sealed partial class Battle
     /// <summary>Rolls for the status on an enemy (unless certain) and applies it.</summary>
     internal void TryApplyStatus(
         BattleUnit caster, BattleUnit target, StatusId status, string sourceId,
-        int durationMs, int valueBp, int chanceBp, int wakeBonusBp = 0, int drainBp = 0)
+        int durationMs, int valueBp, int chanceBp, int wakeBonusBp = 0, int drainBp = 0, int chanceBonusBp = 0)
     {
         if (!target.Alive)
         {
@@ -97,7 +97,7 @@ internal sealed partial class Battle
         // A full chance means the source states none: it always sticks, with no roll.
         if (caster.Side != target.Side && chanceBp < Bp.One)
         {
-            var bp = chanceBp + caster.StatusPowerBp - target.StatusResistBp;
+            var bp = chanceBp + chanceBonusBp + caster.StatusPowerBp - target.StatusResistBp;
             if (!_rng.Roll(Math.Max(_config.StatusMinBp, Math.Min(_config.StatusMaxBp, bp))))
             {
                 _events.Add(new StatusResistEvent(_now, caster.Id, target.Id, status, sourceId, false));
