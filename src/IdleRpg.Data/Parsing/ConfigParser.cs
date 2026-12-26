@@ -138,9 +138,12 @@ internal static class ConfigParser
     private static StagePreset Preset(JsonObject o)
     {
         o.UseOwnId();
+        var placed = o.Has("startCol") || o.Has("startRow");
         return new StagePreset(
             o.String("id"), o.Int("count"), o.Int("hp"), o.Int("atk"),
-            o.Objects("composition", c => new CompositionEntry(c.String("enemy"), c.Int("weight"))));
+            o.Objects("composition", c => new CompositionEntry(c.String("enemy"), c.Int("weight"))),
+            placed ? o.Int("startCol") : (int?)null,
+            placed ? o.Int("startRow") : (int?)null);
     }
 
     private static T? Child<T>(JsonObject owner, string field, Func<JsonObject, T> parse) where T : class

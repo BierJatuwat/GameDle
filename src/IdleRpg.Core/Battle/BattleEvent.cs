@@ -83,7 +83,8 @@ public sealed record GaugeUseEvent(int T, int UnitId, string GaugeId, string Use
 
 public sealed record EndEvent(int T, BattleOutcome Outcome, EndReason Reason) : BattleEvent(T);
 
-public sealed record UnitBattleStats(int UnitId, long DamageDealt, long DamageTaken, int HpLeft);
+public sealed record UnitBattleStats(
+    int UnitId, long DamageDealt, long DamageTaken, int HpLeft, int MaxHp, int Mp, int MaxMp);
 
 public sealed record BattleResult(
     BattleOutcome Outcome,

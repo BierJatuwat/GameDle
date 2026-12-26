@@ -136,6 +136,14 @@ internal sealed partial class Battle
     /// <summary>The aim at the moment the cast goes off, or null if nothing is left to hit.</summary>
     private CastAim? Reaim(BattleUnit unit, PendingCast cast)
     {
+        // A locked area stays where it was drawn and hits whoever is in it now, maybe no one.
+        var targeting = cast.Skill.Def.Targeting!;
+        if (targeting.LockCellAtCastStart)
+        {
+            var inside = _units.Where(u => IsAffected(unit, u, targeting.Affects) && cast.Aim.Cells.Contains(u.Cell));
+            return cast.Aim with { Targets = inside.ToArray() };
+        }
+
         // A chosen unit stays the target while it lives; areas are aimed again.
         var primary = cast.Aim.Primary;
         if (primary is null)
@@ -170,7 +178,8 @@ internal sealed partial class Battle
         _action = action;
         var spent = SpendOnSpell(unit, skill.Def);
 
-        var perCast = new EffectContext(this, unit, aim.Primary ?? aim.Targets[0], skill, aim.Cells);
+        var perCast = new EffectContext(
+            this, unit, aim.Primary ?? (aim.Targets.Count > 0 ? aim.Targets[0] : unit), skill, aim.Cells);
         var perTarget = new List<(EffectDef Effect, IEffectHandler Handler)>();
         foreach (var effect in skill.Def.Effects)
         {
@@ -267,7 +276,19 @@ internal sealed partial class Battle
         }
         else if (shape.Type == ShapeType.Circle || shape.Type == ShapeType.Wall)
         {
-            var centers = _board.Cells().Where(c => c.DistanceTo(caster.Cell) <= targeting.Range);
+            // A locked area is drawn on the current target's cell, not wherever it would hit most.
+            if (targeting.LockCellAtCastStart && currentCell is null)
+            {
+                return null;
+            }
+
+            var centers = _board.Cells().Where(c => c.DistanceTo(caster.Cell) <= targeting.Range
+                && (!targeting.LockCellAtCastStart || c == currentCell));
+            if (!centers.Any())
+            {
+                return null;
+            }
+
             var area = AreaAim.BestCenter(
                 centers,
                 c => shape.Type == ShapeType.Circle

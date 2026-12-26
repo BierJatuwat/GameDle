@@ -60,6 +60,8 @@
       "count": 1,
       "hp": 700,
       "atk": 45,
+      "startCol": 3,
+      "startRow": 6,
       "composition": [
         {
           "enemy": "brute",

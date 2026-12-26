@@ -497,7 +497,8 @@ internal sealed partial class Battle
     {
         _events.Add(new EndEvent(_now, outcome, reason));
         var stats = _units
-            .Select(u => new UnitBattleStats(u.Id, u.DamageDealt, u.DamageTaken, Math.Max(0, u.Hp)))
+            .Select(u => new UnitBattleStats(
+                u.Id, u.DamageDealt, u.DamageTaken, Math.Max(0, u.Hp), u.MaxHp, u.Mp, u.MaxMp))
             .ToArray();
         return new BattleResult(
             outcome, reason, _now, _events.AsReadOnly(), Array.AsReadOnly(stats));

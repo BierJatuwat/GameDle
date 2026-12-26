@@ -8,6 +8,7 @@
 | `combat-config.json` | ค่ากลางของการต่อสู้ |
 | `class-base-stats.json` | ค่าพื้นฐานชั่วคราวของคลาส |
 | `enemies.json`, `stage-config.json` | ศัตรูและด่าน |
+| `stage-config.json` (preset) | `startCol`, `startRow` (ไม่ใส่ก็ได้): ช่องเกิดตายตัวของศัตรูตัวแรก |
 | `class-tiers.json` | กลไกอาชีพ (gauge) และค่าตามขั้น I–V: `tierClassLevels`, `gauges[]` มี `id, class, countsOn (pAtkHit/spellCast), fullAt[5], uses[]` (`id, minTier, isBase, effect, valueBp[5]`) |
 
 ใน `skills-source.json`: `requires`, `cooldownMs`, `mpCost`, `unlockLevel`, `maxLevel` เป็นค่าที่ใช้ได้เลย ส่วน `areaText`, `effectTextLv1`, `perLevelText` ต้องแปลงเป็น effect สกิลร่วมมีแถวละคลาส เมื่อแปลงแล้วให้เหลือ 1 รายการใน `skills.json` ที่มี `classes` หลายตัว
