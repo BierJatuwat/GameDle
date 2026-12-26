@@ -115,6 +115,11 @@ public static class BuildJson
                 }
             }
 
+            foreach (var song in build.SongConditions.OrderBy(s => s.Key, StringComparer.Ordinal))
+            {
+                Condition(json, song.Key, song.Value);
+            }
+
             json.WriteEndObject();
             if (build.Behavior is { } behavior)
             {
@@ -223,6 +228,9 @@ public static class BuildJson
             Element = o.Has("element") ? o.Enum<SkillTag>("element") : (SkillTag?)null,
             StartCell = start,
             UnknownClasses = unknown,
+            SongConditions = conditions
+                .Where(c => c.Key is "songHeal" or "songCharm")
+                .ToDictionary(c => c.Key, c => c.Value, StringComparer.Ordinal),
         };
     }
 

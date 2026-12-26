@@ -122,6 +122,7 @@ internal static class Stat
     public const string HealPower = "healPowerBp";
     public const string MaxHp = "maxHpBp";
     public const string MaxMp = "maxMpBp";
+    public const string AttackSpeed = "attackSpeedBp";
 
     /// <summary>Stats that are fixed for the fight, so only passives may change them.</summary>
     public static bool PermanentOnly(string stat) => stat == MaxHp || stat == MaxMp;
@@ -129,5 +130,5 @@ internal static class Stat
     public static bool IsKnown(string stat) =>
         stat is DamageDealt or DamageTaken or ElementDamage or PAtk or MAtk or Accuracy or Evasion
             or HitTaken or Armor or MagicResist or CritChance or CritDamage or StatusPower
-            or StatusResist or HealPower or MaxHp or MaxMp;
+            or StatusResist or HealPower or MaxHp or MaxMp or AttackSpeed;
 }

@@ -122,6 +122,50 @@
         }
       ]
     }
+    ,{
+      "id": "inspiration",
+      "class": "Bard",
+      "countsOn": "note",
+      "fullAt": [4, 4, 4, 4, 4],
+      "maxCharges": [2, 2, 2, 3, 3],
+      "uses": [
+        {
+          "id": "inspire",
+          "minTier": 1,
+          "isBase": true,
+          "effect": "inspire",
+          "valueBp": [1100, 1600, 2100, 2800, 3500],
+          "value2Bp": [600, 900, 1200, 1600, 2000],
+          "params": { "durationMs": 4000, "bigCooldownMs": 12000 }
+        },
+        {
+          "id": "lore",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "cuttingWords",
+          "valueBp": [0, 1800, 2400, 3200, 4000],
+          "value2Bp": [0, 900, 1200, 1600, 2000],
+          "params": { "durationMs": 3000, "immuneMs": 6000 }
+        },
+        {
+          "id": "valor",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "rally",
+          "valueBp": [0, 6800, 9000, 12000, 15000],
+          "params": { "durationMs": 6000, "hpBelowBp": 3000 }
+        },
+        {
+          "id": "swords",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "bravado",
+          "valueBp": [0, 1400, 1800, 2400, 3000],
+          "value2Bp": [0, 700, 900, 1200, 1500],
+          "params": { "durationMs": 4000 }
+        }
+      ]
+    }
   ],
   "passives": [
     { "id": "spellblade", "class": "Fighter", "minTier": 3, "params": { "pBp": 6000, "mBp": 6000 } },
@@ -134,6 +178,33 @@
     { "id": "startShield", "class": "Cleric", "minTier": 4, "params": { "capShareBp": 5000 } },
     { "id": "lastingShield", "class": "Cleric", "minTier": 5 },
     { "id": "twinSoul", "class": "Sorcerer", "minTier": 3, "params": { "shareBp": 5000 } },
-    { "id": "doubleModify", "class": "Sorcerer", "minTier": 5 }
+    { "id": "doubleModify", "class": "Sorcerer", "minTier": 5 },
+    {
+      "id": "notes",
+      "class": "Bard",
+      "minTier": 1,
+      "valueBp": [6000, 7500, 9000, 10000],
+      "params": { "startStrengthBp": 10000, "allTypesHealBp": 6000 }
+    },
+    {
+      "id": "songs",
+      "class": "Bard",
+      "minTier": 1,
+      "params": {
+        "radius": 2,
+        "switchMs": 4000,
+        "battleBp": 1500,
+        "healBp": 2000,
+        "charmBp": 1500,
+        "healHpBelowBp": 5000
+      }
+    },
+    {
+      "id": "harmony",
+      "class": "Bard",
+      "minTier": 3,
+      "params": { "perSkillBp": 300, "maxBp": 2400, "windowMs": 8000, "otherClassWeight": 2 }
+    },
+    { "id": "twoTargets", "class": "Bard", "minTier": 5 }
   ]
 }

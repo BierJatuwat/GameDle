@@ -21,6 +21,12 @@ public sealed class GaugeContext
 
     internal string UseId => _useId;
 
+    /// <summary>Strength of the Inspiration charge being spent.</summary>
+    internal int StrengthBp { get; init; } = Bp.One;
+
+    /// <summary>How many units one charge reaches.</summary>
+    internal int Reach { get; init; } = 1;
+
     internal GaugeContext(Battle battle, BattleUnit unit, BattleUnit? target, string useId)
     {
         _battle = battle;

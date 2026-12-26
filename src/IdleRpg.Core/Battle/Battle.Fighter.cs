@@ -13,6 +13,7 @@ internal sealed partial class Battle
         {
             StartFullGauges(unit);
             StartShield(unit);
+            StartCharges(unit);
         }
     }
 

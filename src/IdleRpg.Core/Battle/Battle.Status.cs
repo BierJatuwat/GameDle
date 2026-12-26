@@ -64,7 +64,8 @@ internal sealed partial class Battle
 
     internal int DamageDealtBp(BattleUnit unit, SkillDef? skill)
     {
-        var sum = unit.Sum(Stat.DamageDealt) + (skill != null ? ActionBonusBp(unit) : 0) + ShepherdBp(unit);
+        var sum = unit.Sum(Stat.DamageDealt) + (skill != null ? ActionBonusBp(unit) : 0) + ShepherdBp(unit)
+            + HarmonyBp(unit) + SongBp(unit, BattleSong);
         if (skill != null)
         {
             foreach (var tag in skill.Tags)
@@ -97,7 +98,8 @@ internal sealed partial class Battle
         // A full chance means the source states none: it always sticks, with no roll.
         if (caster.Side != target.Side && chanceBp < Bp.One)
         {
-            var bp = chanceBp + chanceBonusBp + caster.StatusPowerBp - target.StatusResistBp;
+            var bp = chanceBp + chanceBonusBp + caster.StatusPowerBp + SongBp(caster, CharmSong)
+                - target.StatusResistBp;
             if (!_rng.Roll(Math.Max(_config.StatusMinBp, Math.Min(_config.StatusMaxBp, bp))))
             {
                 _events.Add(new StatusResistEvent(_now, caster.Id, target.Id, status, sourceId, false));

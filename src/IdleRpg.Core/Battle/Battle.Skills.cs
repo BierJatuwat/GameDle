@@ -191,6 +191,7 @@ internal sealed partial class Battle
     {
         unit.Facing = aim.Facing;
         unit.BusyUntil = _now + _config.ActionLockMs;
+        RecordSkill(unit, skill.Def);
         _events.Add(new CastEvent(
             _now, unit.Id, skill.Def.Id, aim.Primary?.Id ?? 0, aim.Facing, aim.Cells, unit.Mp));
 

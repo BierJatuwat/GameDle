@@ -111,7 +111,7 @@ internal sealed partial class Battle
     }
 
     /// <summary>Healing bonus from class mechanics, on top of the unit's healing power.</summary>
-    internal int ClassHealBp(BattleUnit unit) => ShepherdBp(unit);
+    internal int ClassHealBp(BattleUnit unit) => ShepherdBp(unit) + HarmonyBp(unit) + SongBp(unit, HealSong);
 
     private IEnumerable<BattleUnit> Friends(BattleUnit unit) => _units.Where(u => u.Alive && u.Side == unit.Side);
 

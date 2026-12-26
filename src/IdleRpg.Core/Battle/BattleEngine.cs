@@ -64,6 +64,8 @@ internal sealed partial class Battle
             ApplyPeriodicEffects();
             PulseAreas();
             ResolveCasts();
+            SingSongs();
+            SpendCharges();
             Act();
             SpendFullChannels();
             RemoveDead();
@@ -304,7 +306,7 @@ internal sealed partial class Battle
     private void BasicAttack(BattleUnit unit, BattleUnit target)
     {
         unit.Facing = unit.Cell.DirectionTo(target.Cell);
-        unit.NextAttackAt = _now + unit.Slowed(unit.Stats.AttackIntervalMs);
+        unit.NextAttackAt = _now + AttackInterval(unit);
         _events.Add(new BasicAttackEvent(_now, unit.Id, target.Id, unit.Facing));
         var action = new GaugeAction(unit) { FromStealth = unit.HasStatus(StatusId.Stealth) };
         _action = action;

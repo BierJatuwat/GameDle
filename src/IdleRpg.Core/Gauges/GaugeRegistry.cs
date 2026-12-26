@@ -8,6 +8,10 @@ public sealed record EquippedGauge(GaugeDef Def, int Tier, IReadOnlyList<GaugeUs
 {
     /// <summary>The class's passives this tier has reached.</summary>
     public IReadOnlyList<TierPassiveDef> Passives { get; init; } = Array.Empty<TierPassiveDef>();
+
+    /// <summary>The player's own conditions for singing a song, by song id.</summary>
+    public IReadOnlyDictionary<string, SkillConditions> SongConditions { get; init; } =
+        new Dictionary<string, SkillConditions>();
 }
 
 /// <summary>What spending a full gauge does.</summary>
@@ -37,6 +41,7 @@ public sealed class GaugeRegistry
         RogueUses.Register(registry);
         ClericUses.Register(registry);
         SorcererUses.Register(registry);
+        BardUses.Register(registry);
         return registry;
     }
 

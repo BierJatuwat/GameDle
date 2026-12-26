@@ -101,6 +101,7 @@ public sealed class UnitFactory
                 g.Def, g.Tier, choices.Where(c => g.Def.Uses.Any(u => u.Id == c.UseId)).ToList())
             {
                 Passives = _tiers.Passives.Where(p => p.Class == g.Def.Class && p.MinTier <= g.Tier).ToList(),
+                SongConditions = build.SongConditions,
             })
             .ToList();
     }

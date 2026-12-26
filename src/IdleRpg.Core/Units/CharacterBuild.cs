@@ -53,6 +53,10 @@ public sealed record CharacterBuild(
 
     public HexCell? StartCell { get; init; }
 
+    /// <summary>The player's own conditions for a Bard's songs, by song id.</summary>
+    public IReadOnlyDictionary<string, SkillConditions> SongConditions { get; init; } =
+        new Dictionary<string, SkillConditions>();
+
     public int LevelOf(string skillId) =>
         SpentPoints is { } spent
             ? spent.Where(p => p.SkillId == skillId).Sum(p => p.Points)

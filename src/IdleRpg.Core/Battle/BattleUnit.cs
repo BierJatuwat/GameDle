@@ -182,6 +182,23 @@ internal sealed class BattleUnit : IUnitView
     /// <summary>Enemies this unit has already attacked. Never iterated.</summary>
     public HashSet<int> Attacked { get; } = new HashSet<int>();
 
+    /// <summary>Inspiration charges, oldest first.</summary>
+    public List<Charge> Charges { get; } = new List<Charge>();
+
+    public List<NoteType> Notes { get; } = new List<NoteType>();
+
+    public string? LastSkill { get; set; }
+
+    /// <summary>Different skills used lately, for Harmony.</summary>
+    public List<RecentSkill> Recent { get; } = new List<RecentSkill>();
+
+    public string? Song { get; set; }
+
+    public int SongChangeAt { get; set; }
+
+    /// <summary>Cutting Words cannot be used on this unit again before this.</summary>
+    public int CutImmuneUntil { get; set; }
+
     public int NextSkillCritBp { get; set; }
 
     /// <summary>Set after a skill, for the next basic attack: whether it was a spell.</summary>
