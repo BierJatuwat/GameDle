@@ -2921,5 +2921,303 @@
         "target": "allies"
       }
     ]
+  },
+  {
+    "id": "cone-of-cold",
+    "name": "Cone of Cold",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Sorcerer",
+        "unlockLevel": 5,
+        "requires": [
+          {
+            "skill": "magic-missile",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": [
+      "spell",
+      "cold"
+    ],
+    "cooldownMs": 10000,
+    "mpCost": 18,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 1,
+      "shape": {
+        "type": "cone",
+        "depth": 3
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": 36000,
+        "perLevel": 4000,
+        "hits": 1
+      },
+      {
+        "type": "status",
+        "statusId": "slow",
+        "durationMs": 4000,
+        "valueBp": 0,
+        "chanceBase": 10000,
+        "chancePerLevel": 0
+      }
+    ]
+  },
+  {
+    "id": "hold-monster",
+    "name": "Hold Monster",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Sorcerer",
+        "unlockLevel": 5,
+        "requires": [
+          {
+            "skill": "hypnotic-pattern",
+            "level": 3
+          }
+        ]
+      },
+      {
+        "class": "Bard",
+        "unlockLevel": 5,
+        "requires": [
+          {
+            "skill": "hypnotic-pattern",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "control",
+    "noteType": "control",
+    "tags": [
+      "spell"
+    ],
+    "cooldownMs": 14000,
+    "mpCost": 18,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "hold",
+        "durationMs": 2000,
+        "valueBp": 0,
+        "chanceBase": 7000,
+        "chancePerLevel": 200
+      }
+    ]
+  },
+  {
+    "id": "chain-lightning",
+    "name": "Chain Lightning",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Sorcerer",
+        "unlockLevel": 6,
+        "requires": [
+          {
+            "skill": "cone-of-cold",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": [
+      "spell",
+      "lightning"
+    ],
+    "cooldownMs": 10000,
+    "mpCost": 21,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "chain",
+        "count": 4
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": 45000,
+        "perLevel": 4500,
+        "hits": 1
+      }
+    ]
+  },
+  {
+    "id": "disintegrate",
+    "name": "Disintegrate",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Sorcerer",
+        "unlockLevel": 6,
+        "requires": [
+          {
+            "skill": "magic-missile",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": [
+      "spell",
+      "force"
+    ],
+    "cooldownMs": 14000,
+    "mpCost": 21,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": 75000,
+        "perLevel": 7500,
+        "hits": 1
+      }
+    ]
+  },
+  {
+    "id": "delayed-blast-fireball",
+    "name": "Delayed Blast Fireball",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Sorcerer",
+        "unlockLevel": 7,
+        "requires": [
+          {
+            "skill": "wall-of-fire",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": [
+      "spell",
+      "fire"
+    ],
+    "cooldownMs": 12000,
+    "mpCost": 24,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "circle",
+        "radius": 2
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "area",
+        "durationMs": 3000,
+        "intervalMs": 3000,
+        "effects": [
+          {
+            "type": "damage",
+            "atk": "M",
+            "base": 42000,
+            "perLevel": 4200,
+            "hits": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "finger-of-death",
+    "name": "Finger of Death",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Sorcerer",
+        "unlockLevel": 7,
+        "requires": [
+          {
+            "skill": "disintegrate",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": [
+      "spell",
+      "necrotic"
+    ],
+    "cooldownMs": 12000,
+    "mpCost": 24,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "traits": [
+      {
+        "name": "raiseOnKillMs",
+        "value": 6000
+      }
+    ],
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": 61500,
+        "perLevel": 6000,
+        "hits": 1
+      }
+    ]
   }
 ]
