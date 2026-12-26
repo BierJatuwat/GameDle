@@ -49,19 +49,12 @@ public class SkillSourceTests
         Assert.Empty(missing);
     }
 
-    // Shared skills whose entry needs prerequisites of a class not converted yet (task 16).
-    private static readonly (string Skill, string Class)[] EntryPending =
-    {
-        ("greater-invisibility", "Bard"),
-    };
-
     [Fact]
     public void Converted_skills_agree_with_the_source_table()
     {
         foreach (var skill in GameData.Load(TestPaths.Data).Skills)
         {
-            var rows = Rows.Where(r => Text(r, "id") == skill.Id
-                && !EntryPending.Contains((skill.Id, Text(r, "class")))).ToList();
+            var rows = Rows.Where(r => Text(r, "id") == skill.Id).ToList();
             Assert.Equal(
                 rows.Select(r => Text(r, "class")).Order(),
                 skill.Classes.Select(c => c.Class.ToString()).Order());

@@ -113,3 +113,11 @@ passive ใช้ `modifier` แบบ `durationMs: null` หรือ `trigger`
 - traits: `guideHits`, `guideRadiantBp`, `lifestealBp`, `hpForMpBp`, `cleanseTarget`, `overhealScaleBp`, `smiteAfterHealBp`, `castAtStart`, `followsCaster`
 - stats: `deathWardBp`, `overhealCapBp`
 - custom: `guide` (bp, hits), `cutMaxHp` (bp), `revivify` (hpBp, perLevelBp), `massHeal`, `resetCooldowns`
+## ฟิลด์ที่เพิ่มในงาน 16
+
+- `progression`: `secretSlotLevels`, `secretUnlockGap`, `secretCap`
+- build: `magicalSecrets` (รายชื่อ skill id)
+- summon `statsFrom: casterMax` ใช้ atk ที่สูงกว่าของผู้ร่าย
+- traits: `pullInstead`, `freeCastOnCharge`, `freeCastOnEvade`, `glowNote`, `shieldToHeal`
+- stats: `inspireBonusBp`, `crossAtkBp`, `encoreBp`, `allSongsBp`, `echoBp`, `critTakenBp`
+- custom: `shieldPerHit` (bp, durationMs), `grandFinale` (base, perLevel, perCharge), `randomStatus`, `powerStun` (durationMs, thresholdBp, perLevelBp, chanceBp), `wordKill` (thresholdBp, bossBp, bossPerLevelBp)
