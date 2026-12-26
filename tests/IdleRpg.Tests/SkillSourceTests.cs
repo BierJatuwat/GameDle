@@ -49,10 +49,10 @@ public class SkillSourceTests
         Assert.Empty(missing);
     }
 
-    // Shared skills whose entry needs prerequisites of a class not converted yet (tasks 15 and 16).
+    // Shared skills whose entry needs prerequisites of a class not converted yet (task 16).
     private static readonly (string Skill, string Class)[] EntryPending =
     {
-        ("hold-person", "Cleric"), ("greater-invisibility", "Bard"),
+        ("greater-invisibility", "Bard"),
     };
 
     [Fact]

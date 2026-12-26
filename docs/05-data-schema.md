@@ -104,3 +104,12 @@ passive ใช้ `modifier` แบบ `durationMs: null` หรือ `trigger`
 - trait `strikesOnEntry`: พื้นที่ทำดาเมจเมื่อมีคนอยู่หรือเดินเข้า ไม่เกินครั้งละ `intervalMs` ต่อคน
 - stat `metamagicAllBp`: ระหว่างมีผล ทุกเวทใช้วิธีใช้ของ gauge ได้โดยไม่เสียค่า gauge
 - custom `timeStop` params `durationMs`, `bossDurationMs`
+
+## ฟิลด์ที่เพิ่มในงาน 15
+
+- `summon` ฟิลด์เสริม: `totalBase`, `totalPerLevel`, `intervalMs`, `range`, `hpShareBp` (0 = ไม่กินช่อง โดนตีไม่ได้), `oncePerEnemy`, `moves`
+- trigger `attacked`: ผู้ถือถูกโจมตีโดยตรง ผลไปที่ผู้โจมตี
+- awake `modifierScaleBp`
+- traits: `guideHits`, `guideRadiantBp`, `lifestealBp`, `hpForMpBp`, `cleanseTarget`, `overhealScaleBp`, `smiteAfterHealBp`, `castAtStart`, `followsCaster`
+- stats: `deathWardBp`, `overhealCapBp`
+- custom: `guide` (bp, hits), `cutMaxHp` (bp), `revivify` (hpBp, perLevelBp), `massHeal`, `resetCooldowns`
