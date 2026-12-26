@@ -8,6 +8,19 @@ public sealed class GaugeContext
     private readonly BattleUnit? _target;
     private readonly string _useId;
 
+    internal Battle Battle => _battle;
+
+    internal BattleUnit Owner => _unit;
+
+    /// <summary>The enemy the action was aimed at, if any.</summary>
+    internal BattleUnit? ActionTarget => _target;
+
+    internal GaugeUseDef Use { get; init; } = null!;
+
+    internal int Tier { get; init; }
+
+    internal string UseId => _useId;
+
     internal GaugeContext(Battle battle, BattleUnit unit, BattleUnit? target, string useId)
     {
         _battle = battle;

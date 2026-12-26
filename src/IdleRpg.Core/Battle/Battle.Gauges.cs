@@ -125,7 +125,9 @@ internal sealed partial class Battle
             {
                 fallback = use;
             }
-            else if (choice.Condition is null || _conditions.CasterAllows(unit, choice.Condition, _units))
+            else if (choice.Condition is null
+                ? _gaugeUses.Find(use.Effect)?.Wants(Context(unit, gauge, use, target)) == true
+                : _conditions.CasterAllows(unit, choice.Condition, _units))
             {
                 candidates.Add(use);
             }
@@ -138,7 +140,7 @@ internal sealed partial class Battle
 
         foreach (var use in candidates)
         {
-            var context = new GaugeContext(this, unit, target, use.Id);
+            var context = Context(unit, gauge, use, target);
             if (_gaugeUses.Find(use.Effect) is not { } handler || !handler.CanUse(context))
             {
                 continue;
@@ -162,6 +164,9 @@ internal sealed partial class Battle
         return false;
     }
 
+    private GaugeContext Context(BattleUnit unit, EquippedGauge gauge, GaugeUseDef use, BattleUnit? target) =>
+        new GaugeContext(this, unit, target, use.Id) { Use = use, Tier = gauge.Tier };
+
     private sealed class GaugeAction
     {
         public GaugeAction(BattleUnit unit, bool countsHits = true)
@@ -178,5 +183,7 @@ internal sealed partial class Battle
         public List<int> LandedHits { get; } = new List<int>();
 
         public int DamageBonusBp { get; set; }
+
+        public int CritBonusBp { get; set; }
     }
 }

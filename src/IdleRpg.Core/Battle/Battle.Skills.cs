@@ -210,7 +210,8 @@ internal sealed partial class Battle
             }
         }
 
-        var action = new GaugeAction(unit);
+        var action = new GaugeAction(unit) { CritBonusBp = unit.NextSkillCritBp };
+        unit.NextSkillCritBp = 0;
         _action = action;
         var spent = SpendOnSpell(unit, skill.Def);
 
@@ -278,6 +279,7 @@ internal sealed partial class Battle
 
         CountHits(unit, action, aim.Primary);
         _action = null;
+        AfterSkill(unit, skill.Def);
     }
 
     private bool IsAffected(BattleUnit caster, BattleUnit unit, Affects affects)

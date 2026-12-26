@@ -57,6 +57,7 @@ internal sealed partial class Battle
     public BattleResult Run()
     {
         PlaceStartingUnits();
+        StartClassMechanics();
         for (_now = 0; _now < _config.MaxDurationMs; _now += _config.TickMs)
         {
             ExpireEffects();
@@ -306,7 +307,14 @@ internal sealed partial class Battle
         _events.Add(new BasicAttackEvent(_now, unit.Id, target.Id, unit.Facing));
         var action = new GaugeAction(unit);
         _action = action;
-        Strike(unit, target, unit.Spec.BasicAttackAtk, _config.BasicAttackBp, BasicAttackSource);
+        var spellblade = unit.Spellblade;
+        unit.Spellblade = null;
+        if (Strike(unit, target, unit.Spec.BasicAttackAtk, _config.BasicAttackBp, BasicAttackSource)
+            && spellblade is { } wasSpell)
+        {
+            SpellbladeHit(unit, target, wasSpell);
+        }
+
         CountHits(unit, action, target);
         _action = null;
     }
@@ -334,7 +342,8 @@ internal sealed partial class Battle
         }
 
         var held = target.HasStatus(StatusId.Hold) && unit.Cell.DistanceTo(target.Cell) == 1;
-        var crit = held || _rng.Roll(unit.Stats.CritChanceBp + unit.Sum(Stat.CritChance));
+        var bonusCrit = skill != null && _action?.Unit == unit ? _action.CritBonusBp : 0;
+        var crit = held || _rng.Roll(unit.Stats.CritChanceBp + unit.Sum(Stat.CritChance) + bonusCrit);
         var variance = _rng.NextInt(_config.VarianceMinBp, _config.VarianceMaxBp);
         var type = DamageFormula.SelectAtk(atkType, unit.Atk(AtkType.P), unit.Atk(AtkType.M)).Type;
         var asleep = target.HasStatus(StatusId.Sleep);

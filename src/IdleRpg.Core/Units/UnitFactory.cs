@@ -88,17 +88,25 @@ public sealed class UnitFactory
             owned.AddRange(_tiers.Gauges.Where(g => g.Class == classId && tier > 0).Select(g => (g, tier)));
         }
 
+        // By default: each class's base mechanic and the chosen subclasses.
         var choices = build.GaugeUses
-            ?? owned.SelectMany(g => g.Def.Uses.Where(u => u.IsBase))
+            ?? owned.SelectMany(g => g.Def.Uses.Where(u => u.IsBase || (u.MinTier <= g.Tier && Chosen(build, g.Def, u))))
+                .OrderBy(u => u.IsBase ? 1 : 0)
                 .Select(u => new GaugeUseChoice(u.Id))
                 .Take(_config.MaxGaugeUses)
                 .ToList();
 
         return owned
             .Select(g => new EquippedGauge(
-                g.Def, g.Tier, choices.Where(c => g.Def.Uses.Any(u => u.Id == c.UseId)).ToList()))
+                g.Def, g.Tier, choices.Where(c => g.Def.Uses.Any(u => u.Id == c.UseId)).ToList())
+            {
+                Passives = _tiers.Passives.Where(p => p.Class == g.Def.Class && p.MinTier <= g.Tier).ToList(),
+            })
             .ToList();
     }
+
+    private static bool Chosen(CharacterBuild build, GaugeDef gauge, GaugeUseDef use) =>
+        build.Subclasses.TryGetValue(gauge.Class, out var picked) && picked.Contains(use.Id);
 
     private SkillDef Find(string id) => _skills.First(s => s.Id == id);
 }

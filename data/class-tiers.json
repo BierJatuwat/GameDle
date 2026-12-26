@@ -13,6 +13,16 @@
           "isBase": true,
           "effect": "freeAttack",
           "valueBp": [3000, 4500, 6000, 8000, 10000]
+        },
+        { "id": "champion", "minTier": 2, "isBase": false, "effect": "champion", "valueBp": [0, 2300, 3000, 4000, 5000] },
+        { "id": "breaker", "minTier": 2, "isBase": false, "effect": "breaker", "valueBp": [0, 700, 900, 1200, 1500] },
+        {
+          "id": "guardian",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "guardian",
+          "valueBp": [0, 1800, 2400, 3200, 4000],
+          "params": { "durationMs": 3000, "hpBelowBp": 5000 }
         }
       ]
     },
@@ -31,5 +41,9 @@
         }
       ]
     }
+  ],
+  "passives": [
+    { "id": "spellblade", "class": "Fighter", "minTier": 3, "params": { "pBp": 6000, "mBp": 6000 } },
+    { "id": "startFull", "class": "Fighter", "minTier": 4 }
   ]
 }

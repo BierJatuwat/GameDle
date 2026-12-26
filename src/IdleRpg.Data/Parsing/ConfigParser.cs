@@ -42,10 +42,26 @@ internal static class ConfigParser
             return new GaugeDef(
                 g.String("id"), g.Enum<ClassId>("class"), g.Enum<GaugeCount>("countsOn"), g.IntList("fullAt"),
                 g.Objects("uses", u => new GaugeUseDef(
-                    u.String("id"), u.Int("minTier"), u.Bool("isBase"), u.String("effect"), u.IntList("valueBp"))));
+                    u.String("id"), u.Int("minTier"), u.Bool("isBase"), u.String("effect"), u.IntList("valueBp"))
+                {
+                    Value2Bp = OptionalIntList(u, "value2Bp"),
+                    Params = Numbers(u),
+                }))
+            {
+                MaxCharges = OptionalIntList(g, "maxCharges"),
+            };
+        });
+        var passives = o.Objects("passives", p =>
+        {
+            p.UseOwnId();
+            return new TierPassiveDef(p.String("id"), p.Enum<ClassId>("class"), p.Int("minTier"))
+            {
+                ValueBp = OptionalIntList(p, "valueBp"),
+                Params = Numbers(p),
+            };
         });
         o.Finish();
-        return new ClassTiers(levels, gauges);
+        return new ClassTiers(levels, gauges) { Passives = passives };
     }
 
     public static CombatConfig? ParseCombat(JsonContext context, JsonElement root)
@@ -126,6 +142,23 @@ internal static class ConfigParser
 
         o.Finish();
         return new ClassBaseStats(common!, new ReadOnlyDictionary<ClassId, ClassStats>(classes));
+    }
+
+    private static IReadOnlyList<int> OptionalIntList(JsonObject o, string field) =>
+        o.Has(field) ? o.IntList(field) : Array.Empty<int>();
+
+    private static IReadOnlyDictionary<string, int> Numbers(JsonObject owner)
+    {
+        var values = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (owner.Has("params") && owner.Object("params") is { } all)
+        {
+            foreach (var name in all.FieldNames())
+            {
+                values[name] = all.Int(name);
+            }
+        }
+
+        return new ReadOnlyDictionary<string, int>(values);
     }
 
     private static ClassStats Class(JsonObject o) =>

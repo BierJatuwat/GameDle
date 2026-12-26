@@ -4,13 +4,20 @@ using System.Collections.Generic;
 namespace IdleRpg.Core;
 
 /// <summary>A character's gauge for one class, with the uses the player opened.</summary>
-public sealed record EquippedGauge(GaugeDef Def, int Tier, IReadOnlyList<GaugeUseChoice> Uses);
+public sealed record EquippedGauge(GaugeDef Def, int Tier, IReadOnlyList<GaugeUseChoice> Uses)
+{
+    /// <summary>The class's passives this tier has reached.</summary>
+    public IReadOnlyList<TierPassiveDef> Passives { get; init; } = Array.Empty<TierPassiveDef>();
+}
 
 /// <summary>What spending a full gauge does.</summary>
 public interface IGaugeUseHandler
 {
     /// <summary>False keeps the gauge full until a later chance.</summary>
     bool CanUse(GaugeContext context);
+
+    /// <summary>The use's default condition; a player's own condition replaces it.</summary>
+    bool Wants(GaugeContext context) => true;
 
     void Apply(GaugeContext context, int valueBp);
 }
@@ -26,6 +33,7 @@ public sealed class GaugeRegistry
         var registry = new GaugeRegistry();
         registry.Register("freeAttack", new FreeAttackHandler());
         registry.Register("empowerSpell", new EmpowerSpellHandler());
+        FighterUses.Register(registry);
         return registry;
     }
 

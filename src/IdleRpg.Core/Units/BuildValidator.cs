@@ -272,8 +272,10 @@ public sealed class BuildValidator
 
         foreach (var choice in choices)
         {
+            // A subclass's use also needs that subclass chosen.
             var open = _tiers.Gauges.Any(g =>
-                g.Uses.Any(u => u.Id == choice.UseId && u.MinTier <= _progression.Tier(build, g.Class)));
+                g.Uses.Any(u => u.Id == choice.UseId && u.MinTier <= _progression.Tier(build, g.Class)
+                    && (u.IsBase || (build.Subclasses.TryGetValue(g.Class, out var picked) && picked.Contains(u.Id)))));
             if (!open)
             {
                 add(BuildErrorCodes.GaugeUseNotAvailable, $"gauge use '{choice.UseId}' is not available", null);

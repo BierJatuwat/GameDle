@@ -162,6 +162,28 @@ internal sealed class BattleUnit : IUnitView
 
     public int CircleSteps { get; set; }
 
+    /// <summary>The unit's class passive with this id, with its tier, if reached.</summary>
+    public (TierPassiveDef Def, int Tier)? Passive(string id)
+    {
+        foreach (var gauge in Spec.Gauges)
+        {
+            foreach (var passive in gauge.Passives)
+            {
+                if (passive.Id == id)
+                {
+                    return (passive, gauge.Tier);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public int NextSkillCritBp { get; set; }
+
+    /// <summary>Set after a skill, for the next basic attack: whether it was a spell.</summary>
+    public bool? Spellblade { get; set; }
+
     public long DamageDealt { get; set; }
 
     public long DamageTaken { get; set; }
