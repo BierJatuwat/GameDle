@@ -278,7 +278,7 @@ internal sealed partial class Battle
                 fallen.Hp = (int)Math.Max(1, Bp.Mul(fallen.MaxHp, bp));
                 _events.Add(new CastEvent(
                     _now, healer.Id, skill.Def.Id, fallen.Id, healer.Facing, new[] { fallen.Cell }, healer.Mp));
-                _events.Add(new HealEvent(_now, healer.Id, fallen.Id, skill.Def.Id, fallen.Hp, fallen.Hp));
+                _events.Add(new HealEvent(_now, healer.Id, fallen.Id, skill.Def.Id, fallen.Hp, fallen.Hp) { Offered = fallen.Hp });
                 return true;
             }
         }

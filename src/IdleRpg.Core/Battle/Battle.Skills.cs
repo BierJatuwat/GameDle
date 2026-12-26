@@ -607,7 +607,7 @@ internal sealed partial class Battle
         amount = (int)Bp.Mul(amount, Math.Max(0, Bp.One + target.Sum(Stat.HealTaken)));
         var healed = Math.Max(0, Math.Min(amount, target.MaxHp - target.Hp));
         target.Hp += healed;
-        _events.Add(new HealEvent(_now, caster.Id, target.Id, sourceId, healed, target.Hp));
+        _events.Add(new HealEvent(_now, caster.Id, target.Id, sourceId, healed, target.Hp) { Offered = amount });
         CountChannel(caster, amount);
         var scale = caster.Spec.Skills.FirstOrDefault(s => s.Def.Id == sourceId)?.Def.Trait(SkillTrait.OverhealScale);
         Overheal(caster, target, (int)Bp.Mul(amount - healed, scale?.Value ?? Bp.One));

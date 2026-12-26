@@ -182,10 +182,15 @@ public static class BalanceReport
         var roles = data.Studies.Where(s => s.Study.StartsWith("role-", StringComparison.Ordinal)).ToList();
         if (roles.Count > 0)
         {
+            var stages = string.Join(", ", Of(Balance.RoleStageStudy).Select(s => $"{s.Group} = ด่าน {N(s.Value)}"));
             text.Append("### Bard เทียบตัวจริงในแต่ละหน้าที่ (เป้า 75%)\n\n");
-            text.Append("คลาสเดียว เน้นสกิลของหน้าที่นั้น · damage/heal/control วัดต่อวินาทีใน `squad` ด่าน 8 ");
-            text.Append("(heal รวมโล่, control เป็นวินาทีของสถานะที่ใส่ศัตรูต่อวินาทีไฟต์ ×1000) · ");
-            text.Append("defense วัดวินาทีที่อยู่รอดใน `squad` ด่าน 25\n\n");
+            text.Append("คลาสเดียว เน้นสกิลของหน้าที่นั้น ใน `squad` ด่านใกล้ขีดจำกัดของ level ");
+            text.Append($"(ค่ากลางด่านสูงสุดของ build ธรรมดา: {stages})\n\n");
+            text.Append("- damage, heal, control เป็นค่าต่อวินาที · control คือมิลลิวินาทีของสถานะที่ใส่ศัตรูต่อวินาที ×1000\n");
+            text.Append("- healTotal รวมส่วนที่ล้นเพราะ HP เต็มและโล่ที่ไม่ถูกใช้ · healEffective คือที่ฟื้นหรือรับไว้จริง\n");
+            text.Append("- controlHard คือสถานะที่ห้ามขยับ · controlOther คือสถานะและดีบัฟอื่น\n");
+            text.Append("- defense คือวินาทีที่อยู่รอด โดยศัตรูเลือดไม่หมด (ตัดที่ 120 วิ) · ");
+            text.Append("defenseCapped คือ % ไฟต์ที่ยังรอดตอนหมดเวลา\n\n");
             Table(text, new[] { "หน้าที่", "level", "Bard", "ตัวจริง", "Bard ได้ %" }, roles
                 .GroupBy(r => r.Study)
                 .Select(group =>
@@ -198,7 +203,28 @@ public static class BalanceReport
                     {
                         parts[1], parts[2][1..], N(bard),
                         string.Join(", ", others.Select(r => $"{r.Group} {N(r.Value)}")),
-                        best == 0 ? "-" : N(decimal.Round(bard * 100 / best, 0)),
+                        best == 0 || parts[1] == "defenseCapped" ? "-" : N(decimal.Round(bard * 100 / best, 0)),
+                    };
+                }));
+        }
+
+        var swaps = Of(Balance.SwapStudy);
+        if (swaps.Count > 0)
+        {
+            text.Append("### สลับทีละสกิล (build เดิม ต่างแค่สกิลนั้น)\n\n");
+            text.Append("แต้มของสกิลที่เอาออกย้ายไปสกิลอื่น ช่องของมันให้สกิลใช้งานตัวอื่น ");
+            text.Append("แต้มที่สกิลอื่นต้องพึ่งยังคงไว้ · ต่างเป็นลบแปลว่าสกิลนั้นแย่กว่าตัวที่มาแทน\n\n");
+            Table(
+                text, new[] { "สกิล", "n", "มี", "สลับออก", "มี - สลับออก", "% build ที่ดีขึ้นเมื่อสลับออก" },
+                swaps.GroupBy(s => s.Group.Split(':')[0]).Select(group =>
+                {
+                    StudyRow Row(string what) => group.First(s => s.Group == $"{group.Key}:{what}");
+                    var with = Row("with");
+                    var without = Row("without");
+                    return (IReadOnlyList<string>)new[]
+                    {
+                        group.Key, N(with.Builds), N(with.Value), N(without.Value), N(with.Value - without.Value),
+                        N(Row("betterWithout").Value),
                     };
                 }));
         }

@@ -99,7 +99,7 @@ internal sealed record AreaZone(
     public int DamageBonusBp { get; init; }
 }
 
-internal static class StatusRules
+public static class StatusRules
 {
     /// <summary>Statuses that stop a unit from moving, attacking and casting.</summary>
     public static bool IsImmobilizing(StatusId status) =>

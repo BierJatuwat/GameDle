@@ -70,6 +70,95 @@ public sealed class BuildGenerator
                 $"Generated an illegal build {name}: {string.Join("; ", errors.Select(e => e.Message))}");
     }
 
+    /// <summary>
+    /// The same build with one skill traded away: its points go to other skills, and an equipped one
+    /// gives its slot to the best unused active. Points that other skills require stay, unequipped.
+    /// Null when nothing can take its place.
+    /// </summary>
+    public CharacterBuild? Swap(Pcg32 rng, CharacterBuild build, string skillId)
+    {
+        var level = build.LevelOf(skillId);
+        for (var keep = 0; keep < level; keep++)
+        {
+            var trimmed = Trim(build, skillId, keep);
+            if (_validator.Validate(trimmed).Any(e => e.Code != BuildErrorCodes.AwakeChoiceMissing))
+            {
+                continue;
+            }
+
+            var changed = Spend(rng, trimmed, null, skillId);
+            var changedAwakes = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var pair in Awakes(rng, changed))
+            {
+                changedAwakes[pair.Key] = changed.AwakeChoices is { } old && old.TryGetValue(pair.Key, out var had)
+                    ? had
+                    : pair.Value;
+            }
+
+            changed = changed with { AwakeChoices = changedAwakes, Element = changed.Element ?? Element(rng, changed) };
+            if (Def(skillId).Kind == SkillKind.Active && build.Loadout.Any(l => l.SkillId == skillId))
+            {
+                var equipped = changed.Loadout.Select(l => l.SkillId).ToHashSet(StringComparer.Ordinal);
+                var replacement = changed.LearnedSkillIds()
+                    .Where(id => id != skillId && !equipped.Contains(id) && Def(id).Kind == SkillKind.Active)
+                    .OrderByDescending(id => changed.LevelOf(id))
+                    .ThenBy(id => id, StringComparer.Ordinal)
+                    .FirstOrDefault();
+                if (replacement is null)
+                {
+                    return null;
+                }
+
+                changed = changed with
+                {
+                    Loadout = build.Loadout
+                        .Select(l => l.SkillId == skillId ? new LoadoutEntry(replacement) : l)
+                        .ToList(),
+                };
+            }
+
+            return _validator.Validate(changed).Count == 0 ? changed : null;
+        }
+
+        return null;
+    }
+
+    // Takes the skill's points down to "keep" and everything about it out of the loadout.
+    private static CharacterBuild Trim(CharacterBuild build, string skillId, int keep)
+    {
+        var spent = new List<SpentPoint>();
+        var left = keep;
+        foreach (var point in build.SpentPoints!)
+        {
+            if (point.SkillId != skillId)
+            {
+                spent.Add(point);
+            }
+            else if (left > 0)
+            {
+                var kept = Math.Min(left, point.Points);
+                spent.Add(point with { Points = kept });
+                left -= kept;
+            }
+        }
+
+        var awakes = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var pair in build.AwakeChoices ?? new Dictionary<string, int>())
+        {
+            if (pair.Key != skillId)
+            {
+                awakes[pair.Key] = pair.Value;
+            }
+        }
+
+        return build with
+        {
+            SpentPoints = spent,
+            AwakeChoices = awakes,
+            Loadout = build.Loadout.Where(l => l.SkillId != skillId).ToList(),
+        };
+    }
+
     private HexCell StartCell(ClassId first) =>
         HexCell.FromOffset(3, _data.ClassStats.Classes[first].DefaultBehavior switch
         {
@@ -95,19 +184,20 @@ public sealed class BuildGenerator
                 .ToList();
     }
 
-    private CharacterBuild Spend(Pcg32 rng, CharacterBuild build, IReadOnlyList<SkillCategory>? focus)
+    private CharacterBuild Spend(
+        Pcg32 rng, CharacterBuild build, IReadOnlyList<SkillCategory>? focus, string? never = null)
     {
-        var spent = new List<SpentPoint>();
+        var spent = build.SpentPoints!.ToList();
         while (true)
         {
-            var open = _progression.LearnableNow(build);
+            var open = _progression.LearnableNow(build).Where(o => o.SkillId != never).ToList();
             if (open.Count == 0)
             {
                 return build;
             }
 
             var wanted = open.Where(o => Wanted(Def(o.SkillId), focus)).ToList();
-            var pool = wanted.Count > 0 ? wanted : open.ToList();
+            var pool = wanted.Count > 0 ? wanted : open;
             var pick = pool[rng.NextInt(0, pool.Count - 1)];
             var free = _progression.PointsFor(build, pick.From)
                 - spent.Where(p => p.From == pick.From).Sum(p => p.Points);

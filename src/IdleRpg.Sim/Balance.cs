@@ -30,6 +30,15 @@ public sealed class Balance
 {
     public const string PairStudy = "pair";
     public const string GaugeStudy = "sorcererGauge";
+    public const string SwapStudy = "swap";
+    public const string RoleStageStudy = "roleStage";
+
+    /// <summary>Skills whose worth is measured by swapping each one out of builds that have it.</summary>
+    public static IReadOnlyList<string> SwappedSkills { get; } =
+        new[] { "sleep", "hold-person", "font-of-magic", "elemental-affinity", "thunderwave" };
+
+    // Enemies in a toughness run never run out.
+    private const int EndlessHp = 100_000_000;
 
     private readonly GameData _data;
     private readonly BuildGenerator _generator;
@@ -81,6 +90,8 @@ public sealed class Balance
         studies.AddRange(GaugeUses(options));
         progress?.Invoke("roles");
         studies.AddRange(Roles(options));
+        progress?.Invoke("swaps");
+        studies.AddRange(Swaps(options, sample, results));
         return new BalanceData(options.Seed, options.BuildsPerLevel, options.Fights, Presets, results, studies);
     }
 
@@ -243,19 +254,43 @@ public sealed class Balance
         new("control", new[] { SkillCategory.Control }, new[] { ClassId.Sorcerer }),
     };
 
+    // The stage a plain pure build of this level can just about win: the median over every class.
+    private int LimitStage(BalanceOptions options, int level)
+    {
+        var builds = BuildGenerator.Classes.SelectMany((classId, c) =>
+            Enumerable.Range(0, options.StudyBuilds).Select(i =>
+            {
+                var rng = Rng(options, 400 + (level * 10) + c, i);
+                var build = _generator.Build(rng, "limit", BuildGenerator.History(rng, (classId, level)));
+                return ("limit", level, build);
+            })).ToList();
+        var stages = new int[builds.Count];
+        Parallel.For(0, builds.Count, new ParallelOptions { MaxDegreeOfParallelism = options.Threads }, i =>
+            stages[i] = MaxStage(
+                options, _units.CreateParty(builds[i].build, builds[i].build.StartCell!.Value), RolePreset));
+        Array.Sort(stages);
+        return Math.Max(1, stages[stages.Length / 2]);
+    }
+
+    private const string RolePreset = "squad";
+
+    private static readonly string[] Measures =
+        { "damage", "healTotal", "healEffective", "controlHard", "controlOther", "defense", "defenseCapped" };
+
     // A pure class built toward one role, measured by what that role does in a squad fight.
     private IEnumerable<StudyRow> Roles(BalanceOptions options)
     {
-        const string preset = "squad";
-        // Stage 8 is long enough to show a role; 25 is past anyone, so time alive measures toughness.
         foreach (var level in new[] { 5, 10 })
         {
+            var stage = LimitStage(options, level);
+            yield return new StudyRow(RoleStageStudy, $"L{level}", options.StudyBuilds, stage);
             foreach (var role in RoleList)
             {
+                var measures = Measures.Where(m => m.StartsWith(role.Name, StringComparison.Ordinal)).ToList();
+                var rows = new List<(ClassId Class, decimal[] Values)>();
                 foreach (var classId in role.Specialists.Prepend(ClassId.Bard))
                 {
-                    var values = new decimal[options.StudyBuilds];
-                    var stage = role.Name == "defense" ? 25 : 8;
+                    var values = new decimal[options.StudyBuilds][];
                     Parallel.For(
                         0, options.StudyBuilds, new ParallelOptions { MaxDegreeOfParallelism = options.Threads }, i =>
                         {
@@ -263,50 +298,146 @@ public sealed class Balance
                             var build = _generator.Build(
                                 rng, "role", BuildGenerator.History(rng, (classId, level)), role.Focus);
                             var party = _units.CreateParty(build, build.StartCell!.Value);
-                            long amount = 0;
-                            long time = 0;
-                            for (var fight = 0; fight < options.Fights; fight++)
-                            {
-                                var result = Fight(party, preset, stage, options.Seed + (ulong)fight);
-                                amount += Amount(role.Name, result);
-                                time += result.DurationMs;
-                            }
-
-                            // Toughness is mean time alive; the others are per second of fight.
-                            values[i] = role.Name == "defense"
-                                ? decimal.Round((decimal)amount / options.Fights / 1000, 3)
-                                : time == 0 ? 0 : decimal.Round((decimal)amount * 1000 / time, 3);
+                            values[i] = MeasureRole(options, role.Name, measures, party, stage);
                         });
-                    yield return new StudyRow(
-                        $"role-{role.Name}-L{level}", classId.ToString(), values.Length,
-                        decimal.Round(values.Sum() / values.Length, 2));
+                    rows.Add((classId, Enumerable.Range(0, measures.Count)
+                        .Select(m => decimal.Round(values.Sum(v => v[m]) / values.Length, 2))
+                        .ToArray()));
+                }
+
+                for (var m = 0; m < measures.Count; m++)
+                {
+                    foreach (var (classId, values) in rows)
+                    {
+                        yield return new StudyRow(
+                            $"role-{measures[m]}-L{level}", classId.ToString(), options.StudyBuilds, values[m]);
+                    }
                 }
             }
         }
     }
 
-    // The hero is unit 1. Control counts milliseconds of status put on enemies.
-    private static long Amount(string role, BattleResult result)
+    // One value per measure. All but defense are per second of fight; control is status milliseconds.
+    private decimal[] MeasureRole(
+        BalanceOptions options, string role, IReadOnlyList<string> measures, IReadOnlyList<UnitSpec> party, int stage)
     {
-        const int hero = 1;
-        switch (role)
+        var amounts = new long[measures.Count];
+        long time = 0;
+        var capped = 0;
+        for (var fight = 0; fight < options.Fights; fight++)
+        {
+            var input = _stages.Create(stage, RolePreset, party, options.Seed + (ulong)fight);
+            if (role == "defense")
+            {
+                input = input with { Units = input.Units.Select(Endless).ToList(), Reserves = input.Reserves.Select(Endless).ToList() };
+            }
+
+            var result = BattleEngine.Run(input);
+            time += result.DurationMs;
+            var died = result.Events.OfType<DeathEvent>().FirstOrDefault(d => d.UnitId == Hero);
+            capped += died is null ? 1 : 0;
+            for (var m = 0; m < measures.Count; m++)
+            {
+                amounts[m] += Amount(measures[m], result);
+            }
+        }
+
+        return measures.Select((measure, m) => measure switch
+        {
+            "defense" => decimal.Round((decimal)amounts[m] / options.Fights / 1000, 3),
+            // Percent of fights the hero was still standing when time ran out.
+            "defenseCapped" => decimal.Round((decimal)capped * 100 / options.Fights, 1),
+            _ => time == 0 ? 0 : decimal.Round((decimal)amounts[m] * 1000 / time, 3),
+        }).ToArray();
+    }
+
+    private static UnitSpec Endless(UnitSpec unit) =>
+        unit.Side == Side.Enemy ? unit with { Stats = unit.Stats with { MaxHp = EndlessHp } } : unit;
+
+    private const int Hero = 1;
+
+    private static long Amount(string measure, BattleResult result)
+    {
+        switch (measure)
         {
             case "damage":
-                return result.Stats[hero - 1].DamageDealt;
-            case "heal":
+                return result.Stats[Hero - 1].DamageDealt;
+            case "healTotal":
                 return result.Events.Sum(e => e switch
                 {
-                    HealEvent h when h.UnitId == hero => (long)h.Amount,
-                    ShieldGainEvent s when s.UnitId == hero => s.Amount,
+                    HealEvent h when h.UnitId == Hero => (long)h.Offered,
+                    ShieldGainEvent s when s.UnitId == Hero => s.Amount,
                     _ => 0,
                 });
-            case "control":
-                return result.Events.Sum(e => e is StatusApplyEvent s && s.UnitId == hero && s.TargetId != hero
+            case "healEffective":
+                // The hero fights alone, so whatever its side's shields soak came from the hero.
+                return result.Events.Sum(e => e switch
+                {
+                    HealEvent h when h.UnitId == Hero => (long)h.Amount,
+                    DamageEvent d when d.TargetId == Hero => d.Absorbed,
+                    _ => 0,
+                });
+            case "controlHard":
+                return result.Events.Sum(e =>
+                    e is StatusApplyEvent s && s.UnitId == Hero && s.TargetId != Hero
+                        && StatusRules.IsImmobilizing(s.Status)
                     ? (long)s.DurationMs
                     : 0);
-            default:
-                return result.Events.OfType<DeathEvent>().FirstOrDefault(d => d.UnitId == hero)?.T
+            case "controlOther":
+                return result.Events.Sum(e => e switch
+                {
+                    StatusApplyEvent s when s.UnitId == Hero && s.TargetId != Hero
+                        && !StatusRules.IsImmobilizing(s.Status) => (long)s.DurationMs,
+                    ModifierApplyEvent m when m.UnitId == Hero && m.TargetId != Hero => m.DurationMs,
+                    _ => 0,
+                });
+            case "defense":
+                return result.Events.OfType<DeathEvent>().FirstOrDefault(d => d.UnitId == Hero)?.T
                     ?? result.DurationMs;
+            default:
+                return 0;
         }
     }
+
+    // The same builds with one skill traded for others: the only difference is that skill.
+    private IEnumerable<StudyRow> Swaps(
+        BalanceOptions options, IReadOnlyList<(string Id, int Level, CharacterBuild Build)> sample,
+        IReadOnlyList<BuildResult> results)
+    {
+        var scores = results.ToDictionary(r => r.Id, r => r.Score, StringComparer.Ordinal);
+        for (var s = 0; s < SwappedSkills.Count; s++)
+        {
+            var skill = SwappedSkills[s];
+            var pairs = new List<(string Id, int Level, CharacterBuild Build)>();
+            for (var i = 0; i < sample.Count && pairs.Count < options.StudyBuilds * SwapBuildsFactor; i++)
+            {
+                // Only builds that actually use it: equipped, or a passive they learned.
+                if (!results[i].Skills.Contains(skill, StringComparer.Ordinal))
+                {
+                    continue;
+                }
+
+                var swapped = _generator.Swap(Rng(options, 500 + s, i), sample[i].Build, skill);
+                if (swapped is not null)
+                {
+                    pairs.Add((sample[i].Id, sample[i].Level, swapped));
+                }
+            }
+
+            if (pairs.Count == 0)
+            {
+                continue;
+            }
+
+            var without = Measure(options, pairs);
+            yield return new StudyRow(SwapStudy, $"{skill}:with", pairs.Count, Mean(pairs.Select(p => scores[p.Id])));
+            yield return new StudyRow(SwapStudy, $"{skill}:without", pairs.Count, Mean(without.Select(r => r.Score)));
+            yield return new StudyRow(
+                SwapStudy, $"{skill}:betterWithout", pairs.Count,
+                decimal.Round((decimal)without.Count(r => r.Score > scores[r.Id]) * 100 / pairs.Count, 1));
+        }
+    }
+
+    // Swaps run on more builds than the other studies, since each one is a single pair.
+    private const int SwapBuildsFactor = 4;
 }

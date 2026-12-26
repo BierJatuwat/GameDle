@@ -72,6 +72,53 @@ public class BalanceTests
     }
 
     [Fact]
+    public void Swapping_a_skill_keeps_the_build_legal_and_takes_only_that_skill_out()
+    {
+        var generator = new BuildGenerator(Data);
+        var sample = new Balance(Data).Sample(new BalanceOptions(Seed: 3, BuildsPerLevel: 100, Fights: 1, Threads: 1));
+        var validator = Validator();
+        foreach (var skill in Balance.SwappedSkills)
+        {
+            var swapped = 0;
+            foreach (var (_, _, build) in sample.Where(s => s.Build.LevelOf(skill) > 0))
+            {
+                var changed = generator.Swap(new Pcg32(1), build, skill);
+                if (changed is null)
+                {
+                    continue;
+                }
+
+                swapped++;
+                Assert.Empty(validator.Validate(changed));
+                Assert.True(changed.LevelOf(skill) < build.LevelOf(skill));
+                Assert.DoesNotContain(changed.Loadout, l => l.SkillId == skill);
+                Assert.Equal(build.ClassLevels, changed.ClassLevels);
+            }
+
+            Assert.True(swapped > 0, skill);
+        }
+    }
+
+    [Fact]
+    public void Roles_are_measured_apart_for_total_and_effective_healing_and_hard_and_other_control()
+    {
+        var data = new Balance(Data).Run(Small);
+        List<StudyRow> Of(string study) => data.Studies.Where(s => s.Study == study).ToList();
+
+        Assert.All(Of(Balance.RoleStageStudy), r => Assert.True(r.Value >= 1));
+        foreach (var level in new[] { "L5", "L10" })
+        {
+            var total = Of($"role-healTotal-{level}");
+            var effective = Of($"role-healEffective-{level}");
+            Assert.Equal(new[] { "Bard", "Cleric" }, total.Select(r => r.Group));
+            Assert.All(total.Zip(effective), p => Assert.True(p.First.Value >= p.Second.Value));
+            Assert.NotEmpty(Of($"role-controlHard-{level}"));
+            Assert.NotEmpty(Of($"role-controlOther-{level}"));
+            Assert.All(Of($"role-defenseCapped-{level}"), r => Assert.InRange(r.Value, 0, 100));
+        }
+    }
+
+    [Fact]
     public void Comparing_two_runs_lists_what_changed()
     {
         var build = new BuildResult("L1-000", 1, "Fighter 1", new[] { 10 }, 10, Array.Empty<string>(), Array.Empty<string>());

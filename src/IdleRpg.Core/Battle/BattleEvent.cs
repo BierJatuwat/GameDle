@@ -43,7 +43,11 @@ public sealed record CastEvent(
     int Mp) : BattleEvent(T);
 
 public sealed record HealEvent(
-    int T, int UnitId, int TargetId, string SourceId, int Amount, int Hp) : BattleEvent(T);
+    int T, int UnitId, int TargetId, string SourceId, int Amount, int Hp) : BattleEvent(T)
+{
+    /// <summary>What the heal was worth, including what full HP wasted. Not part of the event log.</summary>
+    public int Offered { get; init; }
+}
 
 public sealed record ShieldGainEvent(
     int T, int UnitId, int TargetId, string SourceId, int Amount, int DurationMs, int ShieldTotal) : BattleEvent(T);
