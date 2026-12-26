@@ -40,7 +40,8 @@ public sealed class EffectContext
     /// <summary>One hit on the current target.</summary>
     public void Strike(AtkType atk, int skillBp, bool neverMiss = false, int damageDealtBp = 0, int hit = 0)
     {
-        if (_battle.Strike(_caster, _target, atk, skillBp, SourceId, neverMiss, damageDealtBp, Skill.Def, hit))
+        if (_battle.Strike(
+            _caster, _target, atk, skillBp, SourceId, neverMiss, damageDealtBp + Skill.SynergyBp, Skill.Def, hit))
         {
             _hits++;
         }
@@ -49,6 +50,15 @@ public sealed class EffectContext
             _misses++;
         }
     }
+
+    /// <summary>This target's place among the cast's targets, for skills that share hits out.</summary>
+    internal int TargetIndex { get; init; }
+
+    internal int TargetCount { get; init; } = 1;
+
+    /// <summary>Allies next to the target get a share of the same heal.</summary>
+    internal void SplashHeal(int amount, int bp) =>
+        _battle.SplashHeal(_caster, _target, SourceId, (int)Bp.Mul(WithHealPower(amount), bp));
 
     public bool TargetHasTag(UnitTag tag) => _target.Spec.Tags.Contains(tag);
 
@@ -77,7 +87,7 @@ public sealed class EffectContext
     public void Heal(int amount) => _battle.Heal(_caster, _target, SourceId, WithHealPower(amount));
 
     public void AddShield(int amount, int durationMs) =>
-        _battle.AddShield(_caster, _target, SourceId, amount, durationMs);
+        _battle.AddShield(_caster, _target, SourceId, amount, durationMs, Skill.Def.Traits);
 
     public void Push(int distance, bool pull) => _battle.Push(_caster, _target, distance, pull);
 
@@ -90,21 +100,26 @@ public sealed class EffectContext
     public void Debug(string message) => _battle.Debug(message);
 
     public void ApplyStatus(StatusId status, int durationMs, int valueBp, int chanceBp) =>
-        _battle.TryApplyStatus(_caster, _target, status, SourceId, durationMs, valueBp, chanceBp);
+        _battle.TryApplyStatus(
+            _caster, _target, status, SourceId, durationMs, valueBp, chanceBp,
+            Skill.Def.Trait(SkillTrait.SleepWakeBonus)?.Value ?? 0,
+            Skill.Def.Trait(SkillTrait.SleepDrain)?.Value ?? 0);
 
     /// <summary>On the caster when toCaster, else on the current target.</summary>
     public void ApplyModifier(bool toCaster, string stat, int valueBp, int? durationMs) =>
         _battle.AddModifier(_caster, toCaster ? _caster : _target, SourceId, stat, valueBp, durationMs);
 
     /// <summary>The attack value is locked now; bp is the total over the whole duration.</summary>
-    public void ApplyOverTime(OverTimeKind kind, StatusId? status, AtkType atk, int bp, int durationMs)
+    public void ApplyOverTime(OverTimeKind kind, StatusId? status, AtkType? atk, int bp, int durationMs)
     {
-        var type = DamageFormula.SelectAtk(atk, _caster.Atk(AtkType.P), _caster.Atk(AtkType.M)).Type;
-        var total = (int)Bp.Mul(_caster.Atk(type), bp);
+        var type = atk is { } wanted
+            ? DamageFormula.SelectAtk(wanted, _caster.Atk(AtkType.P), _caster.Atk(AtkType.M)).Type
+            : AtkType.P;
+        var total = (int)Bp.Mul(atk is null ? _target.MaxHp : _caster.Atk(type), bp);
         _battle.AddOverTime(
             _caster, _target, SourceId, kind, status, type,
             kind == OverTimeKind.Heal ? WithHealPower(total) : total,
-            durationMs, _battle.DamageDealtBp(_caster, Skill.Def));
+            durationMs, _battle.DamageDealtBp(_caster, Skill.Def) + (kind == OverTimeKind.Damage ? Skill.SynergyBp : 0));
     }
 
     public void CreateArea(AreaEffect area) => _battle.CreateArea(_caster, Skill, area, _cells);
@@ -113,5 +128,6 @@ public sealed class EffectContext
     public void AddTrigger(TriggerEffect trigger) =>
         _battle.AddTrigger(_caster, _target.Side == _caster.Side ? _target : _caster, Skill, trigger);
 
-    private int WithHealPower(int amount) => (int)Bp.Mul(amount, Bp.One + _caster.HealPowerBp);
+    private int WithHealPower(int amount) =>
+        (int)Bp.Mul(amount, Bp.One + _caster.HealPowerBp + Skill.SynergyBp);
 }

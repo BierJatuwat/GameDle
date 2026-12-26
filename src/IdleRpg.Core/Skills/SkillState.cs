@@ -24,4 +24,7 @@ internal sealed class ActiveShield
     public int Amount { get; set; }
 
     public int ExpiresAt { get; }
+
+    /// <summary>What the skill that made it does when it breaks.</summary>
+    public IReadOnlyList<SkillTrait> Traits { get; init; } = System.Array.Empty<SkillTrait>();
 }

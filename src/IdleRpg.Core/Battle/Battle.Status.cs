@@ -81,7 +81,7 @@ internal sealed partial class Battle
     /// <summary>Rolls for the status on an enemy (unless certain) and applies it.</summary>
     internal void TryApplyStatus(
         BattleUnit caster, BattleUnit target, StatusId status, string sourceId,
-        int durationMs, int valueBp, int chanceBp)
+        int durationMs, int valueBp, int chanceBp, int wakeBonusBp = 0, int drainBp = 0)
     {
         if (!target.Alive)
         {
@@ -120,7 +120,11 @@ internal sealed partial class Battle
         }
 
         target.Statuses.RemoveAll(s => s.Status == status && s.CasterId == caster.Id && s.SourceId == sourceId);
-        target.Statuses.Add(new ActiveStatus(status, valueBp, _now + durationMs, caster.Id, sourceId));
+        target.Statuses.Add(new ActiveStatus(status, valueBp, _now + durationMs, caster.Id, sourceId)
+        {
+            WakeBonusBp = wakeBonusBp,
+            DrainBp = drainBp,
+        });
         _events.Add(new StatusApplyEvent(_now, caster.Id, target.Id, status, sourceId, durationMs, valueBp, 1));
         if (StatusRules.IsImmobilizing(status))
         {
@@ -247,11 +251,48 @@ internal sealed partial class Battle
                     }
                 }
 
-                if (effect.Done >= effect.Beats && unit.OverTimes.Remove(effect) && effect.Status is { } status)
+                // The dead keep theirs, so that what happens on death can still see it.
+                if (unit.Alive && effect.Done >= effect.Beats && unit.OverTimes.Remove(effect) && effect.Status is { } status)
                 {
                     StatusEnded(unit, status);
                 }
             }
+        }
+    }
+
+    // Sleep that drains: a share of max HP each beat, without waking.
+    private void DrainSleepers()
+    {
+        foreach (var unit in _units)
+        {
+            var sleep = unit.Statuses.FirstOrDefault(s => s.Status == StatusId.Sleep && s.DrainBp > 0);
+            if (sleep is null || !unit.Alive)
+            {
+                continue;
+            }
+
+            var caster = _units.First(u => u.Id == sleep.CasterId);
+            var amount = (int)Math.Max(1, Bp.Mul(unit.MaxHp, sleep.DrainBp));
+            var broken = ApplyDamage(caster, unit, sleep.SourceId, amount, false, AtkType.M);
+            AfterDamage(caster, unit, broken, unit.Hp <= 0);
+        }
+    }
+
+    /// <summary>Removes up to count harmful statuses, oldest first.</summary>
+    private void Cleanse(BattleUnit unit, int count)
+    {
+        var harmful = unit.Statuses.Select(s => s.Status)
+            .Concat(unit.OverTimes.Where(o => o.Kind == OverTimeKind.Damage && o.Status != null)
+                .Select(o => o.Status!.Value))
+            .Where(s => s != StatusId.Stealth)
+            .Distinct()
+            .Take(count)
+            .ToList();
+        foreach (var status in harmful)
+        {
+            unit.Statuses.RemoveAll(s => s.Status == status);
+            unit.OverTimes.RemoveAll(o => o.Status == status);
+            StatusEnded(unit, status);
         }
     }
 

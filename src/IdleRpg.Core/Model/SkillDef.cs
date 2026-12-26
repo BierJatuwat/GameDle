@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace IdleRpg.Core;
 
@@ -31,4 +33,15 @@ public sealed record SkillDef(
     int CastTimeMs,
     bool IsBig,
     TargetingDef? Targeting,
-    IReadOnlyList<EffectDef> Effects);
+    IReadOnlyList<EffectDef> Effects)
+{
+    public IReadOnlyList<AwakeDef> Awakes { get; init; } = Array.Empty<AwakeDef>();
+
+    /// <summary>Added by awakes: applied once to the caster on each cast.</summary>
+    public IReadOnlyList<EffectDef> SelfEffects { get; init; } = Array.Empty<EffectDef>();
+
+    /// <summary>Added by awakes.</summary>
+    public IReadOnlyList<SkillTrait> Traits { get; init; } = Array.Empty<SkillTrait>();
+
+    public SkillTrait? Trait(string name) => Traits.FirstOrDefault(t => t.Name == name);
+}

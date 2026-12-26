@@ -28,6 +28,9 @@ public sealed record UnitStats(
 public sealed record EquippedSkill(
     SkillDef Def, int Level, SkillConditions? Conditions = null, int InitialCooldownMs = 0)
 {
+    /// <summary>Damage and healing bonus from the skill's prerequisites.</summary>
+    public int SynergyBp { get; init; }
+
     /// <summary>The player's element for a passive that asks for one.</summary>
     public SkillTag? Element { get; init; }
 }

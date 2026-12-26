@@ -46,6 +46,7 @@ internal sealed partial class Battle
         }
 
         TickOverTimes();
+        DrainSleepers();
     }
 
     private void ChangeMp(BattleUnit unit, int mp)
@@ -119,7 +120,11 @@ internal sealed partial class Battle
                 continue;
             }
 
-            var aim = _conditions.CasterAllows(unit, skill, _units) ? Aim(unit, skill, checkConditions: true) : null;
+            // An awake can cast a defense ahead of a big hit, whatever its usual condition says.
+            var urgent = skill.Def.Trait(SkillTrait.CastBeforeBigHit) is not null && Threatened(unit);
+            var aim = urgent ? Aim(unit, skill, checkConditions: false)
+                : _conditions.CasterAllows(unit, skill, _units) ? Aim(unit, skill, checkConditions: true)
+                : null;
             if (aim is null)
             {
                 unit.Blocked[i, 2]++;
@@ -194,6 +199,17 @@ internal sealed partial class Battle
             RemoveStatus(unit, StatusId.Stealth);
         }
 
+        if (skill.Def.Trait(SkillTrait.SpreadHits) is not null)
+        {
+            var everyone = _units.Where(u => IsAffected(unit, u, skill.Def.Targeting!.Affects)
+                && !u.HasStatus(StatusId.Stealth)
+                && u.Cell.DistanceTo(unit.Cell) <= skill.Def.Targeting!.Range).ToArray();
+            if (everyone.Length > 0)
+            {
+                aim = aim with { Targets = everyone };
+            }
+        }
+
         var action = new GaugeAction(unit);
         _action = action;
         var spent = SpendOnSpell(unit, skill.Def);
@@ -219,9 +235,14 @@ internal sealed partial class Battle
         }
 
         // Targets in id order; all of one target's effects before the next target.
-        foreach (var target in aim.Targets)
+        for (var index = 0; index < aim.Targets.Count; index++)
         {
-            var context = new EffectContext(this, unit, target, skill, aim.Cells);
+            var target = aim.Targets[index];
+            var context = new EffectContext(this, unit, target, skill, aim.Cells)
+            {
+                TargetIndex = index,
+                TargetCount = aim.Targets.Count,
+            };
             foreach (var (effect, handler) in perTarget)
             {
                 if (target.Hp <= 0 || context.Missed)
@@ -231,6 +252,23 @@ internal sealed partial class Battle
 
                 handler.Apply(context, effect);
             }
+
+            if (!context.Missed && skill.Def.Trait(SkillTrait.InterruptsBig) is not null
+                && target.Casting?.Skill.Def.IsBig == true)
+            {
+                CancelCast(target, CastInterruptReason.Interrupted);
+            }
+        }
+
+        var self = new EffectContext(this, unit, unit, skill, aim.Cells);
+        foreach (var effect in skill.Def.SelfEffects)
+        {
+            _effects.Find(effect)?.Apply(self, effect);
+        }
+
+        if (skill.Def.Trait(SkillTrait.Cleanse) is { } cleanse)
+        {
+            Cleanse(unit, cleanse.Value);
         }
 
         if (!spent)
@@ -407,14 +445,58 @@ internal sealed partial class Battle
             && (u.Side == caster.Side || !u.HasStatus(StatusId.Stealth))
             && u.Cell.DistanceTo(caster.Cell) <= skill.Def.Targeting!.Range);
 
+    private bool Threatened(BattleUnit unit) =>
+        _units.Any(u => u.Alive && u.Side != unit.Side && u.Casting is { } cast && cast.Skill.Def.IsBig
+            && (cast.Aim.Primary == unit || cast.Aim.Cells.Contains(unit.Cell)));
+
+    internal void SplashHeal(BattleUnit caster, BattleUnit centre, string sourceId, int amount)
+    {
+        foreach (var ally in _units.Where(u =>
+            u.Alive && u != centre && u.Side == centre.Side && u.Cell.DistanceTo(centre.Cell) == 1))
+        {
+            Heal(caster, ally, sourceId, amount);
+        }
+    }
+
+    /// <summary>A fixed hit from an awake on every enemy of the caster around a cell.</summary>
+    private void Explode(BattleUnit caster, HexCell centre, SkillTrait blast, string sourceId)
+    {
+        foreach (var target in _units
+            .Where(u => u.Alive && u.Side != caster.Side && u.Cell.DistanceTo(centre) <= blast.Radius)
+            .ToList())
+        {
+            if (target.Alive)
+            {
+                Strike(caster, target, AtkType.M, blast.Value, sourceId, neverMiss: true);
+            }
+        }
+    }
+
+    private void ShieldBroken(BattleUnit holder, ActiveShield shield)
+    {
+        var caster = _units.First(u => u.Id == shield.CasterId);
+        foreach (var trait in shield.Traits)
+        {
+            if (trait.Name == SkillTrait.MpOnShieldBreak && caster.Alive)
+            {
+                ChangeMp(caster, Math.Min(caster.MaxMp, caster.Mp + trait.Value));
+            }
+            else if (trait.Name == SkillTrait.ExplodeOnShieldBreak)
+            {
+                Explode(caster, holder.Cell, trait, shield.SourceId);
+            }
+        }
+    }
+
     private static int ShieldOf(BattleUnit unit) => unit.Shields.Sum(s => s.Amount);
 
     private int ApplyDamage(
-        BattleUnit source, BattleUnit target, string sourceId, int amount, bool crit, AtkType type)
+        BattleUnit source, BattleUnit target, string sourceId, int amount, bool crit, AtkType type,
+        bool pierce = false)
     {
         var remaining = amount;
-        var broken = new List<string>();
-        while (remaining > 0 && target.Shields.Count > 0)
+        var broken = new List<ActiveShield>();
+        while (!pierce && remaining > 0 && target.Shields.Count > 0)
         {
             var shield = target.Shields[0];
             var taken = Math.Min(remaining, shield.Amount);
@@ -422,7 +504,7 @@ internal sealed partial class Battle
             remaining -= taken;
             if (shield.Amount == 0)
             {
-                broken.Add(shield.SourceId);
+                broken.Add(shield);
                 target.Shields.RemoveAt(0);
             }
         }
@@ -433,9 +515,14 @@ internal sealed partial class Battle
         target.DamageTaken += lost;
         _events.Add(new DamageEvent(
             _now, source.Id, target.Id, sourceId, amount, amount - remaining, target.Hp, crit, type, ShieldOf(target)));
-        foreach (var shieldSource in broken)
+        foreach (var shield in broken)
         {
-            _events.Add(new ShieldBreakEvent(_now, target.Id, shieldSource, false, ShieldOf(target)));
+            _events.Add(new ShieldBreakEvent(_now, target.Id, shield.SourceId, false, ShieldOf(target)));
+        }
+
+        foreach (var shield in broken)
+        {
+            ShieldBroken(target, shield);
         }
 
         return broken.Count;
@@ -449,7 +536,9 @@ internal sealed partial class Battle
     }
 
     /// <summary>The same skill from the same caster replaces its earlier shield.</summary>
-    internal void AddShield(BattleUnit caster, BattleUnit target, string sourceId, int amount, int durationMs)
+    internal void AddShield(
+        BattleUnit caster, BattleUnit target, string sourceId, int amount, int durationMs,
+        IReadOnlyList<SkillTrait> traits)
     {
         if (amount <= 0)
         {
@@ -460,7 +549,7 @@ internal sealed partial class Battle
         var expiresAt = _now + durationMs;
         var index = target.Shields.FindIndex(s => s.ExpiresAt > expiresAt);
         target.Shields.Insert(
-            index < 0 ? target.Shields.Count : index, new ActiveShield(caster.Id, sourceId, amount, expiresAt));
+            index < 0 ? target.Shields.Count : index, new ActiveShield(caster.Id, sourceId, amount, expiresAt) { Traits = traits });
         _events.Add(new ShieldGainEvent(
             _now, caster.Id, target.Id, sourceId, amount, durationMs, ShieldOf(target)));
     }

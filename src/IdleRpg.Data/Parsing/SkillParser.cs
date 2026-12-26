@@ -72,6 +72,15 @@ internal static class SkillParser
             o.Error("tags", "an active skill needs exactly one of spell or physical");
         }
 
+        var awakes = o.Has("awakes") ? o.Objects("awakes", Awake) : (IReadOnlyList<AwakeDef>)Array.Empty<AwakeDef>();
+        for (var i = 0; i < awakes.Count; i++)
+        {
+            if (awakes[i].Tier != i + 1)
+            {
+                o.Error("awakes", "tiers must be listed as 1, 2, 3");
+            }
+        }
+
         return new SkillDef(
             id, name, kind, classes, maxLevel,
             o.Enum<SkillCategory>("category"),
@@ -82,7 +91,49 @@ internal static class SkillParser
             o.OptionalMs("castTimeMs"),
             o.Bool("isBig"),
             Targeting(o),
-            effects);
+            effects)
+        {
+            Awakes = awakes,
+        };
+    }
+
+    private static AwakeDef Awake(JsonObject o)
+    {
+        var tier = o.Int("tier");
+        return o.Has("choices")
+            ? new AwakeDef(tier, null, o.Objects("choices", Patch))
+            : new AwakeDef(tier, Patch(o), Array.Empty<AwakePatch>());
+    }
+
+    private static AwakePatch Patch(JsonObject o)
+    {
+        IReadOnlyList<EffectDef> Effects(string field) =>
+            o.Has(field) ? o.Objects(field, EffectParser.Parse) : (IReadOnlyList<EffectDef>)Array.Empty<EffectDef>();
+
+        return new AwakePatch
+        {
+            Effects = Effects("effects"),
+            SelfEffects = Effects("selfEffects"),
+            Traits = o.Has("traits") ? o.Objects("traits", Trait) : (IReadOnlyList<SkillTrait>)Array.Empty<SkillTrait>(),
+            Targeting = o.Has("targeting") ? Targeting(o) : null,
+            Category = o.Has("category") ? o.Enum<SkillCategory>("category") : (SkillCategory?)null,
+            Hits = o.Has("hits") ? o.Int("hits") : (int?)null,
+            DamageScaleBp = o.Has("damageScaleBp") ? o.Int("damageScaleBp") : (int?)null,
+            HealScaleBp = o.Has("healScaleBp") ? o.Int("healScaleBp") : (int?)null,
+            ShieldScaleBp = o.Has("shieldScaleBp") ? o.Int("shieldScaleBp") : (int?)null,
+            StatusDurationMs = o.Has("statusDurationMs") ? o.Ms("statusDurationMs") : (int?)null,
+        };
+    }
+
+    private static SkillTrait Trait(JsonObject o)
+    {
+        var name = o.String("name");
+        if (o.Has("name") && !SkillTrait.Known.Contains(name))
+        {
+            o.Error("name", $"unknown trait '{name}'");
+        }
+
+        return new SkillTrait(name, o.OptionalInt("value"), o.OptionalInt("radius"));
     }
 
     private static SkillClassDef Class(JsonObject o) =>

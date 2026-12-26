@@ -26,10 +26,11 @@ internal static class EffectParser
             case "shield":
                 return new ShieldEffect(AtkOrMaxHp(o), Scaled(o), o.Ms("durationMs"));
             case "overTime":
+                var kind = o.Enum<OverTimeKind>("kind");
                 return new OverTimeEffect(
-                    o.Enum<OverTimeKind>("kind"),
+                    kind,
                     o.Has("statusId") ? o.Enum<StatusId>("statusId") : (StatusId?)null,
-                    o.Enum<AtkType>("atk"),
+                    kind == OverTimeKind.Heal ? AtkOrMaxHp(o) : o.Enum<AtkType>("atk"),
                     Scaled(o, "totalBase", "totalPerLevel"),
                     o.Ms("durationMs"));
             case "status":

@@ -3,7 +3,14 @@ using System.Collections.Generic;
 namespace IdleRpg.Core;
 
 /// <summary>One application of a status. The unit has the status while any application remains.</summary>
-internal sealed record ActiveStatus(StatusId Status, int ValueBp, int ExpiresAt, int CasterId, string SourceId);
+internal sealed record ActiveStatus(StatusId Status, int ValueBp, int ExpiresAt, int CasterId, string SourceId)
+{
+    /// <summary>Sleep only: the bonus of the waking hit, 0 for the usual one.</summary>
+    public int WakeBonusBp { get; init; }
+
+    /// <summary>Sleep only: max HP lost per periodic beat without waking.</summary>
+    public int DrainBp { get; init; }
+}
 
 /// <summary>Temporary and permanent modifiers follow different stacking rules.</summary>
 internal sealed record ActiveModifier(string Stat, int ValueBp, int ExpiresAt, int CasterId, string SourceId)

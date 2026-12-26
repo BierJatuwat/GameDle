@@ -1,0 +1,58 @@
+using System;
+using System.Collections.Generic;
+
+namespace IdleRpg.Core;
+
+/// <summary>A behavior the engine knows by name, for what a plain effect cannot express.</summary>
+public sealed record SkillTrait(string Name, int Value = 0, int Radius = 0)
+{
+    public const string ResetCooldownOnCrit = "resetCooldownOnCrit";
+    public const string GaugePerTarget = "gaugePerTarget";
+    public const string InterruptsBig = "interruptsBig";
+    public const string Cleanse = "cleanse";
+    public const string SplashHeal = "splashHealBp";
+    public const string PiercesShields = "piercesShields";
+    public const string SpreadHits = "spreadHits";
+    public const string SpellCount = "spellCount";
+    public const string SleepWakeBonus = "sleepWakeBonusBp";
+    public const string SleepDrain = "sleepDrainBp";
+    public const string MpOnShieldBreak = "mpOnShieldBreak";
+    public const string ExplodeOnShieldBreak = "explodeOnShieldBreak";
+    public const string ExplodeOnBurningDeath = "explodeOnBurningDeath";
+    public const string CastBeforeBigHit = "castBeforeBigHit";
+
+    public static readonly IReadOnlyList<string> Known = new[]
+    {
+        ResetCooldownOnCrit, GaugePerTarget, InterruptsBig, Cleanse, SplashHeal, PiercesShields, SpreadHits,
+        SpellCount, SleepWakeBonus, SleepDrain, MpOnShieldBreak, ExplodeOnShieldBreak, ExplodeOnBurningDeath,
+        CastBeforeBigHit,
+    };
+}
+
+/// <summary>What one awake changes. Scales are basis points of the current value.</summary>
+public sealed record AwakePatch
+{
+    public IReadOnlyList<EffectDef> Effects { get; init; } = Array.Empty<EffectDef>();
+
+    /// <summary>Applied once to the caster on each cast.</summary>
+    public IReadOnlyList<EffectDef> SelfEffects { get; init; } = Array.Empty<EffectDef>();
+
+    public IReadOnlyList<SkillTrait> Traits { get; init; } = Array.Empty<SkillTrait>();
+
+    public TargetingDef? Targeting { get; init; }
+
+    public SkillCategory? Category { get; init; }
+
+    public int? Hits { get; init; }
+
+    public int? DamageScaleBp { get; init; }
+
+    public int? HealScaleBp { get; init; }
+
+    public int? ShieldScaleBp { get; init; }
+
+    public int? StatusDurationMs { get; init; }
+}
+
+/// <summary>Either one patch, or Choices the player picks one of.</summary>
+public sealed record AwakeDef(int Tier, AwakePatch? Patch, IReadOnlyList<AwakePatch> Choices);

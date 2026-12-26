@@ -338,13 +338,27 @@ internal sealed partial class Battle
         var variance = _rng.NextInt(_config.VarianceMinBp, _config.VarianceMaxBp);
         var type = DamageFormula.SelectAtk(atkType, unit.Atk(AtkType.P), unit.Atk(AtkType.M)).Type;
         var asleep = target.HasStatus(StatusId.Sleep);
+        var wake = 0;
+        if (asleep)
+        {
+            var own = target.Statuses.Where(s => s.Status == StatusId.Sleep).Max(s => s.WakeBonusBp);
+            wake = own > 0 ? own : _config.SleepWakeBonusBp;
+        }
+
         var amount = DamageFormula.Damage(
             _config, unit.Atk(type), skillBp, DamageDealtBp(unit, skill) + damageDealtBp,
-            target.Sum(Stat.DamageTaken) + (asleep ? _config.SleepWakeBonusBp : 0), crit,
+            target.Sum(Stat.DamageTaken) + wake, crit,
             unit.Stats.CritDamageBp + unit.Sum(Stat.CritDamage), variance, Defense(target, type));
 
-        CountPAtkHit(unit, type, hit);
-        var broken = ApplyDamage(unit, target, sourceId, amount, crit, type);
+        // Hits of one number count once, unless an awake counts each target.
+        CountPAtkHit(unit, type, skill?.Trait(SkillTrait.GaugePerTarget) is null ? hit : target.Id * 1000 + hit);
+        var broken = ApplyDamage(
+            unit, target, sourceId, amount, crit, type, skill?.Trait(SkillTrait.PiercesShields) is not null);
+        if (crit && skill?.Trait(SkillTrait.ResetCooldownOnCrit) is not null)
+        {
+            ResetCooldown(unit, skill.Id);
+        }
+
         var killed = target.Hp <= 0;
         if (asleep)
         {
@@ -357,16 +371,49 @@ internal sealed partial class Battle
         return true;
     }
 
+    private void ResetCooldown(BattleUnit unit, string skillId)
+    {
+        for (var i = 0; i < unit.Spec.Skills.Count; i++)
+        {
+            if (unit.Spec.Skills[i].Def.Id == skillId)
+            {
+                unit.SkillReadyAt[i] = _now;
+            }
+        }
+    }
+
+    // Repeats while deaths cause more deaths (docs/02 section 5).
     private void RemoveDead()
     {
-        foreach (var unit in _units)
+        bool removed;
+        do
         {
-            if (!unit.Removed && unit.Hp <= 0)
+            removed = false;
+            foreach (var unit in _units)
             {
-                unit.Removed = true;
-                _board.Release(unit.Cell);
-                CancelCast(unit, CastInterruptReason.Death);
-                _events.Add(new DeathEvent(_now, unit.Id));
+                if (!unit.Removed && unit.Hp <= 0)
+                {
+                    unit.Removed = true;
+                    removed = true;
+                    _board.Release(unit.Cell);
+                    CancelCast(unit, CastInterruptReason.Death);
+                    _events.Add(new DeathEvent(_now, unit.Id));
+                    ExplodeIfBurning(unit);
+                }
+            }
+        }
+        while (removed);
+    }
+
+    private void ExplodeIfBurning(BattleUnit dead)
+    {
+        foreach (var burn in dead.OverTimes.Where(o => o.Status == StatusId.Burn).ToList())
+        {
+            var blast = burn.Source.Spec.Skills
+                .FirstOrDefault(s => s.Def.Id == burn.SourceId)?.Def.Trait(SkillTrait.ExplodeOnBurningDeath);
+            if (blast is not null)
+            {
+                Explode(burn.Source, dead.Cell, blast, burn.SourceId);
             }
         }
     }

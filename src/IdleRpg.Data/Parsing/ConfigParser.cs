@@ -85,7 +85,10 @@ internal static class ConfigParser
             Child(o, "skillConditions", s => new SkillConditionConfig(
                 s.Int("finisherHpBelowBp"), s.Int("healHpBelowBp"), s.Int("buffEnemyRange")))!,
             o.Int("sleepWakeBonusBp"),
-            o.Int("triggerMaxDepth"));
+            o.Int("triggerMaxDepth"),
+            Child(o, "progression", p => new ProgressionConfig(
+                p.Int("maxClassLevel"), p.Int("jobLevelsPerClassLevel"), p.Int("activeCapPerClassLevel"),
+                p.IntList("awakeLevels"), p.IntList("subclassTiers")))!);
         o.Finish();
         return result;
     }

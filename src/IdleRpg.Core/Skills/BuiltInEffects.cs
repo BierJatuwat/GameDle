@@ -16,6 +16,12 @@ internal sealed class DamageHandler : EffectHandler<DamageEffect>
     protected override void Apply(EffectContext context, DamageEffect effect)
     {
         var hits = effect.Hits + effect.HitsPerLevel * (context.Level - 1);
+        if (context.Skill.Def.Trait(SkillTrait.SpreadHits) is not null)
+        {
+            // The same total, dealt round the targets one at a time.
+            hits = (hits + context.TargetCount - 1 - context.TargetIndex) / context.TargetCount;
+        }
+
         var bp = effect.Value.At(context.Level);
         for (var i = 0; i < hits; i++)
         {
@@ -33,8 +39,15 @@ internal sealed class DamageHandler : EffectHandler<DamageEffect>
 
 internal sealed class HealHandler : EffectHandler<HealEffect>
 {
-    protected override void Apply(EffectContext context, HealEffect effect) =>
-        context.Heal(context.ScaleAmount(effect.Atk, effect.Value.At(context.Level)));
+    protected override void Apply(EffectContext context, HealEffect effect)
+    {
+        var amount = context.ScaleAmount(effect.Atk, effect.Value.At(context.Level));
+        context.Heal(amount);
+        if (context.Skill.Def.Trait(SkillTrait.SplashHeal) is { } splash)
+        {
+            context.SplashHeal(amount, splash.Value);
+        }
+    }
 }
 
 internal sealed class ShieldHandler : EffectHandler<ShieldEffect>

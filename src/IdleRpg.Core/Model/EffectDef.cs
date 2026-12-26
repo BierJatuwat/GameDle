@@ -23,8 +23,9 @@ public sealed record HealEffect(AtkType? Atk, ScaledValue Value) : EffectDef;
 /// <summary>Scales from Atk, or from the target's max HP when Atk is null.</summary>
 public sealed record ShieldEffect(AtkType? Atk, ScaledValue Value, int DurationMs) : EffectDef;
 
+/// <summary>A heal with a null Atk scales from the target's max HP.</summary>
 public sealed record OverTimeEffect(
-    OverTimeKind Kind, StatusId? Status, AtkType Atk, ScaledValue Total, int DurationMs) : EffectDef;
+    OverTimeKind Kind, StatusId? Status, AtkType? Atk, ScaledValue Total, int DurationMs) : EffectDef;
 
 public sealed record StatusEffect(
     StatusId Status, int DurationMs, int ValueBp, ScaledValue ChanceBp) : EffectDef;

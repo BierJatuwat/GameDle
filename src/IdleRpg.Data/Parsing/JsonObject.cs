@@ -191,6 +191,18 @@ internal sealed class JsonObject
             return default;
         });
 
+    public IReadOnlyList<string> StringList(string field) =>
+        List(field, (item, path) =>
+        {
+            if (item.ValueKind == JsonValueKind.String)
+            {
+                return item.GetString()!;
+            }
+
+            _context.Error(Id, FieldPath(path), "expected a string");
+            return "";
+        });
+
     public IReadOnlyList<int> IntList(string field) =>
         List(field, (item, path) =>
         {

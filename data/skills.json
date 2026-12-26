@@ -35,6 +35,49 @@
         "perLevel": 1800,
         "hits": 1
       }
+    ],
+    "awakes": [
+      {
+        "tier": 1,
+        "effects": [
+          {
+            "type": "modifier",
+            "stat": "armorBp",
+            "base": -1000,
+            "perLevel": 0,
+            "durationMs": 6000,
+            "target": "enemies"
+          },
+          {
+            "type": "modifier",
+            "stat": "magicResistBp",
+            "base": -1000,
+            "perLevel": 0,
+            "durationMs": 6000,
+            "target": "enemies"
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "hits": 2,
+            "damageScaleBp": 6000
+          },
+          {
+            "damageScaleBp": 14000
+          }
+        ]
+      },
+      {
+        "tier": 3,
+        "traits": [
+          {
+            "name": "resetCooldownOnCrit"
+          }
+        ]
+      }
     ]
   },
   {
@@ -73,6 +116,48 @@
         "base": 9000,
         "perLevel": 1200,
         "hits": 1
+      }
+    ],
+    "awakes": [
+      {
+        "tier": 1,
+        "effects": [
+          {
+            "type": "overTime",
+            "kind": "damage",
+            "statusId": "bleed",
+            "atk": "P",
+            "totalBase": 6000,
+            "totalPerLevel": 0,
+            "durationMs": 6000
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "targeting": {
+              "range": 0,
+              "shape": {
+                "type": "circle",
+                "radius": 1
+              },
+              "affects": "enemies"
+            }
+          },
+          {
+            "damageScaleBp": 15000
+          }
+        ]
+      },
+      {
+        "tier": 3,
+        "traits": [
+          {
+            "name": "gaugePerTarget"
+          }
+        ]
       }
     ]
   },
@@ -119,6 +204,45 @@
         "chanceBase": 10000,
         "chancePerLevel": 0
       }
+    ],
+    "awakes": [
+      {
+        "tier": 1,
+        "selfEffects": [
+          {
+            "type": "shield",
+            "ofMaxHp": true,
+            "base": 500,
+            "perLevel": 0,
+            "durationMs": 4000
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "statusDurationMs": 2500
+          },
+          {
+            "effects": [
+              {
+                "type": "displace",
+                "mode": "push",
+                "distance": 2
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tier": 3,
+        "traits": [
+          {
+            "name": "interruptsBig"
+          }
+        ]
+      }
     ]
   },
   {
@@ -155,6 +279,46 @@
         "ofMaxHp": true,
         "base": 1500,
         "perLevel": 100
+      }
+    ],
+    "awakes": [
+      {
+        "tier": 1,
+        "traits": [
+          {
+            "name": "cleanse",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "effects": [
+              {
+                "type": "overTime",
+                "kind": "heal",
+                "ofMaxHp": true,
+                "totalBase": 1500,
+                "totalPerLevel": 100,
+                "durationMs": 6000
+              }
+            ]
+          },
+          {
+            "healScaleBp": 15000
+          }
+        ]
+      },
+      {
+        "tier": 3,
+        "traits": [
+          {
+            "name": "splashHealBp",
+            "value": 5000
+          }
+        ]
       }
     ]
   },
@@ -242,6 +406,58 @@
         "perLevel": 3500,
         "hits": 1
       }
+    ],
+    "awakes": [
+      {
+        "tier": 1,
+        "effects": [
+          {
+            "type": "overTime",
+            "kind": "damage",
+            "statusId": "burn",
+            "atk": "M",
+            "totalBase": 6000,
+            "totalPerLevel": 0,
+            "durationMs": 6000
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "targeting": {
+              "range": 1,
+              "shape": {
+                "type": "cone",
+                "depth": 3
+              },
+              "affects": "enemies"
+            }
+          },
+          {
+            "targeting": {
+              "range": 2,
+              "shape": {
+                "type": "single"
+              },
+              "affects": "enemies"
+            },
+            "category": "singleDamage",
+            "damageScaleBp": 20000
+          }
+        ]
+      },
+      {
+        "tier": 3,
+        "traits": [
+          {
+            "name": "explodeOnBurningDeath",
+            "value": 10000,
+            "radius": 1
+          }
+        ]
+      }
     ]
   },
   {
@@ -282,6 +498,40 @@
         "hits": 3,
         "hitsPerLevel": 1,
         "neverMiss": true
+      }
+    ],
+    "awakes": [
+      {
+        "tier": 1,
+        "traits": [
+          {
+            "name": "piercesShields"
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "damageScaleBp": 13000
+          },
+          {
+            "traits": [
+              {
+                "name": "spreadHits"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tier": 3,
+        "traits": [
+          {
+            "name": "spellCount",
+            "value": 2
+          }
+        ]
       }
     ]
   },
@@ -326,6 +576,44 @@
         "chanceBase": 7000,
         "chancePerLevel": 200
       }
+    ],
+    "awakes": [
+      {
+        "tier": 1,
+        "traits": [
+          {
+            "name": "sleepWakeBonusBp",
+            "value": 8000
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "targeting": {
+              "range": 4,
+              "shape": {
+                "type": "circle",
+                "radius": 1
+              },
+              "affects": "enemies"
+            }
+          },
+          {
+            "statusDurationMs": 4500
+          }
+        ]
+      },
+      {
+        "tier": 3,
+        "traits": [
+          {
+            "name": "sleepDrainBp",
+            "value": 150
+          }
+        ]
+      }
     ]
   },
   {
@@ -364,6 +652,42 @@
         "base": 8000,
         "perLevel": 1000,
         "durationMs": 4000
+      }
+    ],
+    "awakes": [
+      {
+        "tier": 1,
+        "traits": [
+          {
+            "name": "mpOnShieldBreak",
+            "value": 4
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "shieldScaleBp": 15000
+          },
+          {
+            "traits": [
+              {
+                "name": "explodeOnShieldBreak",
+                "value": 10000,
+                "radius": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tier": 3,
+        "traits": [
+          {
+            "name": "castBeforeBigHit"
+          }
+        ]
       }
     ]
   },

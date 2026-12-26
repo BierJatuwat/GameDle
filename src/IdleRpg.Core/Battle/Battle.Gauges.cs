@@ -60,7 +60,8 @@ internal sealed partial class Battle
             var full = gauge.Def.FullAtTier(gauge.Tier);
             if (gauge.Def.CountsOn == GaugeCount.SpellCast && unit.GaugeValues[i] < full)
             {
-                unit.GaugeValues[i]++;
+                var worth = skill.Trait(SkillTrait.SpellCount)?.Value ?? 1;
+                unit.GaugeValues[i] = System.Math.Min(full, unit.GaugeValues[i] + worth);
                 _events.Add(new GaugeChangeEvent(_now, unit.Id, gauge.Def.Id, unit.GaugeValues[i], full));
             }
         }

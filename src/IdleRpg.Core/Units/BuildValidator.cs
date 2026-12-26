@@ -1,0 +1,285 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace IdleRpg.Core;
+
+/// <summary>Code is stable; Message is for people.</summary>
+public sealed record BuildError(string Code, string Message, string? SkillId = null);
+
+public static class BuildErrorCodes
+{
+    public const string EmptyClassHistory = "EMPTY_CLASS_HISTORY";
+    public const string UnknownClass = "UNKNOWN_CLASS";
+    public const string TotalLevelExceeded = "TOTAL_LEVEL_EXCEEDED";
+    public const string InvalidJobLevel = "INVALID_JOB_LEVEL";
+    public const string UnknownSkill = "UNKNOWN_SKILL";
+    public const string InvalidPoints = "INVALID_POINTS";
+    public const string DuplicateSkill = "DUPLICATE_SKILL";
+    public const string WrongClassPoints = "WRONG_CLASS_POINTS";
+    public const string PointsExceeded = "POINTS_EXCEEDED";
+    public const string NotUnlocked = "NOT_UNLOCKED";
+    public const string PrereqNotMet = "PREREQ_NOT_MET";
+    public const string AboveCap = "ABOVE_CAP";
+    public const string TooManyActive = "TOO_MANY_ACTIVE";
+    public const string NotEquippable = "NOT_EQUIPPABLE";
+    public const string ElementMissing = "ELEMENT_MISSING";
+    public const string AwakeChoiceMissing = "AWAKE_CHOICE_MISSING";
+    public const string AwakeChoiceInvalid = "AWAKE_CHOICE_INVALID";
+    public const string SubclassNotAvailable = "SUBCLASS_NOT_AVAILABLE";
+    public const string TooManyGaugeUses = "TOO_MANY_GAUGE_USES";
+    public const string GaugeUseNotAvailable = "GAUGE_USE_NOT_AVAILABLE";
+}
+
+/// <summary>The one set of build rules, for the UI and the server alike. Returns every problem.</summary>
+public sealed class BuildValidator
+{
+    private static readonly SkillTag[] Elements =
+    {
+        SkillTag.Fire, SkillTag.Cold, SkillTag.Lightning, SkillTag.Radiant, SkillTag.Necrotic,
+        SkillTag.Thunder, SkillTag.Force, SkillTag.Psychic, SkillTag.Poison,
+    };
+
+    private readonly IReadOnlyList<SkillDef> _skills;
+    private readonly ClassTiers _tiers;
+    private readonly CombatConfig _config;
+    private readonly Progression _progression;
+
+    public BuildValidator(IReadOnlyList<SkillDef> skills, ClassTiers tiers, CombatConfig config)
+    {
+        _skills = skills;
+        _tiers = tiers;
+        _config = config;
+        _progression = new Progression(skills, config.Progression, tiers);
+    }
+
+    public IReadOnlyList<BuildError> Validate(CharacterBuild build)
+    {
+        var errors = new List<BuildError>();
+        void Add(string code, string message, string? skill = null) =>
+            errors.Add(new BuildError(code, message, skill));
+
+        var rules = _config.Progression;
+        foreach (var name in build.UnknownClasses)
+        {
+            Add(BuildErrorCodes.UnknownClass, $"there is no class '{name}'");
+        }
+
+        foreach (var value in build.ClassLevels.Where(c => !Enum.IsDefined(typeof(ClassId), c)).Distinct())
+        {
+            if (build.UnknownClasses.Count == 0)
+            {
+                Add(BuildErrorCodes.UnknownClass, $"there is no class '{(int)value}'");
+            }
+        }
+
+        if (build.ClassLevels.Count == 0)
+        {
+            Add(BuildErrorCodes.EmptyClassHistory, "a character needs at least one class level");
+        }
+        else if (build.ClassLevels.Count > rules.MaxClassLevel)
+        {
+            Add(BuildErrorCodes.TotalLevelExceeded,
+                $"{build.ClassLevels.Count} class levels, the most is {rules.MaxClassLevel}");
+        }
+
+        if (build.CurrentJobLevel < 1 || build.CurrentJobLevel > rules.JobLevelsPerClassLevel)
+        {
+            Add(BuildErrorCodes.InvalidJobLevel, $"job level must be from 1 to {rules.JobLevelsPerClassLevel}");
+        }
+
+        Points(build, Add);
+        Skills(build, Add);
+        Loadout(build, Add);
+        Subclasses(build, Add);
+        Gauges(build, Add);
+        return errors;
+    }
+
+    private void Points(CharacterBuild build, Action<string, string, string?> add)
+    {
+        if (build.SpentPoints is not { } spent)
+        {
+            foreach (var repeated in build.SkillLevels.GroupBy(s => s.SkillId).Where(g => g.Count() > 1))
+            {
+                add(BuildErrorCodes.DuplicateSkill, $"'{repeated.Key}' is listed twice", repeated.Key);
+            }
+
+            return;
+        }
+
+        foreach (var point in spent)
+        {
+            if (point.Points < 0)
+            {
+                add(BuildErrorCodes.InvalidPoints, $"'{point.SkillId}' has negative points", point.SkillId);
+            }
+
+            var skill = Find(point.SkillId);
+            if (skill is null)
+            {
+                continue;
+            }
+
+            var tree = skill.Classes.FirstOrDefault(c => c.Class == point.From);
+            if (tree is null)
+            {
+                add(BuildErrorCodes.WrongClassPoints, $"'{skill.Id}' is not a skill of {point.From}", skill.Id);
+            }
+            else if (!Progression.Unlocked(build, tree))
+            {
+                add(BuildErrorCodes.NotUnlocked,
+                    $"'{skill.Id}' needs {point.From} level {tree.UnlockLevel}", skill.Id);
+            }
+            else if (!_progression.PrerequisitesMet(build, tree))
+            {
+                add(BuildErrorCodes.PrereqNotMet,
+                    $"'{skill.Id}' is missing a prerequisite in the {point.From} tree", skill.Id);
+            }
+        }
+
+        foreach (var group in spent.GroupBy(p => p.From).OrderBy(g => g.Key))
+        {
+            var used = group.Sum(p => p.Points);
+            var earned = _progression.PointsFor(build, group.Key);
+            if (used > earned)
+            {
+                add(BuildErrorCodes.PointsExceeded, $"{used} {group.Key} points spent, {earned} earned", null);
+            }
+        }
+    }
+
+    private void Skills(CharacterBuild build, Action<string, string, string?> add)
+    {
+        foreach (var id in build.LearnedSkillIds())
+        {
+            var skill = Find(id);
+            if (skill is null)
+            {
+                add(BuildErrorCodes.UnknownSkill, $"there is no skill '{id}'", id);
+                continue;
+            }
+
+            var level = build.LevelOf(id);
+            if (level < 0)
+            {
+                add(BuildErrorCodes.InvalidPoints, $"'{id}' has a negative level", id);
+            }
+
+            if (level < 1)
+            {
+                continue;
+            }
+
+            // With points the unlock rules are per spending class; without, any tree may satisfy them.
+            var open = skill.Classes.Where(c => Progression.Unlocked(build, c)).ToList();
+            if (build.SpentPoints is null)
+            {
+                if (open.Count == 0)
+                {
+                    add(BuildErrorCodes.NotUnlocked, $"no class level here unlocks '{id}'", id);
+                }
+                else if (!open.Any(t => _progression.PrerequisitesMet(build, t)))
+                {
+                    add(BuildErrorCodes.PrereqNotMet, $"'{id}' is missing a prerequisite", id);
+                }
+            }
+
+            var cap = _progression.Cap(build, skill);
+            if (level > skill.MaxLevel || (cap > 0 && level > cap))
+            {
+                add(BuildErrorCodes.AboveCap, $"'{id}' is level {level}, the cap is {cap}", id);
+            }
+
+            if (skill.Effects.Any(e => e is ModifierEffect { Choice: "element" })
+                && !(build.Element is { } element && Elements.Contains(element)))
+            {
+                add(BuildErrorCodes.ElementMissing, $"'{id}' needs an element", id);
+            }
+
+            var choice = skill.Awakes.FirstOrDefault(a => a.Choices.Count > 0);
+            if (choice is not null && level >= rules(choice.Tier) && !build.AwakeChoices.ContainsKey(id))
+            {
+                add(BuildErrorCodes.AwakeChoiceMissing, $"'{id}' needs its tier {choice.Tier} awake chosen", id);
+            }
+        }
+
+        foreach (var chosen in build.AwakeChoices.OrderBy(c => c.Key, StringComparer.Ordinal))
+        {
+            var choices = Find(chosen.Key)?.Awakes.FirstOrDefault(a => a.Choices.Count > 0)?.Choices.Count ?? 0;
+            if (choices > 0 && (chosen.Value < 0 || chosen.Value >= choices))
+            {
+                add(BuildErrorCodes.AwakeChoiceInvalid,
+                    $"'{chosen.Key}' has no awake choice {chosen.Value}", chosen.Key);
+            }
+        }
+
+        int rules(int tier) => _config.Progression.AwakeLevels[tier - 1];
+    }
+
+    private void Loadout(CharacterBuild build, Action<string, string, string?> add)
+    {
+        if (build.Loadout.Count > _config.MaxActiveSlots)
+        {
+            add(BuildErrorCodes.TooManyActive,
+                $"{build.Loadout.Count} active skills, the most is {_config.MaxActiveSlots}", null);
+        }
+
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var entry in build.Loadout)
+        {
+            var skill = Find(entry.SkillId);
+            if (skill is null)
+            {
+                add(BuildErrorCodes.UnknownSkill, $"there is no skill '{entry.SkillId}'", entry.SkillId);
+            }
+            else if (!seen.Add(skill.Id))
+            {
+                add(BuildErrorCodes.DuplicateSkill, $"'{skill.Id}' is equipped twice", skill.Id);
+            }
+            else if (skill.Kind != SkillKind.Active || build.LevelOf(skill.Id) < 1)
+            {
+                add(BuildErrorCodes.NotEquippable, $"'{skill.Id}' is not a learned active skill", skill.Id);
+            }
+        }
+    }
+
+    private void Subclasses(CharacterBuild build, Action<string, string, string?> add)
+    {
+        foreach (var picked in build.Subclasses.OrderBy(s => s.Key))
+        {
+            var tier = _progression.Tier(build, picked.Key);
+            var allowed = _config.Progression.SubclassTiers.Count(t => tier >= t);
+            if (picked.Value.Count > allowed || picked.Value.Distinct().Count() != picked.Value.Count)
+            {
+                add(BuildErrorCodes.SubclassNotAvailable,
+                    $"{picked.Key} allows {allowed} different subclasses, {picked.Value.Count} chosen", null);
+            }
+        }
+    }
+
+    private void Gauges(CharacterBuild build, Action<string, string, string?> add)
+    {
+        if (build.GaugeUses is not { } choices)
+        {
+            return;
+        }
+
+        if (choices.Count > _config.MaxGaugeUses)
+        {
+            add(BuildErrorCodes.TooManyGaugeUses, $"the most is {_config.MaxGaugeUses} gauge uses", null);
+        }
+
+        foreach (var choice in choices)
+        {
+            var open = _tiers.Gauges.Any(g =>
+                g.Uses.Any(u => u.Id == choice.UseId && u.MinTier <= _progression.Tier(build, g.Class)));
+            if (!open)
+            {
+                add(BuildErrorCodes.GaugeUseNotAvailable, $"gauge use '{choice.UseId}' is not available", null);
+            }
+        }
+    }
+
+    private SkillDef? Find(string id) => _skills.FirstOrDefault(s => s.Id == id);
+}

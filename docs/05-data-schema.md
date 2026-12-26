@@ -61,3 +61,15 @@ passive ใช้ `modifier` แบบ `durationMs: null` หรือ `trigger`
 
 ## การตรวจตอนโหลด
 ต้องล้มพร้อมข้อความที่บอก id และ field เมื่อ: id ซ้ำ, `requires` อ้างสกิลที่ไม่มีในคลาสเดียวกัน, tree มีวงวน, เวลาไม่หาร 100 ลงตัว, active ไม่มี `noteType`/`category`, หรือมี field ที่ไม่รู้จัก
+
+## Awake
+สกิล active มี `awakes` ได้ เรียง `tier` 1, 2, 3 ขั้นหนึ่งเป็น patch เดียว หรือ `{ "tier": 2, "choices": [patch, patch] }` patch มีช่อง (ใส่เฉพาะที่ใช้):
+`effects` (ต่อท้าย effect ต่อเป้า), `selfEffects` (เกิดกับผู้ใช้ครั้งเดียวต่อการร่าย), `traits[]` (`name, value, radius`), `targeting`, `category`, `hits`, `damageScaleBp`, `healScaleBp`, `shieldScaleBp`, `statusDurationMs`
+
+ชื่อ trait อยู่ใน `Model/AwakeDef.cs` ชื่อที่ไม่รู้จักโหลดไม่ผ่าน `overTime` แบบ `heal` ใช้ `ofMaxHp` แทน `atk` ได้
+
+## ค่าการเติบโต
+`combat-config.json` → `progression`: `maxClassLevel, jobLevelsPerClassLevel, activeCapPerClassLevel, awakeLevels[3], subclassTiers[]`
+
+## ข้อมูล build
+รูปแบบตาม 03 ข้อ 9 อ่านและเขียนด้วย `BuildJson` เพิ่ม `name`, `element` ได้ และใช้ `skills: [{ "skill", "level" }]` แทน `spentPoints` ได้สำหรับ build ทดสอบ

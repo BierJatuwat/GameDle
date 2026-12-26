@@ -41,5 +41,12 @@
   "treeSynergyBpPerLevel": 200,
   "maxActiveSlots": 6,
   "maxGaugeUses": 3,
-  "overTimeIntervalMs": 1000
+  "overTimeIntervalMs": 1000,
+  "progression": {
+    "maxClassLevel": 10,
+    "jobLevelsPerClassLevel": 20,
+    "activeCapPerClassLevel": 5,
+    "awakeLevels": [6, 11, 16],
+    "subclassTiers": [2, 4]
+  }
 }
