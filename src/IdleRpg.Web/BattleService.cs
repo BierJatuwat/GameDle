@@ -1,10 +1,13 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using IdleRpg.Core;
 using IdleRpg.Data;
 
 namespace IdleRpg.Web;
 
-public sealed record BattleRequest(string? Build, int Stage, string? Preset, long Seed);
+/// <summary>Custom, when present, is the editor's own build and Build is ignored.</summary>
+public sealed record BattleRequest(
+    string? Build, int Stage, string? Preset, long Seed, JsonElement? Custom = null);
 
 public sealed record BattleResponse(
     string Outcome, string Reason, int DurationMs, BoardConfig Board,
@@ -31,6 +34,8 @@ public sealed class BattleService
 
     public IReadOnlyList<NamedBuild> Builds { get; }
 
+    public Editor Editor => new(_data);
+
     public IReadOnlyList<StagePreset> Presets => _data.Stage.Presets;
 
     public IReadOnlyList<CompanionDef> Companions => _data.Companions.Types;
@@ -46,8 +51,10 @@ public sealed class BattleService
     /// <summary>Null with a message when the request names something that does not exist.</summary>
     public BattleResponse? Run(BattleRequest request, out string? problem)
     {
-        var build = Builds.FirstOrDefault(b => b.Id == request.Build);
-        problem = build is null ? "unknown build"
+        var build = request.Custom is { } custom
+            ? Custom(custom, out var broken)
+            : Named(request.Build, out broken);
+        problem = build is null ? broken
             : Presets.All(p => p.Id != request.Preset) ? "unknown preset"
             : request.Stage < 1 || request.Stage > MaxStage ? $"stage must be from 1 to {MaxStage}"
             : request.Seed < 0 ? "seed must not be negative"
@@ -65,6 +72,43 @@ public sealed class BattleService
             result.Reason == EndReason.Timeout ? "timeout" : "elimination",
             result.DurationMs, _data.Combat.Board,
             result.Events.Select(EventJson.Write).ToList(), BattleSummary.From(result));
+    }
+
+    private NamedBuild? Named(string? id, out string? problem)
+    {
+        var build = Builds.FirstOrDefault(b => b.Id == id);
+        problem = build is null ? "unknown build" : null;
+        return build;
+    }
+
+    private NamedBuild? Custom(JsonElement json, out string? problem)
+    {
+        CharacterBuild build;
+        try
+        {
+            build = BuildJson.Read(json.GetRawText());
+        }
+        catch (GameDataException e)
+        {
+            problem = e.Message;
+            return null;
+        }
+
+        var errors = new BuildValidator(_data.Skills, _data.ClassTiers, _data.Combat, _data.Companions)
+            .Validate(build);
+        if (errors.Count > 0)
+        {
+            problem = string.Join("; ", errors.Select(e => e.Code + ": " + e.Message));
+            return null;
+        }
+
+        problem = null;
+        if (string.IsNullOrWhiteSpace(build.Name))
+        {
+            build = build with { Name = "hero" };
+        }
+
+        return new NamedBuild(build.Name, build, build.StartCell ?? HexCell.FromOffset(3, 1));
     }
 
     // Enemy skills have no display name in the data.

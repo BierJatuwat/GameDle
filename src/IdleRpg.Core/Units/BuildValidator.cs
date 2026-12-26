@@ -30,6 +30,7 @@ public static class BuildErrorCodes
     public const string UnknownCompanionSkill = "UNKNOWN_COMPANION_SKILL";
     public const string TooManyCompanionSkills = "TOO_MANY_COMPANION_SKILLS";
     public const string CompanionCellInvalid = "COMPANION_CELL_INVALID";
+    public const string StartCellInvalid = "START_CELL_INVALID";
     public const string TooManySecrets = "TOO_MANY_SECRETS";
     public const string SecretNotAllowed = "SECRET_NOT_ALLOWED";
     public const string SubclassNotAvailable = "SUBCLASS_NOT_AVAILABLE";
@@ -104,6 +105,11 @@ public sealed class BuildValidator
         Subclasses(build, Add);
         Gauges(build, Add);
         Companion(build, Add);
+        if (build.StartCell is { } start && !OnPlayerSide(start))
+        {
+            Add(BuildErrorCodes.StartCellInvalid, "a character starts on the player's side of the board");
+        }
+
         return errors;
     }
 
@@ -357,12 +363,18 @@ public sealed class BuildValidator
             add(BuildErrorCodes.UnknownCompanionSkill, $"'{id}' is not a skill of {type.Id}", id);
         }
 
-        if (choice.StartCell is { } cell
-            && (cell.Col < 0 || cell.Col >= _config.Board.Cols || cell.Row < 0 || cell.Row >= _config.Board.PlayerRows))
+        if (choice.StartCell is { } cell && !OnPlayerSide(cell))
         {
             add(BuildErrorCodes.CompanionCellInvalid, "a companion starts on the player's side of the board", null);
         }
+        else if (choice.StartCell is { } taken && taken == build.StartCell)
+        {
+            add(BuildErrorCodes.CompanionCellInvalid, "the companion and the character share a cell", null);
+        }
     }
+
+    private bool OnPlayerSide(HexCell cell) =>
+        cell.Col >= 0 && cell.Col < _config.Board.Cols && cell.Row >= 0 && cell.Row < _config.Board.PlayerRows;
 
     private SkillDef? Find(string id) => _skills.FirstOrDefault(s => s.Id == id);
 }

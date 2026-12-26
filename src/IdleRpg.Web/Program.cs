@@ -14,6 +14,8 @@ builder.Services.AddSingleton(new BattleService(
         .Concat(BuildFile.Load(Path.Combine(dataPath, "companion-builds.json")))
         .ToList()));
 
+builder.Services.AddSingleton(services => services.GetRequiredService<BattleService>().Editor);
+
 var app = builder.Build();
 app.UseDefaultFiles();
 app.UseStaticFiles();
@@ -37,5 +39,15 @@ app.MapPost("/api/battle", (BattleRequest request, BattleService battles) =>
     battles.Run(request, out var problem) is { } response
         ? Results.Ok(response)
         : Results.BadRequest(new { error = problem }));
+
+app.MapGet("/api/editor/data", (Editor editor) => editor.Data());
+
+app.MapPost("/api/editor/check", async (HttpRequest request, Editor editor) =>
+{
+    using var reader = new StreamReader(request.Body);
+    return editor.Check(await reader.ReadToEndAsync(), out var problem) is { } report
+        ? Results.Json(report, Editor.Options)
+        : Results.BadRequest(new { error = problem });
+});
 
 app.Run();

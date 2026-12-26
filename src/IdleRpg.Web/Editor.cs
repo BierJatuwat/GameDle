@@ -1,0 +1,85 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using IdleRpg.Core;
+using IdleRpg.Data;
+
+namespace IdleRpg.Web;
+
+/// <summary>The two things the build editor asks the server: what exists, and what a build is.</summary>
+public sealed class Editor
+{
+    public static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
+    {
+        // Class names stay as the build JSON spells them; the first converter that fits wins.
+        Converters =
+        {
+            new JsonStringEnumConverter<ClassId>(), new JsonStringEnumConverter(JsonNamingPolicy.CamelCase),
+        },
+    };
+
+    private readonly GameData _data;
+    private readonly BuildAdvisor _advisor;
+
+    public Editor(GameData data)
+    {
+        _data = data;
+        _advisor = new BuildAdvisor(data);
+    }
+
+    public BuildReport? Check(string json, out string? problem)
+    {
+        try
+        {
+            problem = null;
+            return _advisor.Check(BuildJson.Read(json));
+        }
+        catch (GameDataException e)
+        {
+            problem = e.Message;
+            return null;
+        }
+    }
+
+    /// <summary>Class names are sent as the build JSON spells them.</summary>
+    public IResult Data() => Results.Json(new
+    {
+        classes = Enum.GetNames<ClassId>(),
+        maxClassLevel = _data.Combat.Progression.MaxClassLevel,
+        maxJobLevel = _data.Combat.Progression.JobLevelsPerClassLevel,
+        maxActive = _data.Combat.MaxActiveSlots,
+        maxGaugeUses = _data.Combat.MaxGaugeUses,
+        board = _data.Combat.Board,
+        skills = _data.Skills.Select(s => new
+        {
+            id = s.Id,
+            name = s.Name,
+            passive = s.Kind == SkillKind.Passive,
+            trees = s.Classes.Select(c => new
+            {
+                classId = c.Class.ToString(),
+                unlock = c.UnlockLevel,
+                requires = c.Requires.Select(r => new { skill = r.SkillId, anyOfUnlock = r.AnyOfUnlockLevel, level = r.Level }),
+            }),
+        }),
+        companions = _data.Companions.Types.Select(t => new
+        {
+            id = t.Id,
+            name = t.Name,
+            skills = t.Skills.Select(k => new
+            {
+                id = k.Id,
+                name = k.Name,
+                text = SkillText.Describe(
+                    new SkillDef(
+                        k.Id, k.Name, SkillKind.Active, Array.Empty<SkillClassDef>(), 1, k.Category, null,
+                        Array.Empty<SkillTag>(), k.CooldownMs, 0, 0, false, k.Targeting, k.Effects),
+                    1),
+            }),
+        }),
+        maxCompanionSkills = _data.Companions.MaxSkills,
+        behaviors = new[] { "frontline", "keepDistance", "flanker", "guardBack" },
+        elements = new[] { "fire", "cold", "lightning", "radiant", "necrotic", "thunder", "force", "psychic", "poison" },
+        statuses = Enum.GetValues<StatusId>().Select(s =>
+            s == StatusId.DeathMark ? "death-mark" : JsonNamingPolicy.CamelCase.ConvertName(s.ToString())),
+    });
+}

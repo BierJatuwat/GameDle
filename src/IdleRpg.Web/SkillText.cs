@@ -1,0 +1,224 @@
+using System.Globalization;
+using IdleRpg.Core;
+
+namespace IdleRpg.Web;
+
+/// <summary>Says in words what a skill's data does at one level. Every number comes from the data.</summary>
+public static class SkillText
+{
+    public static string Describe(SkillDef skill, int level)
+    {
+        var parts = new List<string>();
+        if (skill.Targeting is { } targeting)
+        {
+            parts.Add(Target(targeting));
+        }
+
+        if (skill.Kind == SkillKind.Active)
+        {
+            var use = new List<string> { $"cooldown {Seconds(skill.CooldownAt(level))}" };
+            if (skill.MpCost > 0)
+            {
+                use.Add($"MP {skill.MpCost}");
+            }
+
+            if (skill.CastTimeMs > 0)
+            {
+                use.Add($"ร่าย {Seconds(skill.CastTimeMs)}");
+            }
+
+            parts.Add(string.Join(", ", use));
+        }
+
+        parts.AddRange(skill.Effects.Select(e => Effect(e, level)));
+        parts.AddRange(skill.SelfEffects.Select(e => "ตัวเอง: " + Effect(e, level)));
+        parts.AddRange(skill.Traits.Select(Trait));
+        return string.Join(" · ", parts);
+    }
+
+    private static string Percent(long bp) => (bp / 100m).ToString("0.##", CultureInfo.InvariantCulture) + "%";
+
+    private static string Signed(long bp) => (bp >= 0 ? "+" : "") + Percent(bp);
+
+    private static string Seconds(int ms) => (ms / 1000m).ToString("0.##", CultureInfo.InvariantCulture) + " วิ";
+
+    private static string Atk(AtkType? atk) => atk switch
+    {
+        AtkType.P => "P.atk",
+        AtkType.M => "M.atk",
+        AtkType.Max => "atk ที่สูงกว่า",
+        _ => "HP สูงสุด",
+    };
+
+    private static string Target(TargetingDef t)
+    {
+        var who = t.Affects switch
+        {
+            Affects.Enemies => "ศัตรู",
+            Affects.Allies => "พวกเดียวกัน",
+            Affects.Self => "ตัวเอง",
+            Affects.Summons => "ตัวอัญเชิญ",
+            _ => "เจ้าของ",
+        };
+        var shape = t.Shape.Type switch
+        {
+            ShapeType.Circle => $" วง {t.Shape.Radius}",
+            ShapeType.Cone => $" กรวยลึก {t.Shape.Depth}",
+            ShapeType.Line => $" เส้นยาว {t.Shape.Length}",
+            ShapeType.Wall => $" กำแพงกว้าง {t.Shape.Width}",
+            ShapeType.Chain => $" ต่อเนื่อง {t.Shape.Count} เป้า",
+            _ => "",
+        };
+        // An area centred on the caster has no range worth saying.
+        return t.Affects == Affects.Self || t.Range == 0 ? who + shape : $"{who}{shape} ระยะ {t.Range}";
+    }
+
+    private static string Effect(EffectDef effect, int level) => effect switch
+    {
+        DamageEffect d => $"ดาเมจ {Percent(d.Value.At(level))} ของ {Atk(d.Atk)}"
+            + (d.Hits + d.HitsPerLevel * (level - 1) > 1 ? $" × {d.Hits + d.HitsPerLevel * (level - 1)} ครั้ง" : "")
+            + (d.NeverMiss ? " ไม่พลาด" : "")
+            + (d.BonusVs is { } bonus ? $" (+{Percent(bonus.BonusBp)} ต่อ {bonus.Tag})" : ""),
+        HealEffect h => $"ฮีล {Percent(h.Value.At(level))} ของ {Atk(h.Atk)}",
+        ShieldEffect s => $"โล่ {Percent(s.Value.At(level))} ของ {Atk(s.Atk)} นาน {Seconds(s.DurationMs)}",
+        OverTimeEffect o => $"{(o.Kind == OverTimeKind.Heal ? "ฮีล" : "ดาเมจ")}ต่อเนื่องรวม {Percent(o.Total.At(level))}"
+            + $" ของ {Atk(o.Atk)} ใน {Seconds(o.DurationMs)}" + (o.Status is { } st ? $" ({Status(st)})" : ""),
+        StatusEffect s => $"{Status(s.Status)} {Seconds(s.DurationMs)} โอกาส {Percent(Math.Min(10000, s.ChanceBp.At(level)))}"
+            + (s.ValueBp > 0 ? $" แรง {Percent(s.ValueBp + s.ValuePerLevelBp * (level - 1))}" : ""),
+        NextHitEffect n => $"ฮิตถัดไป {Percent(n.DamageBp.At(level))}" + (n.Crit ? " ติดคริแน่นอน" : ""),
+        ModifierEffect m => Modifier(m, level),
+        DisplaceEffect d => d.Mode switch
+        {
+            DisplaceMode.Push => $"ผลัก {d.Distance} ช่อง",
+            DisplaceMode.Pull => $"ดึง {d.Distance} ช่อง",
+            DisplaceMode.JumpBehind => "กระโดดไปหลังเป้า",
+            _ => "กระโดดไปหาเป้าไกลสุด",
+        },
+        AreaEffect a => $"พื้นที่ค้าง {Seconds(a.DurationMs)} ทุก {Seconds(a.IntervalMs)}: "
+            + string.Join(", ", a.Effects.Select(e => Effect(e, level))),
+        SummonEffect s => $"อัญเชิญ {s.UnitId} {s.Count} ตัว นาน {Seconds(s.DurationMs)}"
+            + (s.Total.At(level) > 0 ? $" ดาเมจรวม {Percent(s.Total.At(level))}" : "")
+            + (s.HpShareBp > 0 ? $" HP {Percent(s.HpShareBp)}" : ""),
+        TriggerEffect t => (t.On switch { "attacked" => "เมื่อถูกโจมตี", "hit" => "เมื่อตีโดน", "parry" => "เมื่อปัดได้", _ => t.On })
+            + (t.DurationMs is { } ms ? $" (นาน {Seconds(ms)})" : "") + ": "
+            + string.Join(", ", t.Effects.Select(e => Effect(e, level))),
+        CustomEffect c => Custom(c, level),
+        _ => effect.GetType().Name,
+    };
+
+    private static string Status(StatusId status) => status switch
+    {
+        StatusId.Stun => "มึน", StatusId.Knockdown => "ล้ม", StatusId.Hold => "ตรึง", StatusId.Sleep => "หลับ",
+        StatusId.Daze => "เหม่อ", StatusId.Dance => "เต้น", StatusId.Blind => "บอด", StatusId.Slow => "ช้า",
+        StatusId.Taunt => "ยั่ว", StatusId.Stealth => "ซ่อน", StatusId.Poison => "พิษ", StatusId.Bleed => "เลือด",
+        StatusId.Burn => "ไหม้", StatusId.Phantasm => "หลอน", StatusId.Curse => "สาป",
+        StatusId.DeathMark => "หมายหัว", _ => "เปิดช่อง",
+    };
+
+    private static string Modifier(ModifierEffect m, int level)
+    {
+        var value = m.Value.At(level);
+        var name = m.Stat switch
+        {
+            "armorBp" => "เกราะ", "magicResistBp" => "ต้านเวท", "pAtkBp" => "P.atk", "mAtkBp" => "M.atk",
+            "damageTakenBp" => "ดาเมจที่รับ", "maxMpBp" => "MP สูงสุด", "maxHpBp" => "HP สูงสุด",
+            "elementDamageBp" => "ดาเมจธาตุที่เลือก", "attackSpeedBp" => "ความเร็วตี", "skillSpeedBp" => "ความเร็วสกิล",
+            "parryBp" => "โอกาสปัด", "critChanceBp" => "โอกาสคริ", "critDamageBp" => "ดาเมจคริ",
+            "statusResistBp" => "ต้านสถานะ", "freeAttackBp" => "โอกาสตีฟรี", "reflectBp" => "สะท้อนดาเมจ",
+            "undyingBp" => "ไม่ตาย", "momentumFullAt" => "ค่าเต็มของ Momentum", "healTakenBp" => "การฮีลที่ได้รับ",
+            "damageDealtBp" => "ดาเมจที่ทำ", "sneakBonusBp" => "โบนัส Sneak Attack", "evasionBp" => "หลบ",
+            "firstHitTakenBp" => "ดาเมจจากฮิตแรก", "areaTakenBp" => "ดาเมจพื้นที่ที่รับ",
+            "hitFloorBp" => "โอกาสตีโดนขั้นต่ำ", "cloneBp" => "เงาตีซ้ำ", "sureStrikeBp" => "ตีโดนและคริแน่นอน",
+            "accuracyBp" => "ความแม่น", "metamagicAllBp" => "Metamagic ทุกอย่างพร้อมกัน", "healPowerBp" => "พลังฮีล",
+            "overhealCapBp" => "ฮีลล้นเป็นโล่สูงสุด", "deathWardBp" => "กันตายหนึ่งครั้ง", "hitTakenBp" => "โอกาสโดนตี",
+            "critTakenBp" => "โอกาสโดนคริ", "inspireBonusBp" => "ดาเมจของ Inspiration",
+            "crossAtkBp" => "นับ atk ข้ามชนิด", "encoreBp" => "โอกาสไม่ติด cooldown", "allSongsBp" => "ร้องทุกเพลง",
+            "echoBp" => "ทำซ้ำสกิลก่อนหน้า", _ => m.Stat,
+        };
+        var amount = m.Stat == "momentumFullAt" ? value.ToString(CultureInfo.InvariantCulture) : Signed(value);
+        var who = m.Target == Affects.Self ? "" : m.Target == Affects.Enemies ? "ศัตรู: " : "พวกเดียวกัน: ";
+        return $"{who}{name} {amount}" + (m.DurationMs is { } ms ? $" นาน {Seconds(ms)}" : "");
+    }
+
+    private static string Custom(CustomEffect c, int level)
+    {
+        int P(string name) => c.Params.TryGetValue(name, out var text)
+            ? int.Parse(text, CultureInfo.InvariantCulture)
+            : 0;
+        long Scaled(string basis, string per) => P(basis) + (long)P(per) * (level - 1);
+        return c.Handler switch
+        {
+            "intercept" => $"กระโดดขวางศัตรูที่เข้าหาเพื่อนในรัศมี {P("radius")} ทุก {Seconds(P("cooldownMs"))}",
+            "lowHpRegen" => $"HP ต่ำกว่า {Percent(P("hpBelowBp"))} ฟื้น {Percent(Scaled("base", "perLevel"))} ของ HP สูงสุดเป็นระยะ",
+            "randomHits" => $"ปา {P("hits")} ครั้งใส่ศัตรูสุ่ม ครั้งละ {Percent(Scaled("base", "perLevel"))}",
+            "rupture" => $"ระเบิดพิษทั้งหมด ชั้นละ {Percent(Scaled("base", "perLevel"))}",
+            "plague" => $"ตายติดพิษแล้วลามในรัศมี {P("radius")} แรง {Percent(Scaled("base", "perLevel"))}",
+            "timeStop" => $"หยุดเวลา {Seconds(P("durationMs"))} (บอส {Seconds(P("bossDurationMs"))})",
+            "guide" => $"เป้าถูกชี้นำ: ฮิตถัดไป {P("hits")} ครั้งแรงขึ้น {Percent(P("bp"))}",
+            "revivify" => $"ชุบคนตายกลับมาด้วย HP {Percent(Scaled("hpBp", "perLevelBp"))} ครั้งเดียวต่อไฟต์",
+            "cutMaxHp" => $"ลด HP สูงสุดของเป้า {Percent(P("bp"))}",
+            "massHeal" => "ฮีลเต็มหลอดให้พวกเดียวกัน",
+            "resetCooldowns" => "รีเซ็ต cooldown",
+            "shieldPerHit" => $"ได้โล่ {Percent(P("bp"))} ต่อเป้าที่โดน นาน {Seconds(P("durationMs"))}",
+            "grandFinale" => $"ใช้ชาร์จทั้งหมด ดาเมจ {Percent(Scaled("base", "perLevel"))} +{Percent(P("perCharge"))} ต่อชาร์จ",
+            "randomStatus" => "ติดสถานะสุ่ม: ช้า บอด หรือมึน",
+            "powerStun" => $"มึน {Seconds(P("durationMs"))} แน่นอนถ้า HP ต่ำกว่า {Percent(P("thresholdBp"))} ไม่งั้นโอกาส {Percent(P("chanceBp"))}",
+            "wordKill" => $"ฆ่าถ้า HP ต่ำกว่า {Percent(P("thresholdBp"))} บอสรับ {Percent(Scaled("bossBp", "bossPerLevelBp"))}",
+            "guardOwner" => "กระโดดไปขวางศัตรูที่ติดเจ้าของ",
+            "takeHit" => $"รับดาเมจแทนเจ้าของ {Percent(P("shareBp"))} นาน {Seconds(P("durationMs"))}",
+            "restoreMp" => $"คืน MP ให้เจ้าของ {Percent(P("bp"))}",
+            "cleanseStatus" => $"ล้างสถานะ {P("count")} อย่าง",
+            _ => c.Handler,
+        };
+    }
+
+    private static string Trait(SkillTrait t) => t.Name switch
+    {
+        "resetCooldownOnCrit" => "ติดคริแล้วรีเซ็ต cooldown",
+        "gaugePerTarget" => "นับ gauge ต่อเป้า",
+        "interruptsBig" => "ขัดการร่ายท่าใหญ่",
+        "cleanse" => $"ล้างสถานะ {t.Value}",
+        "splashHealBp" => $"ฮีลคนข้างๆ {Percent(t.Value)}",
+        "piercesShields" => "ทะลุโล่",
+        "spreadHits" => "กระจายฮิตหลายเป้า",
+        "spellCount" => $"นับเป็นเวท {t.Value} ครั้ง",
+        "sleepWakeBonusBp" => $"ปลุกด้วยดาเมจ +{Percent(t.Value)}",
+        "sleepDrainBp" => $"คนหลับเสีย HP {Percent(t.Value)}",
+        "mpOnShieldBreak" => $"โล่แตกคืน MP {t.Value}",
+        "explodeOnShieldBreak" => $"โล่แตกแล้วระเบิด {Percent(t.Value)} รัศมี {t.Radius}",
+        "explodeOnBurningDeath" => $"ตายขณะไหม้แล้วระเบิด {Percent(t.Value)} รัศมี {t.Radius}",
+        "doubleBelowHp" => $"เป้า HP ต่ำกว่า {Percent(t.Value)} ดาเมจสองเท่า",
+        "resetAndDashOnKill" => "ฆ่าได้แล้วรีเซ็ตและพุ่งต่อ",
+        "refundMpOnSneak" => "Sneak สำเร็จคืน MP",
+        "armorPierceBp" => $"ทะลุเกราะ {Percent(t.Value)}",
+        "strikeNextOnKill" => "ฆ่าได้แล้วแทงเป้าถัดไป",
+        "overTimeCanCrit" => "ดาเมจต่อเนื่องติดคริได้",
+        "poisonMaxStacks" => $"พิษซ้อนได้ {t.Value} ชั้น",
+        "poisonPersists" => "พิษไม่หมดเวลา",
+        "poisonAroundSelf" => $"ปล่อยพิษ {t.Value} ชั้นรอบตัว รัศมี {t.Radius}",
+        "startHidden" => "เริ่มไฟต์แบบซ่อนตัว",
+        "critBeforeMs" => $"ใน {Seconds(t.Value)} แรกติดคริแน่นอน",
+        "stealthOnKillMs" => $"ฆ่าได้แล้วซ่อน {Seconds(t.Value)}",
+        "targetsFarthest" => "เลือกเป้าไกลสุด",
+        "raiseOnKillMs" => $"ฆ่าได้แล้วชุบเป็นพวก {Seconds(t.Value)}",
+        "centers" => $"ตก {t.Value} จุด",
+        "driftsForward" => "พื้นที่ลอยไปข้างหน้า",
+        "strikesOnEntry" => "โดนทันทีเมื่อเดินเข้า",
+        "guideHits" => $"ชี้นำ {t.Value} ฮิต",
+        "guideRadiantBp" => $"ดาเมจ radiant ต่อเป้าที่ชี้นำ +{Percent(t.Value)}",
+        "lifestealBp" => $"ดูด HP {Percent(t.Value)}",
+        "hpForMpBp" => $"MP ไม่พอใช้ HP {Percent(t.Value)} แทน",
+        "cleanseTarget" => $"ล้างสถานะเป้า {t.Value}",
+        "overhealScaleBp" => $"ฮีลล้นนับ {Percent(t.Value)}",
+        "smiteAfterHealBp" => $"หลังฮีลตีแรงขึ้น {Percent(t.Value)}",
+        "castAtStart" => "ใช้ทันทีตอนเริ่มไฟต์",
+        "followsCaster" => "พื้นที่ตามตัว",
+        "pullInstead" => "เปลี่ยนเป็นดึงเข้า",
+        "freeCastOnCharge" => "ได้ชาร์จแล้วใช้ฟรี",
+        "freeCastOnEvade" => "หลบได้แล้วใช้ฟรี",
+        "glowNote" => "ตีเป้าที่เรืองแสงได้โน้ต",
+        "shieldToHeal" => "โล่ที่เหลือกลายเป็นฮีล",
+        "castBeforeBigHit" => "ใช้ดักก่อนโดนท่าใหญ่",
+        _ => t.Name,
+    };
+}

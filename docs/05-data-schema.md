@@ -126,3 +126,7 @@ passive ใช้ `modifier` แบบ `durationMs: null` หรือ `trigger`
 - `targeting.affects` เพิ่ม `owner` (เจ้าของของคู่หู) และ `behavior` เพิ่ม `stayByOwner`
 - custom handler ใหม่: `guardOwner`, `takeHit` (`shareBp`, `durationMs`), `restoreMp` (`bp`), `cleanseStatus` (`count`)
 - build: `"companion": { "type": "guardian", "skills": ["roar", "take-hit"], "startCell": { "col": 3, "row": 2 } }` โดย `startCell` ไม่ใส่ก็ได้
+## ฟิลด์ที่เพิ่มในงาน 18
+- `POST /api/battle` รับ `custom` (build JSON ตาม `BuildJson`) แทน `build` ได้
+- `GET /api/editor/data` รายการคลาส สกิล คู่หู และค่าจำกัด
+- `POST /api/editor/check` ส่ง build JSON ได้ข้อผิดพลาดทั้งหมด แต้ม เพดาน ตัวเลือกที่เปิดอยู่ คำอธิบายสกิล และ build JSON รูปแบบมาตรฐาน

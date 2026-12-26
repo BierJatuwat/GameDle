@@ -18,6 +18,7 @@ const REASON = {
 };
 
 let board = { cols: 7, rows: 8, playerRows: 4 };
+let custom = null; // a build sent over from the editor
 let skillNames = {};
 let companions = [];
 let fight = null;
@@ -288,7 +289,7 @@ async function start(event) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        build: $('build').value, stage: Number($('stage').value),
+        build: $('build').value, custom: $('build').value === '__custom' ? custom : null, stage: Number($('stage').value),
         preset: $('preset').value, seed: Number($('seed').value),
       }),
     });
@@ -329,6 +330,17 @@ async function init() {
   });
   draw();
   requestAnimationFrame(frame);
+
+  const sent = location.hash === '#custom' && JSON.parse(sessionStorage.getItem('fight') ?? 'null');
+  if (sent) {
+    custom = sent.custom;
+    $('build').prepend(new Option(`build ของฉัน: ${custom.name}`, '__custom'));
+    $('build').value = '__custom';
+    $('stage').value = sent.stage;
+    $('preset').value = sent.preset;
+    $('seed').value = sent.seed;
+    $('setup').requestSubmit();
+  }
 }
 
 init().catch((error) => { $('error').textContent = `โหลดหน้าไม่ได้: ${error.message}`; });

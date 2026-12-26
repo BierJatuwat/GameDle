@@ -1,0 +1,147 @@
+using System.Text.Json.Nodes;
+using IdleRpg.Core;
+using IdleRpg.Data;
+
+namespace IdleRpg.Web;
+
+/// <summary>Code is the validator's, null when the skill is simply at its top level.</summary>
+public sealed record AddOption(ClassId From, string? Blocked, string? Code);
+
+public sealed record SkillReport(
+    string Id, int Level, int Cap, string? Now, string? Next, IReadOnlyList<AddOption> Add,
+    IReadOnlyList<string> AwakeChoices, bool AwakeOpen);
+
+public sealed record ClassReport(
+    ClassId Id, int Level, int Tier, int Points, int Spent, int SubclassSlots, IReadOnlyList<string> Subclasses);
+
+public sealed record GaugeOption(string Id, ClassId Class, bool IsBase);
+
+public sealed record BuildReport(
+    JsonNode Json, IReadOnlyList<BuildError> Errors, IReadOnlyList<ClassReport> Classes,
+    IReadOnlyList<SkillReport> Skills, IReadOnlyList<GaugeOption> GaugeUses,
+    int SecretSlots, IReadOnlyList<string> SecretOptions, bool NeedsElement);
+
+/// <summary>
+/// What the editor may show about a build. It has no rules of its own: whether something is allowed
+/// is found by trying it and asking BuildValidator.
+/// </summary>
+public sealed class BuildAdvisor
+{
+    private readonly GameData _data;
+    private readonly BuildValidator _validator;
+    private readonly Progression _progression;
+
+    public BuildAdvisor(GameData data)
+    {
+        _data = data;
+        _validator = new BuildValidator(data.Skills, data.ClassTiers, data.Combat, data.Companions);
+        _progression = new Progression(data.Skills, data.Combat.Progression, data.ClassTiers);
+    }
+
+    public BuildReport Check(CharacterBuild build)
+    {
+        var errors = _validator.Validate(build);
+        var classes = build.ClassLevels.Where(c => Enum.IsDefined(c)).Distinct().ToList();
+        var secrets = _data.Skills.Where(s => _progression.CanBeSecret(build, s)).Select(s => s.Id).ToList();
+        var skills = _data.Skills
+            .Where(s => s.Classes.Any(t => classes.Contains(t.Class))
+                || build.LevelOf(s.Id) > 0 || build.MagicalSecrets.Contains(s.Id))
+            .Select(s => Skill(build, s, classes))
+            .ToList();
+
+        return new BuildReport(
+            JsonNode.Parse(BuildJson.Write(build))!,
+            errors,
+            classes.Select(c => Class(build, c)).ToList(),
+            skills,
+            Uses(build, classes),
+            _progression.SecretSlots(build),
+            _progression.SecretSlots(build) > 0 ? secrets : new List<string>(),
+            _data.Skills.Any(s => build.LevelOf(s.Id) > 0
+                && s.Effects.Any(e => e is ModifierEffect { Choice: "element" })));
+    }
+
+    private ClassReport Class(CharacterBuild build, ClassId id)
+    {
+        var tier = _progression.Tier(build, id);
+        return new ClassReport(
+            id,
+            Progression.ClassLevel(build, id),
+            tier,
+            _progression.PointsFor(build, id),
+            build.SpentPoints?.Where(p => p.From == id).Sum(p => p.Points) ?? 0,
+            _data.Combat.Progression.SubclassTiers.Count(t => tier >= t),
+            _data.ClassTiers.Gauges.Where(g => g.Class == id)
+                .SelectMany(g => g.Uses.Where(u => !u.IsBase && u.MinTier <= tier).Select(u => u.Id))
+                .ToList());
+    }
+
+    private IReadOnlyList<GaugeOption> Uses(CharacterBuild build, List<ClassId> classes) =>
+        _data.ClassTiers.Gauges.Where(g => classes.Contains(g.Class))
+            .SelectMany(g => g.Uses.Select(u => new GaugeOption(u.Id, g.Class, u.IsBase)))
+            .Where(o => _validator.Validate(build with { GaugeUses = new[] { new GaugeUseChoice(o.Id) } })
+                .All(e => e.Code != BuildErrorCodes.GaugeUseNotAvailable))
+            .ToList();
+
+    private SkillReport Skill(CharacterBuild build, SkillDef skill, List<ClassId> classes)
+    {
+        var level = build.LevelOf(skill.Id);
+        var cap = _progression.Cap(build, skill);
+        var choice = build.AwakeChoices.TryGetValue(skill.Id, out var picked) ? picked : (int?)null;
+        var awakeLevels = _data.Combat.Progression.AwakeLevels;
+        var choiceAwake = skill.Awakes.FirstOrDefault(a => a.Choices.Count > 0);
+        var valid = choiceAwake is null || choice is null || (choice >= 0 && choice < choiceAwake.Choices.Count);
+
+        string Text(int at) =>
+            SkillText.Describe(Awakening.Apply(skill, at, valid ? choice : null, awakeLevels), at);
+
+        // Each choice as it would read at the level that opens it, or the current one if higher.
+        var choices = choiceAwake is null
+            ? new List<string>()
+            : Enumerable.Range(0, choiceAwake.Choices.Count)
+                .Select(i =>
+                {
+                    var at = Math.Max(level, awakeLevels[choiceAwake.Tier - 1]);
+                    return SkillText.Describe(Awakening.Apply(skill, at, i, awakeLevels), at);
+                })
+                .ToList();
+
+        var payers = skill.Classes.Select(c => c.Class).Where(classes.Contains).ToList();
+        if (_progression.IsSecret(build, skill) && !payers.Contains(ClassId.Bard))
+        {
+            payers.Add(ClassId.Bard);
+        }
+
+        return new SkillReport(
+            skill.Id,
+            level,
+            cap,
+            level > 0 ? Text(level) : null,
+            level < skill.MaxLevel ? Text(level + 1) : null,
+            payers.Select(from => Option(build, skill, from)).ToList(),
+            choices,
+            choiceAwake is not null && level >= awakeLevels[choiceAwake.Tier - 1]);
+    }
+
+    // Why one more point from this class is not allowed, or nothing when it is.
+    private AddOption Option(CharacterBuild build, SkillDef skill, ClassId from)
+    {
+        if (build.LevelOf(skill.Id) >= skill.MaxLevel)
+        {
+            return new AddOption(from, "เลเวลสูงสุดแล้ว", null);
+        }
+
+        var more = build with
+        {
+            SpentPoints = (build.SpentPoints ?? Array.Empty<SpentPoint>())
+                .Append(new SpentPoint(skill.Id, from, 1)).ToList(),
+        };
+        var overspent = $"{from} points spent";
+        var problem = _validator.Validate(more).FirstOrDefault(e =>
+            // An awake or element still to be picked does not stop the point.
+            e.Code != BuildErrorCodes.AwakeChoiceMissing && e.Code != BuildErrorCodes.ElementMissing
+            && (e.SkillId == skill.Id
+                || (e.Code == BuildErrorCodes.PointsExceeded && e.Message.Contains(overspent))));
+        return new AddOption(from, problem?.Message, problem?.Code);
+    }
+}
