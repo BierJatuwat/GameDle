@@ -1,0 +1,118 @@
+[
+  {
+    "id": "sorcerer-aoe-solo",
+    "classLevels": [
+      "Sorcerer"
+    ],
+    "skills": [
+      {
+        "skill": "burning-hands",
+        "level": 5
+      }
+    ],
+    "loadout": [
+      {
+        "skill": "burning-hands"
+      }
+    ],
+    "startCol": 3,
+    "startRow": 1
+  },
+  {
+    "id": "sorcerer-aoe-tank",
+    "classLevels": [
+      "Sorcerer"
+    ],
+    "skills": [
+      {
+        "skill": "burning-hands",
+        "level": 5
+      }
+    ],
+    "loadout": [
+      {
+        "skill": "burning-hands"
+      }
+    ],
+    "startCol": 3,
+    "startRow": 1,
+    "companion": {
+      "type": "guardian",
+      "skills": [
+        "roar",
+        "take-hit"
+      ]
+    }
+  },
+  {
+    "id": "sorcerer-single-solo",
+    "classLevels": [
+      "Sorcerer"
+    ],
+    "skills": [
+      {
+        "skill": "magic-missile",
+        "level": 5
+      }
+    ],
+    "loadout": [
+      {
+        "skill": "magic-missile"
+      }
+    ],
+    "startCol": 3,
+    "startRow": 1
+  },
+  {
+    "id": "sorcerer-single-tank",
+    "classLevels": [
+      "Sorcerer"
+    ],
+    "skills": [
+      {
+        "skill": "magic-missile",
+        "level": 5
+      }
+    ],
+    "loadout": [
+      {
+        "skill": "magic-missile"
+      }
+    ],
+    "startCol": 3,
+    "startRow": 1,
+    "companion": {
+      "type": "guardian",
+      "skills": [
+        "roar",
+        "take-hit"
+      ]
+    }
+  },
+  {
+    "id": "fighter-single-helper",
+    "classLevels": [
+      "Fighter"
+    ],
+    "skills": [
+      {
+        "skill": "power-strike",
+        "level": 5
+      }
+    ],
+    "loadout": [
+      {
+        "skill": "power-strike"
+      }
+    ],
+    "startCol": 3,
+    "startRow": 3,
+    "companion": {
+      "type": "helper",
+      "skills": [
+        "lick-wounds",
+        "cheer"
+      ]
+    }
+  }
+]

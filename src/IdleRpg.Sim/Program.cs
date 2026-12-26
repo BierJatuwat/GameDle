@@ -104,8 +104,8 @@ try
     }
     if (command == "snapshot")
     {
-        var named = BuildFile.Load(Path.Combine(dataPath, "test-builds.json"))
-            .Concat(BuildFile.Load(Path.Combine(dataPath, "companion-builds.json")))
+        var named = BuildFile.Load(Path.Combine(dataPath, "definitions", "character", "builds", "test-builds.json"))
+            .Concat(BuildFile.Load(Path.Combine(dataPath, "definitions", "character", "builds", "companion-builds.json")))
             .ToList();
         var lines = Snapshot.Run(GameData.Load(dataPath), named);
         if (options.TryGetValue("--out", out var snapshotFile))
@@ -124,7 +124,7 @@ try
     var builds = BuildFile.Load(options.TryGetValue("--builds", out var file)
         ? file
         : command == "gate"
-            ? Path.Combine(dataPath, "test-builds.json")
+            ? Path.Combine(dataPath, "definitions", "character", "builds", "test-builds.json")
             : throw new ArgumentException("run needs --builds."));
 
     if (command == "run")

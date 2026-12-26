@@ -1,0 +1,631 @@
+[
+  {
+    "id": "guiding-bolt",
+    "order": 680,
+    "name": "Guiding Bolt",
+    "kind": "active",
+    "classes": [{"class": "Cleric", "unlockLevel": 1, "requires": []}],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": ["spell", "radiant"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "single"}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      },
+      {
+        "type": "custom",
+        "handler": "guide",
+        "params": { "bp": {"$bal": "guide"}, "hits": {"$bal": "guide.hits"} }
+      }
+    ],
+    "awakes": [
+      { "tier": 1, "traits": [{"name": "guideHits", "value": {"$bal": "awake1.guideHits"}}] },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "targeting": {
+              "range": 4,
+              "shape": { "type": "chain", "count": {"$bal": "awake2.choice1.shape.count"} },
+              "affects": "enemies"
+            }
+          },
+          { "damageScaleBp": {"$bal": "awake2.choice2.damageScale"} }
+        ]
+      },
+      { "tier": 3, "traits": [{"name": "guideRadiantBp", "value": {"$bal": "awake3.guideRadiantBp"}}] }
+    ]
+  },
+  {
+    "id": "inflict-wounds",
+    "order": 690,
+    "name": "Inflict Wounds",
+    "kind": "active",
+    "classes": [{"class": "Cleric", "unlockLevel": 1, "requires": []}],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": ["spell", "necrotic"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 1, "shape": {"type": "single"}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      },
+      {
+        "type": "modifier",
+        "stat": "damageDealtBp",
+        "base": { "$bal": "damageDealt" },
+        "perLevel": { "$perLevel": "damageDealt" },
+        "durationMs": { "$bal": "damageDealt.duration" },
+        "target": "enemies"
+      }
+    ],
+    "awakes": [
+      { "tier": 1, "traits": [{"name": "lifestealBp", "value": {"$bal": "awake1.lifestealBp"}}] },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "effects": [
+              {
+                "type": "overTime",
+                "kind": "damage",
+                "atk": "M",
+                "totalBase": { "$bal": "awake2.choice1.overTime.damage.total" },
+                "totalPerLevel": { "$perLevel": "awake2.choice1.overTime.damage.total" },
+                "durationMs": { "$bal": "awake2.choice1.overTime.damage.duration" }
+              }
+            ]
+          },
+          {
+            "effects": [
+              {
+                "type": "modifier",
+                "stat": "damageDealtBp",
+                "base": { "$bal": "awake2.choice2.damageDealt" },
+                "perLevel": { "$perLevel": "awake2.choice2.damageDealt" },
+                "durationMs": { "$bal": "awake2.choice2.damageDealt.duration" },
+                "target": "enemies"
+              }
+            ]
+          }
+        ]
+      },
+      { "tier": 3, "traits": [{"name": "hpForMpBp", "value": {"$bal": "awake3.hpForMpBp"}}] }
+    ]
+  },
+  {
+    "id": "bless",
+    "order": 710,
+    "name": "Bless",
+    "kind": "active",
+    "classes": [{"class": "Cleric", "unlockLevel": 1, "requires": []}],
+    "maxLevel": 20,
+    "category": "buff",
+    "noteType": "buff",
+    "tags": ["spell"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 0, "shape": {"type": "circle", "radius": 1}, "affects": "allies" },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "accuracyBp",
+        "base": { "$bal": "accuracy" },
+        "perLevel": { "$perLevel": "accuracy" },
+        "durationMs": { "$bal": "accuracy.duration" },
+        "target": "allies"
+      },
+      {
+        "type": "modifier",
+        "stat": "statusResistBp",
+        "base": { "$bal": "statusResist" },
+        "perLevel": { "$perLevel": "statusResist" },
+        "durationMs": { "$bal": "statusResist.duration" },
+        "target": "allies"
+      }
+    ],
+    "awakes": [
+      {
+        "tier": 1,
+        "effects": [
+          {
+            "type": "modifier",
+            "stat": "critChanceBp",
+            "base": { "$bal": "awake1.critChance" },
+            "perLevel": { "$perLevel": "awake1.critChance" },
+            "durationMs": { "$bal": "awake1.critChance.duration" },
+            "target": "allies"
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          { "targeting": {"range": 0, "shape": {"type": "circle", "radius": 2}, "affects": "allies"} },
+          { "modifierScaleBp": {"$bal": "awake2.choice2.modifierScale"} }
+        ]
+      },
+      { "tier": 3, "traits": [{"name": "castAtStart"}] }
+    ]
+  },
+  {
+    "id": "disciple-of-life",
+    "order": 720,
+    "name": "Disciple of Life",
+    "kind": "passive",
+    "classes": [{"class": "Cleric", "unlockLevel": 1, "requires": []}],
+    "maxLevel": 5,
+    "tags": [],
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "healPowerBp",
+        "base": { "$bal": "healPower" },
+        "perLevel": { "$perLevel": "healPower" },
+        "durationMs": null,
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "sacred-armor",
+    "order": 730,
+    "name": "Sacred Armor",
+    "kind": "passive",
+    "classes": [{"class": "Cleric", "unlockLevel": 1, "requires": []}],
+    "maxLevel": 5,
+    "tags": [],
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "overhealCapBp",
+        "base": { "$bal": "overhealCap" },
+        "perLevel": { "$perLevel": "overhealCap" },
+        "durationMs": null,
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "spiritual-weapon",
+    "order": 740,
+    "name": "Spiritual Weapon",
+    "kind": "active",
+    "classes": [{"class": "Cleric", "unlockLevel": 2, "requires": [{"skill": "guiding-bolt", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "summon",
+    "noteType": "attack",
+    "tags": ["spell", "force"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 0, "shape": {"type": "single"}, "affects": "self" },
+    "effects": [
+      {
+        "type": "summon",
+        "unitId": "spiritual-weapon",
+        "count": { "$bal": "summon.count" },
+        "durationMs": { "$bal": "summon.duration" },
+        "statsFrom": "caster",
+        "totalBase": { "$bal": "summon.total" },
+        "totalPerLevel": { "$perLevel": "summon.total" },
+        "intervalMs": { "$bal": "summon.interval" },
+        "range": 4
+      }
+    ]
+  },
+  {
+    "id": "spirit-guardians",
+    "order": 750,
+    "name": "Spirit Guardians",
+    "kind": "active",
+    "classes": [{"class": "Cleric", "unlockLevel": 3, "requires": [{"skill": "spiritual-weapon", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": ["spell", "radiant"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 0, "shape": {"type": "circle", "radius": 1}, "affects": "enemies" },
+    "traits": [{"name": "followsCaster"}],
+    "effects": [
+      {
+        "type": "area",
+        "durationMs": { "$bal": "area.duration" },
+        "intervalMs": { "$bal": "area.interval" },
+        "effects": [
+          {
+            "type": "damage",
+            "atk": "M",
+            "base": { "$bal": "area.damage" },
+            "perLevel": { "$perLevel": "area.damage" },
+            "hits": { "$bal": "area.damage.hits" },
+            "neverMiss": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "revivify",
+    "order": 760,
+    "name": "Revivify",
+    "kind": "active",
+    "classes": [{"class": "Cleric", "unlockLevel": 3, "requires": [{"skill": "cure-wounds", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "heal",
+    "noteType": "heal",
+    "tags": ["spell"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 3, "shape": {"type": "single"}, "affects": "allies" },
+    "effects": [
+      {
+        "type": "custom",
+        "handler": "revivify",
+        "params": { "hpBp": {"$bal": "revivify.hp"}, "perLevelBp": {"$bal": "revivify.perLevel"} }
+      }
+    ]
+  },
+  {
+    "id": "guardian-of-faith",
+    "order": 770,
+    "name": "Guardian of Faith",
+    "kind": "active",
+    "classes": [{"class": "Cleric", "unlockLevel": 4, "requires": [{"skill": "spirit-guardians", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "summon",
+    "noteType": "attack",
+    "tags": ["spell", "radiant"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 0, "shape": {"type": "single"}, "affects": "self" },
+    "effects": [
+      {
+        "type": "summon",
+        "unitId": "guardian-of-faith",
+        "count": { "$bal": "summon.count" },
+        "durationMs": { "$bal": "summon.duration" },
+        "statsFrom": "caster",
+        "totalBase": { "$bal": "summon.total" },
+        "totalPerLevel": { "$perLevel": "summon.total" },
+        "range": 2,
+        "hpShareBp": { "$bal": "summon.hpShare" },
+        "oncePerEnemy": true
+      }
+    ]
+  },
+  {
+    "id": "death-ward",
+    "order": 780,
+    "name": "Death Ward",
+    "kind": "active",
+    "classes": [{"class": "Cleric", "unlockLevel": 4, "requires": [{"skill": "sacred-armor", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "defense",
+    "noteType": "buff",
+    "tags": ["spell"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 3, "shape": {"type": "single"}, "affects": "allies" },
+    "cooldownStepEvery": { "$bal": "cooldownStepEvery" },
+    "cooldownStepMs": { "$bal": "cooldownStep" },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "deathWardBp",
+        "base": { "$bal": "deathWard" },
+        "perLevel": { "$perLevel": "deathWard" },
+        "durationMs": { "$bal": "deathWard.duration" },
+        "target": "allies"
+      }
+    ]
+  },
+  {
+    "id": "flame-strike",
+    "order": 790,
+    "name": "Flame Strike",
+    "kind": "active",
+    "classes": [{"class": "Cleric", "unlockLevel": 5, "requires": [{"skill": "guiding-bolt", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": ["spell", "fire", "radiant"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "circle", "radius": 1}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      }
+    ]
+  },
+  {
+    "id": "mass-cure-wounds",
+    "order": 800,
+    "name": "Mass Cure Wounds",
+    "kind": "active",
+    "classes": [{"class": "Cleric", "unlockLevel": 5, "requires": [{"skill": "cure-wounds", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "heal",
+    "noteType": "heal",
+    "tags": ["spell"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 0, "shape": {"type": "circle", "radius": 2}, "affects": "allies" },
+    "effects": [{"type": "heal", "atk": "M", "base": {"$bal": "heal"}, "perLevel": {"$perLevel": "heal"}}]
+  },
+  {
+    "id": "harm",
+    "order": 810,
+    "name": "Harm",
+    "kind": "active",
+    "classes": [{"class": "Cleric", "unlockLevel": 6, "requires": [{"skill": "inflict-wounds", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": ["spell", "necrotic"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "single"}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      },
+      { "type": "custom", "handler": "cutMaxHp", "params": {"bp": {"$bal": "cutMaxHp"}} }
+    ]
+  },
+  {
+    "id": "heal",
+    "order": 820,
+    "name": "Heal",
+    "kind": "active",
+    "classes": [{"class": "Cleric", "unlockLevel": 6, "requires": [{"skill": "mass-cure-wounds", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "heal",
+    "noteType": "heal",
+    "tags": ["spell"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "single"}, "affects": "allies" },
+    "traits": [{"name": "cleanseTarget", "value": {"$bal": "cleanseTarget"}}],
+    "effects": [{"type": "heal", "atk": "M", "base": {"$bal": "heal"}, "perLevel": {"$perLevel": "heal"}}]
+  },
+  {
+    "id": "fire-storm",
+    "order": 830,
+    "name": "Fire Storm",
+    "kind": "active",
+    "classes": [{"class": "Cleric", "unlockLevel": 7, "requires": [{"skill": "flame-strike", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": ["spell", "fire"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "circle", "radius": 2}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      },
+      {
+        "type": "overTime",
+        "kind": "damage",
+        "atk": "M",
+        "totalBase": { "$bal": "overTime.damage.total" },
+        "totalPerLevel": { "$perLevel": "overTime.damage.total" },
+        "durationMs": { "$bal": "overTime.damage.duration" },
+        "statusId": "burn"
+      }
+    ]
+  },
+  {
+    "id": "holy-aura",
+    "order": 850,
+    "name": "Holy Aura",
+    "kind": "active",
+    "classes": [{"class": "Cleric", "unlockLevel": 8, "requires": [{"skill": "death-ward", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "buff",
+    "noteType": "buff",
+    "tags": ["spell", "radiant"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 0, "shape": {"type": "circle", "radius": 2}, "affects": "allies" },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "hitTakenBp",
+        "base": { "$bal": "hitTaken" },
+        "perLevel": { "$perLevel": "hitTaken" },
+        "durationMs": { "$bal": "hitTaken.duration" },
+        "target": "allies"
+      },
+      {
+        "type": "trigger",
+        "on": "attacked",
+        "durationMs": { "$bal": "trigger.duration" },
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "blind",
+            "durationMs": { "$bal": "trigger.blind.duration" },
+            "valueBp": { "$bal": "trigger.blind.value" },
+            "chanceBase": { "$bal": "trigger.blind.chance" },
+            "chancePerLevel": { "$perLevel": "trigger.blind.chance" }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "earthquake",
+    "order": 860,
+    "name": "Earthquake",
+    "kind": "active",
+    "classes": [{"class": "Cleric", "unlockLevel": 8, "requires": [{"skill": "harm", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": ["spell"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "circle", "radius": 2}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      },
+      {
+        "type": "status",
+        "statusId": "knockdown",
+        "durationMs": { "$bal": "knockdown.duration" },
+        "valueBp": { "$bal": "knockdown.value" },
+        "chanceBase": { "$bal": "knockdown.chance" },
+        "chancePerLevel": { "$perLevel": "knockdown.chance" }
+      }
+    ]
+  },
+  {
+    "id": "mass-heal",
+    "order": 870,
+    "name": "Mass Heal",
+    "kind": "active",
+    "classes": [{"class": "Cleric", "unlockLevel": 9, "requires": [{"skill": "regenerate", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "heal",
+    "noteType": "heal",
+    "tags": ["spell"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 0, "shape": {"type": "circle", "radius": 20}, "affects": "allies" },
+    "cooldownStepEvery": { "$bal": "cooldownStepEvery" },
+    "cooldownStepMs": { "$bal": "cooldownStep" },
+    "effects": [{"type": "custom", "handler": "massHeal", "params": {}}]
+  },
+  {
+    "id": "gate",
+    "order": 880,
+    "name": "Gate",
+    "kind": "active",
+    "classes": [{"class": "Cleric", "unlockLevel": 9, "requires": [{"skill": "guardian-of-faith", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "summon",
+    "noteType": "attack",
+    "tags": ["spell", "radiant"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 0, "shape": {"type": "single"}, "affects": "self" },
+    "effects": [
+      {
+        "type": "summon",
+        "unitId": "angel",
+        "count": { "$bal": "summon.count" },
+        "durationMs": { "$bal": "summon.duration" },
+        "statsFrom": "caster",
+        "totalBase": { "$bal": "summon.total" },
+        "totalPerLevel": { "$perLevel": "summon.total" },
+        "intervalMs": { "$bal": "summon.interval" },
+        "range": 1,
+        "hpShareBp": { "$bal": "summon.hpShare" },
+        "moves": true
+      }
+    ]
+  },
+  {
+    "id": "divine-intervention",
+    "order": 890,
+    "name": "Divine Intervention",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Cleric",
+        "unlockLevel": 10,
+        "requires": [{"anyOfUnlockLevel": 9, "level": {"$bal": "classes.requires.level"}}]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "buff",
+    "noteType": "buff",
+    "tags": ["spell"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 0, "shape": {"type": "single"}, "affects": "self" },
+    "effects": [
+      { "type": "custom", "handler": "resetCooldowns", "params": {} },
+      {
+        "type": "modifier",
+        "stat": "mAtkBp",
+        "base": { "$bal": "mAtk" },
+        "perLevel": { "$perLevel": "mAtk" },
+        "durationMs": { "$bal": "mAtk.duration" },
+        "target": "self"
+      }
+    ]
+  }
+]

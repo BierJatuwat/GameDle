@@ -1,0 +1,676 @@
+[
+  {
+    "id": "power-strike",
+    "order": 10,
+    "name": "Power Strike",
+    "kind": "active",
+    "classes": [{"class": "Fighter", "unlockLevel": 1, "requires": []}],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": ["physical"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 1, "shape": {"type": "single"}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "P",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      }
+    ],
+    "awakes": [
+      {
+        "tier": 1,
+        "effects": [
+          {
+            "type": "modifier",
+            "stat": "armorBp",
+            "base": { "$bal": "awake1.armor" },
+            "perLevel": { "$perLevel": "awake1.armor" },
+            "durationMs": { "$bal": "awake1.armor.duration" },
+            "target": "enemies"
+          },
+          {
+            "type": "modifier",
+            "stat": "magicResistBp",
+            "base": { "$bal": "awake1.magicResist" },
+            "perLevel": { "$perLevel": "awake1.magicResist" },
+            "durationMs": { "$bal": "awake1.magicResist.duration" },
+            "target": "enemies"
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          { "hits": {"$bal": "awake2.choice1.hits"}, "damageScaleBp": {"$bal": "awake2.choice1.damageScale"} },
+          { "damageScaleBp": {"$bal": "awake2.choice2.damageScale"} }
+        ]
+      },
+      { "tier": 3, "traits": [{"name": "resetCooldownOnCrit"}] }
+    ]
+  },
+  {
+    "id": "cleave",
+    "order": 20,
+    "name": "Cleave",
+    "kind": "active",
+    "classes": [{"class": "Fighter", "unlockLevel": 1, "requires": []}],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": ["physical"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 1, "shape": {"type": "cone", "depth": 1}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "P",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      }
+    ],
+    "awakes": [
+      {
+        "tier": 1,
+        "effects": [
+          {
+            "type": "overTime",
+            "kind": "damage",
+            "statusId": "bleed",
+            "atk": "P",
+            "totalBase": { "$bal": "awake1.overTime.damage.total" },
+            "totalPerLevel": { "$perLevel": "awake1.overTime.damage.total" },
+            "durationMs": { "$bal": "awake1.overTime.damage.duration" }
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          { "targeting": {"range": 0, "shape": {"type": "circle", "radius": 1}, "affects": "enemies"} },
+          { "damageScaleBp": {"$bal": "awake2.choice2.damageScale"} }
+        ]
+      },
+      { "tier": 3, "traits": [{"name": "gaugePerTarget"}] }
+    ]
+  },
+  {
+    "id": "shield-bash",
+    "order": 30,
+    "name": "Shield Bash",
+    "kind": "active",
+    "classes": [{"class": "Fighter", "unlockLevel": 1, "requires": []}],
+    "maxLevel": 20,
+    "category": "control",
+    "noteType": "control",
+    "tags": ["physical"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 1, "shape": {"type": "single"}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "P",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      },
+      {
+        "type": "status",
+        "statusId": "stun",
+        "durationMs": { "$bal": "stun.duration" },
+        "chanceBase": { "$bal": "stun.chance" },
+        "chancePerLevel": { "$perLevel": "stun.chance" }
+      }
+    ],
+    "awakes": [
+      {
+        "tier": 1,
+        "selfEffects": [
+          {
+            "type": "shield",
+            "ofMaxHp": true,
+            "base": { "$bal": "awake1.self.shield" },
+            "perLevel": { "$perLevel": "awake1.self.shield" },
+            "durationMs": { "$bal": "awake1.self.shield.duration" }
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          { "statusDurationMs": {"$bal": "awake2.choice1.statusDuration"} },
+          {
+            "effects": [{"type": "displace", "mode": "push", "distance": {"$bal": "awake2.choice2.displace.distance"}}]
+          }
+        ]
+      },
+      { "tier": 3, "traits": [{"name": "interruptsBig"}] }
+    ]
+  },
+  {
+    "id": "second-wind",
+    "order": 40,
+    "name": "Second Wind",
+    "kind": "active",
+    "classes": [{"class": "Fighter", "unlockLevel": 1, "requires": []}],
+    "maxLevel": 20,
+    "category": "heal",
+    "noteType": "heal",
+    "tags": ["physical"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 0, "shape": {"type": "single"}, "affects": "self" },
+    "effects": [{"type": "heal", "ofMaxHp": true, "base": {"$bal": "heal"}, "perLevel": {"$perLevel": "heal"}}],
+    "awakes": [
+      { "tier": 1, "traits": [{"name": "cleanse", "value": {"$bal": "awake1.cleanse"}}] },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "effects": [
+              {
+                "type": "overTime",
+                "kind": "heal",
+                "ofMaxHp": true,
+                "totalBase": { "$bal": "awake2.choice1.overTime.heal.total" },
+                "totalPerLevel": { "$perLevel": "awake2.choice1.overTime.heal.total" },
+                "durationMs": { "$bal": "awake2.choice1.overTime.heal.duration" }
+              }
+            ]
+          },
+          { "healScaleBp": {"$bal": "awake2.choice2.healScale"} }
+        ]
+      },
+      { "tier": 3, "traits": [{"name": "splashHealBp", "value": {"$bal": "awake3.splashHealBp"}}] }
+    ]
+  },
+  {
+    "id": "weapon-training",
+    "order": 50,
+    "name": "Weapon Training",
+    "kind": "passive",
+    "classes": [{"class": "Fighter", "unlockLevel": 1, "requires": []}],
+    "maxLevel": 5,
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "pAtkBp",
+        "base": { "$bal": "pAtk" },
+        "perLevel": { "$perLevel": "pAtk" },
+        "durationMs": null,
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "heavy-armor",
+    "order": 60,
+    "name": "Heavy Armor",
+    "kind": "passive",
+    "classes": [{"class": "Fighter", "unlockLevel": 1, "requires": []}],
+    "maxLevel": 5,
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "damageTakenBp",
+        "base": { "$bal": "damageTaken" },
+        "perLevel": { "$perLevel": "damageTaken" },
+        "durationMs": null,
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "action-surge",
+    "order": 130,
+    "name": "Action Surge",
+    "kind": "active",
+    "classes": [{"class": "Fighter", "unlockLevel": 2, "requires": [{"skill": "power-strike", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "buff",
+    "noteType": "buff",
+    "tags": ["physical"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 0, "shape": {"type": "single"}, "affects": "self" },
+    "cooldownStepEvery": { "$bal": "cooldownStepEvery" },
+    "cooldownStepMs": { "$bal": "cooldownStep" },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "attackSpeedBp",
+        "base": { "$bal": "attackSpeed" },
+        "perLevel": { "$perLevel": "attackSpeed" },
+        "durationMs": { "$bal": "attackSpeed.duration" },
+        "target": "self"
+      },
+      {
+        "type": "modifier",
+        "stat": "skillSpeedBp",
+        "base": { "$bal": "skillSpeed" },
+        "perLevel": { "$perLevel": "skillSpeed" },
+        "durationMs": { "$bal": "skillSpeed.duration" },
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "challenge",
+    "order": 140,
+    "name": "Challenge",
+    "kind": "active",
+    "classes": [{"class": "Fighter", "unlockLevel": 2, "requires": [{"skill": "shield-bash", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "defense",
+    "noteType": "control",
+    "tags": ["physical"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 0, "shape": {"type": "circle", "radius": 2}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "taunt",
+        "durationMs": { "$bal": "taunt.duration" },
+        "valueBp": { "$bal": "taunt.value" },
+        "chanceBase": { "$bal": "taunt.chance" },
+        "chancePerLevel": { "$perLevel": "taunt.chance" }
+      },
+      {
+        "type": "modifier",
+        "stat": "damageTakenBp",
+        "base": { "$bal": "damageTaken" },
+        "perLevel": { "$perLevel": "damageTaken" },
+        "durationMs": { "$bal": "damageTaken.duration" },
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "improved-critical",
+    "order": 160,
+    "name": "Improved Critical",
+    "kind": "passive",
+    "classes": [{"class": "Fighter", "unlockLevel": 3, "requires": [{"skill": "weapon-training", "level": 3}]}],
+    "maxLevel": 5,
+    "tags": [],
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "critChanceBp",
+        "base": { "$bal": "critChance" },
+        "perLevel": { "$perLevel": "critChance" },
+        "durationMs": null,
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "whirlwind",
+    "order": 170,
+    "name": "Whirlwind",
+    "kind": "active",
+    "classes": [{"class": "Fighter", "unlockLevel": 4, "requires": [{"skill": "cleave", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": ["physical"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 0, "shape": {"type": "circle", "radius": 1}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "P",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      }
+    ]
+  },
+  {
+    "id": "interceptor",
+    "order": 180,
+    "name": "Interceptor",
+    "kind": "passive",
+    "classes": [{"class": "Fighter", "unlockLevel": 4, "requires": [{"skill": "heavy-armor", "level": 3}]}],
+    "maxLevel": 5,
+    "tags": [],
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "statusResistBp",
+        "base": { "$bal": "statusResist" },
+        "perLevel": { "$perLevel": "statusResist" },
+        "durationMs": null,
+        "target": "self"
+      },
+      {
+        "type": "custom",
+        "handler": "intercept",
+        "params": { "radius": 2, "cooldownMs": {"$bal": "intercept.cooldown"} }
+      }
+    ]
+  },
+  {
+    "id": "execute",
+    "order": 190,
+    "name": "Execute",
+    "kind": "active",
+    "classes": [{"class": "Fighter", "unlockLevel": 5, "requires": [{"skill": "power-strike", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "finisher",
+    "noteType": "attack",
+    "tags": ["physical"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 1, "shape": {"type": "single"}, "affects": "enemies" },
+    "traits": [{"name": "doubleBelowHp", "value": {"$bal": "doubleBelowHp"}}],
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "P",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      }
+    ]
+  },
+  {
+    "id": "extra-attack",
+    "order": 200,
+    "name": "Extra Attack",
+    "kind": "passive",
+    "classes": [{"class": "Fighter", "unlockLevel": 5, "requires": [{"skill": "improved-critical", "level": 3}]}],
+    "maxLevel": 5,
+    "tags": [],
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "freeAttackBp",
+        "base": { "$bal": "freeAttack" },
+        "perLevel": { "$perLevel": "freeAttack" },
+        "durationMs": null,
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "sunder-armor",
+    "order": 210,
+    "name": "Sunder Armor",
+    "kind": "active",
+    "classes": [{"class": "Fighter", "unlockLevel": 6, "requires": [{"skill": "power-strike", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": ["physical"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 1, "shape": {"type": "single"}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "P",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      },
+      {
+        "type": "modifier",
+        "stat": "armorBp",
+        "base": { "$bal": "armor" },
+        "perLevel": { "$perLevel": "armor" },
+        "durationMs": { "$bal": "armor.duration" },
+        "target": "enemies"
+      },
+      {
+        "type": "modifier",
+        "stat": "magicResistBp",
+        "base": { "$bal": "magicResist" },
+        "perLevel": { "$perLevel": "magicResist" },
+        "durationMs": { "$bal": "magicResist.duration" },
+        "target": "enemies"
+      }
+    ]
+  },
+  {
+    "id": "battle-cry",
+    "order": 220,
+    "name": "Battle Cry",
+    "kind": "active",
+    "classes": [{"class": "Fighter", "unlockLevel": 6, "requires": [{"skill": "second-wind", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "buff",
+    "noteType": "buff",
+    "tags": ["physical"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 0, "shape": {"type": "circle", "radius": 2}, "affects": "allies" },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "pAtkBp",
+        "base": { "$bal": "pAtk" },
+        "perLevel": { "$perLevel": "pAtk" },
+        "durationMs": { "$bal": "pAtk.duration" },
+        "target": "allies"
+      },
+      {
+        "type": "modifier",
+        "stat": "mAtkBp",
+        "base": { "$bal": "mAtk" },
+        "perLevel": { "$perLevel": "mAtk" },
+        "durationMs": { "$bal": "mAtk.duration" },
+        "target": "allies"
+      }
+    ]
+  },
+  {
+    "id": "bulwark",
+    "order": 240,
+    "name": "Bulwark",
+    "kind": "active",
+    "classes": [{"class": "Fighter", "unlockLevel": 7, "requires": [{"skill": "riposte", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "defense",
+    "noteType": "buff",
+    "tags": ["physical"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 0, "shape": {"type": "circle", "radius": 1}, "affects": "allies" },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "damageTakenBp",
+        "base": { "$bal": "damageTaken" },
+        "perLevel": { "$perLevel": "damageTaken" },
+        "durationMs": { "$bal": "damageTaken.duration" },
+        "target": "allies"
+      },
+      {
+        "type": "modifier",
+        "stat": "reflectBp",
+        "base": { "$bal": "reflect" },
+        "perLevel": { "$perLevel": "reflect" },
+        "durationMs": { "$bal": "reflect.duration" },
+        "target": "allies"
+      }
+    ]
+  },
+  {
+    "id": "earthshaker",
+    "order": 250,
+    "name": "Earthshaker",
+    "kind": "active",
+    "classes": [{"class": "Fighter", "unlockLevel": 8, "requires": [{"skill": "sunder-armor", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": ["physical"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "line", "length": 4}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "P",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      },
+      {
+        "type": "status",
+        "statusId": "knockdown",
+        "durationMs": { "$bal": "knockdown.duration" },
+        "valueBp": { "$bal": "knockdown.value" },
+        "chanceBase": { "$bal": "knockdown.chance" },
+        "chancePerLevel": { "$perLevel": "knockdown.chance" }
+      }
+    ]
+  },
+  {
+    "id": "survivor",
+    "order": 260,
+    "name": "Survivor",
+    "kind": "passive",
+    "classes": [{"class": "Fighter", "unlockLevel": 8, "requires": [{"skill": "interceptor", "level": 3}]}],
+    "maxLevel": 5,
+    "tags": [],
+    "effects": [
+      {
+        "type": "custom",
+        "handler": "lowHpRegen",
+        "params": {
+          "base": { "$bal": "lowHpRegen" },
+          "perLevel": { "$perLevel": "lowHpRegen" },
+          "hpBelowBp": { "$bal": "lowHpRegen.hpBelow" }
+        }
+      }
+    ]
+  },
+  {
+    "id": "thousand-cuts",
+    "order": 270,
+    "name": "Thousand Cuts",
+    "kind": "active",
+    "classes": [{"class": "Fighter", "unlockLevel": 9, "requires": [{"skill": "execute", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": ["physical"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 1, "shape": {"type": "single"}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "P",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      }
+    ]
+  },
+  {
+    "id": "last-stand",
+    "order": 280,
+    "name": "Last Stand",
+    "kind": "active",
+    "classes": [{"class": "Fighter", "unlockLevel": 9, "requires": [{"skill": "bulwark", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "defense",
+    "noteType": "buff",
+    "tags": ["physical"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 0, "shape": {"type": "single"}, "affects": "self" },
+    "cooldownStepEvery": { "$bal": "cooldownStepEvery" },
+    "cooldownStepMs": { "$bal": "cooldownStep" },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "undyingBp",
+        "base": { "$bal": "undying" },
+        "perLevel": { "$perLevel": "undying" },
+        "durationMs": { "$bal": "undying.duration" },
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "master-of-war",
+    "order": 290,
+    "name": "Master of War",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Fighter",
+        "unlockLevel": 10,
+        "requires": [{"anyOfUnlockLevel": 9, "level": {"$bal": "classes.requires.level"}}]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "buff",
+    "noteType": "buff",
+    "tags": ["physical"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 0, "shape": {"type": "single"}, "affects": "self" },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "momentumFullAt",
+        "base": { "$bal": "momentumFullAt" },
+        "perLevel": { "$perLevel": "momentumFullAt" },
+        "durationMs": { "$bal": "momentumFullAt.duration" },
+        "target": "self"
+      },
+      {
+        "type": "modifier",
+        "stat": "pAtkBp",
+        "base": { "$bal": "pAtk" },
+        "perLevel": { "$perLevel": "pAtk" },
+        "durationMs": { "$bal": "pAtk.duration" },
+        "target": "self"
+      }
+    ]
+  }
+]

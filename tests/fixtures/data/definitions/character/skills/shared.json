@@ -1,0 +1,309 @@
+[
+  {
+    "id": "sleep",
+    "order": 90,
+    "name": "Sleep",
+    "kind": "active",
+    "classes": [
+      { "class": "Sorcerer", "unlockLevel": 1, "requires": [] },
+      { "class": "Bard", "unlockLevel": 1, "requires": [] }
+    ],
+    "maxLevel": 20,
+    "category": "control",
+    "noteType": "control",
+    "tags": ["spell"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "single"}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "sleep",
+        "durationMs": { "$bal": "sleep.duration" },
+        "chanceBase": { "$bal": "sleep.chance" },
+        "chancePerLevel": { "$perLevel": "sleep.chance" }
+      }
+    ],
+    "awakes": [
+      { "tier": 1, "traits": [{"name": "sleepWakeBonusBp", "value": {"$bal": "awake1.sleepWakeBonusBp"}}] },
+      {
+        "tier": 2,
+        "choices": [
+          { "targeting": {"range": 4, "shape": {"type": "circle", "radius": 1}, "affects": "enemies"} },
+          { "statusDurationMs": {"$bal": "awake2.choice2.statusDuration"} }
+        ]
+      },
+      { "tier": 3, "traits": [{"name": "sleepDrainBp", "value": {"$bal": "awake3.sleepDrainBp"}}] }
+    ]
+  },
+  {
+    "id": "riposte",
+    "order": 150,
+    "name": "Riposte",
+    "kind": "active",
+    "classes": [
+      { "class": "Fighter", "unlockLevel": 3, "requires": [{"skill": "challenge", "level": 3}] },
+      { "class": "Rogue", "unlockLevel": 3, "requires": [{"skill": "light-feet", "level": 3}] }
+    ],
+    "maxLevel": 20,
+    "category": "defense",
+    "noteType": "buff",
+    "tags": ["physical"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 0, "shape": {"type": "single"}, "affects": "self" },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "evasionBp",
+        "base": { "$bal": "evasion" },
+        "perLevel": { "$perLevel": "evasion" },
+        "durationMs": { "$bal": "evasion.duration" },
+        "target": "self"
+      },
+      {
+        "type": "trigger",
+        "on": "meleeEvade",
+        "durationMs": { "$bal": "trigger.duration" },
+        "effects": [
+          {
+            "type": "damage",
+            "atk": "P",
+            "base": { "$bal": "trigger.damage" },
+            "perLevel": { "$perLevel": "trigger.damage" },
+            "hits": { "$bal": "trigger.damage.hits" }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rampage",
+    "order": 230,
+    "name": "Rampage",
+    "kind": "active",
+    "classes": [
+      { "class": "Fighter", "unlockLevel": 7, "requires": [{"skill": "whirlwind", "level": 3}] },
+      { "class": "Rogue", "unlockLevel": 7, "requires": [{"skill": "throwing-knives", "level": 3}] }
+    ],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": ["physical"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 1, "shape": {"type": "single"}, "affects": "enemies" },
+    "traits": [{"name": "resetAndDashOnKill"}],
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "P",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      }
+    ]
+  },
+  {
+    "id": "hold-person",
+    "order": 520,
+    "name": "Hold Person",
+    "kind": "active",
+    "classes": [
+      { "class": "Sorcerer", "unlockLevel": 2, "requires": [{"skill": "sleep", "level": 3}] },
+      { "class": "Bard", "unlockLevel": 2, "requires": [{"skill": "sleep", "level": 3}] },
+      { "class": "Cleric", "unlockLevel": 2, "requires": [{"skill": "bless", "level": 3}] }
+    ],
+    "maxLevel": 20,
+    "category": "control",
+    "noteType": "control",
+    "tags": ["spell"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "single"}, "affects": "enemies", "requiresTag": "humanoid" },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "hold",
+        "durationMs": { "$bal": "hold.duration" },
+        "valueBp": { "$bal": "hold.value" },
+        "chanceBase": { "$bal": "hold.chance" },
+        "chancePerLevel": { "$perLevel": "hold.chance" }
+      }
+    ]
+  },
+  {
+    "id": "hypnotic-pattern",
+    "order": 540,
+    "name": "Hypnotic Pattern",
+    "kind": "active",
+    "classes": [
+      { "class": "Sorcerer", "unlockLevel": 3, "requires": [{"skill": "hold-person", "level": 3}] },
+      { "class": "Bard", "unlockLevel": 3, "requires": [{"skill": "hold-person", "level": 3}] }
+    ],
+    "maxLevel": 20,
+    "category": "control",
+    "noteType": "control",
+    "tags": ["spell", "psychic"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "circle", "radius": 1}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "daze",
+        "durationMs": { "$bal": "daze.duration" },
+        "valueBp": { "$bal": "daze.value" },
+        "chanceBase": { "$bal": "daze.chance" },
+        "chancePerLevel": { "$perLevel": "daze.chance" }
+      }
+    ]
+  },
+  {
+    "id": "greater-invisibility",
+    "order": 560,
+    "name": "Greater Invisibility",
+    "kind": "active",
+    "classes": [
+      { "class": "Sorcerer", "unlockLevel": 4, "requires": [{"skill": "shield", "level": 3}] },
+      { "class": "Bard", "unlockLevel": 4, "requires": [{"skill": "heroism", "level": 3}] }
+    ],
+    "maxLevel": 20,
+    "category": "buff",
+    "noteType": "buff",
+    "tags": ["spell"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "single"}, "affects": "allies" },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "evasionBp",
+        "base": { "$bal": "evasion" },
+        "perLevel": { "$perLevel": "evasion" },
+        "durationMs": { "$bal": "evasion.duration" },
+        "target": "allies"
+      },
+      {
+        "type": "modifier",
+        "stat": "accuracyBp",
+        "base": { "$bal": "accuracy" },
+        "perLevel": { "$perLevel": "accuracy" },
+        "durationMs": { "$bal": "accuracy.duration" },
+        "target": "allies"
+      }
+    ]
+  },
+  {
+    "id": "hold-monster",
+    "order": 580,
+    "name": "Hold Monster",
+    "kind": "active",
+    "classes": [
+      { "class": "Sorcerer", "unlockLevel": 5, "requires": [{"skill": "hypnotic-pattern", "level": 3}] },
+      { "class": "Bard", "unlockLevel": 5, "requires": [{"skill": "hypnotic-pattern", "level": 3}] }
+    ],
+    "maxLevel": 20,
+    "category": "control",
+    "noteType": "control",
+    "tags": ["spell"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "single"}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "hold",
+        "durationMs": { "$bal": "hold.duration" },
+        "valueBp": { "$bal": "hold.value" },
+        "chanceBase": { "$bal": "hold.chance" },
+        "chancePerLevel": { "$perLevel": "hold.chance" }
+      }
+    ]
+  },
+  {
+    "id": "cure-wounds",
+    "order": 700,
+    "name": "Cure Wounds",
+    "kind": "active",
+    "classes": [
+      { "class": "Cleric", "unlockLevel": 1, "requires": [] },
+      { "class": "Bard", "unlockLevel": 1, "requires": [] }
+    ],
+    "maxLevel": 20,
+    "category": "heal",
+    "noteType": "heal",
+    "tags": ["spell"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 3, "shape": {"type": "single"}, "affects": "allies" },
+    "effects": [{"type": "heal", "atk": "M", "base": {"$bal": "heal"}, "perLevel": {"$perLevel": "heal"}}],
+    "awakes": [
+      { "tier": 1, "traits": [{"name": "cleanseTarget", "value": {"$bal": "awake1.cleanseTarget"}}] },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "effects": [
+              {
+                "type": "overTime",
+                "kind": "heal",
+                "atk": "M",
+                "totalBase": { "$bal": "awake2.choice1.overTime.heal.total" },
+                "totalPerLevel": { "$perLevel": "awake2.choice1.overTime.heal.total" },
+                "durationMs": { "$bal": "awake2.choice1.overTime.heal.duration" }
+              }
+            ]
+          },
+          { "traits": [{"name": "overhealScaleBp", "value": {"$bal": "awake2.choice2.overhealScaleBp"}}] }
+        ]
+      },
+      { "tier": 3, "traits": [{"name": "smiteAfterHealBp", "value": {"$bal": "awake3.smiteAfterHealBp"}}] }
+    ]
+  },
+  {
+    "id": "regenerate",
+    "order": 840,
+    "name": "Regenerate",
+    "kind": "active",
+    "classes": [
+      { "class": "Cleric", "unlockLevel": 7, "requires": [{"skill": "heal", "level": 3}] },
+      { "class": "Bard", "unlockLevel": 7, "requires": [{"skill": "cure-wounds", "level": 3}] }
+    ],
+    "maxLevel": 20,
+    "category": "heal",
+    "noteType": "heal",
+    "tags": ["spell"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 3, "shape": {"type": "single"}, "affects": "allies" },
+    "effects": [
+      {
+        "type": "overTime",
+        "kind": "heal",
+        "atk": "M",
+        "totalBase": { "$bal": "overTime.heal.total" },
+        "totalPerLevel": { "$perLevel": "overTime.heal.total" },
+        "durationMs": { "$bal": "overTime.heal.duration" }
+      }
+    ]
+  }
+]

@@ -8,7 +8,7 @@ public class SimulatorTests
     private static readonly Simulator Sim = new(GameData.Load(TestPaths.Data));
 
     private static readonly IReadOnlyList<NamedBuild> Builds =
-        BuildFile.Load(Path.Combine(TestPaths.Data, "test-builds.json"));
+        BuildFile.Load(Path.Combine(TestPaths.Data, "definitions", "character", "builds", "test-builds.json"));
 
     [Fact]
     public void The_four_test_builds_load()

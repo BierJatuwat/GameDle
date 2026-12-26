@@ -1,0 +1,704 @@
+[
+  {
+    "id": "blade-flourish",
+    "order": 900,
+    "name": "Blade Flourish",
+    "kind": "active",
+    "classes": [{"class": "Bard", "unlockLevel": 1, "requires": []}],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": ["physical"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 1, "shape": {"type": "single"}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "max",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      },
+      {
+        "type": "modifier",
+        "stat": "evasionBp",
+        "base": { "$bal": "evasion" },
+        "perLevel": { "$perLevel": "evasion" },
+        "durationMs": { "$bal": "evasion.duration" },
+        "target": "self"
+      }
+    ],
+    "awakes": [
+      { "tier": 1, "traits": [{"name": "lifestealBp", "value": {"$bal": "awake1.lifestealBp"}}] },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "targeting": { "range": 1, "shape": {"type": "cone", "depth": 1}, "affects": "enemies" },
+            "category": "aoeDamage"
+          },
+          {
+            "targeting": { "range": 3, "shape": {"type": "single"}, "affects": "enemies" },
+            "effects": [{"type": "displace", "mode": "jumpBehind"}]
+          }
+        ]
+      },
+      { "tier": 3, "traits": [{"name": "freeCastOnEvade"}] }
+    ]
+  },
+  {
+    "id": "thunderwave",
+    "order": 910,
+    "name": "Thunderwave",
+    "kind": "active",
+    "classes": [{"class": "Bard", "unlockLevel": 1, "requires": []}],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": ["spell", "thunder"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 0, "shape": {"type": "circle", "radius": 1}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "max",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      },
+      { "type": "displace", "mode": "push", "distance": {"$bal": "displace.distance"} }
+    ],
+    "awakes": [
+      {
+        "tier": 1,
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "slow",
+            "durationMs": { "$bal": "awake1.slow.duration" },
+            "valueBp": { "$bal": "awake1.slow.value" },
+            "chanceBase": { "$bal": "awake1.slow.chance" },
+            "chancePerLevel": { "$perLevel": "awake1.slow.chance" }
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "effects": [{"type": "displace", "mode": "push", "distance": {"$bal": "awake2.choice1.displace.distance"}}]
+          },
+          {
+            "targeting": { "range": 0, "shape": {"type": "circle", "radius": 2}, "affects": "enemies" },
+            "traits": [{"name": "pullInstead"}]
+          }
+        ]
+      },
+      { "tier": 3, "traits": [{"name": "freeCastOnCharge"}] }
+    ]
+  },
+  {
+    "id": "faerie-fire",
+    "order": 920,
+    "name": "Faerie Fire",
+    "kind": "active",
+    "classes": [{"class": "Bard", "unlockLevel": 1, "requires": []}],
+    "maxLevel": 20,
+    "category": "control",
+    "noteType": "control",
+    "tags": ["spell"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "circle", "radius": 1}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "hitTakenBp",
+        "base": { "$bal": "hitTaken" },
+        "perLevel": { "$perLevel": "hitTaken" },
+        "durationMs": { "$bal": "hitTaken.duration" },
+        "target": "enemies"
+      }
+    ],
+    "awakes": [
+      {
+        "tier": 1,
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "exposed",
+            "durationMs": { "$bal": "awake1.exposed.duration" },
+            "valueBp": { "$bal": "awake1.exposed.value" },
+            "chanceBase": { "$bal": "awake1.exposed.chance" },
+            "chancePerLevel": { "$perLevel": "awake1.exposed.chance" }
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "effects": [
+              {
+                "type": "modifier",
+                "stat": "critTakenBp",
+                "base": { "$bal": "awake2.choice1.critTaken" },
+                "perLevel": { "$perLevel": "awake2.choice1.critTaken" },
+                "durationMs": { "$bal": "awake2.choice1.critTaken.duration" },
+                "target": "enemies"
+              }
+            ]
+          },
+          { "targeting": {"range": 4, "shape": {"type": "circle", "radius": 2}, "affects": "enemies"} }
+        ]
+      },
+      { "tier": 3, "traits": [{"name": "glowNote"}] }
+    ]
+  },
+  {
+    "id": "heroism",
+    "order": 930,
+    "name": "Heroism",
+    "kind": "active",
+    "classes": [{"class": "Bard", "unlockLevel": 1, "requires": []}],
+    "maxLevel": 20,
+    "category": "buff",
+    "noteType": "buff",
+    "tags": ["spell"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 3, "shape": {"type": "single"}, "affects": "allies" },
+    "effects": [
+      {
+        "type": "shield",
+        "atk": "max",
+        "base": { "$bal": "shield" },
+        "perLevel": { "$perLevel": "shield" },
+        "durationMs": { "$bal": "shield.duration" }
+      },
+      {
+        "type": "modifier",
+        "stat": "statusResistBp",
+        "base": { "$bal": "statusResist" },
+        "perLevel": { "$perLevel": "statusResist" },
+        "durationMs": { "$bal": "statusResist.duration" },
+        "target": "allies"
+      }
+    ],
+    "awakes": [
+      {
+        "tier": 1,
+        "effects": [
+          {
+            "type": "modifier",
+            "stat": "damageDealtBp",
+            "base": { "$bal": "awake1.damageDealt" },
+            "perLevel": { "$perLevel": "awake1.damageDealt" },
+            "durationMs": { "$bal": "awake1.damageDealt.duration" },
+            "target": "allies"
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "targeting": {
+              "range": 3,
+              "shape": { "type": "chain", "count": {"$bal": "awake2.choice1.shape.count"} },
+              "affects": "allies"
+            }
+          },
+          { "shieldScaleBp": {"$bal": "awake2.choice2.shieldScale"} }
+        ]
+      },
+      { "tier": 3, "traits": [{"name": "shieldToHeal"}] }
+    ]
+  },
+  {
+    "id": "bardic-inspiration",
+    "order": 940,
+    "name": "Bardic Inspiration",
+    "kind": "passive",
+    "classes": [{"class": "Bard", "unlockLevel": 1, "requires": []}],
+    "maxLevel": 5,
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "inspireBonusBp",
+        "base": { "$bal": "inspireBonus" },
+        "perLevel": { "$perLevel": "inspireBonus" },
+        "durationMs": null,
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "jack-of-all-trades",
+    "order": 950,
+    "name": "Jack of All Trades",
+    "kind": "passive",
+    "classes": [{"class": "Bard", "unlockLevel": 1, "requires": []}],
+    "maxLevel": 5,
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "crossAtkBp",
+        "base": { "$bal": "crossAtk" },
+        "perLevel": { "$perLevel": "crossAtk" },
+        "durationMs": null,
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "shatter",
+    "order": 960,
+    "name": "Shatter",
+    "kind": "active",
+    "classes": [{"class": "Bard", "unlockLevel": 2, "requires": [{"skill": "thunderwave", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": ["spell", "thunder"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "circle", "radius": 1}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "max",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      },
+      {
+        "type": "modifier",
+        "stat": "armorBp",
+        "base": { "$bal": "armor" },
+        "perLevel": { "$perLevel": "armor" },
+        "durationMs": { "$bal": "armor.duration" },
+        "target": "enemies"
+      },
+      {
+        "type": "modifier",
+        "stat": "magicResistBp",
+        "base": { "$bal": "magicResist" },
+        "perLevel": { "$perLevel": "magicResist" },
+        "durationMs": { "$bal": "magicResist.duration" },
+        "target": "enemies"
+      }
+    ]
+  },
+  {
+    "id": "bestow-curse",
+    "order": 970,
+    "name": "Bestow Curse",
+    "kind": "active",
+    "classes": [{"class": "Bard", "unlockLevel": 3, "requires": [{"skill": "faerie-fire", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "control",
+    "noteType": "control",
+    "tags": ["spell", "necrotic"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "single"}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "damageTakenBp",
+        "base": { "$bal": "damageTaken" },
+        "perLevel": { "$perLevel": "damageTaken" },
+        "durationMs": { "$bal": "damageTaken.duration" },
+        "target": "enemies"
+      }
+    ]
+  },
+  {
+    "id": "blade-dance",
+    "order": 980,
+    "name": "Blade Dance",
+    "kind": "active",
+    "classes": [{"class": "Bard", "unlockLevel": 4, "requires": [{"skill": "blade-flourish", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": ["physical"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 0, "shape": {"type": "circle", "radius": 1}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "max",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      },
+      {
+        "type": "custom",
+        "handler": "shieldPerHit",
+        "params": { "bp": {"$bal": "shieldPerHit"}, "durationMs": {"$bal": "shieldPerHit.duration"} }
+      }
+    ]
+  },
+  {
+    "id": "phantasmal-killer",
+    "order": 990,
+    "name": "Phantasmal Killer",
+    "kind": "active",
+    "classes": [{"class": "Bard", "unlockLevel": 4, "requires": [{"skill": "bestow-curse", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": ["spell", "psychic"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "single"}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "max",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      },
+      {
+        "type": "overTime",
+        "kind": "damage",
+        "statusId": "phantasm",
+        "atk": "max",
+        "totalBase": { "$bal": "overTime.damage.total" },
+        "totalPerLevel": { "$perLevel": "overTime.damage.total" },
+        "durationMs": { "$bal": "overTime.damage.duration" }
+      }
+    ]
+  },
+  {
+    "id": "animate-objects",
+    "order": 1000,
+    "name": "Animate Objects",
+    "kind": "active",
+    "classes": [{"class": "Bard", "unlockLevel": 5, "requires": [{"skill": "shatter", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "summon",
+    "noteType": "attack",
+    "tags": ["spell"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 0, "shape": {"type": "single"}, "affects": "self" },
+    "effects": [
+      {
+        "type": "summon",
+        "unitId": "animated-object",
+        "count": { "$bal": "summon.count" },
+        "durationMs": { "$bal": "summon.duration" },
+        "statsFrom": "casterMax",
+        "totalBase": { "$bal": "summon.total" },
+        "totalPerLevel": { "$perLevel": "summon.total" },
+        "intervalMs": { "$bal": "summon.interval" },
+        "range": 1,
+        "hpShareBp": { "$bal": "summon.hpShare" },
+        "moves": true
+      }
+    ]
+  },
+  {
+    "id": "irresistible-dance",
+    "order": 1010,
+    "name": "Irresistible Dance",
+    "kind": "active",
+    "classes": [{"class": "Bard", "unlockLevel": 6, "requires": [{"skill": "hold-monster", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "control",
+    "noteType": "control",
+    "tags": ["spell", "psychic"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "single"}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "dance",
+        "durationMs": { "$bal": "dance.duration" },
+        "valueBp": { "$bal": "dance.value" },
+        "chanceBase": { "$bal": "dance.chance" },
+        "chancePerLevel": { "$perLevel": "dance.chance" }
+      }
+    ]
+  },
+  {
+    "id": "encore",
+    "order": 1020,
+    "name": "Encore",
+    "kind": "passive",
+    "classes": [{"class": "Bard", "unlockLevel": 6, "requires": [{"skill": "bardic-inspiration", "level": 3}]}],
+    "maxLevel": 5,
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "encoreBp",
+        "base": { "$bal": "encore" },
+        "perLevel": { "$perLevel": "encore" },
+        "durationMs": null,
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "grand-finale",
+    "order": 1030,
+    "name": "Grand Finale",
+    "kind": "active",
+    "classes": [{"class": "Bard", "unlockLevel": 7, "requires": [{"skill": "blade-dance", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": ["physical"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 1, "shape": {"type": "single"}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "custom",
+        "handler": "grandFinale",
+        "params": {
+          "base": { "$bal": "grandFinale" },
+          "perLevel": { "$perLevel": "grandFinale" },
+          "perCharge": { "$bal": "grandFinale.perCharge" }
+        }
+      }
+    ]
+  },
+  {
+    "id": "prismatic-spray",
+    "order": 1040,
+    "name": "Prismatic Spray",
+    "kind": "active",
+    "classes": [{"class": "Bard", "unlockLevel": 7, "requires": [{"skill": "animate-objects", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": ["spell"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 1, "shape": {"type": "cone", "depth": 3}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "max",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      },
+      {
+        "type": "custom",
+        "handler": "randomStatus",
+        "params": {
+          "slowMs": { "$bal": "randomStatus.slow" },
+          "slowBp": { "$bal": "randomStatus.slow2" },
+          "blindMs": { "$bal": "randomStatus.blind" },
+          "blindBp": { "$bal": "randomStatus.blind2" },
+          "stunMs": { "$bal": "randomStatus.stun" }
+        }
+      }
+    ]
+  },
+  {
+    "id": "power-word-stun",
+    "order": 1050,
+    "name": "Power Word Stun",
+    "kind": "active",
+    "classes": [{"class": "Bard", "unlockLevel": 8, "requires": [{"skill": "irresistible-dance", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "control",
+    "noteType": "control",
+    "tags": ["spell", "psychic"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "single"}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "custom",
+        "handler": "powerStun",
+        "params": {
+          "durationMs": { "$bal": "powerStun.duration" },
+          "thresholdBp": { "$bal": "powerStun.threshold" },
+          "perLevelBp": { "$bal": "powerStun.perLevel" },
+          "chanceBp": { "$bal": "powerStun.chance" }
+        }
+      }
+    ]
+  },
+  {
+    "id": "glibness",
+    "order": 1060,
+    "name": "Glibness",
+    "kind": "active",
+    "classes": [{"class": "Bard", "unlockLevel": 8, "requires": [{"skill": "greater-invisibility", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "buff",
+    "noteType": "buff",
+    "tags": ["spell"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 0, "shape": {"type": "single"}, "affects": "self" },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "allSongsBp",
+        "base": { "$bal": "allSongs" },
+        "perLevel": { "$perLevel": "allSongs" },
+        "durationMs": { "$bal": "allSongs.duration" },
+        "target": "self"
+      },
+      {
+        "type": "modifier",
+        "stat": "pAtkBp",
+        "base": { "$bal": "pAtk" },
+        "perLevel": { "$perLevel": "pAtk" },
+        "durationMs": { "$bal": "pAtk.duration" },
+        "target": "self"
+      },
+      {
+        "type": "modifier",
+        "stat": "mAtkBp",
+        "base": { "$bal": "mAtk" },
+        "perLevel": { "$perLevel": "mAtk" },
+        "durationMs": { "$bal": "mAtk.duration" },
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "power-word-kill",
+    "order": 1070,
+    "name": "Power Word Kill",
+    "kind": "active",
+    "classes": [{"class": "Bard", "unlockLevel": 9, "requires": [{"skill": "power-word-stun", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "finisher",
+    "noteType": "attack",
+    "tags": ["spell", "psychic"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "single"}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "custom",
+        "handler": "wordKill",
+        "params": {
+          "thresholdBp": { "$bal": "wordKill.threshold" },
+          "bossBp": { "$bal": "wordKill.boss" },
+          "bossPerLevelBp": { "$perLevel": "wordKill.boss" }
+        }
+      }
+    ]
+  },
+  {
+    "id": "foresight",
+    "order": 1080,
+    "name": "Foresight",
+    "kind": "active",
+    "classes": [{"class": "Bard", "unlockLevel": 9, "requires": [{"skill": "glibness", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "buff",
+    "noteType": "buff",
+    "tags": ["spell"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 3, "shape": {"type": "single"}, "affects": "allies" },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "accuracyBp",
+        "base": { "$bal": "accuracy" },
+        "perLevel": { "$perLevel": "accuracy" },
+        "durationMs": { "$bal": "accuracy.duration" },
+        "target": "allies"
+      },
+      {
+        "type": "modifier",
+        "stat": "evasionBp",
+        "base": { "$bal": "evasion" },
+        "perLevel": { "$perLevel": "evasion" },
+        "durationMs": { "$bal": "evasion.duration" },
+        "target": "allies"
+      },
+      {
+        "type": "modifier",
+        "stat": "statusResistBp",
+        "base": { "$bal": "statusResist" },
+        "perLevel": { "$perLevel": "statusResist" },
+        "durationMs": { "$bal": "statusResist.duration" },
+        "target": "allies"
+      }
+    ]
+  },
+  {
+    "id": "words-of-creation",
+    "order": 1090,
+    "name": "Words of Creation",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Bard",
+        "unlockLevel": 10,
+        "requires": [{"anyOfUnlockLevel": 9, "level": {"$bal": "classes.requires.level"}}]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "buff",
+    "noteType": "buff",
+    "tags": ["spell"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 0, "shape": {"type": "single"}, "affects": "self" },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "echoBp",
+        "base": { "$bal": "echo" },
+        "perLevel": { "$perLevel": "echo" },
+        "durationMs": { "$bal": "echo.duration" },
+        "target": "self"
+      }
+    ]
+  }
+]

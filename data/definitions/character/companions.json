@@ -1,0 +1,130 @@
+{
+  "$id": "companions",
+  "returnMs": { "$bal": "return" },
+  "maxSkills": 2,
+  "types": [
+    {
+      "id": "guardian",
+      "name": "Guardian",
+      "behavior": "frontline",
+      "hpBp": { "$bal": "hp" },
+      "atkBp": { "$bal": "atk" },
+      "armorBp": { "$bal": "armor" },
+      "magicResistBp": { "$bal": "magicResist" },
+      "attackRange": 1,
+      "skills": [
+        {
+          "id": "roar",
+          "name": "Roar",
+          "cooldownMs": { "$bal": "cooldown" },
+          "targeting": { "range": 0, "shape": {"type": "circle", "radius": 1}, "affects": "enemies" },
+          "effects": [
+            {
+              "type": "status",
+              "statusId": "taunt",
+              "durationMs": { "$bal": "taunt.duration" },
+              "valueBp": { "$bal": "taunt.value" },
+              "chanceBase": { "$bal": "taunt.chance" },
+              "chancePerLevel": { "$perLevel": "taunt.chance" }
+            }
+          ]
+        },
+        {
+          "id": "guard-master",
+          "name": "Guard Master",
+          "cooldownMs": { "$bal": "cooldown" },
+          "targeting": { "range": 0, "shape": {"type": "single"}, "affects": "self" },
+          "effects": [{"type": "custom", "handler": "guardOwner", "params": {}}]
+        },
+        {
+          "id": "curl-up",
+          "name": "Curl Up",
+          "category": "defense",
+          "cooldownMs": { "$bal": "cooldown" },
+          "targeting": { "range": 0, "shape": {"type": "single"}, "affects": "self" },
+          "effects": [
+            {
+              "type": "modifier",
+              "stat": "damageTakenBp",
+              "base": { "$bal": "damageTaken" },
+              "perLevel": { "$perLevel": "damageTaken" },
+              "durationMs": { "$bal": "damageTaken.duration" },
+              "target": "self"
+            }
+          ]
+        },
+        {
+          "id": "take-hit",
+          "name": "Take the Hit",
+          "category": "defense",
+          "cooldownMs": { "$bal": "cooldown" },
+          "targeting": { "range": 12, "shape": {"type": "single"}, "affects": "owner" },
+          "effects": [
+            {
+              "type": "custom",
+              "handler": "takeHit",
+              "params": { "shareBp": {"$bal": "takeHit.share"}, "durationMs": {"$bal": "takeHit.duration"} }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "helper",
+      "name": "Helper",
+      "behavior": "stayByOwner",
+      "hpBp": { "$bal": "hp" },
+      "atkBp": { "$bal": "atk" },
+      "armorBp": { "$bal": "armor" },
+      "magicResistBp": { "$bal": "magicResist" },
+      "attackRange": 1,
+      "skills": [
+        {
+          "id": "lick-wounds",
+          "name": "Lick Wounds",
+          "category": "heal",
+          "cooldownMs": { "$bal": "cooldown" },
+          "targeting": { "range": 12, "shape": {"type": "single"}, "affects": "owner" },
+          "effects": [{"type": "heal", "ofMaxHp": true, "base": {"$bal": "heal"}, "perLevel": {"$perLevel": "heal"}}]
+        },
+        {
+          "id": "gather-mana",
+          "name": "Gather Mana",
+          "cooldownMs": { "$bal": "cooldown" },
+          "targeting": { "range": 12, "shape": {"type": "single"}, "affects": "owner" },
+          "effects": [{"type": "custom", "handler": "restoreMp", "params": {"bp": {"$bal": "restoreMp"}}}]
+        },
+        {
+          "id": "cheer",
+          "name": "Cheer",
+          "category": "buff",
+          "cooldownMs": { "$bal": "cooldown" },
+          "targeting": { "range": 12, "shape": {"type": "single"}, "affects": "owner" },
+          "effects": [
+            {
+              "type": "modifier",
+              "stat": "attackSpeedBp",
+              "base": { "$bal": "attackSpeed" },
+              "perLevel": { "$perLevel": "attackSpeed" },
+              "durationMs": { "$bal": "attackSpeed.duration" },
+              "target": "allies"
+            }
+          ]
+        },
+        {
+          "id": "shake-fur",
+          "name": "Shake Fur",
+          "cooldownMs": { "$bal": "cooldown" },
+          "targeting": { "range": 12, "shape": {"type": "single"}, "affects": "owner" },
+          "effects": [
+            {
+              "type": "custom",
+              "handler": "cleanseStatus",
+              "params": { "count": {"$bal": "cleanseStatus.count"} }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

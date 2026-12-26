@@ -1,0 +1,557 @@
+[
+  {
+    "id": "burning-hands",
+    "order": 70,
+    "name": "Burning Hands",
+    "kind": "active",
+    "classes": [{"class": "Sorcerer", "unlockLevel": 1, "requires": []}],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": ["spell", "fire"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 1, "shape": {"type": "cone", "depth": 2}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      }
+    ],
+    "awakes": [
+      {
+        "tier": 1,
+        "effects": [
+          {
+            "type": "overTime",
+            "kind": "damage",
+            "statusId": "burn",
+            "atk": "M",
+            "totalBase": { "$bal": "awake1.overTime.damage.total" },
+            "totalPerLevel": { "$perLevel": "awake1.overTime.damage.total" },
+            "durationMs": { "$bal": "awake1.overTime.damage.duration" }
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          { "targeting": {"range": 1, "shape": {"type": "cone", "depth": 3}, "affects": "enemies"} },
+          {
+            "targeting": { "range": 2, "shape": {"type": "single"}, "affects": "enemies" },
+            "category": "singleDamage",
+            "damageScaleBp": { "$bal": "awake2.choice2.damageScale" }
+          }
+        ]
+      },
+      {
+        "tier": 3,
+        "traits": [{"name": "explodeOnBurningDeath", "value": {"$bal": "awake3.explodeOnBurningDeath"}, "radius": 1}]
+      }
+    ]
+  },
+  {
+    "id": "magic-missile",
+    "order": 80,
+    "name": "Magic Missile",
+    "kind": "active",
+    "classes": [{"class": "Sorcerer", "unlockLevel": 1, "requires": []}],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": ["spell", "force"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "single"}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" },
+        "hitsPerLevel": { "$perLevel": "damage.hits" },
+        "neverMiss": true
+      }
+    ],
+    "awakes": [
+      { "tier": 1, "traits": [{"name": "piercesShields"}] },
+      {
+        "tier": 2,
+        "choices": [{"damageScaleBp": {"$bal": "awake2.choice1.damageScale"}}, {"traits": [{"name": "spreadHits"}]}]
+      },
+      { "tier": 3, "traits": [{"name": "spellCount", "value": {"$bal": "awake3.spellCount"}}] }
+    ]
+  },
+  {
+    "id": "shield",
+    "order": 100,
+    "name": "Shield",
+    "kind": "active",
+    "classes": [{"class": "Sorcerer", "unlockLevel": 1, "requires": []}],
+    "maxLevel": 20,
+    "category": "defense",
+    "noteType": "buff",
+    "tags": ["spell", "force"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 0, "shape": {"type": "single"}, "affects": "self" },
+    "effects": [
+      {
+        "type": "shield",
+        "atk": "M",
+        "base": { "$bal": "shield" },
+        "perLevel": { "$perLevel": "shield" },
+        "durationMs": { "$bal": "shield.duration" }
+      }
+    ],
+    "awakes": [
+      { "tier": 1, "traits": [{"name": "mpOnShieldBreak", "value": {"$bal": "awake1.mpOnShieldBreak"}}] },
+      {
+        "tier": 2,
+        "choices": [
+          { "shieldScaleBp": {"$bal": "awake2.choice1.shieldScale"} },
+          {
+            "traits": [
+              {
+                "name": "explodeOnShieldBreak",
+                "value": { "$bal": "awake2.choice2.explodeOnShieldBreak" },
+                "radius": 1
+              }
+            ]
+          }
+        ]
+      },
+      { "tier": 3, "traits": [{"name": "castBeforeBigHit"}] }
+    ]
+  },
+  {
+    "id": "font-of-magic",
+    "order": 110,
+    "name": "Font of Magic",
+    "kind": "passive",
+    "classes": [{"class": "Sorcerer", "unlockLevel": 1, "requires": []}],
+    "maxLevel": 5,
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "maxMpBp",
+        "base": { "$bal": "maxMp" },
+        "perLevel": { "$perLevel": "maxMp" },
+        "durationMs": null,
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "elemental-affinity",
+    "order": 120,
+    "name": "Elemental Affinity",
+    "kind": "passive",
+    "classes": [{"class": "Sorcerer", "unlockLevel": 1, "requires": []}],
+    "maxLevel": 5,
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "elementDamageBp",
+        "base": { "$bal": "elementDamage" },
+        "perLevel": { "$perLevel": "elementDamage" },
+        "durationMs": null,
+        "target": "self",
+        "choice": "element"
+      }
+    ]
+  },
+  {
+    "id": "scorching-ray",
+    "order": 510,
+    "name": "Scorching Ray",
+    "kind": "active",
+    "classes": [{"class": "Sorcerer", "unlockLevel": 2, "requires": [{"skill": "burning-hands", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": ["spell", "fire"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "single"}, "affects": "enemies" },
+    "traits": [{"name": "spreadHits"}],
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      }
+    ]
+  },
+  {
+    "id": "fireball",
+    "order": 530,
+    "name": "Fireball",
+    "kind": "active",
+    "classes": [{"class": "Sorcerer", "unlockLevel": 3, "requires": [{"skill": "scorching-ray", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": ["spell", "fire"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "circle", "radius": 1}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      }
+    ]
+  },
+  {
+    "id": "wall-of-fire",
+    "order": 550,
+    "name": "Wall of Fire",
+    "kind": "active",
+    "classes": [{"class": "Sorcerer", "unlockLevel": 4, "requires": [{"skill": "fireball", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": ["spell", "fire"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "wall", "width": 5}, "affects": "enemies" },
+    "traits": [{"name": "strikesOnEntry"}],
+    "effects": [
+      {
+        "type": "area",
+        "durationMs": { "$bal": "area.duration" },
+        "intervalMs": { "$bal": "area.interval" },
+        "effects": [
+          {
+            "type": "damage",
+            "atk": "M",
+            "base": { "$bal": "area.damage" },
+            "perLevel": { "$perLevel": "area.damage" },
+            "hits": { "$bal": "area.damage.hits" },
+            "neverMiss": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cone-of-cold",
+    "order": 570,
+    "name": "Cone of Cold",
+    "kind": "active",
+    "classes": [{"class": "Sorcerer", "unlockLevel": 5, "requires": [{"skill": "magic-missile", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": ["spell", "cold"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 1, "shape": {"type": "cone", "depth": 3}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      },
+      {
+        "type": "status",
+        "statusId": "slow",
+        "durationMs": { "$bal": "slow.duration" },
+        "valueBp": { "$bal": "slow.value" },
+        "chanceBase": { "$bal": "slow.chance" },
+        "chancePerLevel": { "$perLevel": "slow.chance" }
+      }
+    ]
+  },
+  {
+    "id": "chain-lightning",
+    "order": 590,
+    "name": "Chain Lightning",
+    "kind": "active",
+    "classes": [{"class": "Sorcerer", "unlockLevel": 6, "requires": [{"skill": "cone-of-cold", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": ["spell", "lightning"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "chain", "count": {"$bal": "shape.count"}}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      }
+    ]
+  },
+  {
+    "id": "disintegrate",
+    "order": 600,
+    "name": "Disintegrate",
+    "kind": "active",
+    "classes": [{"class": "Sorcerer", "unlockLevel": 6, "requires": [{"skill": "magic-missile", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": ["spell", "force"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "single"}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      }
+    ]
+  },
+  {
+    "id": "delayed-blast-fireball",
+    "order": 610,
+    "name": "Delayed Blast Fireball",
+    "kind": "active",
+    "classes": [{"class": "Sorcerer", "unlockLevel": 7, "requires": [{"skill": "wall-of-fire", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": ["spell", "fire"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "circle", "radius": 2}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "area",
+        "durationMs": { "$bal": "area.duration" },
+        "intervalMs": { "$bal": "area.interval" },
+        "effects": [
+          {
+            "type": "damage",
+            "atk": "M",
+            "base": { "$bal": "area.damage" },
+            "perLevel": { "$perLevel": "area.damage" },
+            "hits": { "$bal": "area.damage.hits" }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "finger-of-death",
+    "order": 620,
+    "name": "Finger of Death",
+    "kind": "active",
+    "classes": [{"class": "Sorcerer", "unlockLevel": 7, "requires": [{"skill": "disintegrate", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": ["spell", "necrotic"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "single"}, "affects": "enemies" },
+    "traits": [{"name": "raiseOnKillMs", "value": {"$bal": "raiseOnKillMs"}}],
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      }
+    ]
+  },
+  {
+    "id": "sunburst",
+    "order": 630,
+    "name": "Sunburst",
+    "kind": "active",
+    "classes": [{"class": "Sorcerer", "unlockLevel": 8, "requires": [{"skill": "chain-lightning", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": ["spell", "radiant"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "circle", "radius": 2}, "affects": "enemies" },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      },
+      {
+        "type": "status",
+        "statusId": "blind",
+        "durationMs": { "$bal": "blind.duration" },
+        "valueBp": { "$bal": "blind.value" },
+        "chanceBase": { "$bal": "blind.chance" },
+        "chancePerLevel": { "$perLevel": "blind.chance" }
+      }
+    ]
+  },
+  {
+    "id": "incendiary-cloud",
+    "order": 640,
+    "name": "Incendiary Cloud",
+    "kind": "active",
+    "classes": [{"class": "Sorcerer", "unlockLevel": 8, "requires": [{"skill": "delayed-blast-fireball", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": ["spell", "fire"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 4, "shape": {"type": "circle", "radius": 2}, "affects": "enemies" },
+    "traits": [{"name": "driftsForward"}],
+    "effects": [
+      {
+        "type": "area",
+        "durationMs": { "$bal": "area.duration" },
+        "intervalMs": { "$bal": "area.interval" },
+        "effects": [
+          {
+            "type": "damage",
+            "atk": "M",
+            "base": { "$bal": "area.damage" },
+            "perLevel": { "$perLevel": "area.damage" },
+            "hits": { "$bal": "area.damage.hits" }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "meteor-swarm",
+    "order": 650,
+    "name": "Meteor Swarm",
+    "kind": "active",
+    "classes": [{"class": "Sorcerer", "unlockLevel": 9, "requires": [{"skill": "incendiary-cloud", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": ["spell", "fire"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 12, "shape": {"type": "circle", "radius": 1}, "affects": "enemies" },
+    "traits": [{"name": "centers", "value": {"$bal": "centers"}}],
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": { "$bal": "damage" },
+        "perLevel": { "$perLevel": "damage" },
+        "hits": { "$bal": "damage.hits" }
+      }
+    ]
+  },
+  {
+    "id": "time-stop",
+    "order": 660,
+    "name": "Time Stop",
+    "kind": "active",
+    "classes": [{"class": "Sorcerer", "unlockLevel": 9, "requires": [{"skill": "greater-invisibility", "level": 3}]}],
+    "maxLevel": 20,
+    "category": "control",
+    "noteType": "control",
+    "tags": ["spell"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 12, "shape": {"type": "single"}, "affects": "enemies" },
+    "cooldownStepEvery": { "$bal": "cooldownStepEvery" },
+    "cooldownStepMs": { "$bal": "cooldownStep" },
+    "effects": [
+      {
+        "type": "custom",
+        "handler": "timeStop",
+        "params": { "durationMs": {"$bal": "timeStop.duration"}, "bossDurationMs": {"$bal": "timeStop.bossDuration"} }
+      }
+    ]
+  },
+  {
+    "id": "arcane-apotheosis",
+    "order": 670,
+    "name": "Arcane Apotheosis",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Sorcerer",
+        "unlockLevel": 10,
+        "requires": [{"anyOfUnlockLevel": 9, "level": {"$bal": "classes.requires.level"}}]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "buff",
+    "noteType": "buff",
+    "tags": ["spell"],
+    "cooldownMs": { "$bal": "cooldown" },
+    "mpCost": { "$bal": "mp" },
+    "castTimeMs": { "$bal": "castTime" },
+    "isBig": false,
+    "targeting": { "range": 0, "shape": {"type": "single"}, "affects": "self" },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "metamagicAllBp",
+        "base": { "$bal": "metamagicAll" },
+        "perLevel": { "$perLevel": "metamagicAll" },
+        "durationMs": { "$bal": "metamagicAll.duration" },
+        "target": "self"
+      },
+      {
+        "type": "modifier",
+        "stat": "mAtkBp",
+        "base": { "$bal": "mAtk" },
+        "perLevel": { "$perLevel": "mAtk" },
+        "durationMs": { "$bal": "mAtk.duration" },
+        "target": "self"
+      }
+    ]
+  }
+]

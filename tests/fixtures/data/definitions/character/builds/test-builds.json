@@ -1,0 +1,34 @@
+[
+  {
+    "id": "fighter-aoe",
+    "classLevels": ["Fighter"],
+    "skills": [{ "skill": "cleave", "level": 5 }],
+    "loadout": [{ "skill": "cleave" }],
+    "startCol": 3,
+    "startRow": 3
+  },
+  {
+    "id": "fighter-single",
+    "classLevels": ["Fighter"],
+    "skills": [{ "skill": "power-strike", "level": 5 }],
+    "loadout": [{ "skill": "power-strike" }],
+    "startCol": 3,
+    "startRow": 3
+  },
+  {
+    "id": "sorcerer-aoe",
+    "classLevels": ["Sorcerer"],
+    "skills": [{ "skill": "burning-hands", "level": 5 }],
+    "loadout": [{ "skill": "burning-hands" }],
+    "startCol": 3,
+    "startRow": 1
+  },
+  {
+    "id": "sorcerer-single",
+    "classLevels": ["Sorcerer"],
+    "skills": [{ "skill": "magic-missile", "level": 5 }],
+    "loadout": [{ "skill": "magic-missile" }],
+    "startCol": 3,
+    "startRow": 1
+  }
+]

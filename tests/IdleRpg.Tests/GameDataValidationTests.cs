@@ -9,17 +9,27 @@ public sealed class GameDataValidationTests : IDisposable
 
     public GameDataValidationTests()
     {
-        foreach (var file in Directory.GetFiles(TestPaths.Data))
+        foreach (var file in Directory.GetFiles(TestPaths.Data, "*", SearchOption.AllDirectories))
         {
-            File.Copy(file, Path.Combine(_dir, Path.GetFileName(file)));
+            var copy = Path.Combine(_dir, Path.GetRelativePath(TestPaths.Data, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+            File.Copy(file, copy);
         }
     }
 
     public void Dispose() => Directory.Delete(_dir, recursive: true);
 
+    // The definition file each name in an error message stands for.
+    private string PathOf(string file) => Path.Combine(_dir, "definitions", file switch
+    {
+        "enemies.json" or "stage-config.json" => "stages",
+        "combat.json" => "engine",
+        _ => "character",
+    }, file);
+
     private void Edit(string file, Action<JsonNode> edit)
     {
-        var path = Path.Combine(_dir, file);
+        var path = PathOf(file);
         var node = JsonNode.Parse(File.ReadAllText(path))!;
         edit(node);
         File.WriteAllText(path, node.ToJsonString());
@@ -28,8 +38,47 @@ public sealed class GameDataValidationTests : IDisposable
     private static JsonNode ById(JsonNode array, string id) =>
         array.AsArray().Single(n => (string?)n!["id"] == id)!;
 
-    private void EditSkill(string id, Action<JsonNode> edit) =>
-        Edit("skills.json", root => edit(ById(root, id)));
+    private IEnumerable<string> SkillFiles() =>
+        Directory.GetFiles(Path.Combine(_dir, "definitions", "character", "skills"), "*.json");
+
+    private string SkillFile(string id) => SkillFiles().Single(
+        f => JsonNode.Parse(File.ReadAllText(f))!.AsArray().Any(n => (string?)n!["id"] == id));
+
+    private void EditSkill(string id, Action<JsonNode> edit)
+    {
+        var path = SkillFile(id);
+        var node = JsonNode.Parse(File.ReadAllText(path))!;
+        edit(ById(node, id));
+        File.WriteAllText(path, node.ToJsonString());
+    }
+
+    private IEnumerable<string> BalanceFiles() =>
+        Directory.GetFiles(Path.Combine(_dir, "balance"), "*.csv", SearchOption.AllDirectories);
+
+    // Replaces every row of an id; a null row only removes.
+    private void EditBalance(string id, Func<string[], string?> row)
+    {
+        var changed = 0;
+        foreach (var file in BalanceFiles())
+        {
+            var lines = File.ReadAllLines(file);
+            var result = lines
+                .Select(line => line.StartsWith(id + ",", StringComparison.Ordinal) ? row(line.Split(',')) : line)
+                .ToList();
+            if (!result.SequenceEqual(lines))
+            {
+                changed++;
+                File.WriteAllLines(file, result.OfType<string>());
+            }
+        }
+
+        Assert.True(changed > 0, $"no balance row changed for {id}");
+    }
+
+    private void SetBalance(string id, string param, int value) => EditBalance(
+        id, cells => string.Join(",", cells[1] == param
+            ? new[] { cells[0], cells[1], value.ToString(), cells[3], cells[4] }
+            : cells));
 
     private IReadOnlyList<DataError> Errors() =>
         Assert.Throws<GameDataException>(() => GameData.Load(_dir)).Errors;
@@ -47,7 +96,10 @@ public sealed class GameDataValidationTests : IDisposable
     [Fact]
     public void Duplicate_skill_id()
     {
-        Edit("skills.json", root => root.AsArray().Add(ById(root, "cleave").DeepClone()));
+        var path = SkillFile("cleave");
+        var list = JsonNode.Parse(File.ReadAllText(path))!.AsArray();
+        list.Add(ById(list, "cleave").DeepClone());
+        File.WriteAllText(path, list.ToJsonString());
 
         AssertError("cleave", "id", "duplicate");
     }
@@ -86,10 +138,10 @@ public sealed class GameDataValidationTests : IDisposable
     [Fact]
     public void Time_not_divisible_by_100()
     {
-        EditSkill("cleave", s => s["cooldownMs"] = 4050);
-        EditSkill("shield-bash", s => s["effects"]![1]!["durationMs"] = 1550);
-        Edit("enemies.json", root => ById(root, "brute")["skills"]![0]!["castTimeMs"] = 1201);
-        Edit("class-base-stats.json", root => root["common"]!["moveMsPerHex"] = 510);
+        SetBalance("cleave", "cooldown", 4050);
+        SetBalance("shield-bash", "stun.duration", 1550);
+        SetBalance("slam", "castTime", 1201);
+        SetBalance("common", "moveMsPerHex", 510);
 
         AssertError("cleave", "cooldownMs", "divisible");
         AssertError("shield-bash", "effects[1].durationMs", "divisible");
@@ -113,7 +165,7 @@ public sealed class GameDataValidationTests : IDisposable
         EditSkill("cleave", s => s["colour"] = "red");
         EditSkill("power-strike", s => s["effects"]![0]!["crit"] = true);
         EditSkill("weapon-training", s => s["cooldownMs"] = 1000); // not a passive field
-        Edit("combat-config.json", root => root["board"]!["depth"] = 1);
+        Edit("combat.json", root => root["board"]!["depth"] = 1);
         Edit("class-base-stats.json", root => root["classes"]!["Monk"] = new JsonObject());
 
         AssertError("cleave", "colour", "unknown field");
@@ -141,9 +193,9 @@ public sealed class GameDataValidationTests : IDisposable
     [Fact]
     public void Reports_every_error_across_files()
     {
-        File.WriteAllText(Path.Combine(_dir, "enemies.json"), "not json");
-        EditSkill("cleave", s => s["cooldownMs"] = 1);
-        EditSkill("sleep", s => s["cooldownMs"] = 1);
+        File.WriteAllText(PathOf("enemies.json"), "not json");
+        SetBalance("cleave", "cooldown", 1);
+        SetBalance("sleep", "cooldown", 1);
 
         var errors = Errors();
 
@@ -170,9 +222,39 @@ public sealed class GameDataValidationTests : IDisposable
             ]
             """;
         EditSkill("cleave", s => s["effects"] = JsonNode.Parse(effects));
+        // The effects now hold plain numbers, so the rows they used have to go.
+        string[] top = { "cooldown", "mp", "castTime" };
+        EditBalance("cleave", cells => top.Contains(cells[1]) || cells[1].StartsWith("awake", StringComparison.Ordinal)
+            ? string.Join(",", cells)
+            : null);
 
         var cleave = GameData.Load(_dir).Skills.Single(s => s.Id == "cleave");
 
         Assert.Equal(11, cleave.Effects.Select(e => e.GetType()).Distinct().Count());
+    }
+
+    [Fact]
+    public void Balance_problems_are_all_reported_together()
+    {
+        var path = Path.Combine(_dir, "balance", "character", "fighter.csv");
+        var lines = File.ReadAllLines(path).ToList();
+        lines.RemoveAll(l => l.StartsWith("cleave,mp,", StringComparison.Ordinal));
+        lines.Add("cleave,unused,1,,flat");
+        lines.Add("cleave,cooldown,4000,,ms");
+        lines.Add("power-strike,odd,1,,feet");
+        File.WriteAllLines(path, lines);
+
+        AssertError("cleave", "mp", "no base value");
+        AssertError("cleave", "unused", "no definition uses");
+        AssertError("cleave", "cooldown", "more than once");
+        AssertError("power-strike", "odd", "unknown unit");
+    }
+
+    [Fact]
+    public void A_balance_file_nothing_reads_is_an_error()
+    {
+        File.WriteAllText(Path.Combine(_dir, "balance", "stages", "bosses.csv"), "id,param,base,perLevel,unit\n");
+
+        Assert.Contains(Errors(), e => e.File.EndsWith("bosses.csv", StringComparison.Ordinal));
     }
 }

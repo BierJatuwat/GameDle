@@ -29,6 +29,8 @@
   </ItemGroup>
 
 
-  <Import Project="..\..\GameData.props" />
+  <ItemGroup>
+    <None Include="..\fixtures\data\**\*" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 
 </Project>

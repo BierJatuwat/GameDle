@@ -109,7 +109,10 @@ internal static class ConfigParser
                 SecretSlotLevels = p.IntList("secretSlotLevels"),
                 SecretUnlockGap = p.Int("secretUnlockGap"),
                 SecretCap = p.Int("secretCap"),
-            })!);
+            })!)
+        {
+            ArmorConstant = o.Int("armorConstant"),
+        };
         o.Finish();
         return result;
     }

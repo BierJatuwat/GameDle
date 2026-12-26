@@ -37,4 +37,8 @@ public sealed record CombatConfig(
     SkillConditionConfig SkillConditions,
     int SleepWakeBonusBp,
     int TriggerMaxDepth,
-    ProgressionConfig Progression);
+    ProgressionConfig Progression)
+{
+    /// <summary>Armor and resist reduce damage by constant / (constant + defense).</summary>
+    public int ArmorConstant { get; init; }
+}

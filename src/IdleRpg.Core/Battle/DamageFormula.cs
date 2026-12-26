@@ -35,7 +35,7 @@ public static class DamageFormula
         }
 
         d = Bp.Mul(d, varianceBp);
-        d = checked(d * 100) / (100 + Math.Max(0, defense));
+        d = checked(d * config.ArmorConstant) / (config.ArmorConstant + Math.Max(0, defense));
         return (int)Math.Max(1, Math.Min(int.MaxValue, d));
     }
 }

@@ -1,0 +1,41 @@
+{
+  "$id": "combat",
+  "tickMs": 100,
+  "maxDurationMs": 120000,
+  "board": { "cols": 7, "rows": 8, "playerRows": 4 },
+  "hitMinBp": { "$bal": "hitMin" },
+  "hitMaxBp": { "$bal": "hitMax" },
+  "statusMinBp": { "$bal": "statusMin" },
+  "statusMaxBp": { "$bal": "statusMax" },
+  "varianceMinBp": { "$bal": "varianceMin" },
+  "varianceMaxBp": { "$bal": "varianceMax" },
+  "basicAttackBp": { "$bal": "basicAttack" },
+  "actionLockMs": { "$bal": "actionLock" },
+  "bigCastTimeMs": { "$bal": "bigCastTime" },
+  "bigCooldownThresholdMs": { "$bal": "bigCooldownThreshold" },
+  "defaultSlowBp": { "$bal": "defaultSlow" },
+  "bossStatusImmunityMs": { "$bal": "bossStatusImmunity" },
+  "poison": {
+    "totalBp": { "$bal": "poison.total" },
+    "durationMs": { "$bal": "poison.duration" },
+    "maxStacks": { "$bal": "poison.maxStacks" }
+  },
+  "damageModifierMinBp": { "$bal": "damageModifierMin" },
+  "behavior": {
+    "retargetRangeMultiplier": 2,
+    "flankerSearchRange": 4,
+    "guardBackMaxDistance": 2,
+    "retreatCooldownMs": { "$bal": "behavior.retreatCooldown" }
+  },
+  "chainHopRange": 2,
+  "sleepWakeBonusBp": { "$bal": "sleepWakeBonus" },
+  "triggerMaxDepth": 8,
+  "skillConditions": {
+    "finisherHpBelowBp": { "$bal": "skillConditions.finisherHpBelow" },
+    "healHpBelowBp": { "$bal": "skillConditions.healHpBelow" },
+    "buffEnemyRange": 3
+  },
+  "treeSynergyBpPerLevel": { "$bal": "treeSynergy" },
+  "overTimeIntervalMs": 1000,
+  "armorConstant": { "$bal": "armorConstant" }
+}

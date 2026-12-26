@@ -1,0 +1,120 @@
+{
+  "common": {
+    "$id": "common",
+    "accuracyBp": { "$bal": "accuracyBp" },
+    "critChanceBp": { "$bal": "critChanceBp" },
+    "critDamageBp": { "$bal": "critDamageBp" },
+    "statusPowerBp": { "$bal": "statusPowerBp" },
+    "statusResistBp": { "$bal": "statusResistBp" },
+    "attackIntervalMs": { "$bal": "attackIntervalMs" },
+    "moveMsPerHex": { "$bal": "moveMsPerHex" },
+    "mpRegenBpPerSec": { "$bal": "mpRegenBpPerSec" }
+  },
+  "classes": {
+    "Fighter": {
+      "$id": "Fighter",
+      "base": {
+        "maxHp": { "$bal": "maxHp" },
+        "maxMp": { "$bal": "maxMp" },
+        "pAtk": { "$bal": "pAtk" },
+        "mAtk": { "$bal": "mAtk" },
+        "evasionBp": { "$bal": "evasionBp" },
+        "armor": { "$bal": "armor" },
+        "magicResist": { "$bal": "magicResist" },
+        "attackRange": 1
+      },
+      "perLevel": {
+        "maxHp": { "$perLevel": "maxHp" },
+        "maxMp": { "$perLevel": "maxMp" },
+        "pAtk": { "$perLevel": "pAtk" },
+        "mAtk": { "$perLevel": "mAtk" }
+      },
+      "basicAttackAtk": "P",
+      "defaultBehavior": "frontline"
+    },
+    "Rogue": {
+      "$id": "Rogue",
+      "base": {
+        "maxHp": { "$bal": "maxHp" },
+        "maxMp": { "$bal": "maxMp" },
+        "pAtk": { "$bal": "pAtk" },
+        "mAtk": { "$bal": "mAtk" },
+        "evasionBp": { "$bal": "evasionBp" },
+        "armor": { "$bal": "armor" },
+        "magicResist": { "$bal": "magicResist" },
+        "attackRange": 1
+      },
+      "perLevel": {
+        "maxHp": { "$perLevel": "maxHp" },
+        "maxMp": { "$perLevel": "maxMp" },
+        "pAtk": { "$perLevel": "pAtk" },
+        "mAtk": { "$perLevel": "mAtk" }
+      },
+      "basicAttackAtk": "P",
+      "defaultBehavior": "flanker"
+    },
+    "Sorcerer": {
+      "$id": "Sorcerer",
+      "base": {
+        "maxHp": { "$bal": "maxHp" },
+        "maxMp": { "$bal": "maxMp" },
+        "pAtk": { "$bal": "pAtk" },
+        "mAtk": { "$bal": "mAtk" },
+        "evasionBp": { "$bal": "evasionBp" },
+        "armor": { "$bal": "armor" },
+        "magicResist": { "$bal": "magicResist" },
+        "attackRange": 4
+      },
+      "perLevel": {
+        "maxHp": { "$perLevel": "maxHp" },
+        "maxMp": { "$perLevel": "maxMp" },
+        "pAtk": { "$perLevel": "pAtk" },
+        "mAtk": { "$perLevel": "mAtk" }
+      },
+      "basicAttackAtk": "M",
+      "defaultBehavior": "keepDistance"
+    },
+    "Cleric": {
+      "$id": "Cleric",
+      "base": {
+        "maxHp": { "$bal": "maxHp" },
+        "maxMp": { "$bal": "maxMp" },
+        "pAtk": { "$bal": "pAtk" },
+        "mAtk": { "$bal": "mAtk" },
+        "evasionBp": { "$bal": "evasionBp" },
+        "armor": { "$bal": "armor" },
+        "magicResist": { "$bal": "magicResist" },
+        "attackRange": 3
+      },
+      "perLevel": {
+        "maxHp": { "$perLevel": "maxHp" },
+        "maxMp": { "$perLevel": "maxMp" },
+        "pAtk": { "$perLevel": "pAtk" },
+        "mAtk": { "$perLevel": "mAtk" }
+      },
+      "basicAttackAtk": "M",
+      "defaultBehavior": "guardBack"
+    },
+    "Bard": {
+      "$id": "Bard",
+      "base": {
+        "maxHp": { "$bal": "maxHp" },
+        "maxMp": { "$bal": "maxMp" },
+        "pAtk": { "$bal": "pAtk" },
+        "mAtk": { "$bal": "mAtk" },
+        "evasionBp": { "$bal": "evasionBp" },
+        "armor": { "$bal": "armor" },
+        "magicResist": { "$bal": "magicResist" },
+        "attackRange": 3
+      },
+      "perLevel": {
+        "maxHp": { "$perLevel": "maxHp" },
+        "maxMp": { "$perLevel": "maxMp" },
+        "pAtk": { "$perLevel": "pAtk" },
+        "mAtk": { "$perLevel": "mAtk" }
+      },
+      "basicAttackAtk": "max",
+      "defaultBehavior": "keepDistance"
+    }
+  }
+}

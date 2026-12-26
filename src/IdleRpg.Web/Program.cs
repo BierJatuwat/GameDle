@@ -10,8 +10,8 @@ builder.WebHost.ConfigureKestrel(options => options.ListenLocalhost(port));
 var dataPath = Path.Combine(AppContext.BaseDirectory, "data");
 builder.Services.AddSingleton(new BattleService(
     GameData.Load(dataPath),
-    BuildFile.Load(Path.Combine(dataPath, "test-builds.json"))
-        .Concat(BuildFile.Load(Path.Combine(dataPath, "companion-builds.json")))
+    BuildFile.Load(Path.Combine(dataPath, "definitions", "character", "builds", "test-builds.json"))
+        .Concat(BuildFile.Load(Path.Combine(dataPath, "definitions", "character", "builds", "companion-builds.json")))
         .ToList()));
 
 builder.Services.AddSingleton(services => services.GetRequiredService<BattleService>().Editor);

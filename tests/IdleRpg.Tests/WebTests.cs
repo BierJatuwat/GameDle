@@ -6,7 +6,7 @@ namespace IdleRpg.Tests;
 public class WebTests
 {
     private static readonly BattleService Battles = new(
-        GameData.Load(TestPaths.Data), BuildFile.Load(Path.Combine(TestPaths.Data, "test-builds.json")));
+        GameData.Load(TestPaths.Data), BuildFile.Load(Path.Combine(TestPaths.Data, "definitions", "character", "builds", "test-builds.json")));
 
     [Theory]
     [InlineData("fighter-aoe", "swarm", 5)]
@@ -43,7 +43,7 @@ public class WebTests
     public void A_skill_that_is_never_used_is_listed_with_its_reason()
     {
         var data = GameData.Load(TestPaths.Data);
-        var builds = BuildFile.Load(Path.Combine(TestPaths.Data, "test-builds.json"));
+        var builds = BuildFile.Load(Path.Combine(TestPaths.Data, "definitions", "character", "builds", "test-builds.json"));
         // With no MP to start on and no time to regenerate enough, Burning Hands cannot be cast.
         var factory = new IdleRpg.Core.UnitFactory(
             data.Skills, data.ClassStats, data.ClassTiers, data.Combat,

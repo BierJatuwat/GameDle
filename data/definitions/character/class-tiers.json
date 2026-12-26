@@ -1,0 +1,423 @@
+{
+  "tierClassLevels": [1, 3, 5, 7, 10],
+  "gauges": [
+    {
+      "id": "momentum",
+      "class": "Fighter",
+      "countsOn": "pAtkHit",
+      "fullAt": [
+        { "$bal": "fullAt.1" },
+        { "$bal": "fullAt.2" },
+        { "$bal": "fullAt.3" },
+        { "$bal": "fullAt.4" },
+        { "$bal": "fullAt.5" }
+      ],
+      "uses": [
+        {
+          "id": "freeAttack",
+          "minTier": 1,
+          "isBase": true,
+          "effect": "freeAttack",
+          "valueBp": [
+            { "$bal": "value.1" },
+            { "$bal": "value.2" },
+            { "$bal": "value.3" },
+            { "$bal": "value.4" },
+            { "$bal": "value.5" }
+          ]
+        },
+        {
+          "id": "champion",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "champion",
+          "valueBp": [
+            { "$bal": "value.1" },
+            { "$bal": "value.2" },
+            { "$bal": "value.3" },
+            { "$bal": "value.4" },
+            { "$bal": "value.5" }
+          ]
+        },
+        {
+          "id": "breaker",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "breaker",
+          "valueBp": [
+            { "$bal": "value.1" },
+            { "$bal": "value.2" },
+            { "$bal": "value.3" },
+            { "$bal": "value.4" },
+            { "$bal": "value.5" }
+          ]
+        },
+        {
+          "id": "guardian",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "guardian",
+          "valueBp": [
+            { "$bal": "value.1" },
+            { "$bal": "value.2" },
+            { "$bal": "value.3" },
+            { "$bal": "value.4" },
+            { "$bal": "value.5" }
+          ],
+          "params": { "durationMs": {"$bal": "duration"}, "hpBelowBp": {"$bal": "hpBelow"} }
+        }
+      ]
+    },
+    {
+      "id": "metamagic",
+      "class": "Sorcerer",
+      "countsOn": "spellCast",
+      "fullAt": [
+        { "$bal": "fullAt.1" },
+        { "$bal": "fullAt.2" },
+        { "$bal": "fullAt.3" },
+        { "$bal": "fullAt.4" },
+        { "$bal": "fullAt.5" }
+      ],
+      "uses": [
+        {
+          "id": "empowered",
+          "minTier": 1,
+          "isBase": true,
+          "effect": "empowerSpell",
+          "valueBp": [
+            { "$bal": "value.1" },
+            { "$bal": "value.2" },
+            { "$bal": "value.3" },
+            { "$bal": "value.4" },
+            { "$bal": "value.5" }
+          ]
+        },
+        {
+          "id": "twinned",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "twinSpell",
+          "valueBp": [
+            { "$bal": "value.1" },
+            { "$bal": "value.2" },
+            { "$bal": "value.3" },
+            { "$bal": "value.4" },
+            { "$bal": "value.5" }
+          ],
+          "params": { "minTargets": {"$bal": "minTargets"} }
+        },
+        {
+          "id": "quickened",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "quickenSpell",
+          "valueBp": [
+            { "$bal": "value.1" },
+            { "$bal": "value.2" },
+            { "$bal": "value.3" },
+            { "$bal": "value.4" },
+            { "$bal": "value.5" }
+          ],
+          "params": { "minCooldownMs": {"$bal": "minCooldown"} }
+        },
+        {
+          "id": "heightened",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "heightenSpell",
+          "valueBp": [
+            { "$bal": "value.1" },
+            { "$bal": "value.2" },
+            { "$bal": "value.3" },
+            { "$bal": "value.4" },
+            { "$bal": "value.5" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sneak",
+      "class": "Rogue",
+      "countsOn": "sneakAttack",
+      "fullAt": [
+        { "$bal": "fullAt.1" },
+        { "$bal": "fullAt.2" },
+        { "$bal": "fullAt.3" },
+        { "$bal": "fullAt.4" },
+        { "$bal": "fullAt.5" }
+      ],
+      "uses": [
+        {
+          "id": "venom",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "venom",
+          "valueBp": [
+            { "$bal": "value.1" },
+            { "$bal": "value.2" },
+            { "$bal": "value.3" },
+            { "$bal": "value.4" },
+            { "$bal": "value.5" }
+          ],
+          "params": { "belowStacks": {"$bal": "belowStacks"} }
+        },
+        {
+          "id": "cripple",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "cripple",
+          "valueBp": [
+            { "$bal": "value.1" },
+            { "$bal": "value.2" },
+            { "$bal": "value.3" },
+            { "$bal": "value.4" },
+            { "$bal": "value.5" }
+          ],
+          "params": { "durationMs": {"$bal": "duration"} }
+        },
+        {
+          "id": "phantom",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "phantom",
+          "valueBp": [
+            { "$bal": "value.1" },
+            { "$bal": "value.2" },
+            { "$bal": "value.3" },
+            { "$bal": "value.4" },
+            { "$bal": "value.5" }
+          ],
+          "params": { "adjacentEnemies": {"$bal": "adjacentEnemies"} }
+        }
+      ]
+    },
+    {
+      "id": "channel",
+      "class": "Cleric",
+      "countsOn": "healAndDamage",
+      "fullAt": [
+        { "$bal": "fullAt.1" },
+        { "$bal": "fullAt.2" },
+        { "$bal": "fullAt.3" },
+        { "$bal": "fullAt.4" },
+        { "$bal": "fullAt.5" }
+      ],
+      "uses": [
+        {
+          "id": "life",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "life",
+          "valueBp": [
+            { "$bal": "value.1" },
+            { "$bal": "value.2" },
+            { "$bal": "value.3" },
+            { "$bal": "value.4" },
+            { "$bal": "value.5" }
+          ],
+          "params": { "radius": 2, "hpBelowBp": {"$bal": "hpBelow"} }
+        },
+        {
+          "id": "light",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "light",
+          "valueBp": [
+            { "$bal": "value.1" },
+            { "$bal": "value.2" },
+            { "$bal": "value.3" },
+            { "$bal": "value.4" },
+            { "$bal": "value.5" }
+          ],
+          "params": { "radius": 1, "minTargets": {"$bal": "minTargets"} }
+        },
+        {
+          "id": "protection",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "protection",
+          "valueBp": [
+            { "$bal": "value.1" },
+            { "$bal": "value.2" },
+            { "$bal": "value.3" },
+            { "$bal": "value.4" },
+            { "$bal": "value.5" }
+          ],
+          "params": { "durationMs": {"$bal": "duration"} }
+        }
+      ]
+    },
+    {
+      "id": "inspiration",
+      "class": "Bard",
+      "countsOn": "note",
+      "fullAt": [
+        { "$bal": "fullAt.1" },
+        { "$bal": "fullAt.2" },
+        { "$bal": "fullAt.3" },
+        { "$bal": "fullAt.4" },
+        { "$bal": "fullAt.5" }
+      ],
+      "maxCharges": [
+        { "$bal": "maxCharges.1" },
+        { "$bal": "maxCharges.2" },
+        { "$bal": "maxCharges.3" },
+        { "$bal": "maxCharges.4" },
+        { "$bal": "maxCharges.5" }
+      ],
+      "uses": [
+        {
+          "id": "inspire",
+          "minTier": 1,
+          "isBase": true,
+          "effect": "inspire",
+          "valueBp": [
+            { "$bal": "value.1" },
+            { "$bal": "value.2" },
+            { "$bal": "value.3" },
+            { "$bal": "value.4" },
+            { "$bal": "value.5" }
+          ],
+          "value2Bp": [
+            { "$bal": "value2.1" },
+            { "$bal": "value2.2" },
+            { "$bal": "value2.3" },
+            { "$bal": "value2.4" },
+            { "$bal": "value2.5" }
+          ],
+          "params": { "durationMs": {"$bal": "duration"}, "bigCooldownMs": {"$bal": "bigCooldown"} }
+        },
+        {
+          "id": "lore",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "cuttingWords",
+          "valueBp": [
+            { "$bal": "value.1" },
+            { "$bal": "value.2" },
+            { "$bal": "value.3" },
+            { "$bal": "value.4" },
+            { "$bal": "value.5" }
+          ],
+          "value2Bp": [
+            { "$bal": "value2.1" },
+            { "$bal": "value2.2" },
+            { "$bal": "value2.3" },
+            { "$bal": "value2.4" },
+            { "$bal": "value2.5" }
+          ],
+          "params": { "durationMs": {"$bal": "duration"}, "immuneMs": {"$bal": "immune"} }
+        },
+        {
+          "id": "valor",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "rally",
+          "valueBp": [
+            { "$bal": "value.1" },
+            { "$bal": "value.2" },
+            { "$bal": "value.3" },
+            { "$bal": "value.4" },
+            { "$bal": "value.5" }
+          ],
+          "params": { "durationMs": {"$bal": "duration"}, "hpBelowBp": {"$bal": "hpBelow"} }
+        },
+        {
+          "id": "swords",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "bravado",
+          "valueBp": [
+            { "$bal": "value.1" },
+            { "$bal": "value.2" },
+            { "$bal": "value.3" },
+            { "$bal": "value.4" },
+            { "$bal": "value.5" }
+          ],
+          "value2Bp": [
+            { "$bal": "value2.1" },
+            { "$bal": "value2.2" },
+            { "$bal": "value2.3" },
+            { "$bal": "value2.4" },
+            { "$bal": "value2.5" }
+          ],
+          "params": { "durationMs": {"$bal": "duration"} }
+        }
+      ]
+    }
+  ],
+  "passives": [
+    {
+      "id": "spellblade",
+      "class": "Fighter",
+      "minTier": 3,
+      "params": { "pBp": {"$bal": "p"}, "mBp": {"$bal": "m"} }
+    },
+    { "id": "startFull", "class": "Fighter", "minTier": 4 },
+    {
+      "id": "sneakAttack",
+      "class": "Rogue",
+      "minTier": 1,
+      "valueBp": [
+        { "$bal": "value.1" },
+        { "$bal": "value.2" },
+        { "$bal": "value.3" },
+        { "$bal": "value.4" },
+        { "$bal": "value.5" }
+      ]
+    },
+    { "id": "contagion", "class": "Rogue", "minTier": 3, "params": {"longerBp": {"$bal": "longer"}} },
+    { "id": "firstStrike", "class": "Rogue", "minTier": 5 },
+    {
+      "id": "overheal",
+      "class": "Cleric",
+      "minTier": 1,
+      "valueBp": [
+        { "$bal": "value.1" },
+        { "$bal": "value.2" },
+        { "$bal": "value.3" },
+        { "$bal": "value.4" },
+        { "$bal": "value.5" }
+      ],
+      "params": { "durationMs": {"$bal": "duration"} }
+    },
+    { "id": "shepherd", "class": "Cleric", "minTier": 3, "params": {"allyBp": {"$bal": "ally"}} },
+    { "id": "startShield", "class": "Cleric", "minTier": 4, "params": {"capShareBp": {"$bal": "capShare"}} },
+    { "id": "lastingShield", "class": "Cleric", "minTier": 5 },
+    { "id": "twinSoul", "class": "Sorcerer", "minTier": 3, "params": {"shareBp": {"$bal": "share"}} },
+    { "id": "doubleModify", "class": "Sorcerer", "minTier": 5 },
+    {
+      "id": "notes",
+      "class": "Bard",
+      "minTier": 1,
+      "valueBp": [{"$bal": "value.1"}, {"$bal": "value.2"}, {"$bal": "value.3"}, {"$bal": "value.4"}],
+      "params": { "startStrengthBp": {"$bal": "startStrength"}, "allTypesHealBp": {"$bal": "allTypesHeal"} }
+    },
+    {
+      "id": "songs",
+      "class": "Bard",
+      "minTier": 1,
+      "params": {
+        "radius": 2,
+        "switchMs": { "$bal": "switch" },
+        "battleBp": { "$bal": "battle" },
+        "healBp": { "$bal": "heal" },
+        "charmBp": { "$bal": "charm" },
+        "healHpBelowBp": { "$bal": "healHpBelow" }
+      }
+    },
+    {
+      "id": "harmony",
+      "class": "Bard",
+      "minTier": 3,
+      "params": {
+        "perSkillBp": { "$bal": "perSkill" },
+        "maxBp": { "$bal": "max" },
+        "windowMs": { "$bal": "window" },
+        "otherClassWeight": { "$bal": "otherClassWeight" }
+      }
+    },
+    { "id": "twoTargets", "class": "Bard", "minTier": 5 }
+  ]
+}

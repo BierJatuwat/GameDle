@@ -1,0 +1,50 @@
+{
+  "$id": "stage",
+  "growthBpPerStage": { "$bal": "growth" },
+  "maxEnemiesOnBoard": 14,
+  "spawnRows": [5, 6, 7],
+  "presets": [
+    {
+      "id": "swarm",
+      "count": { "$bal": "count" },
+      "hp": { "$bal": "hp" },
+      "atk": { "$bal": "atk" },
+      "composition": [{"enemy": "grunt", "weight": {"$bal": "grunt.weight"}}]
+    },
+    {
+      "id": "pack",
+      "count": { "$bal": "count" },
+      "hp": { "$bal": "hp" },
+      "atk": { "$bal": "atk" },
+      "composition": [{"enemy": "grunt", "weight": {"$bal": "grunt.weight"}}]
+    },
+    {
+      "id": "squad",
+      "count": { "$bal": "count" },
+      "hp": { "$bal": "hp" },
+      "atk": { "$bal": "atk" },
+      "composition": [{"enemy": "grunt", "weight": {"$bal": "grunt.weight"}}]
+    },
+    {
+      "id": "duo",
+      "count": { "$bal": "count" },
+      "hp": { "$bal": "hp" },
+      "atk": { "$bal": "atk" },
+      "composition": [{"enemy": "grunt", "weight": {"$bal": "grunt.weight"}}]
+    },
+    {
+      "id": "single",
+      "count": { "$bal": "count" },
+      "hp": { "$bal": "hp" },
+      "atk": { "$bal": "atk" },
+      "startCol": 3,
+      "startRow": 6,
+      "composition": [{"enemy": "brute", "weight": {"$bal": "brute.weight"}}]
+    }
+  ],
+  "betweenStages": {
+    "winHealBp": { "$bal": "betweenStages.winHeal" },
+    "winMpBp": { "$bal": "betweenStages.winMp" },
+    "loseStageBack": { "$bal": "betweenStages.loseStageBack" }
+  }
+}
