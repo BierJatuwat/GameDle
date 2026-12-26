@@ -121,3 +121,4 @@
 - 2026-12-26, งาน 12: Extra Attack เป็นโบนัส damageDealtBp ของการตีฟรี จึงบวกรวมกับโบนัสดาเมจอื่นก่อนคูณ
 - 2026-12-26, งาน 12: Battle Cry "atk" = ทั้ง P.atk และ M.atk, Sunder Armor "ลดเกราะ" = ทั้ง armor และ magicResist (ข้อ 7)
 - 2026-12-26, งาน 12: Survivor ฟื้นทุก 1 วิ ตามจังหวะเดียวกับผลต่อเนื่อง
+- 2026-12-26, งาน 12: Riposte และ Rampage ยังมีแค่คลาส Fighter ใน skills.json รายการ Rogue เพิ่มในงาน 13 พร้อมสกิลก่อนหน้า แล้วลบข้อยกเว้น `RogueEntryPending` ใน SkillSourceTests (ผู้ใช้อนุมัติ)
