@@ -5327,5 +5327,127 @@
         "durationMs": 8000
       }
     ]
+  },
+  {
+    "id": "animate-objects",
+    "name": "Animate Objects",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Bard",
+        "unlockLevel": 5,
+        "requires": [
+          {
+            "skill": "shatter",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "summon",
+    "noteType": "attack",
+    "tags": [
+      "spell"
+    ],
+    "cooldownMs": 14000,
+    "mpCost": 18,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "self"
+    },
+    "effects": [
+      {
+        "type": "summon",
+        "unitId": "animated-object",
+        "count": 4,
+        "durationMs": 8000,
+        "statsFrom": "casterMax",
+        "totalBase": 18000,
+        "totalPerLevel": 2000,
+        "intervalMs": 1000,
+        "range": 1,
+        "hpShareBp": 2500,
+        "moves": true
+      }
+    ]
+  },
+  {
+    "id": "irresistible-dance",
+    "name": "Irresistible Dance",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Bard",
+        "unlockLevel": 6,
+        "requires": [
+          {
+            "skill": "hold-monster",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "control",
+    "noteType": "control",
+    "tags": [
+      "spell",
+      "psychic"
+    ],
+    "cooldownMs": 16000,
+    "mpCost": 21,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "dance",
+        "durationMs": 3000,
+        "valueBp": 0,
+        "chanceBase": 7000,
+        "chancePerLevel": 200
+      }
+    ]
+  },
+  {
+    "id": "encore",
+    "name": "Encore",
+    "kind": "passive",
+    "classes": [
+      {
+        "class": "Bard",
+        "unlockLevel": 6,
+        "requires": [
+          {
+            "skill": "bardic-inspiration",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 5,
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "encoreBp",
+        "base": 400,
+        "perLevel": 400,
+        "durationMs": null,
+        "target": "self"
+      }
+    ]
   }
 ]
