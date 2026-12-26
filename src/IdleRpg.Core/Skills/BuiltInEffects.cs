@@ -43,6 +43,7 @@ internal sealed class HealHandler : EffectHandler<HealEffect>
     {
         var amount = context.ScaleAmount(effect.Atk, effect.Value.At(context.Level));
         context.Heal(amount);
+        context.AfterHeal();
         if (context.Skill.Def.Trait(SkillTrait.SplashHeal) is { } splash)
         {
             context.SplashHeal(amount, splash.Value);
@@ -128,6 +129,83 @@ internal sealed class TimeStopHandler : IEffectHandler
         var rule = (CustomEffect)effect;
         context.StopTime(context.Param(rule, "durationMs"), context.Param(rule, "bossDurationMs"));
     }
+}
+
+/// <summary>Summons fight on their own; one set per caster and skill at a time.</summary>
+internal sealed class SummonHandler : EffectHandler<SummonEffect>
+{
+    public override bool PerCast(EffectDef effect) => true;
+
+    public override bool CanUse(EffectContext context, EffectDef effect) => !context.HasSummon();
+
+    protected override void Apply(EffectContext context, SummonEffect effect) => context.Summon(effect);
+}
+
+/// <summary>The next attacks on the target are more likely to hit.</summary>
+internal sealed class GuideHandler : IEffectHandler
+{
+    public const string Name = "guide";
+
+    public bool PerCast(EffectDef effect) => false;
+
+    public bool CanUse(EffectContext context, EffectDef effect) => true;
+
+    public void Apply(EffectContext context, EffectDef effect)
+    {
+        var rule = (CustomEffect)effect;
+        context.Guide(context.Param(rule, "bp"), context.Param(rule, "hits"));
+    }
+}
+
+/// <summary>Lowers the target's max HP for the rest of the fight, once per skill.</summary>
+internal sealed class CutMaxHpHandler : IEffectHandler
+{
+    public const string Name = "cutMaxHp";
+
+    public bool PerCast(EffectDef effect) => false;
+
+    public bool CanUse(EffectContext context, EffectDef effect) => true;
+
+    public void Apply(EffectContext context, EffectDef effect) =>
+        context.CutMaxHp(context.Param((CustomEffect)effect, "bp"));
+}
+
+/// <summary>Never cast: the engine uses it when someone falls.</summary>
+internal sealed class ReviveHandler : IEffectHandler
+{
+    public const string Name = "revivify";
+
+    public bool PerCast(EffectDef effect) => false;
+
+    public bool CanUse(EffectContext context, EffectDef effect) => false;
+
+    public void Apply(EffectContext context, EffectDef effect)
+    {
+    }
+}
+
+/// <summary>Heals to full, then gives a full Overheal shield.</summary>
+internal sealed class MassHealHandler : IEffectHandler
+{
+    public const string Name = "massHeal";
+
+    public bool PerCast(EffectDef effect) => false;
+
+    public bool CanUse(EffectContext context, EffectDef effect) => true;
+
+    public void Apply(EffectContext context, EffectDef effect) => context.MassHeal();
+}
+
+/// <summary>Every other skill of the caster is ready again.</summary>
+internal sealed class ResetCooldownsHandler : IEffectHandler
+{
+    public const string Name = "resetCooldowns";
+
+    public bool PerCast(EffectDef effect) => true;
+
+    public bool CanUse(EffectContext context, EffectDef effect) => context.AnyOtherSkillCooling();
+
+    public void Apply(EffectContext context, EffectDef effect) => context.ResetOtherCooldowns();
 }
 
 /// <summary>A self modifier lands once on the caster; others land on each matching target.</summary>

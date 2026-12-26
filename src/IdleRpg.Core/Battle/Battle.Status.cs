@@ -362,6 +362,12 @@ internal sealed partial class Battle
             var area = _areas[i];
             var interval = Math.Max(_config.TickMs, area.Effect.IntervalMs);
             var onEntry = area.Skill.Def.Trait(SkillTrait.StrikesOnEntry) is not null;
+            if (area.Skill.Def.Trait(SkillTrait.FollowsCaster) is not null)
+            {
+                area = Follow(area);
+                _areas[i] = area;
+            }
+
             var pulse = !onEntry && area.NextPulseAt <= _now && area.NextPulseAt <= area.ExpiresAt;
             if (onEntry && _now > area.ExpiresAt - area.Effect.DurationMs && _now <= area.ExpiresAt)
             {
@@ -426,7 +432,7 @@ internal sealed partial class Battle
 
     internal void AddTrigger(BattleUnit caster, BattleUnit holder, EquippedSkill skill, TriggerEffect effect)
     {
-        if (effect.On is not ("hit" or "miss" or "evade" or "parry" or "kill" or "shieldBreak"))
+        if (effect.On is not ("hit" or "miss" or "evade" or "parry" or "kill" or "shieldBreak" or "attacked"))
         {
             Debug($"t={_now} {skill.Def.Id}: unknown trigger '{effect.On}', no effect");
         }

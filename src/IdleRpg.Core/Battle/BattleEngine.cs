@@ -63,6 +63,7 @@ internal sealed partial class Battle
             ExpireEffects();
             ApplyPeriodicEffects();
             PulseAreas();
+            TickSentinels();
             ResolveCasts();
             HurrySkills();
             SingSongs();
@@ -97,6 +98,12 @@ internal sealed partial class Battle
     private void Decide(BattleUnit unit)
     {
         var target = UpdateTarget(unit);
+        if (unit.Summon is not null)
+        {
+            SummonAct(unit, target);
+            return;
+        }
+
         if (TryUseSkill(unit) || target is null)
         {
             return;
@@ -353,18 +360,29 @@ internal sealed partial class Battle
         // Attacking gives a hidden unit away.
         RemoveStatus(unit, StatusId.Stealth);
 
+        // Guiding Bolt helps this many direct attacks, hit or miss.
+        var guided = direct && target.GuidedHits > 0;
+        var radiantBp = guided && skill?.Tags.Contains(SkillTag.Radiant) == true ? target.GuidedRadiantBp : 0;
         if (!neverMiss && !target.Statuses.Any(s => StatusRules.AlwaysHit(s.Status)))
         {
             var accuracy = unit.Stats.AccuracyBp + unit.Sum(Stat.Accuracy) - unit.StatusValue(StatusId.Blind);
             var evasion = target.HasStatus(StatusId.Dance) ? 0 : target.Stats.EvasionBp + target.Sum(Stat.Evasion);
             var hitBp = Math.Max(
-                DamageFormula.HitChanceBp(_config, accuracy, target.Sum(Stat.HitTaken), evasion),
+                DamageFormula.HitChanceBp(
+                    _config, accuracy, target.Sum(Stat.HitTaken) + (direct && target.GuidedHits > 0 ? target.GuidedBp : 0), evasion),
                 _config.HitMinBp + unit.Sum(Stat.HitFloor));
+            if (guided)
+            {
+                target.GuidedHits--;
+                guided = false;
+            }
+
             if (!_rng.Roll(hitBp))
             {
                 _events.Add(new MissEvent(_now, unit.Id, target.Id, sourceId));
                 Fire("miss", unit, target);
                 Fire("evade", target, unit);
+                FireAttacked(direct, target, unit);
                 return false;
             }
         }
@@ -382,7 +400,12 @@ internal sealed partial class Battle
             wake = own > 0 ? own : _config.SleepWakeBonusBp;
         }
 
-        var takenBp = target.Sum(Stat.DamageTaken) + wake;
+        if (guided)
+        {
+            target.GuidedHits--;
+        }
+
+        var takenBp = target.Sum(Stat.DamageTaken) + wake + radiantBp;
         if (direct && !target.Struck)
         {
             target.Struck = true;
@@ -409,6 +432,11 @@ internal sealed partial class Battle
             ResetCooldown(unit, skill.Id);
         }
 
+        if (skill?.Trait(SkillTrait.Lifesteal) is { } drain && unit.Alive)
+        {
+            Heal(unit, unit, skill.Id, (int)Bp.Mul(amount, drain.Value));
+        }
+
         ReflectDamage(unit, target, amount, type);
         var killed = target.Hp <= 0;
         if (asleep)
@@ -422,9 +450,19 @@ internal sealed partial class Battle
         }
 
         Fire("hit", unit, target);
+        FireAttacked(direct, target, unit);
         AfterDamage(unit, target, broken, killed);
 
         return true;
+    }
+
+    // After the attack is resolved, so what it sets off only helps against the next one.
+    private void FireAttacked(bool direct, BattleUnit target, BattleUnit attacker)
+    {
+        if (direct)
+        {
+            Fire("attacked", target, attacker);
+        }
     }
 
     private void ResetCooldown(BattleUnit unit, string skillId)
@@ -447,7 +485,7 @@ internal sealed partial class Battle
             removed = false;
             foreach (var unit in _units)
             {
-                if (!unit.Removed && unit.Hp <= 0)
+                if (!unit.Removed && unit.Hp <= 0 && !TryRevive(unit))
                 {
                     unit.Removed = true;
                     removed = true;
@@ -462,6 +500,7 @@ internal sealed partial class Battle
         while (removed);
 
         RaiseTheFallen();
+        PlaceSummons();
     }
 
     private void ExplodeIfBurning(BattleUnit dead)

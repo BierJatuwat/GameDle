@@ -126,7 +126,7 @@ internal sealed partial class Battle
                 continue;
             }
 
-            if (unit.Mp < skill.Def.MpCost)
+            if (unit.Mp < skill.Def.MpCost && HpInstead(unit, skill.Def) <= 0)
             {
                 unit.Blocked[i, 1]++;
                 continue;
@@ -153,7 +153,15 @@ internal sealed partial class Battle
     private void StartCast(BattleUnit unit, int index, EquippedSkill skill, CastAim aim)
     {
         var def = skill.Def;
-        ChangeMp(unit, unit.Mp - def.MpCost);
+        if (unit.Mp < def.MpCost)
+        {
+            unit.Hp -= HpInstead(unit, def);
+        }
+        else
+        {
+            ChangeMp(unit, unit.Mp - def.MpCost);
+        }
+
         unit.SkillReadyAt[index] = _now + def.CooldownAt(skill.Level);
         unit.Facing = aim.Facing;
 
@@ -550,7 +558,7 @@ internal sealed partial class Battle
             }
         }
 
-        var floor = target.Sum(Stat.Undying) > 0 ? 1 : 0;
+        var floor = target.Sum(Stat.Undying) > 0 || SpendDeathWard(target, remaining) ? 1 : 0;
         var lost = Math.Min(remaining, Math.Max(0, target.Hp - floor));
         target.Hp -= lost;
         source.DamageDealt += lost;
@@ -578,7 +586,8 @@ internal sealed partial class Battle
         target.Hp += healed;
         _events.Add(new HealEvent(_now, caster.Id, target.Id, sourceId, healed, target.Hp));
         CountChannel(caster, amount);
-        Overheal(caster, target, amount - healed);
+        var scale = caster.Spec.Skills.FirstOrDefault(s => s.Def.Id == sourceId)?.Def.Trait(SkillTrait.OverhealScale);
+        Overheal(caster, target, (int)Bp.Mul(amount - healed, scale?.Value ?? Bp.One));
     }
 
     /// <summary>The same skill from the same caster replaces its earlier shield.</summary>

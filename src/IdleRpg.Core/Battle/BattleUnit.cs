@@ -209,6 +209,19 @@ internal sealed class BattleUnit : IUnitView
     /// <summary>When a raised unit falls again.</summary>
     public int? ExpiresAt { get; set; }
 
+    /// <summary>Set on a unit that a skill summoned to fight by its own rule.</summary>
+    public SummonState? Summon { get; set; }
+
+    /// <summary>Attacks against this unit that Guiding Bolt still helps.</summary>
+    public int GuidedHits { get; set; }
+
+    public int GuidedBp { get; set; }
+
+    public int GuidedRadiantBp { get; set; }
+
+    /// <summary>Revivify has been spent this fight.</summary>
+    public bool ReviveUsed { get; set; }
+
     public int NextHitBp { get; set; }
 
     public bool NextHitCrit { get; set; }

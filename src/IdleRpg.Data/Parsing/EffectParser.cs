@@ -59,7 +59,15 @@ internal static class EffectParser
                 return new AreaEffect(o.Ms("durationMs"), o.Ms("intervalMs"), o.Objects("effects", Parse));
             case "summon":
                 return new SummonEffect(
-                    o.String("unitId"), o.Int("count"), o.Ms("durationMs"), o.String("statsFrom"));
+                    o.String("unitId"), o.Int("count"), o.Ms("durationMs"), o.String("statsFrom"))
+                {
+                    Total = o.Has("totalBase") ? Scaled(o, "totalBase", "totalPerLevel") : new ScaledValue(0, 0),
+                    IntervalMs = o.OptionalInt("intervalMs", 1000),
+                    Range = o.OptionalInt("range", 1),
+                    HpShareBp = o.OptionalInt("hpShareBp"),
+                    OncePerEnemy = o.OptionalBool("oncePerEnemy"),
+                    Moves = o.OptionalBool("moves"),
+                };
             case "trigger":
                 return new TriggerEffect(
                     o.String("on"),

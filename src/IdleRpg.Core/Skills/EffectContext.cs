@@ -107,6 +107,27 @@ public sealed class EffectContext
     internal void StopTime(int durationMs, int bossDurationMs) =>
         _battle.StopTime(_caster, durationMs, bossDurationMs);
 
+    internal bool HasSummon() => _battle.HasSummon(_caster, SourceId);
+
+    internal void Summon(SummonEffect effect) => _battle.QueueSummon(_caster, Skill, effect);
+
+    internal void Guide(int bp, int hits)
+    {
+        _target.GuidedBp = bp;
+        _target.GuidedHits = Skill.Def.Trait(SkillTrait.GuideHits)?.Value ?? hits;
+        _target.GuidedRadiantBp = Skill.Def.Trait(SkillTrait.GuideRadiant)?.Value ?? 0;
+    }
+
+    internal void CutMaxHp(int bp) => _battle.CutMaxHp(_caster, _target, SourceId, bp);
+
+    internal void MassHeal() => _battle.MassHeal(_caster, _target, SourceId);
+
+    internal bool AnyOtherSkillCooling() => _battle.AnyOtherSkillCooling(_caster, SourceId);
+
+    internal void ResetOtherCooldowns() => _battle.ResetOtherCooldowns(_caster, SourceId);
+
+    internal void AfterHeal() => _battle.AfterHeal(_caster, _target, Skill);
+
     internal void EmpowerNextHit(int damageBp, bool crit)
     {
         _caster.NextHitBp = System.Math.Max(_caster.NextHitBp, damageBp);

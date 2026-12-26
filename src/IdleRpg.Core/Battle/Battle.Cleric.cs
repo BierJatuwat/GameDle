@@ -17,6 +17,9 @@ internal sealed partial class Battle
     private static int OverhealCap(BattleUnit target, (TierPassiveDef Def, int Tier) overheal) =>
         (int)Bp.Mul(target.MaxHp, overheal.Def.ValueBp[overheal.Tier - 1]);
 
+    private static int OverhealCap(BattleUnit caster, BattleUnit target, (TierPassiveDef Def, int Tier) overheal) =>
+        OverhealCap(target, overheal) + (int)Bp.Mul(target.MaxHp, caster.Sum(Stat.OverhealCap));
+
     // Healing that does not fit becomes a shield, up to the cap.
     private void Overheal(BattleUnit caster, BattleUnit target, int excess)
     {
@@ -28,14 +31,14 @@ internal sealed partial class Battle
         var held = target.Shields
             .Where(s => s.CasterId == caster.Id && s.SourceId == OverhealSource)
             .Sum(s => s.Amount);
-        AddOverhealShield(caster, target, Math.Min(OverhealCap(target, overheal), held + excess), overheal);
+        AddOverhealShield(caster, target, Math.Min(OverhealCap(caster, target, overheal), held + excess), overheal);
     }
 
     private void StartShield(BattleUnit unit)
     {
         if (unit.Passive("startShield") is { } start && unit.Passive("overheal") is { } overheal)
         {
-            var amount = (int)Bp.Mul(OverhealCap(unit, overheal), start.Def.Param("capShareBp"));
+            var amount = (int)Bp.Mul(OverhealCap(unit, unit, overheal), start.Def.Param("capShareBp"));
             AddOverhealShield(unit, unit, amount, overheal);
         }
     }

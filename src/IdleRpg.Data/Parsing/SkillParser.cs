@@ -125,6 +125,7 @@ internal static class SkillParser
             HealScaleBp = o.Has("healScaleBp") ? o.Int("healScaleBp") : (int?)null,
             ShieldScaleBp = o.Has("shieldScaleBp") ? o.Int("shieldScaleBp") : (int?)null,
             OverTimeScaleBp = o.Has("overTimeScaleBp") ? o.Int("overTimeScaleBp") : (int?)null,
+            ModifierScaleBp = o.Has("modifierScaleBp") ? o.Int("modifierScaleBp") : (int?)null,
             StatusDurationMs = o.Has("statusDurationMs") ? o.Ms("statusDurationMs") : (int?)null,
         };
     }

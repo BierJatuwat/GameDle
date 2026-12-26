@@ -46,7 +46,22 @@ public sealed record DisplaceEffect(DisplaceMode Mode, int Distance) : EffectDef
 public sealed record AreaEffect(
     int DurationMs, int IntervalMs, IReadOnlyList<EffectDef> Effects) : EffectDef;
 
-public sealed record SummonEffect(string UnitId, int Count, int DurationMs, string StatsFrom) : EffectDef;
+public sealed record SummonEffect(string UnitId, int Count, int DurationMs, string StatsFrom) : EffectDef
+{
+    /// <summary>Damage of one summon over its whole duration, or of its one strike per enemy.</summary>
+    public ScaledValue Total { get; init; } = new ScaledValue(0, 0);
+
+    public int IntervalMs { get; init; } = 1000;
+
+    public int Range { get; init; } = 1;
+
+    /// <summary>Share of the caster's max HP; 0 takes no cell and cannot be attacked.</summary>
+    public int HpShareBp { get; init; }
+
+    public bool OncePerEnemy { get; init; }
+
+    public bool Moves { get; init; }
+}
 
 public sealed record TriggerEffect(
     string On, IReadOnlyList<EffectDef> Effects, int? DurationMs, int InternalCooldownMs) : EffectDef;

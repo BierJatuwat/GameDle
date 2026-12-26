@@ -15,6 +15,8 @@ internal sealed partial class Battle
             StartShield(unit);
             StartCharges(unit);
         }
+
+        CastStartingSkills();
     }
 
     private void StartFullGauges(BattleUnit unit)

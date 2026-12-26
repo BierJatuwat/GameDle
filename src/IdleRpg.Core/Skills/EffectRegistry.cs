@@ -52,6 +52,12 @@ public sealed class EffectRegistry
         registry.Register<AreaEffect>(new AreaHandler());
         registry.Register<TriggerEffect>(new TriggerHandler());
         registry.Register<NextHitEffect>(new NextHitHandler());
+        registry.Register<SummonEffect>(new SummonHandler());
+        registry.RegisterCustom(GuideHandler.Name, new GuideHandler());
+        registry.RegisterCustom(CutMaxHpHandler.Name, new CutMaxHpHandler());
+        registry.RegisterCustom(ReviveHandler.Name, new ReviveHandler());
+        registry.RegisterCustom(MassHealHandler.Name, new MassHealHandler());
+        registry.RegisterCustom(ResetCooldownsHandler.Name, new ResetCooldownsHandler());
         registry.RegisterCustom(RandomHitsHandler.Name, new RandomHitsHandler());
         registry.RegisterCustom(RuptureHandler.Name, new RuptureHandler());
         registry.RegisterCustom(TimeStopHandler.Name, new TimeStopHandler());

@@ -36,6 +36,15 @@ public sealed record SkillTrait(string Name, int Value = 0, int Radius = 0)
     public const string Centers = "centers";
     public const string DriftsForward = "driftsForward";
     public const string StrikesOnEntry = "strikesOnEntry";
+    public const string GuideHits = "guideHits";
+    public const string GuideRadiant = "guideRadiantBp";
+    public const string Lifesteal = "lifestealBp";
+    public const string HpForMp = "hpForMpBp";
+    public const string CleanseTarget = "cleanseTarget";
+    public const string OverhealScale = "overhealScaleBp";
+    public const string SmiteAfterHeal = "smiteAfterHealBp";
+    public const string CastAtStart = "castAtStart";
+    public const string FollowsCaster = "followsCaster";
     public const string CastBeforeBigHit = "castBeforeBigHit";
 
     public static readonly IReadOnlyList<string> Known = new[]
@@ -46,6 +55,7 @@ public sealed record SkillTrait(string Name, int Value = 0, int Radius = 0)
         RefundMpOnSneak, ArmorPierce, StrikeNextOnKill, OverTimeCanCrit, PoisonMaxStacks, PoisonPersists,
         PoisonAroundSelf, StartHidden, CritBeforeMs, StealthOnKill, TargetsFarthest,
         RaiseOnKill, Centers, DriftsForward, StrikesOnEntry,
+        GuideHits, GuideRadiant, Lifesteal, HpForMp, CleanseTarget, OverhealScale, SmiteAfterHeal, CastAtStart, FollowsCaster,
     };
 }
 
@@ -73,6 +83,8 @@ public sealed record AwakePatch
 
     /// <summary>Scales damage over time.</summary>
     public int? OverTimeScaleBp { get; init; }
+
+    public int? ModifierScaleBp { get; init; }
 
     public int? StatusDurationMs { get; init; }
 }

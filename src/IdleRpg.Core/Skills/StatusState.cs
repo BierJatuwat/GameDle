@@ -146,6 +146,8 @@ internal static class Stat
     public const string SureStrike = "sureStrikeBp";
     public const string Clone = "cloneBp";
     public const string MetamagicAll = "metamagicAllBp";
+    public const string DeathWard = "deathWardBp";
+    public const string OverhealCap = "overhealCapBp";
 
     /// <summary>Stats that are fixed for the fight, so only passives may change them.</summary>
     public static bool PermanentOnly(string stat) => stat == MaxHp || stat == MaxMp;
@@ -156,5 +158,5 @@ internal static class Stat
             or StatusResist or HealPower or MaxHp or MaxMp or AttackSpeed
             or SkillSpeed or Parry or Reflect or Undying or FreeAttack or MomentumFull
             or HealTaken or SneakBonus or FirstHitTaken or AreaTaken or HitFloor or SureStrike or Clone
-            or MetamagicAll;
+            or MetamagicAll or DeathWard or OverhealCap;
 }
