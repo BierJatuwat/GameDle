@@ -133,7 +133,6 @@ internal static class Stat
     public const string MaxMp = "maxMpBp";
     public const string AttackSpeed = "attackSpeedBp";
     public const string SkillSpeed = "skillSpeedBp";
-    public const string Parry = "parryBp";
     public const string Reflect = "reflectBp";
     public const string Undying = "undyingBp";
     public const string FreeAttack = "freeAttackBp";
@@ -162,7 +161,7 @@ internal static class Stat
         stat is DamageDealt or DamageTaken or ElementDamage or PAtk or MAtk or Accuracy or Evasion
             or HitTaken or Armor or MagicResist or CritChance or CritDamage or StatusPower
             or StatusResist or HealPower or MaxHp or MaxMp or AttackSpeed
-            or SkillSpeed or Parry or Reflect or Undying or FreeAttack or MomentumFull
+            or SkillSpeed or Reflect or Undying or FreeAttack or MomentumFull
             or HealTaken or SneakBonus or FirstHitTaken or AreaTaken or HitFloor or SureStrike or Clone
             or MetamagicAll or DeathWard or OverhealCap
             or InspireBonus or CrossAtk or Encore or AllSongs or Echo or CritTaken;

@@ -37,11 +37,6 @@ internal sealed partial class Battle
     private static int Param(CustomEffect effect, string name) =>
         int.Parse(effect.Params[name], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
 
-    // Direct attacks from a neighbor miss someone who is parrying and able to act.
-    private bool Parried(BattleUnit attacker, BattleUnit target) =>
-        _action is { Direct: true } action && action.Unit == attacker && !target.Immobilized
-        && target.Sum(Stat.Parry) > 0 && attacker.Cell.DistanceTo(target.Cell) == 1;
-
     // A share of a hit goes back to the attacker; what comes back is never reflected again.
     private void ReflectDamage(BattleUnit attacker, BattleUnit target, int amount, AtkType type)
     {

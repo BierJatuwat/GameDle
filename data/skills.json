@@ -891,15 +891,15 @@
     "effects": [
       {
         "type": "modifier",
-        "stat": "parryBp",
-        "base": 10000,
+        "stat": "evasionBp",
+        "base": 2000,
         "perLevel": 0,
         "durationMs": 4000,
         "target": "self"
       },
       {
         "type": "trigger",
-        "on": "parry",
+        "on": "meleeEvade",
         "durationMs": 4000,
         "effects": [
           {

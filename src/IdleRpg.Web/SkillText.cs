@@ -99,7 +99,7 @@ public static class SkillText
         SummonEffect s => $"อัญเชิญ {s.UnitId} {s.Count} ตัว นาน {Seconds(s.DurationMs)}"
             + (s.Total.At(level) > 0 ? $" ดาเมจรวม {Percent(s.Total.At(level))}" : "")
             + (s.HpShareBp > 0 ? $" HP {Percent(s.HpShareBp)}" : ""),
-        TriggerEffect t => (t.On switch { "attacked" => "เมื่อถูกโจมตี", "hit" => "เมื่อตีโดน", "parry" => "เมื่อปัดได้", _ => t.On })
+        TriggerEffect t => (t.On switch { "attacked" => "เมื่อถูกโจมตี", "hit" => "เมื่อตีโดน", "meleeEvade" => "เมื่อศัตรูประชิดตีพลาด", _ => t.On })
             + (t.DurationMs is { } ms ? $" (นาน {Seconds(ms)})" : "") + ": "
             + string.Join(", ", t.Effects.Select(e => Effect(e, level))),
         CustomEffect c => Custom(c, level),
@@ -123,7 +123,7 @@ public static class SkillText
             "armorBp" => "เกราะ", "magicResistBp" => "ต้านเวท", "pAtkBp" => "P.atk", "mAtkBp" => "M.atk",
             "damageTakenBp" => "ดาเมจที่รับ", "maxMpBp" => "MP สูงสุด", "maxHpBp" => "HP สูงสุด",
             "elementDamageBp" => "ดาเมจธาตุที่เลือก", "attackSpeedBp" => "ความเร็วตี", "skillSpeedBp" => "ความเร็วสกิล",
-            "parryBp" => "โอกาสปัด", "critChanceBp" => "โอกาสคริ", "critDamageBp" => "ดาเมจคริ",
+            "critChanceBp" => "โอกาสคริ", "critDamageBp" => "ดาเมจคริ",
             "statusResistBp" => "ต้านสถานะ", "freeAttackBp" => "โอกาสตีฟรี", "reflectBp" => "สะท้อนดาเมจ",
             "undyingBp" => "ไม่ตาย", "momentumFullAt" => "ค่าเต็มของ Momentum", "healTakenBp" => "การฮีลที่ได้รับ",
             "damageDealtBp" => "ดาเมจที่ทำ", "sneakBonusBp" => "โบนัส Sneak Attack", "evasionBp" => "หลบ",

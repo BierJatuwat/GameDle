@@ -348,13 +348,6 @@ internal sealed partial class Battle
         BattleUnit unit, BattleUnit target, AtkType atkType, int skillBp, string sourceId,
         bool neverMiss = false, int damageDealtBp = 0, SkillDef? skill = null, int hit = 0)
     {
-        if (!neverMiss && Parried(unit, target))
-        {
-            _events.Add(new MissEvent(_now, unit.Id, target.Id, sourceId));
-            Fire("parry", target, unit);
-            return false;
-        }
-
         var sure = unit.Sum(Stat.SureStrike) > 0
             || (skill?.Trait(SkillTrait.CritBeforeMs) is { } early && _now < early.Value);
         neverMiss |= unit.Sum(Stat.SureStrike) > 0;
@@ -394,6 +387,12 @@ internal sealed partial class Battle
                 _events.Add(new MissEvent(_now, unit.Id, target.Id, sourceId));
                 Fire("miss", unit, target);
                 Fire("evade", target, unit);
+                // An enemy next to you that misses with its own attack, while you can act.
+                if (direct && !target.Immobilized && unit.Cell.DistanceTo(target.Cell) == 1)
+                {
+                    Fire("meleeEvade", target, unit);
+                }
+
                 FireAttacked(direct, target, unit);
                 FreeCastOnEvade(target);
                 return false;

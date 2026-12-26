@@ -137,15 +137,32 @@ public class FighterSkillTests
     [Theory]
     [InlineData(1, 120)]
     [InlineData(5, 168)]
-    public void Riposte_parries_and_strikes_back(int level, int amount)
+    public void Riposte_strikes_back_at_every_melee_miss(int level, int amount)
     {
-        var attacker = Dummy(Front(), atk: 50, intervalMs: 1000);
+        var attacker = Dummy(Front(), atk: 50, intervalMs: 100);
 
         var events = Fight(Hero("riposte", level), attacker);
 
-        Assert.Contains(events.OfType<MissEvent>(), m => m.UnitId == 2 && m.T < 4000);
-        Assert.DoesNotContain(events.OfType<DamageEvent>(), d => d.UnitId == 2 && d.T < 4000);
+        Assert.Equal(2000, ModifierValue(events, "riposte", "evasionBp"));
+        var during = events.Where(e => e.T < 4000).ToList();
+        var missed = during.OfType<MissEvent>().Count(m => m.UnitId == 2);
+        var countered = From(during, "riposte").Count
+            + during.OfType<MissEvent>().Count(m => m.SourceId == "riposte");
+        Assert.InRange(missed, 1, 39);
+        Assert.Equal(missed, countered);
+        // Attacks still land: the enemy misses on its own, nothing forces it to.
+        Assert.Contains(during.OfType<DamageEvent>(), d => d.UnitId == 2);
         Assert.Equal(amount, From(events, "riposte")[0].Amount);
+    }
+
+    [Fact]
+    public void Riposte_ignores_a_miss_from_further_away()
+    {
+        var events = Fight(Hero("riposte"), Dummy(Front(2), atk: 50, intervalMs: 100));
+
+        var first = events.OfType<MoveEvent>().FirstOrDefault()?.T ?? 4000;
+        Assert.Contains(events.OfType<MissEvent>(), m => m.UnitId == 2 && m.T < first);
+        Assert.Empty(From(events.Where(e => e.T < first).ToList(), "riposte"));
     }
 
     [Theory]
