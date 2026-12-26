@@ -859,6 +859,16 @@
             "level": 3
           }
         ]
+      },
+      {
+        "class": "Rogue",
+        "unlockLevel": 3,
+        "requires": [
+          {
+            "skill": "light-feet",
+            "level": 3
+          }
+        ]
       }
     ],
     "maxLevel": 20,
@@ -1523,6 +1533,629 @@
         "base": 0,
         "perLevel": 400,
         "durationMs": 8000,
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "backstab",
+    "name": "Backstab",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Rogue",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 4000,
+    "mpCost": 3,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 1,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "awakes": [
+      {
+        "tier": 1,
+        "traits": [
+          {
+            "name": "refundMpOnSneak"
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "hits": 2,
+            "damageScaleBp": 5000
+          },
+          {
+            "traits": [
+              {
+                "name": "armorPierceBp",
+                "value": 5000
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tier": 3,
+        "traits": [
+          {
+            "name": "strikeNextOnKill"
+          }
+        ]
+      }
+    ],
+    "effects": [
+      {
+        "type": "displace",
+        "mode": "jumpBehind"
+      },
+      {
+        "type": "damage",
+        "atk": "P",
+        "base": 13000,
+        "perLevel": 1600,
+        "hits": 1
+      }
+    ]
+  },
+  {
+    "id": "cut-throat",
+    "name": "Cut Throat",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Rogue",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 6000,
+    "mpCost": 3,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 1,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "awakes": [
+      {
+        "tier": 1,
+        "effects": [
+          {
+            "type": "modifier",
+            "stat": "healTakenBp",
+            "base": -5000,
+            "perLevel": 0,
+            "durationMs": 8000,
+            "target": "enemies"
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "targeting": {
+              "range": 1,
+              "shape": {
+                "type": "cone",
+                "depth": 1
+              },
+              "affects": "enemies"
+            }
+          },
+          {
+            "overTimeScaleBp": 20000
+          }
+        ]
+      },
+      {
+        "tier": 3,
+        "traits": [
+          {
+            "name": "overTimeCanCrit"
+          }
+        ]
+      }
+    ],
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "P",
+        "base": 6000,
+        "perLevel": 0,
+        "hits": 1
+      },
+      {
+        "type": "overTime",
+        "kind": "damage",
+        "statusId": "bleed",
+        "atk": "P",
+        "totalBase": 10000,
+        "totalPerLevel": 2000,
+        "durationMs": 8000
+      }
+    ]
+  },
+  {
+    "id": "poison-blade",
+    "name": "Poison Blade",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Rogue",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 20,
+    "category": "buff",
+    "noteType": "buff",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 10000,
+    "mpCost": 3,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "self"
+    },
+    "awakes": [
+      {
+        "tier": 1,
+        "effects": [
+          {
+            "type": "trigger",
+            "on": "hit",
+            "durationMs": 6000,
+            "effects": [
+              {
+                "type": "status",
+                "statusId": "poison",
+                "durationMs": 8000,
+                "valueBp": 0,
+                "chanceBase": 10000,
+                "chancePerLevel": 0,
+                "valuePerLevelBp": 500
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "traits": [
+              {
+                "name": "poisonMaxStacks",
+                "value": 20
+              }
+            ]
+          },
+          {
+            "effects": [
+              {
+                "type": "trigger",
+                "on": "hit",
+                "durationMs": 6000,
+                "effects": [
+                  {
+                    "type": "modifier",
+                    "stat": "damageDealtBp",
+                    "base": -1500,
+                    "perLevel": 0,
+                    "durationMs": 8000,
+                    "target": "enemies"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tier": 3,
+        "traits": [
+          {
+            "name": "poisonPersists"
+          }
+        ]
+      }
+    ],
+    "effects": [
+      {
+        "type": "trigger",
+        "on": "hit",
+        "durationMs": 6000,
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "poison",
+            "durationMs": 8000,
+            "valueBp": 0,
+            "chanceBase": 10000,
+            "chancePerLevel": 0,
+            "valuePerLevelBp": 500
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "vanish",
+    "name": "Vanish",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Rogue",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 20,
+    "category": "defense",
+    "noteType": "buff",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 8000,
+    "mpCost": 3,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "self"
+    },
+    "awakes": [
+      {
+        "tier": 1,
+        "effects": [
+          {
+            "type": "heal",
+            "ofMaxHp": true,
+            "base": 500,
+            "perLevel": 0
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "statusDurationMs": 3000
+          },
+          {
+            "traits": [
+              {
+                "name": "poisonAroundSelf",
+                "value": 3,
+                "radius": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tier": 3,
+        "traits": [
+          {
+            "name": "startHidden"
+          }
+        ]
+      }
+    ],
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "stealth",
+        "durationMs": 2000,
+        "valueBp": 0,
+        "chanceBase": 10000,
+        "chancePerLevel": 0
+      },
+      {
+        "type": "nextHit",
+        "base": 0,
+        "perLevel": 400,
+        "crit": false
+      }
+    ]
+  },
+  {
+    "id": "sneak-training",
+    "name": "Sneak Training",
+    "kind": "passive",
+    "classes": [
+      {
+        "class": "Rogue",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 5,
+    "tags": [],
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "sneakBonusBp",
+        "base": 500,
+        "perLevel": 500,
+        "durationMs": null,
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "light-feet",
+    "name": "Light Feet",
+    "kind": "passive",
+    "classes": [
+      {
+        "class": "Rogue",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 5,
+    "tags": [],
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "evasionBp",
+        "base": 100,
+        "perLevel": 100,
+        "durationMs": null,
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "throwing-knives",
+    "name": "Throwing Knives",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Rogue",
+        "unlockLevel": 2,
+        "requires": [
+          {
+            "skill": "backstab",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 6000,
+    "mpCost": 5,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 3,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "custom",
+        "handler": "randomHits",
+        "params": {
+          "base": 3000,
+          "perLevel": 400,
+          "hits": 5
+        }
+      }
+    ]
+  },
+  {
+    "id": "blinding-powder",
+    "name": "Blinding Powder",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Rogue",
+        "unlockLevel": 2,
+        "requires": [
+          {
+            "skill": "vanish",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "control",
+    "noteType": "control",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 8000,
+    "mpCost": 5,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 3,
+      "shape": {
+        "type": "circle",
+        "radius": 1
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "blind",
+        "durationMs": 3000,
+        "valueBp": 2000,
+        "chanceBase": 7000,
+        "chancePerLevel": 0,
+        "valuePerLevelBp": 100
+      }
+    ]
+  },
+  {
+    "id": "rupture",
+    "name": "Rupture",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Rogue",
+        "unlockLevel": 3,
+        "requires": [
+          {
+            "skill": "poison-blade",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 8000,
+    "mpCost": 6,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "circle",
+        "radius": 2
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "custom",
+        "handler": "rupture",
+        "params": {
+          "base": 4500,
+          "perLevel": 500
+        }
+      }
+    ]
+  },
+  {
+    "id": "shadow-step",
+    "name": "Shadow Step",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Rogue",
+        "unlockLevel": 4,
+        "requires": [
+          {
+            "skill": "vanish",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 10000,
+    "mpCost": 8,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 12,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "traits": [
+      {
+        "name": "targetsFarthest"
+      }
+    ],
+    "effects": [
+      {
+        "type": "displace",
+        "mode": "jumpBehind"
+      },
+      {
+        "type": "damage",
+        "atk": "P",
+        "base": 20000,
+        "perLevel": 2200,
+        "hits": 1
+      }
+    ]
+  },
+  {
+    "id": "uncanny-dodge",
+    "name": "Uncanny Dodge",
+    "kind": "passive",
+    "classes": [
+      {
+        "class": "Rogue",
+        "unlockLevel": 4,
+        "requires": [
+          {
+            "skill": "light-feet",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 5,
+    "tags": [],
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "firstHitTakenBp",
+        "base": -1000,
+        "perLevel": -1000,
+        "durationMs": null,
         "target": "self"
       }
     ]
