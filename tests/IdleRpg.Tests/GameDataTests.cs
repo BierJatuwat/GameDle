@@ -8,9 +8,9 @@ public class GameDataTests
     private static readonly GameData Data = GameData.Load(TestPaths.Data);
 
     [Fact]
-    public void Real_data_loads_with_50_skills()
+    public void Real_data_loads_with_67_skills()
     {
-        Assert.Equal(50, Data.Skills.Count);
+        Assert.Equal(67, Data.Skills.Count);
         Assert.Equal(new[] { "grunt", "brute" }, Data.Enemies.Select(e => e.Id));
         Assert.Equal(5, Data.Stage.Presets.Count);
         Assert.Equal(5, Data.ClassStats.Classes.Count);

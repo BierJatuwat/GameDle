@@ -95,3 +95,12 @@ passive ใช้ `modifier` แบบ `durationMs: null` หรือ `trigger`
 - stat ใหม่: `healTakenBp`, `sneakBonusBp`, `firstHitTakenBp`, `areaTakenBp`, `hitFloorBp`, `sureStrikeBp`, `cloneBp`
 - custom: `randomHits` {base, perLevel, hits}, `rupture` {base, perLevel}, `plague` {radius, base, perLevel}
 - trait: `refundMpOnSneak`, `armorPierceBp`, `strikeNextOnKill`, `overTimeCanCrit`, `poisonMaxStacks`, `poisonPersists`, `poisonAroundSelf` {value = ชั้น, radius}, `startHidden`, `critBeforeMs`, `stealthOnKillMs`, `targetsFarthest`
+
+## ฟิลด์ที่เพิ่มในงาน 14
+
+- trait `raiseOnKillMs`: เป้าที่ถูกสกิลฆ่าลุกมาสู้ฝั่งผู้ร่ายตามเวลา
+- trait `centers`: สกิลวงที่วางหลายจุด แต่ละเป้าโดนครั้งเดียว
+- trait `driftsForward`: พื้นที่เลื่อน 1 ช่องไปทางฝั่งตรงข้ามหลังทุกครั้งที่ทำดาเมจ
+- trait `strikesOnEntry`: พื้นที่ทำดาเมจเมื่อมีคนอยู่หรือเดินเข้า ไม่เกินครั้งละ `intervalMs` ต่อคน
+- stat `metamagicAllBp`: ระหว่างมีผล ทุกเวทใช้วิธีใช้ของ gauge ได้โดยไม่เสียค่า gauge
+- custom `timeStop` params `durationMs`, `bossDurationMs`
