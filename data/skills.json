@@ -1303,5 +1303,228 @@
         "target": "allies"
       }
     ]
+  },
+  {
+    "id": "earthshaker",
+    "name": "Earthshaker",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Fighter",
+        "unlockLevel": 8,
+        "requires": [
+          {
+            "skill": "sunder-armor",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 12000,
+    "mpCost": 14,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "line",
+        "length": 4
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "P",
+        "base": 45000,
+        "perLevel": 4500,
+        "hits": 1
+      },
+      {
+        "type": "status",
+        "statusId": "knockdown",
+        "durationMs": 1500,
+        "valueBp": 0,
+        "chanceBase": 10000,
+        "chancePerLevel": 0
+      }
+    ]
+  },
+  {
+    "id": "survivor",
+    "name": "Survivor",
+    "kind": "passive",
+    "classes": [
+      {
+        "class": "Fighter",
+        "unlockLevel": 8,
+        "requires": [
+          {
+            "skill": "interceptor",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 5,
+    "tags": [],
+    "effects": [
+      {
+        "type": "custom",
+        "handler": "lowHpRegen",
+        "params": {
+          "base": 50,
+          "perLevel": 50,
+          "hpBelowBp": 5000
+        }
+      }
+    ]
+  },
+  {
+    "id": "thousand-cuts",
+    "name": "Thousand Cuts",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Fighter",
+        "unlockLevel": 9,
+        "requires": [
+          {
+            "skill": "execute",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 14000,
+    "mpCost": 15,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 1,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "P",
+        "base": 11000,
+        "perLevel": 1100,
+        "hits": 8
+      }
+    ]
+  },
+  {
+    "id": "last-stand",
+    "name": "Last Stand",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Fighter",
+        "unlockLevel": 9,
+        "requires": [
+          {
+            "skill": "bulwark",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "defense",
+    "noteType": "buff",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 24000,
+    "mpCost": 15,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "self"
+    },
+    "cooldownStepEvery": 5,
+    "cooldownStepMs": 1000,
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "undyingBp",
+        "base": 10000,
+        "perLevel": 0,
+        "durationMs": 4000,
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "master-of-war",
+    "name": "Master of War",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Fighter",
+        "unlockLevel": 10,
+        "requires": [
+          {
+            "anyOfUnlockLevel": 9,
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "buff",
+    "noteType": "buff",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 24000,
+    "mpCost": 17,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "self"
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "momentumFullAt",
+        "base": 2,
+        "perLevel": 0,
+        "durationMs": 8000,
+        "target": "self"
+      },
+      {
+        "type": "modifier",
+        "stat": "pAtkBp",
+        "base": 0,
+        "perLevel": 400,
+        "durationMs": 8000,
+        "target": "self"
+      }
+    ]
   }
 ]
