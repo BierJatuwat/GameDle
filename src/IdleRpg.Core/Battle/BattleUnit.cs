@@ -201,6 +201,13 @@ internal sealed class BattleUnit : IUnitView
 
     public int InterceptReadyAt { get; set; }
 
+    public int NextHitBp { get; set; }
+
+    public bool NextHitCrit { get; set; }
+
+    /// <summary>A direct hit has landed on this unit.</summary>
+    public bool Struck { get; set; }
+
     public int NextSkillCritBp { get; set; }
 
     /// <summary>Set after a skill, for the next basic attack: whether it was a spell.</summary>

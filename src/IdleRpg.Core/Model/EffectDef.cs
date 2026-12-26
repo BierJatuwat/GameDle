@@ -28,7 +28,14 @@ public sealed record OverTimeEffect(
     OverTimeKind Kind, StatusId? Status, AtkType? Atk, ScaledValue Total, int DurationMs) : EffectDef;
 
 public sealed record StatusEffect(
-    StatusId Status, int DurationMs, int ValueBp, ScaledValue ChanceBp) : EffectDef;
+    StatusId Status, int DurationMs, int ValueBp, ScaledValue ChanceBp) : EffectDef
+{
+    /// <summary>Added to ValueBp for each level above 1. For poison the value is extra damage.</summary>
+    public int ValuePerLevelBp { get; init; }
+}
+
+/// <summary>Strengthens the caster's next direct hit.</summary>
+public sealed record NextHitEffect(ScaledValue DamageBp, bool Crit) : EffectDef;
 
 /// <summary>DurationMs is null for permanent (passive) modifiers.</summary>
 public sealed record ModifierEffect(

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 
 namespace IdleRpg.Core;
@@ -89,6 +90,26 @@ public sealed class EffectContext
         return true;
     }
 
+    internal int Param(CustomEffect effect, string name) =>
+        int.Parse(effect.Params[name], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
+
+    internal bool PickRandomEnemy()
+    {
+        var next = _battle.RandomEnemyInRange(_caster, Skill);
+        _target = next ?? _target;
+        return next is not null;
+    }
+
+    internal bool AnyPoisonInArea() => _battle.AnyPoisonIn(_caster, _cells);
+
+    internal int ConsumePoison() => _battle.ConsumePoison(_target);
+
+    internal void EmpowerNextHit(int damageBp, bool crit)
+    {
+        _caster.NextHitBp = System.Math.Max(_caster.NextHitBp, damageBp);
+        _caster.NextHitCrit |= crit;
+    }
+
     /// <summary>A share of the caster's attack, or of the target's max HP when atk is null.</summary>
     public int ScaleAmount(AtkType? atk, int bp)
     {
@@ -118,7 +139,7 @@ public sealed class EffectContext
             _caster, _target, status, SourceId, durationMs, valueBp, chanceBp,
             Skill.Def.Trait(SkillTrait.SleepWakeBonus)?.Value ?? 0,
             Skill.Def.Trait(SkillTrait.SleepDrain)?.Value ?? 0,
-            _battle.ActionStatusBonusBp(_caster));
+            _battle.ActionStatusBonusBp(_caster), Skill.Def);
 
     /// <summary>On the caster when toCaster, else on the current target.</summary>
     public void ApplyModifier(bool toCaster, string stat, int valueBp, int? durationMs) =>
@@ -135,7 +156,8 @@ public sealed class EffectContext
         _battle.AddOverTime(
             _caster, _target, SourceId, kind, status, type,
             kind == OverTimeKind.Heal ? WithHealPower(total) : total,
-            durationMs, _battle.DamageDealtBp(_caster, Skill.Def) + (kind == OverTimeKind.Damage ? Skill.SynergyBp : 0));
+            durationMs, _battle.DamageDealtBp(_caster, Skill.Def) + (kind == OverTimeKind.Damage ? Skill.SynergyBp : 0),
+            Skill.Def);
     }
 
     public void CreateArea(AreaEffect area) => _battle.CreateArea(_caster, Skill, area, _cells);

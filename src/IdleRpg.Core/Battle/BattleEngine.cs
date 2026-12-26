@@ -336,6 +336,18 @@ internal sealed partial class Battle
             return false;
         }
 
+        var sure = unit.Sum(Stat.SureStrike) > 0
+            || (skill?.Trait(SkillTrait.CritBeforeMs) is { } early && _now < early.Value);
+        neverMiss |= unit.Sum(Stat.SureStrike) > 0;
+        var direct = _action is { Direct: true } swing && swing.Unit == unit;
+        if (direct && (unit.NextHitBp > 0 || unit.NextHitCrit))
+        {
+            damageDealtBp += unit.NextHitBp;
+            sure |= unit.NextHitCrit;
+            unit.NextHitBp = 0;
+            unit.NextHitCrit = false;
+        }
+
         var sneakBp = SneakBonusBp(unit, target);
 
         // Attacking gives a hidden unit away.
@@ -345,7 +357,9 @@ internal sealed partial class Battle
         {
             var accuracy = unit.Stats.AccuracyBp + unit.Sum(Stat.Accuracy) - unit.StatusValue(StatusId.Blind);
             var evasion = target.HasStatus(StatusId.Dance) ? 0 : target.Stats.EvasionBp + target.Sum(Stat.Evasion);
-            var hitBp = DamageFormula.HitChanceBp(_config, accuracy, target.Sum(Stat.HitTaken), evasion);
+            var hitBp = Math.Max(
+                DamageFormula.HitChanceBp(_config, accuracy, target.Sum(Stat.HitTaken), evasion),
+                _config.HitMinBp + unit.Sum(Stat.HitFloor));
             if (!_rng.Roll(hitBp))
             {
                 _events.Add(new MissEvent(_now, unit.Id, target.Id, sourceId));
@@ -357,7 +371,7 @@ internal sealed partial class Battle
 
         var held = target.HasStatus(StatusId.Hold) && unit.Cell.DistanceTo(target.Cell) == 1;
         var bonusCrit = skill != null && _action?.Unit == unit ? _action.CritBonusBp : 0;
-        var crit = held || _rng.Roll(unit.Stats.CritChanceBp + unit.Sum(Stat.CritChance) + bonusCrit);
+        var crit = held || sure || _rng.Roll(unit.Stats.CritChanceBp + unit.Sum(Stat.CritChance) + bonusCrit);
         var variance = _rng.NextInt(_config.VarianceMinBp, _config.VarianceMaxBp);
         var type = DamageFormula.SelectAtk(atkType, unit.Atk(AtkType.P), unit.Atk(AtkType.M)).Type;
         var asleep = target.HasStatus(StatusId.Sleep);
@@ -368,10 +382,23 @@ internal sealed partial class Battle
             wake = own > 0 ? own : _config.SleepWakeBonusBp;
         }
 
+        var takenBp = target.Sum(Stat.DamageTaken) + wake;
+        if (direct && !target.Struck)
+        {
+            target.Struck = true;
+            takenBp += target.Sum(Stat.FirstHitTaken);
+        }
+
+        if (skill?.Targeting?.Shape.Type is ShapeType.Cone or ShapeType.Line or ShapeType.Circle or ShapeType.Wall)
+        {
+            takenBp += target.Sum(Stat.AreaTaken);
+        }
+
+        var pierce = skill?.Trait(SkillTrait.ArmorPierce)?.Value ?? 0;
         var amount = DamageFormula.Damage(
             _config, unit.Atk(type), skillBp, DamageDealtBp(unit, skill) + damageDealtBp + sneakBp,
-            target.Sum(Stat.DamageTaken) + wake, crit,
-            unit.Stats.CritDamageBp + unit.Sum(Stat.CritDamage), variance, Defense(target, type));
+            takenBp, crit,
+            unit.Stats.CritDamageBp + unit.Sum(Stat.CritDamage), variance, (int)Bp.Mul(Defense(target, type), Bp.One - pierce));
 
         // Hits of one number count once, unless an awake counts each target.
         CountPAtkHit(unit, type, skill?.Trait(SkillTrait.GaugePerTarget) is null ? hit : target.Id * 1000 + hit);
@@ -428,6 +455,7 @@ internal sealed partial class Battle
                     CancelCast(unit, CastInterruptReason.Death);
                     _events.Add(new DeathEvent(_now, unit.Id));
                     ExplodeIfBurning(unit);
+                    SpreadPlague(unit);
                 }
             }
         }

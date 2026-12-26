@@ -38,7 +38,12 @@ internal static class EffectParser
                     o.Enum<StatusId>("statusId"),
                     o.Ms("durationMs"),
                     o.OptionalInt("valueBp"),
-                    Scaled(o, "chanceBase", "chancePerLevel"));
+                    Scaled(o, "chanceBase", "chancePerLevel"))
+                {
+                    ValuePerLevelBp = o.OptionalInt("valuePerLevelBp"),
+                };
+            case "nextHit":
+                return new NextHitEffect(Scaled(o), o.OptionalBool("crit"));
             case "modifier":
                 return new ModifierEffect(
                     o.String("stat"),

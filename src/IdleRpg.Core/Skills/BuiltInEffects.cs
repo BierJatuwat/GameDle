@@ -59,7 +59,59 @@ internal sealed class ShieldHandler : EffectHandler<ShieldEffect>
 internal sealed class StatusHandler : EffectHandler<StatusEffect>
 {
     protected override void Apply(EffectContext context, StatusEffect effect) =>
-        context.ApplyStatus(effect.Status, effect.DurationMs, effect.ValueBp, effect.ChanceBp.At(context.Level));
+        context.ApplyStatus(
+            effect.Status, effect.DurationMs, effect.ValueBp + effect.ValuePerLevelBp * (context.Level - 1),
+            effect.ChanceBp.At(context.Level));
+}
+
+internal sealed class NextHitHandler : EffectHandler<NextHitEffect>
+{
+    public override bool PerCast(EffectDef effect) => false;
+
+    protected override void Apply(EffectContext context, NextHitEffect effect) =>
+        context.EmpowerNextHit(effect.DamageBp.At(context.Level), effect.Crit);
+}
+
+/// <summary>Each hit picks a random enemy in range.</summary>
+internal sealed class RandomHitsHandler : IEffectHandler
+{
+    public const string Name = "randomHits";
+
+    public bool PerCast(EffectDef effect) => true;
+
+    public bool CanUse(EffectContext context, EffectDef effect) => true;
+
+    public void Apply(EffectContext context, EffectDef effect)
+    {
+        var rule = (CustomEffect)effect;
+        var bp = context.Param(rule, "base") + context.Param(rule, "perLevel") * (context.Level - 1);
+        var hits = context.Param(rule, "hits");
+        for (var i = 0; i < hits && context.PickRandomEnemy(); i++)
+        {
+            context.Strike(AtkType.P, bp, hit: i);
+        }
+    }
+}
+
+/// <summary>Sets off all poison on the target: one hit scaled by the number of stacks.</summary>
+internal sealed class RuptureHandler : IEffectHandler
+{
+    public const string Name = "rupture";
+
+    public bool PerCast(EffectDef effect) => false;
+
+    public bool CanUse(EffectContext context, EffectDef effect) => context.AnyPoisonInArea();
+
+    public void Apply(EffectContext context, EffectDef effect)
+    {
+        var rule = (CustomEffect)effect;
+        var stacks = context.ConsumePoison();
+        if (stacks > 0)
+        {
+            var bp = context.Param(rule, "base") + context.Param(rule, "perLevel") * (context.Level - 1);
+            context.Strike(AtkType.P, bp * stacks, neverMiss: true);
+        }
+    }
 }
 
 /// <summary>A self modifier lands once on the caster; others land on each matching target.</summary>

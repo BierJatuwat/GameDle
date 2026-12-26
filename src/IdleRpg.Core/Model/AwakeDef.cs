@@ -21,6 +21,17 @@ public sealed record SkillTrait(string Name, int Value = 0, int Radius = 0)
     public const string ExplodeOnBurningDeath = "explodeOnBurningDeath";
     public const string DoubleBelowHp = "doubleBelowHp";
     public const string ResetAndDashOnKill = "resetAndDashOnKill";
+    public const string RefundMpOnSneak = "refundMpOnSneak";
+    public const string ArmorPierce = "armorPierceBp";
+    public const string StrikeNextOnKill = "strikeNextOnKill";
+    public const string OverTimeCanCrit = "overTimeCanCrit";
+    public const string PoisonMaxStacks = "poisonMaxStacks";
+    public const string PoisonPersists = "poisonPersists";
+    public const string PoisonAroundSelf = "poisonAroundSelf";
+    public const string StartHidden = "startHidden";
+    public const string CritBeforeMs = "critBeforeMs";
+    public const string StealthOnKill = "stealthOnKillMs";
+    public const string TargetsFarthest = "targetsFarthest";
     public const string CastBeforeBigHit = "castBeforeBigHit";
 
     public static readonly IReadOnlyList<string> Known = new[]
@@ -28,6 +39,8 @@ public sealed record SkillTrait(string Name, int Value = 0, int Radius = 0)
         ResetCooldownOnCrit, GaugePerTarget, InterruptsBig, Cleanse, SplashHeal, PiercesShields, SpreadHits,
         SpellCount, SleepWakeBonus, SleepDrain, MpOnShieldBreak, ExplodeOnShieldBreak, ExplodeOnBurningDeath,
         DoubleBelowHp, ResetAndDashOnKill, CastBeforeBigHit,
+        RefundMpOnSneak, ArmorPierce, StrikeNextOnKill, OverTimeCanCrit, PoisonMaxStacks, PoisonPersists,
+        PoisonAroundSelf, StartHidden, CritBeforeMs, StealthOnKill, TargetsFarthest,
     };
 }
 
@@ -52,6 +65,9 @@ public sealed record AwakePatch
     public int? HealScaleBp { get; init; }
 
     public int? ShieldScaleBp { get; init; }
+
+    /// <summary>Scales damage over time.</summary>
+    public int? OverTimeScaleBp { get; init; }
 
     public int? StatusDurationMs { get; init; }
 }

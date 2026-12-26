@@ -19,7 +19,7 @@ internal sealed partial class Battle
             || unit.Cell.IsBehind(target.Cell, target.Facing)
             || target.Statuses.Any(s => s.Status != StatusId.Stealth)
             || target.OverTimes.Any(o => o.Status != null);
-        return applies ? sneak.Def.ValueBp[sneak.Tier - 1] : 0;
+        return applies ? sneak.Def.ValueBp[sneak.Tier - 1] + unit.Sum(Stat.SneakBonus) : 0;
     }
 
     // Counts one Sneak Attack per action; a full gauge goes on the next one, which does not count.

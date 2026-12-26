@@ -56,9 +56,12 @@ internal sealed class ActiveOverTime
 
     public bool CanCrit { get; init; }
 
+    /// <summary>Keeps beating for the whole fight.</summary>
+    public bool Endless { get; init; }
+
     public int Done { get; set; }
 
-    public int NextAmount() => Done == Beats - 1 ? Total - Total / Beats * (Beats - 1) : Total / Beats;
+    public int NextAmount() => !Endless && Done == Beats - 1 ? Total - Total / Beats * (Beats - 1) : Total / Beats;
 }
 
 internal sealed class ActiveTrigger
@@ -129,6 +132,13 @@ internal static class Stat
     public const string Undying = "undyingBp";
     public const string FreeAttack = "freeAttackBp";
     public const string MomentumFull = "momentumFullAt";
+    public const string HealTaken = "healTakenBp";
+    public const string SneakBonus = "sneakBonusBp";
+    public const string FirstHitTaken = "firstHitTakenBp";
+    public const string AreaTaken = "areaTakenBp";
+    public const string HitFloor = "hitFloorBp";
+    public const string SureStrike = "sureStrikeBp";
+    public const string Clone = "cloneBp";
 
     /// <summary>Stats that are fixed for the fight, so only passives may change them.</summary>
     public static bool PermanentOnly(string stat) => stat == MaxHp || stat == MaxMp;
@@ -137,5 +147,6 @@ internal static class Stat
         stat is DamageDealt or DamageTaken or ElementDamage or PAtk or MAtk or Accuracy or Evasion
             or HitTaken or Armor or MagicResist or CritChance or CritDamage or StatusPower
             or StatusResist or HealPower or MaxHp or MaxMp or AttackSpeed
-            or SkillSpeed or Parry or Reflect or Undying or FreeAttack or MomentumFull;
+            or SkillSpeed or Parry or Reflect or Undying or FreeAttack or MomentumFull
+            or HealTaken or SneakBonus or FirstHitTaken or AreaTaken or HitFloor or SureStrike or Clone;
 }

@@ -43,6 +43,7 @@ public static class Awakening
         DamageEffect d => d with { Value = Scale(d.Value, patch.DamageScaleBp), Hits = patch.Hits ?? d.Hits },
         HealEffect h => h with { Value = Scale(h.Value, patch.HealScaleBp) },
         ShieldEffect s => s with { Value = Scale(s.Value, patch.ShieldScaleBp) },
+        OverTimeEffect { Kind: OverTimeKind.Damage } o => o with { Total = Scale(o.Total, patch.OverTimeScaleBp) },
         StatusEffect s => s with { DurationMs = patch.StatusDurationMs ?? s.DurationMs },
         _ => effect,
     };

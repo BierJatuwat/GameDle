@@ -286,6 +286,7 @@ internal sealed partial class Battle
 
         ShareBuff(unit, skill, perTarget);
         DashOnKill(unit, skill, targets);
+        AfterRogueSkill(unit, skill, action, targets, perTarget, aim);
 
         if (!spent)
         {
@@ -426,6 +427,12 @@ internal sealed partial class Battle
                 : candidates.Where(u => u == taunter).ToList();
         }
 
+        if (skill.Def.Trait(SkillTrait.TargetsFarthest) is not null)
+        {
+            preferred = candidates.OrderByDescending(u => u.Cell.DistanceTo(caster.Cell))
+                .ThenBy(u => u.Hp).ThenBy(u => u.Id).FirstOrDefault();
+        }
+
         BattleUnit? best = preferred is { Alive: true } && candidates.Contains(preferred) ? preferred : null;
         if (best is null)
         {
@@ -550,6 +557,7 @@ internal sealed partial class Battle
 
     internal void Heal(BattleUnit caster, BattleUnit target, string sourceId, int amount)
     {
+        amount = (int)Bp.Mul(amount, Math.Max(0, Bp.One + target.Sum(Stat.HealTaken)));
         var healed = Math.Max(0, Math.Min(amount, target.MaxHp - target.Hp));
         target.Hp += healed;
         _events.Add(new HealEvent(_now, caster.Id, target.Id, sourceId, healed, target.Hp));
@@ -638,11 +646,13 @@ internal sealed partial class Battle
             wanted = target.Cell.Offset(target.Facing + HexCell.DirectionCount / 2);
         }
 
+        // Someone already beside the target may simply stay.
+        var stay = mode == DisplaceMode.JumpBehind;
         HexCell? best = null;
         for (var direction = 0; direction < HexCell.DirectionCount; direction++)
         {
             var cell = target.Cell.Neighbor(direction);
-            if (_board.IsFree(cell) && (best is null || cell.DistanceTo(wanted) < best.Value.DistanceTo(wanted)))
+            if ((_board.IsFree(cell) || (stay && cell == caster.Cell)) && (best is null || cell.DistanceTo(wanted) < best.Value.DistanceTo(wanted)))
             {
                 best = cell;
             }
@@ -659,6 +669,12 @@ internal sealed partial class Battle
         }
 
         var from = caster.Cell;
+        if (destination.Cell == from)
+        {
+            caster.Facing = from.DirectionTo(destination.Target.Cell);
+            return;
+        }
+
         if (Intercept(caster, from, destination.Cell))
         {
             if (_action?.Unit == caster)

@@ -47,13 +47,14 @@ internal sealed partial class Battle
                 {
                     AddTrigger(unit, unit, skill, trigger);
                 }
-                else if (effect is not CustomEffect { Handler: InterceptHandler or LowHpRegenHandler })
+                else if (effect is not CustomEffect { Handler: InterceptHandler or LowHpRegenHandler or PlagueHandler })
                 {
                     Debug($"{skill.Def.Id}: passive {effect.GetType().Name} skipped");
                 }
             }
         }
 
+        StartHidden(unit);
         unit.MaxHp = (int)Math.Max(1, Bp.Mul(unit.Stats.MaxHp, Bp.One + unit.Sum(Stat.MaxHp)));
         unit.MaxMp = (int)Math.Max(0, Bp.Mul(unit.Stats.MaxMp, Bp.One + unit.Sum(Stat.MaxMp)));
         unit.Hp = unit.Spec.StartHp ?? unit.MaxHp;
@@ -82,7 +83,8 @@ internal sealed partial class Battle
     /// <summary>Rolls for the status on an enemy (unless certain) and applies it.</summary>
     internal void TryApplyStatus(
         BattleUnit caster, BattleUnit target, StatusId status, string sourceId,
-        int durationMs, int valueBp, int chanceBp, int wakeBonusBp = 0, int drainBp = 0, int chanceBonusBp = 0)
+        int durationMs, int valueBp, int chanceBp, int wakeBonusBp = 0, int drainBp = 0, int chanceBonusBp = 0,
+        SkillDef? skill = null)
     {
         if (!target.Alive)
         {
@@ -109,10 +111,10 @@ internal sealed partial class Battle
 
         if (status == StatusId.Poison)
         {
-            var total = (int)Bp.Mul(caster.Atk(AtkType.P), _config.Poison.TotalBp);
+            var total = (int)Bp.Mul(Bp.Mul(caster.Atk(AtkType.P), _config.Poison.TotalBp), Bp.One + valueBp);
             AddOverTime(
                 caster, target, sourceId, OverTimeKind.Damage, status, AtkType.P, total,
-                _config.Poison.DurationMs, DamageDealtBp(caster, null));
+                _config.Poison.DurationMs, DamageDealtBp(caster, null), skill);
             return;
         }
 
@@ -184,7 +186,7 @@ internal sealed partial class Battle
 
     internal void AddOverTime(
         BattleUnit caster, BattleUnit target, string sourceId, OverTimeKind kind, StatusId? status,
-        AtkType atkType, int total, int durationMs, int damageDealtBp)
+        AtkType atkType, int total, int durationMs, int damageDealtBp, SkillDef? skill = null)
     {
         if (!target.Alive)
         {
@@ -200,7 +202,7 @@ internal sealed partial class Battle
         if (status == StatusId.Poison)
         {
             // Each stack keeps its own time; at the cap the oldest makes room.
-            if (target.PoisonStacks >= _config.Poison.MaxStacks)
+            if (target.PoisonStacks >= (skill?.Trait(SkillTrait.PoisonMaxStacks)?.Value ?? _config.Poison.MaxStacks))
             {
                 target.OverTimes.RemoveAt(target.OverTimes.FindIndex(o => o.Status == StatusId.Poison));
             }
@@ -212,7 +214,7 @@ internal sealed partial class Battle
         }
 
         var beats = Math.Max(1, durationMs / _config.OverTimeIntervalMs);
-        var canCrit = false;
+        var canCrit = kind == OverTimeKind.Damage && skill?.Trait(SkillTrait.OverTimeCanCrit) is not null;
         if (kind == OverTimeKind.Damage && caster.Passive("contagion") is { } contagion)
         {
             // It lasts longer at the same damage per beat.
@@ -224,7 +226,11 @@ internal sealed partial class Battle
         }
 
         target.OverTimes.Add(new ActiveOverTime(
-            caster, sourceId, kind, status, atkType, total, beats, damageDealtBp) { CanCrit = canCrit });
+            caster, sourceId, kind, status, atkType, total, beats, damageDealtBp)
+        {
+            CanCrit = canCrit,
+            Endless = status == StatusId.Poison && skill?.Trait(SkillTrait.PoisonPersists) is not null,
+        });
         if (status is { } applied)
         {
             var stacks = applied == StatusId.Poison ? target.PoisonStacks : 1;
@@ -265,7 +271,7 @@ internal sealed partial class Battle
                 }
 
                 // The dead keep theirs, so that what happens on death can still see it.
-                if (unit.Alive && effect.Done >= effect.Beats && unit.OverTimes.Remove(effect) && effect.Status is { } status)
+                if (unit.Alive && !effect.Endless && effect.Done >= effect.Beats && unit.OverTimes.Remove(effect) && effect.Status is { } status)
                 {
                     StatusEnded(unit, status);
                 }
@@ -491,7 +497,7 @@ internal sealed partial class Battle
         units.Any(u => u.Alive
             && (u.Shields.Any(s => s.CasterId == caster.Id && s.SourceId == skillId)
                 || u.Statuses.Any(s => s.CasterId == caster.Id && s.SourceId == skillId)
-                || u.Modifiers.Any(m => m.CasterId == caster.Id && m.SourceId == skillId)
-                || u.OverTimes.Any(o => o.Source == caster && o.SourceId == skillId)
+                || (u.Side == caster.Side && u.Modifiers.Any(m => m.CasterId == caster.Id && m.SourceId == skillId))
+                || (u.Side == caster.Side && u.OverTimes.Any(o => o.Source == caster && o.SourceId == skillId))
                 || u.Triggers.Any(t => t.Caster == caster && t.Skill.Def.Id == skillId)));
 }

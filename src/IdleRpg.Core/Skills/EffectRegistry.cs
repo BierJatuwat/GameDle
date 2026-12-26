@@ -51,6 +51,9 @@ public sealed class EffectRegistry
         registry.Register<OverTimeEffect>(new OverTimeHandler());
         registry.Register<AreaEffect>(new AreaHandler());
         registry.Register<TriggerEffect>(new TriggerHandler());
+        registry.Register<NextHitEffect>(new NextHitHandler());
+        registry.RegisterCustom(RandomHitsHandler.Name, new RandomHitsHandler());
+        registry.RegisterCustom(RuptureHandler.Name, new RuptureHandler());
         return registry;
     }
 
