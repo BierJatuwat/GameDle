@@ -35,6 +35,7 @@ public sealed class GaugeRegistry
         registry.Register("empowerSpell", new EmpowerSpellHandler());
         FighterUses.Register(registry);
         RogueUses.Register(registry);
+        ClericUses.Register(registry);
         return registry;
     }
 

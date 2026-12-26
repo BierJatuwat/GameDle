@@ -73,12 +73,48 @@
         }
       ]
     }
+    ,{
+      "id": "channel",
+      "class": "Cleric",
+      "countsOn": "healAndDamage",
+      "fullAt": [10000, 10000, 10000, 10000, 10000],
+      "uses": [
+        {
+          "id": "life",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "life",
+          "valueBp": [0, 9000, 12000, 16000, 20000],
+          "params": { "radius": 2, "hpBelowBp": 5000 }
+        },
+        {
+          "id": "light",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "light",
+          "valueBp": [0, 13500, 18000, 24000, 30000],
+          "params": { "radius": 1, "minTargets": 2 }
+        },
+        {
+          "id": "protection",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "protection",
+          "valueBp": [0, 11000, 15000, 20000, 25000],
+          "params": { "durationMs": 6000 }
+        }
+      ]
+    }
   ],
   "passives": [
     { "id": "spellblade", "class": "Fighter", "minTier": 3, "params": { "pBp": 6000, "mBp": 6000 } },
     { "id": "startFull", "class": "Fighter", "minTier": 4 },
     { "id": "sneakAttack", "class": "Rogue", "minTier": 1, "valueBp": [1500, 2300, 3000, 4000, 5000] },
     { "id": "contagion", "class": "Rogue", "minTier": 3, "params": { "longerBp": 3000 } },
-    { "id": "firstStrike", "class": "Rogue", "minTier": 5 }
+    { "id": "firstStrike", "class": "Rogue", "minTier": 5 },
+    { "id": "overheal", "class": "Cleric", "minTier": 1, "valueBp": [900, 1400, 1800, 2400, 3000], "params": { "durationMs": 6000 } },
+    { "id": "shepherd", "class": "Cleric", "minTier": 3, "params": { "allyBp": 4000 } },
+    { "id": "startShield", "class": "Cleric", "minTier": 4, "params": { "capShareBp": 5000 } },
+    { "id": "lastingShield", "class": "Cleric", "minTier": 5 }
   ]
 }

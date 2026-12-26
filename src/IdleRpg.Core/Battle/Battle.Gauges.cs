@@ -148,7 +148,7 @@ internal sealed partial class Battle
 
             unit.GaugeValues[index] = 0;
             _events.Add(new GaugeUseEvent(_now, unit.Id, gauge.Def.Id, use.Id));
-            _events.Add(new GaugeChangeEvent(_now, unit.Id, gauge.Def.Id, 0, gauge.Def.FullAtTier(gauge.Tier)));
+            _events.Add(new GaugeChangeEvent(_now, unit.Id, gauge.Def.Id, 0, Full(unit, gauge)));
 
             // The use itself is not an action, so its hits are not counted.
             var action = _action;
@@ -162,6 +162,15 @@ internal sealed partial class Battle
         }
 
         return false;
+    }
+
+    // A gauge that counts healing and damage is measured against the holder's max HP.
+    private static int Full(BattleUnit unit, EquippedGauge gauge)
+    {
+        var full = gauge.Def.FullAtTier(gauge.Tier);
+        return gauge.Def.CountsOn == GaugeCount.HealAndDamage
+            ? (int)System.Math.Max(1, Bp.Mul(unit.MaxHp, full))
+            : full;
     }
 
     private GaugeContext Context(BattleUnit unit, EquippedGauge gauge, GaugeUseDef use, BattleUnit? target) =>

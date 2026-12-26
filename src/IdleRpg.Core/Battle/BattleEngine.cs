@@ -65,6 +65,7 @@ internal sealed partial class Battle
             PulseAreas();
             ResolveCasts();
             Act();
+            SpendFullChannels();
             RemoveDead();
             SpawnReserves();
 

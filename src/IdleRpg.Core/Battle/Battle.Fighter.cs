@@ -12,6 +12,7 @@ internal sealed partial class Battle
         foreach (var unit in _units)
         {
             StartFullGauges(unit);
+            StartShield(unit);
         }
     }
 

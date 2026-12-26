@@ -129,5 +129,5 @@ public sealed class EffectContext
         _battle.AddTrigger(_caster, _target.Side == _caster.Side ? _target : _caster, Skill, trigger);
 
     private int WithHealPower(int amount) =>
-        (int)Bp.Mul(amount, Bp.One + _caster.HealPowerBp + Skill.SynergyBp);
+        (int)Bp.Mul(amount, Bp.One + _caster.HealPowerBp + Skill.SynergyBp + _battle.ClassHealBp(_caster));
 }

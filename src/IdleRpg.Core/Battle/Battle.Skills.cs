@@ -519,6 +519,7 @@ internal sealed partial class Battle
         target.DamageTaken += lost;
         _events.Add(new DamageEvent(
             _now, source.Id, target.Id, sourceId, amount, amount - remaining, target.Hp, crit, type, ShieldOf(target)));
+        CountChannel(source, amount);
         foreach (var shield in broken)
         {
             _events.Add(new ShieldBreakEvent(_now, target.Id, shield.SourceId, false, ShieldOf(target)));
@@ -537,6 +538,8 @@ internal sealed partial class Battle
         var healed = Math.Max(0, Math.Min(amount, target.MaxHp - target.Hp));
         target.Hp += healed;
         _events.Add(new HealEvent(_now, caster.Id, target.Id, sourceId, healed, target.Hp));
+        CountChannel(caster, amount);
+        Overheal(caster, target, amount - healed);
     }
 
     /// <summary>The same skill from the same caster replaces its earlier shield.</summary>

@@ -64,7 +64,7 @@ internal sealed partial class Battle
 
     internal int DamageDealtBp(BattleUnit unit, SkillDef? skill)
     {
-        var sum = unit.Sum(Stat.DamageDealt) + (skill != null ? ActionBonusBp(unit) : 0);
+        var sum = unit.Sum(Stat.DamageDealt) + (skill != null ? ActionBonusBp(unit) : 0) + ShepherdBp(unit);
         if (skill != null)
         {
             foreach (var tag in skill.Tags)
