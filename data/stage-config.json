@@ -10,8 +10,8 @@
     {
       "id": "swarm",
       "count": 20,
-      "hp": 60,
-      "atk": 7,
+      "hp": 80,
+      "atk": 9,
       "composition": [
         {
           "enemy": "grunt",
@@ -22,8 +22,8 @@
     {
       "id": "pack",
       "count": 12,
-      "hp": 100,
-      "atk": 10,
+      "hp": 118,
+      "atk": 12,
       "composition": [
         {
           "enemy": "grunt",
@@ -58,8 +58,8 @@
     {
       "id": "single",
       "count": 1,
-      "hp": 700,
-      "atk": 45,
+      "hp": 650,
+      "atk": 42,
       "startCol": 3,
       "startRow": 6,
       "composition": [

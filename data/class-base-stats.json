@@ -32,7 +32,7 @@
     },
     "Rogue": {
       "base": {
-        "maxHp": 700,
+        "maxHp": 780,
         "maxMp": 60,
         "pAtk": 60,
         "mAtk": 20,
