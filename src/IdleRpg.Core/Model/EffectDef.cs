@@ -1,0 +1,44 @@
+using System.Collections.Generic;
+
+namespace IdleRpg.Core;
+
+/// <summary>Base + PerLevel x (level - 1) + StepValue x floor(level / StepEvery).</summary>
+public sealed record ScaledValue(int Base, int PerLevel, int StepEvery = 0, int StepValue = 0);
+
+public abstract record EffectDef;
+
+public sealed record BonusVsDef(UnitTag Tag, int BonusBp);
+
+public sealed record DamageEffect(
+    AtkType Atk, ScaledValue Value, int Hits, int HitsPerLevel, bool NeverMiss,
+    BonusVsDef? BonusVs, bool Retarget) : EffectDef;
+
+/// <summary>Scales from Atk, or from the target's max HP when Atk is null.</summary>
+public sealed record HealEffect(AtkType? Atk, ScaledValue Value) : EffectDef;
+
+/// <summary>Scales from Atk, or from the target's max HP when Atk is null.</summary>
+public sealed record ShieldEffect(AtkType? Atk, ScaledValue Value, int DurationMs) : EffectDef;
+
+public sealed record OverTimeEffect(
+    OverTimeKind Kind, StatusId? Status, AtkType Atk, ScaledValue Total, int DurationMs) : EffectDef;
+
+public sealed record StatusEffect(
+    StatusId Status, int DurationMs, int ValueBp, ScaledValue ChanceBp) : EffectDef;
+
+/// <summary>DurationMs is null for permanent (passive) modifiers.</summary>
+public sealed record ModifierEffect(
+    string Stat, ScaledValue Value, int? DurationMs, Affects Target, string? Choice) : EffectDef;
+
+public sealed record DisplaceEffect(DisplaceMode Mode, int Distance) : EffectDef;
+
+public sealed record AreaEffect(
+    int DurationMs, int IntervalMs, IReadOnlyList<EffectDef> Effects) : EffectDef;
+
+public sealed record SummonEffect(string UnitId, int Count, int DurationMs, string StatsFrom) : EffectDef;
+
+public sealed record TriggerEffect(
+    string On, IReadOnlyList<EffectDef> Effects, int? DurationMs, int InternalCooldownMs) : EffectDef;
+
+/// <summary>Parameter values are kept as their source text for the handler to interpret.</summary>
+public sealed record CustomEffect(
+    string Handler, IReadOnlyDictionary<string, string> Params) : EffectDef;

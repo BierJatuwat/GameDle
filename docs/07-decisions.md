@@ -39,3 +39,9 @@
 - 2026-12-26, งาน 01: `chain` count นับเป้าแรกด้วย ระยะเท่ากันเลือกช่อง (row, col) น้อยสุด ระยะเด้งรับเป็นพารามิเตอร์ (`maxHop`) เพราะยังไม่มีใน `data/`
 - 2026-12-26, งาน 01: การเลือกจุดหรือทิศไม่กรองจุดที่โดน 0 เป้า ให้ผู้เรียกดูจำนวน `Hits` เอง
 - 2026-12-26, งาน 01: `Bp.Mul` ปัดลงแบบ floor (ค่าติดลบปัดไปทางลบ) และ `NextInt` ที่ min = max กับ `Roll` ที่ผลแน่นอนแล้วจะไม่ใช้เลขสุ่ม
+- 2026-12-26, งาน 02: `bonusVs` ใช้รูป `{ "tag": "undead", "bonusBp": 5000 }` และ `retarget` เป็น true/false (ยังไม่มีข้อมูลที่ใช้ schema ไม่ได้กำหนดรูปไว้)
+- 2026-12-26, งาน 02: `requires` รับ `{ "skill", "level" }` หรือ `{ "anyOfUnlockLevel", "level" }` ตามที่ `skills-source.json` ใช้
+- 2026-12-26, งาน 02: active ต้องมี `category, noteType, cooldownMs, mpCost, isBig, targeting` และ tag `spell`/`physical` หนึ่งตัว `castTimeMs` ไม่ใส่ได้ (0) passive ใส่ field ของ active ไม่ได้
+- 2026-12-26, งาน 02: `statusId` จำกัดตามตารางสถานะใน 02 ข้อ 8 ส่วน `stat`, `trigger.on`, `custom.handler` เป็นข้อความอิสระจนกว่า engine จะใช้
+- 2026-12-26, งาน 02: ตัวตรวจเช็กเพิ่มว่า `composition.enemy` มีใน `enemies.json` และค่า `custom.params` เก็บเป็นข้อความ JSON ดิบ
+- 2026-12-26, งาน 02: `IdleRpg.Data` ใช้ `System.Text.Json` 10.0.16 (สายเดียวกับ .NET 10)

@@ -1,0 +1,128 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Text.Json;
+using IdleRpg.Core;
+
+namespace IdleRpg.Data.Parsing;
+
+internal static class ConfigParser
+{
+    public static StageConfig? ParseStage(JsonContext context, JsonElement root)
+    {
+        var o = JsonObject.From(context, root, "", "");
+        if (o == null)
+        {
+            return null;
+        }
+
+        var result = new StageConfig(
+            o.Int("growthBpPerStage"),
+            o.Int("maxEnemiesOnBoard"),
+            o.IntList("spawnRows"),
+            o.Objects("presets", Preset),
+            Child(o, "betweenStages", b => new BetweenStages(
+                b.Int("winHealBp"), b.Int("winMpBp"), b.Int("loseStageBack")))!);
+        o.Finish();
+        return result;
+    }
+
+    public static CombatConfig? ParseCombat(JsonContext context, JsonElement root)
+    {
+        var o = JsonObject.From(context, root, "", "");
+        if (o == null)
+        {
+            return null;
+        }
+
+        var result = new CombatConfig(
+            o.Ms("tickMs"),
+            o.Ms("maxDurationMs"),
+            Child(o, "board", b => new BoardConfig(b.Int("cols"), b.Int("rows"), b.Int("playerRows")))!,
+            o.Int("hitMinBp"),
+            o.Int("hitMaxBp"),
+            o.Int("statusMinBp"),
+            o.Int("statusMaxBp"),
+            o.Int("varianceMinBp"),
+            o.Int("varianceMaxBp"),
+            o.Int("basicAttackBp"),
+            o.Ms("actionLockMs"),
+            o.Ms("bigCastTimeMs"),
+            o.Ms("bigCooldownThresholdMs"),
+            o.Int("defaultSlowBp"),
+            o.Ms("bossStatusImmunityMs"),
+            Child(o, "poison", p => new PoisonConfig(p.Int("totalBp"), p.Ms("durationMs"), p.Int("maxStacks")))!,
+            o.Int("treeSynergyBpPerLevel"),
+            o.Int("maxActiveSlots"),
+            o.Int("maxGaugeUses"),
+            o.Ms("overTimeIntervalMs"));
+        o.Finish();
+        return result;
+    }
+
+    public static ClassBaseStats? ParseClassStats(JsonContext context, JsonElement root)
+    {
+        var o = JsonObject.From(context, root, "", "");
+        if (o == null)
+        {
+            return null;
+        }
+
+        var common = Child(o, "common", c => new CommonStats(
+            c.Int("accuracyBp"), c.Int("critChanceBp"), c.Int("critDamageBp"), c.Int("statusPowerBp"),
+            c.Int("statusResistBp"), c.Ms("attackIntervalMs"), c.Ms("moveMsPerHex"), c.Int("mpRegenBpPerSec")));
+
+        var classes = new Dictionary<ClassId, ClassStats>();
+        var all = o.Object("classes");
+        if (all != null)
+        {
+            // Every class must be present; anything else is reported as unknown.
+            foreach (ClassId id in Enum.GetValues(typeof(ClassId)))
+            {
+                all.Id = id.ToString();
+                var stats = Child(all, id.ToString(), Class);
+                if (stats != null)
+                {
+                    classes[id] = stats;
+                }
+            }
+
+            all.Id = "";
+            all.Finish();
+        }
+
+        o.Finish();
+        return new ClassBaseStats(common!, new ReadOnlyDictionary<ClassId, ClassStats>(classes));
+    }
+
+    private static ClassStats Class(JsonObject o) =>
+        new ClassStats(
+            Child(o, "base", b => new BaseStatBlock(
+                b.Int("maxHp"), b.Int("maxMp"), b.Int("pAtk"), b.Int("mAtk"),
+                b.Int("evasionBp"), b.Int("armor"), b.Int("magicResist"), b.Int("attackRange")))!,
+            Child(o, "perLevel", p => new PerLevelStats(
+                p.Int("maxHp"), p.Int("maxMp"), p.Int("pAtk"), p.Int("mAtk")))!,
+            o.Enum<AtkType>("basicAttackAtk"),
+            o.Enum<Behavior>("defaultBehavior"));
+
+    private static StagePreset Preset(JsonObject o)
+    {
+        o.UseOwnId();
+        return new StagePreset(
+            o.String("id"), o.Int("count"), o.Int("hp"), o.Int("atk"),
+            o.Objects("composition", c => new CompositionEntry(c.String("enemy"), c.Int("weight"))));
+    }
+
+    private static T? Child<T>(JsonObject owner, string field, Func<JsonObject, T> parse) where T : class
+    {
+        var child = owner.Object(field);
+        if (child == null)
+        {
+            return null;
+        }
+
+        var result = parse(child);
+        child.Finish();
+        return result;
+    }
+}
