@@ -491,7 +491,9 @@ internal sealed partial class Battle
     }
 
     private SpawnEvent SpawnOf(BattleUnit unit) =>
-        new SpawnEvent(_now, unit.Id, unit.Side, unit.Spec.Name, unit.Cell, unit.Facing, unit.Hp, unit.MaxHp);
+        new SpawnEvent(
+            _now, unit.Id, unit.Side, unit.Spec.Name, unit.Cell, unit.Facing, unit.Hp, unit.MaxHp,
+            unit.Mp, unit.MaxMp);
 
     private BattleResult Finish(BattleOutcome outcome, EndReason reason)
     {
@@ -500,7 +502,17 @@ internal sealed partial class Battle
             .Select(u => new UnitBattleStats(
                 u.Id, u.DamageDealt, u.DamageTaken, Math.Max(0, u.Hp), u.MaxHp, u.Mp, u.MaxMp))
             .ToArray();
+        var blocks = _units
+            .SelectMany(u => u.Spec.Skills
+                .Select((s, i) => (Skill: s, Index: i))
+                .Where(x => x.Skill.Def.Kind == SkillKind.Active)
+                .Select(x => new SkillBlockStats(
+                    u.Id, x.Skill.Def.Id, u.Blocked[x.Index, 0], u.Blocked[x.Index, 1], u.Blocked[x.Index, 2])))
+            .ToArray();
         return new BattleResult(
-            outcome, reason, _now, _events.AsReadOnly(), Array.AsReadOnly(stats));
+            outcome, reason, _now, _events.AsReadOnly(), Array.AsReadOnly(stats))
+        {
+            SkillBlocks = Array.AsReadOnly(blocks),
+        };
     }
 }

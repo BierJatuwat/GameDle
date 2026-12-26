@@ -1,0 +1,69 @@
+using System.Text.Json.Nodes;
+using IdleRpg.Core;
+using IdleRpg.Data;
+
+namespace IdleRpg.Web;
+
+public sealed record BattleRequest(string? Build, int Stage, string? Preset, long Seed);
+
+public sealed record BattleResponse(
+    string Outcome, string Reason, int DurationMs, BoardConfig Board,
+    IReadOnlyList<JsonObject> Events, BattleSummary Summary);
+
+/// <summary>Runs one fight for the page. The page only ever draws what the events say.</summary>
+public sealed class BattleService
+{
+    public const int MaxStage = 100;
+
+    private readonly GameData _data;
+    private readonly UnitFactory _units;
+    private readonly StageFactory _stages;
+
+    public BattleService(GameData data, IReadOnlyList<NamedBuild> builds)
+    {
+        _data = data;
+        Builds = builds;
+        _units = new UnitFactory(
+            data.Skills, data.ClassStats, data.ClassTiers, data.Combat, new BaseStatCalculator(data.ClassStats));
+        _stages = new StageFactory(data.Stage, data.Enemies, data.ClassStats.Common, data.Combat);
+    }
+
+    public IReadOnlyList<NamedBuild> Builds { get; }
+
+    public IReadOnlyList<StagePreset> Presets => _data.Stage.Presets;
+
+    /// <summary>Skill ids to their English names.</summary>
+    public IReadOnlyDictionary<string, string> SkillNames =>
+        _data.Skills.Select(s => (s.Id, s.Name))
+            .Concat(_data.Enemies.SelectMany(e => e.Skills).Select(s => (s.Id, Name: Title(s.Id))))
+            .DistinctBy(s => s.Id)
+            .ToDictionary(s => s.Id, s => s.Name);
+
+    /// <summary>Null with a message when the request names something that does not exist.</summary>
+    public BattleResponse? Run(BattleRequest request, out string? problem)
+    {
+        var build = Builds.FirstOrDefault(b => b.Id == request.Build);
+        problem = build is null ? "unknown build"
+            : Presets.All(p => p.Id != request.Preset) ? "unknown preset"
+            : request.Stage < 1 || request.Stage > MaxStage ? $"stage must be from 1 to {MaxStage}"
+            : request.Seed < 0 ? "seed must not be negative"
+            : null;
+        if (problem is not null)
+        {
+            return null;
+        }
+
+        var player = _units.Create(build!.Build, build.StartCell);
+        var result = BattleEngine.Run(
+            _stages.Create(request.Stage, request.Preset!, new[] { player }, (ulong)request.Seed));
+        return new BattleResponse(
+            result.Outcome == BattleOutcome.Victory ? "victory" : "defeat",
+            result.Reason == EndReason.Timeout ? "timeout" : "elimination",
+            result.DurationMs, _data.Combat.Board,
+            result.Events.Select(EventJson.Write).ToList(), BattleSummary.From(result));
+    }
+
+    // Enemy skills have no display name in the data.
+    private static string Title(string id) =>
+        string.Join(' ', id.Split('-').Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
+}

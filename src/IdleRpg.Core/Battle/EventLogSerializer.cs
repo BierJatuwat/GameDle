@@ -34,6 +34,12 @@ public static class EventLogSerializer
                 Field(text, "facing", s.Facing);
                 Field(text, "hp", s.Hp);
                 Field(text, "maxHp", s.MaxHp);
+                if (s.MaxMp > 0)
+                {
+                    Field(text, "mp", s.Mp);
+                    Field(text, "maxMp", s.MaxMp);
+                }
+
                 break;
             case MoveEvent m:
                 Type(text, "move");
@@ -65,6 +71,11 @@ public static class EventLogSerializer
                 Field(text, "hpLeft", d.HpLeft);
                 Field(text, "crit", d.Crit ? "1" : "0");
                 Field(text, "atk", d.AtkType == AtkType.M ? "M" : "P");
+                if (d.ShieldLeft > 0)
+                {
+                    Field(text, "shield", d.ShieldLeft);
+                }
+
                 break;
             case CastStartEvent c:
                 Type(text, "castStart");
@@ -106,12 +117,19 @@ public static class EventLogSerializer
                 Field(text, "source", Quote(g.SourceId));
                 Field(text, "amount", g.Amount);
                 Field(text, "ms", g.DurationMs);
+                Field(text, "shield", g.ShieldTotal);
                 break;
             case ShieldBreakEvent sb:
                 Type(text, "shieldBreak");
                 Field(text, "unit", sb.UnitId);
                 Field(text, "source", Quote(sb.SourceId));
                 Field(text, "expired", sb.Expired ? "1" : "0");
+                Field(text, "shield", sb.ShieldTotal);
+                break;
+            case MpChangeEvent mp:
+                Type(text, "mpChange");
+                Field(text, "unit", mp.UnitId);
+                Field(text, "mp", mp.Mp);
                 break;
             case JumpEvent j:
                 Type(text, "jump");

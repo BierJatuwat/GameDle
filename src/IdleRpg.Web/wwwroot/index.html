@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ดู replay การต่อสู้</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <form id="setup">
+    <label>ตัวละคร <select id="build"></select></label>
+    <label>ด่าน <input id="stage" type="number" min="1" max="100" value="5"></label>
+    <label>ศัตรู <select id="preset"></select></label>
+    <label>seed <input id="seed" type="number" min="0" value="1"></label>
+    <button type="submit">เริ่มไฟต์</button>
+    <span id="error" role="alert"></span>
+  </form>
+  <main>
+    <section>
+      <canvas id="board"></canvas>
+      <div id="controls">
+        <button id="play" type="button" disabled>เล่น</button>
+        <span id="speeds">
+          <button type="button" data-speed="1" class="on">1x</button>
+          <button type="button" data-speed="2">2x</button>
+          <button type="button" data-speed="4">4x</button>
+        </span>
+        <input id="seek" type="range" min="0" max="0" step="100" value="0" aria-label="เลื่อนเวลา" disabled>
+        <span id="clock">0.0 / 0.0 วิ</span>
+      </div>
+    </section>
+    <aside>
+      <h2>เหตุการณ์ล่าสุด</h2>
+      <ul id="log"></ul>
+      <div id="summary" hidden></div>
+    </aside>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -19,8 +19,9 @@ internal sealed partial class Battle
             {
                 if (unit.Shields[i].ExpiresAt <= _now)
                 {
-                    _events.Add(new ShieldBreakEvent(_now, unit.Id, unit.Shields[i].SourceId, true));
+                    var source = unit.Shields[i].SourceId;
                     unit.Shields.RemoveAt(i--);
+                    _events.Add(new ShieldBreakEvent(_now, unit.Id, source, true, ShieldOf(unit)));
                 }
             }
 
@@ -40,11 +41,20 @@ internal sealed partial class Battle
         {
             unit.MpFraction += (long)unit.MaxMp * unit.Stats.MpRegenBpPerSec
                 * _config.OverTimeIntervalMs / 1000;
-            unit.Mp = (int)Math.Min(unit.MaxMp, unit.Mp + unit.MpFraction / MpFractionsPerPoint);
+            ChangeMp(unit, (int)Math.Min(unit.MaxMp, unit.Mp + unit.MpFraction / MpFractionsPerPoint));
             unit.MpFraction %= MpFractionsPerPoint;
         }
 
         TickOverTimes();
+    }
+
+    private void ChangeMp(BattleUnit unit, int mp)
+    {
+        if (mp != unit.Mp)
+        {
+            unit.Mp = mp;
+            _events.Add(new MpChangeEvent(_now, unit.Id, mp));
+        }
     }
 
     // Tick step 3.
@@ -61,7 +71,7 @@ internal sealed partial class Battle
             var aim = Reaim(unit, cast);
             if (aim is null)
             {
-                unit.Mp = Math.Min(unit.MaxMp, unit.Mp + cast.Skill.Def.MpCost);
+                ChangeMp(unit, Math.Min(unit.MaxMp, unit.Mp + cast.Skill.Def.MpCost));
                 _events.Add(new CastInterruptedEvent(_now, unit.Id, cast.Skill.Def.Id, CastInterruptReason.NoTarget));
                 continue;
             }
@@ -92,17 +102,27 @@ internal sealed partial class Battle
         for (var i = 0; i < unit.Spec.Skills.Count; i++)
         {
             var skill = unit.Spec.Skills[i];
-            if (skill.Def.Kind != SkillKind.Active
-                || unit.SkillReadyAt[i] > _now
-                || unit.Mp < skill.Def.MpCost
-                || !_conditions.CasterAllows(unit, skill, _units))
+            if (skill.Def.Kind != SkillKind.Active)
             {
                 continue;
             }
 
-            var aim = Aim(unit, skill, checkConditions: true);
+            if (unit.SkillReadyAt[i] > _now)
+            {
+                unit.Blocked[i, 0]++;
+                continue;
+            }
+
+            if (unit.Mp < skill.Def.MpCost)
+            {
+                unit.Blocked[i, 1]++;
+                continue;
+            }
+
+            var aim = _conditions.CasterAllows(unit, skill, _units) ? Aim(unit, skill, checkConditions: true) : null;
             if (aim is null)
             {
+                unit.Blocked[i, 2]++;
                 continue;
             }
 
@@ -116,7 +136,7 @@ internal sealed partial class Battle
     private void StartCast(BattleUnit unit, int index, EquippedSkill skill, CastAim aim)
     {
         var def = skill.Def;
-        unit.Mp -= def.MpCost;
+        ChangeMp(unit, unit.Mp - def.MpCost);
         unit.SkillReadyAt[index] = _now + def.CooldownMs;
         unit.Facing = aim.Facing;
 
@@ -387,6 +407,8 @@ internal sealed partial class Battle
             && (u.Side == caster.Side || !u.HasStatus(StatusId.Stealth))
             && u.Cell.DistanceTo(caster.Cell) <= skill.Def.Targeting!.Range);
 
+    private static int ShieldOf(BattleUnit unit) => unit.Shields.Sum(s => s.Amount);
+
     private int ApplyDamage(
         BattleUnit source, BattleUnit target, string sourceId, int amount, bool crit, AtkType type)
     {
@@ -410,10 +432,10 @@ internal sealed partial class Battle
         source.DamageDealt += lost;
         target.DamageTaken += lost;
         _events.Add(new DamageEvent(
-            _now, source.Id, target.Id, sourceId, amount, amount - remaining, target.Hp, crit, type));
+            _now, source.Id, target.Id, sourceId, amount, amount - remaining, target.Hp, crit, type, ShieldOf(target)));
         foreach (var shieldSource in broken)
         {
-            _events.Add(new ShieldBreakEvent(_now, target.Id, shieldSource, false));
+            _events.Add(new ShieldBreakEvent(_now, target.Id, shieldSource, false, ShieldOf(target)));
         }
 
         return broken.Count;
@@ -439,7 +461,8 @@ internal sealed partial class Battle
         var index = target.Shields.FindIndex(s => s.ExpiresAt > expiresAt);
         target.Shields.Insert(
             index < 0 ? target.Shields.Count : index, new ActiveShield(caster.Id, sourceId, amount, expiresAt));
-        _events.Add(new ShieldGainEvent(_now, caster.Id, target.Id, sourceId, amount, durationMs));
+        _events.Add(new ShieldGainEvent(
+            _now, caster.Id, target.Id, sourceId, amount, durationMs, ShieldOf(target)));
     }
 
     /// <summary>Moves the target one cell at a time away from (or toward) the caster.</summary>

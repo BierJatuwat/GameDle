@@ -17,6 +17,7 @@ internal sealed class BattleUnit : IUnitView
         Mp = spec.StartMp ?? MaxMp;
         SkillReadyAt = spec.Skills.Select(s => s.InitialCooldownMs).ToArray();
         GaugeValues = new int[spec.Gauges.Count];
+        Blocked = new int[spec.Skills.Count, 3];
         IsCharacter = spec.Side == Side.Player
             && !spec.Tags.Any(t => t == UnitTag.Companion || t == UnitTag.Summon);
     }
@@ -54,6 +55,9 @@ internal sealed class BattleUnit : IUnitView
 
     /// <summary>Parallel to Spec.Gauges.</summary>
     public int[] GaugeValues { get; }
+
+    /// <summary>Per skill: times passed over for cooldown, MP and conditions.</summary>
+    public int[,] Blocked { get; }
 
     public PendingCast? Casting { get; set; }
 

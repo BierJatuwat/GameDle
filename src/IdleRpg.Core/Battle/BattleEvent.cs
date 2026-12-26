@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace IdleRpg.Core;
@@ -10,7 +11,8 @@ public enum EndReason { Elimination, Timeout }
 public abstract record BattleEvent(int T);
 
 public sealed record SpawnEvent(
-    int T, int UnitId, Side Side, string Name, HexCell Cell, int Facing, int Hp, int MaxHp) : BattleEvent(T);
+    int T, int UnitId, Side Side, string Name, HexCell Cell, int Facing, int Hp, int MaxHp,
+    int Mp = 0, int MaxMp = 0) : BattleEvent(T);
 
 public sealed record MoveEvent(
     int T, int UnitId, HexCell From, HexCell To, int DurationMs, int Facing) : BattleEvent(T);
@@ -19,10 +21,10 @@ public sealed record BasicAttackEvent(int T, int UnitId, int TargetId, int Facin
 
 public sealed record MissEvent(int T, int UnitId, int TargetId, string SourceId) : BattleEvent(T);
 
-/// <summary>Amount is before shields; Absorbed is the part shields took.</summary>
+/// <summary>Amount is before shields; Absorbed is the part shields took; ShieldLeft is what remains.</summary>
 public sealed record DamageEvent(
     int T, int UnitId, int TargetId, string SourceId, int Amount, int Absorbed, int HpLeft,
-    bool Crit, AtkType AtkType) : BattleEvent(T);
+    bool Crit, AtkType AtkType, int ShieldLeft = 0) : BattleEvent(T);
 
 public sealed record DeathEvent(int T, int UnitId) : BattleEvent(T);
 
@@ -44,10 +46,14 @@ public sealed record HealEvent(
     int T, int UnitId, int TargetId, string SourceId, int Amount, int Hp) : BattleEvent(T);
 
 public sealed record ShieldGainEvent(
-    int T, int UnitId, int TargetId, string SourceId, int Amount, int DurationMs) : BattleEvent(T);
+    int T, int UnitId, int TargetId, string SourceId, int Amount, int DurationMs, int ShieldTotal) : BattleEvent(T);
 
 /// <summary>A shield is gone, either used up or (Expired) timed out. UnitId is its holder.</summary>
-public sealed record ShieldBreakEvent(int T, int UnitId, string SourceId, bool Expired) : BattleEvent(T);
+public sealed record ShieldBreakEvent(
+    int T, int UnitId, string SourceId, bool Expired, int ShieldTotal) : BattleEvent(T);
+
+/// <summary>MP was spent, refunded or regenerated.</summary>
+public sealed record MpChangeEvent(int T, int UnitId, int Mp) : BattleEvent(T);
 
 public sealed record JumpEvent(int T, int UnitId, HexCell From, HexCell To, int Facing) : BattleEvent(T);
 
@@ -86,9 +92,19 @@ public sealed record EndEvent(int T, BattleOutcome Outcome, EndReason Reason) : 
 public sealed record UnitBattleStats(
     int UnitId, long DamageDealt, long DamageTaken, int HpLeft, int MaxHp, int Mp, int MaxMp);
 
+/// <summary>
+/// How often an active skill was passed over when its unit was free to act, by the first reason
+/// that applied. Skills behind the one chosen are not examined.
+/// </summary>
+public sealed record SkillBlockStats(int UnitId, string SkillId, int Cooldown, int NoMp, int Condition);
+
 public sealed record BattleResult(
     BattleOutcome Outcome,
     EndReason Reason,
     int DurationMs,
     IReadOnlyList<BattleEvent> Events,
-    IReadOnlyList<UnitBattleStats> Stats);
+    IReadOnlyList<UnitBattleStats> Stats)
+{
+    /// <summary>By unit id, then loadout order.</summary>
+    public IReadOnlyList<SkillBlockStats> SkillBlocks { get; init; } = Array.Empty<SkillBlockStats>();
+}
