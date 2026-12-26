@@ -80,3 +80,10 @@ passive ใช้ `modifier` แบบ `durationMs: null` หรือ `trigger`
   - use: `id, minTier, isBase, effect, valueBp[5], value2Bp[5]?, params{}?` use ที่ไม่ใช่ `isBase` ต้องเลือกสายย่อย `id` เดียวกันก่อน
 - `passives[]`: `id, class, minTier, valueBp[]?, params{}?` ทำงานเองเมื่อถึงขั้น
 - เงื่อนไขเพลงของ Bard อยู่ใน `conditions` ของ build ใช้ key `songHeal`, `songCharm`
+
+## ฟิลด์ที่เพิ่มในงาน 12
+- สกิล active: `cooldownStepEvery` + `cooldownStepMs` = cooldown ลด `cooldownStepMs` ทุกๆ `cooldownStepEvery` เลเวล
+- สกิล: `traits[{name,value}]` กติกาเสริมที่ใช้ร่วมกับ awake ที่เพิ่มคือ `doubleBelowHp` (value = bp ของ HP เป้า) และ `resetAndDashOnKill`
+- stat ใหม่ของ modifier: `skillSpeedBp` (cooldown เดินเร็วขึ้น), `parryBp` (มากกว่า 0 = ปัดการโจมตีประชิด), `reflectBp`, `undyingBp` (HP ไม่ต่ำกว่า 1), `freeAttackBp`, `momentumFullAt` (จำนวนครั้งที่ Momentum ต้องการ)
+- trigger `on` เพิ่ม `parry`
+- custom handler ใน passive: `intercept` {radius, cooldownMs} และ `lowHpRegen` {base, perLevel, hpBelowBp} ใช้ custom เพราะแต่ละอย่างมีสกิลเดียว
