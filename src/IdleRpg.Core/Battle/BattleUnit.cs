@@ -179,6 +179,9 @@ internal sealed class BattleUnit : IUnitView
         return null;
     }
 
+    /// <summary>Enemies this unit has already attacked. Never iterated.</summary>
+    public HashSet<int> Attacked { get; } = new HashSet<int>();
+
     public int NextSkillCritBp { get; set; }
 
     /// <summary>Set after a skill, for the next basic attack: whether it was a spell.</summary>

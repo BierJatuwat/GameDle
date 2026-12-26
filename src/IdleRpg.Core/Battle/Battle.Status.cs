@@ -210,8 +210,19 @@ internal sealed partial class Battle
         }
 
         var beats = Math.Max(1, durationMs / _config.OverTimeIntervalMs);
+        var canCrit = false;
+        if (kind == OverTimeKind.Damage && caster.Passive("contagion") is { } contagion)
+        {
+            // It lasts longer at the same damage per beat.
+            durationMs += (int)Bp.Mul(durationMs, contagion.Def.Param("longerBp"));
+            var longer = Math.Max(1, durationMs / _config.OverTimeIntervalMs);
+            total = (int)((long)total * longer / beats);
+            beats = longer;
+            canCrit = true;
+        }
+
         target.OverTimes.Add(new ActiveOverTime(
-            caster, sourceId, kind, status, atkType, total, beats, damageDealtBp));
+            caster, sourceId, kind, status, atkType, total, beats, damageDealtBp) { CanCrit = canCrit });
         if (status is { } applied)
         {
             var stacks = applied == StatusId.Poison ? target.PoisonStacks : 1;
@@ -300,10 +311,12 @@ internal sealed partial class Battle
     private void DamageOverTime(ActiveOverTime effect, BattleUnit target, int amount)
     {
         var defense = Defense(target, effect.AtkType);
+        var source = effect.Source;
+        var crit = effect.CanCrit && _rng.Roll(source.Stats.CritChanceBp + source.Sum(Stat.CritChance));
         var damage = DamageFormula.Damage(
-            _config, amount, Bp.One, effect.DamageDealtBp, target.Sum(Stat.DamageTaken), false, Bp.One,
-            Bp.One, defense);
-        var broken = ApplyDamage(effect.Source, target, effect.SourceId, damage, false, effect.AtkType);
+            _config, amount, Bp.One, effect.DamageDealtBp, target.Sum(Stat.DamageTaken), crit,
+            source.Stats.CritDamageBp + source.Sum(Stat.CritDamage), Bp.One, defense);
+        var broken = ApplyDamage(source, target, effect.SourceId, damage, crit, effect.AtkType);
         AfterDamage(effect.Source, target, broken, target.Hp <= 0);
     }
 
@@ -344,7 +357,7 @@ internal sealed partial class Battle
                     .ToList())
                 {
                     // Keeps the bonus the cast had; pulses are not hits of an action.
-                    _action = new GaugeAction(area.Caster, countsHits: false) { DamageBonusBp = area.DamageBonusBp };
+                    _action = new GaugeAction(area.Caster, countsHits: false) { DamageBonusBp = area.DamageBonusBp, Direct = false };
                     var context = new EffectContext(this, area.Caster, target, area.Skill, area.Cells);
                     foreach (var effect in area.Effect.Effects)
                     {

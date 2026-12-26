@@ -41,9 +41,44 @@
         }
       ]
     }
+    ,{
+      "id": "sneak",
+      "class": "Rogue",
+      "countsOn": "sneakAttack",
+      "fullAt": [3, 3, 3, 2, 2],
+      "uses": [
+        {
+          "id": "venom",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "venom",
+          "valueBp": [0, 2, 3, 4, 5],
+          "params": { "belowStacks": 5 }
+        },
+        {
+          "id": "cripple",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "cripple",
+          "valueBp": [0, 2300, 3000, 4000, 5000],
+          "params": { "durationMs": 3000 }
+        },
+        {
+          "id": "phantom",
+          "minTier": 2,
+          "isBase": false,
+          "effect": "phantom",
+          "valueBp": [0, 900, 1200, 1600, 2000],
+          "params": { "adjacentEnemies": 2 }
+        }
+      ]
+    }
   ],
   "passives": [
     { "id": "spellblade", "class": "Fighter", "minTier": 3, "params": { "pBp": 6000, "mBp": 6000 } },
-    { "id": "startFull", "class": "Fighter", "minTier": 4 }
+    { "id": "startFull", "class": "Fighter", "minTier": 4 },
+    { "id": "sneakAttack", "class": "Rogue", "minTier": 1, "valueBp": [1500, 2300, 3000, 4000, 5000] },
+    { "id": "contagion", "class": "Rogue", "minTier": 3, "params": { "longerBp": 3000 } },
+    { "id": "firstStrike", "class": "Rogue", "minTier": 5 }
   ]
 }

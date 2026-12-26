@@ -54,6 +54,8 @@ internal static class TierSetup
         var spec = factory.Create(build, at ?? At(3, 3));
         return spec with
         {
+            // Stands and fights, so that a test decides where everyone is.
+            Behavior = Behavior.Frontline,
             Stats = spec.Stats with
             {
                 PAtk = 100, MAtk = 100, AccuracyBp = 10000, CritChanceBp = 0, MaxHp = 1000, Armor = 0,

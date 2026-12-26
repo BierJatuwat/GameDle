@@ -194,6 +194,7 @@ internal sealed partial class Battle
         _events.Add(new CastEvent(
             _now, unit.Id, skill.Def.Id, aim.Primary?.Id ?? 0, aim.Facing, aim.Cells, unit.Mp));
 
+        var fromStealth = unit.HasStatus(StatusId.Stealth);
         if (skill.Def.Effects.Any(x => x is DamageEffect or OverTimeEffect { Kind: OverTimeKind.Damage } or AreaEffect))
         {
             RemoveStatus(unit, StatusId.Stealth);
@@ -210,7 +211,7 @@ internal sealed partial class Battle
             }
         }
 
-        var action = new GaugeAction(unit) { CritBonusBp = unit.NextSkillCritBp };
+        var action = new GaugeAction(unit) { CritBonusBp = unit.NextSkillCritBp, FromStealth = fromStealth };
         unit.NextSkillCritBp = 0;
         _action = action;
         var spent = SpendOnSpell(unit, skill.Def);
@@ -278,6 +279,7 @@ internal sealed partial class Battle
         }
 
         CountHits(unit, action, aim.Primary);
+        ResolveSneak(unit, action);
         _action = null;
         AfterSkill(unit, skill.Def);
     }

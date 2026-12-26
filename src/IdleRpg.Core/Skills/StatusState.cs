@@ -54,6 +54,8 @@ internal sealed class ActiveOverTime
     /// <summary>Locked when the effect is applied, like the attack value.</summary>
     public int DamageDealtBp { get; }
 
+    public bool CanCrit { get; init; }
+
     public int Done { get; set; }
 
     public int NextAmount() => Done == Beats - 1 ? Total - Total / Beats * (Beats - 1) : Total / Beats;

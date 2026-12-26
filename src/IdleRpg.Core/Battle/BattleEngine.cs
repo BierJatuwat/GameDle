@@ -305,7 +305,7 @@ internal sealed partial class Battle
         unit.Facing = unit.Cell.DirectionTo(target.Cell);
         unit.NextAttackAt = _now + unit.Slowed(unit.Stats.AttackIntervalMs);
         _events.Add(new BasicAttackEvent(_now, unit.Id, target.Id, unit.Facing));
-        var action = new GaugeAction(unit);
+        var action = new GaugeAction(unit) { FromStealth = unit.HasStatus(StatusId.Stealth) };
         _action = action;
         var spellblade = unit.Spellblade;
         unit.Spellblade = null;
@@ -316,6 +316,7 @@ internal sealed partial class Battle
         }
 
         CountHits(unit, action, target);
+        ResolveSneak(unit, action);
         _action = null;
     }
 
@@ -324,6 +325,8 @@ internal sealed partial class Battle
         BattleUnit unit, BattleUnit target, AtkType atkType, int skillBp, string sourceId,
         bool neverMiss = false, int damageDealtBp = 0, SkillDef? skill = null, int hit = 0)
     {
+        var sneakBp = SneakBonusBp(unit, target);
+
         // Attacking gives a hidden unit away.
         RemoveStatus(unit, StatusId.Stealth);
 
@@ -355,7 +358,7 @@ internal sealed partial class Battle
         }
 
         var amount = DamageFormula.Damage(
-            _config, unit.Atk(type), skillBp, DamageDealtBp(unit, skill) + damageDealtBp,
+            _config, unit.Atk(type), skillBp, DamageDealtBp(unit, skill) + damageDealtBp + sneakBp,
             target.Sum(Stat.DamageTaken) + wake, crit,
             unit.Stats.CritDamageBp + unit.Sum(Stat.CritDamage), variance, Defense(target, type));
 
@@ -372,6 +375,11 @@ internal sealed partial class Battle
         if (asleep)
         {
             RemoveStatus(target, StatusId.Sleep);
+        }
+
+        if (sneakBp > 0)
+        {
+            _action!.SneakTarget ??= target;
         }
 
         Fire("hit", unit, target);

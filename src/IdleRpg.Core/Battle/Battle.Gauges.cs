@@ -185,5 +185,14 @@ internal sealed partial class Battle
         public int DamageBonusBp { get; set; }
 
         public int CritBonusBp { get; set; }
+
+        /// <summary>A basic attack or a cast, as opposed to an area pulse.</summary>
+        public bool Direct { get; init; } = true;
+
+        /// <summary>The unit was hidden when this action began.</summary>
+        public bool FromStealth { get; init; }
+
+        /// <summary>The first target this action hit with a Sneak Attack.</summary>
+        public BattleUnit? SneakTarget { get; set; }
     }
 }
