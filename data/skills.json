@@ -1227,6 +1227,16 @@
             "level": 3
           }
         ]
+      },
+      {
+        "class": "Rogue",
+        "unlockLevel": 7,
+        "requires": [
+          {
+            "skill": "throwing-knives",
+            "level": 3
+          }
+        ]
       }
     ],
     "maxLevel": 20,
@@ -2157,6 +2167,216 @@
         "perLevel": -1000,
         "durationMs": null,
         "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "assassinate",
+    "name": "Assassinate",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Rogue",
+        "unlockLevel": 5,
+        "requires": [
+          {
+            "skill": "backstab",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 12000,
+    "mpCost": 9,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 1,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "traits": [
+      {
+        "name": "critBeforeMs",
+        "value": 5000
+      }
+    ],
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "P",
+        "base": 33000,
+        "perLevel": 3300,
+        "hits": 1
+      }
+    ]
+  },
+  {
+    "id": "evasion",
+    "name": "Evasion",
+    "kind": "passive",
+    "classes": [
+      {
+        "class": "Rogue",
+        "unlockLevel": 5,
+        "requires": [
+          {
+            "skill": "uncanny-dodge",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 5,
+    "tags": [],
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "areaTakenBp",
+        "base": -600,
+        "perLevel": -600,
+        "durationMs": null,
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "toxic-cloud",
+    "name": "Toxic Cloud",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Rogue",
+        "unlockLevel": 6,
+        "requires": [
+          {
+            "skill": "rupture",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 12000,
+    "mpCost": 11,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "circle",
+        "radius": 2
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "area",
+        "durationMs": 6000,
+        "intervalMs": 1000,
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "poison",
+            "durationMs": 8000,
+            "valueBp": 0,
+            "chanceBase": 10000,
+            "chancePerLevel": 0,
+            "valuePerLevelBp": 500
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "reliable-talent",
+    "name": "Reliable Talent",
+    "kind": "passive",
+    "classes": [
+      {
+        "class": "Rogue",
+        "unlockLevel": 6,
+        "requires": [
+          {
+            "skill": "sneak-training",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 5,
+    "tags": [],
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "hitFloorBp",
+        "base": 800,
+        "perLevel": 800,
+        "durationMs": null,
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "knock-out",
+    "name": "Knock Out",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Rogue",
+        "unlockLevel": 7,
+        "requires": [
+          {
+            "skill": "blinding-powder",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "control",
+    "noteType": "control",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 12000,
+    "mpCost": 12,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 1,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "stun",
+        "durationMs": 2000,
+        "valueBp": 0,
+        "chanceBase": 7000,
+        "chancePerLevel": 0
+      },
+      {
+        "type": "nextHit",
+        "base": 0,
+        "perLevel": 500,
+        "crit": true
       }
     ]
   }
