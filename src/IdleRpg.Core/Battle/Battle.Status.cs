@@ -1,0 +1,433 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace IdleRpg.Core;
+
+/// <summary>Statuses, modifiers, over-time effects, lingering areas and triggers.</summary>
+internal sealed partial class Battle
+{
+    private readonly List<AreaZone> _areas = new List<AreaZone>();
+    private int _nextAreaId;
+    private int _triggerDepth;
+
+    // Passives apply once everyone is on the board.
+    private void ApplyPassives()
+    {
+        foreach (var unit in _units)
+        {
+            ApplyPassives(unit);
+        }
+    }
+
+    private void ApplyPassives(BattleUnit unit)
+    {
+        foreach (var skill in unit.Spec.Skills.Where(s => s.Def.Kind == SkillKind.Passive))
+        {
+            foreach (var effect in skill.Def.Effects)
+            {
+                if (effect is ModifierEffect modifier)
+                {
+                    var stat = modifier.Stat;
+                    if (stat == Stat.ElementDamage)
+                    {
+                        if (skill.Element is not { } element)
+                        {
+                            Debug($"{skill.Def.Id}: no element chosen, skipped");
+                            continue;
+                        }
+
+                        stat = ElementStat(element);
+                    }
+
+                    AddModifier(
+                        unit, unit, skill.Def.Id, stat, modifier.Value.At(skill.Level), modifier.DurationMs);
+                }
+                else if (effect is TriggerEffect trigger)
+                {
+                    AddTrigger(unit, unit, skill, trigger);
+                }
+                else
+                {
+                    Debug($"{skill.Def.Id}: passive {effect.GetType().Name} skipped");
+                }
+            }
+        }
+
+        unit.MaxHp = (int)Math.Max(1, Bp.Mul(unit.Stats.MaxHp, Bp.One + unit.Sum(Stat.MaxHp)));
+        unit.MaxMp = (int)Math.Max(0, Bp.Mul(unit.Stats.MaxMp, Bp.One + unit.Sum(Stat.MaxMp)));
+        unit.Hp = unit.Spec.StartHp ?? unit.MaxHp;
+        unit.Mp = unit.Spec.StartMp ?? unit.MaxMp;
+    }
+
+    private static string ElementStat(SkillTag element) => Stat.ElementDamage + "." + (int)element;
+
+    internal int DamageDealtBp(BattleUnit unit, SkillDef? skill)
+    {
+        var sum = unit.Sum(Stat.DamageDealt);
+        if (skill != null)
+        {
+            foreach (var tag in skill.Tags)
+            {
+                sum += unit.Sum(ElementStat(tag));
+            }
+        }
+
+        return sum;
+    }
+
+    // ---- Statuses ----
+
+    /// <summary>Rolls for the status on an enemy (unless certain) and applies it.</summary>
+    internal void TryApplyStatus(
+        BattleUnit caster, BattleUnit target, StatusId status, string sourceId,
+        int durationMs, int valueBp, int chanceBp)
+    {
+        if (!target.Alive)
+        {
+            return;
+        }
+
+        if (target.IsImmuneTo(status, _now))
+        {
+            _events.Add(new StatusResistEvent(_now, caster.Id, target.Id, status, sourceId, true));
+            return;
+        }
+
+        // A full chance means the source states none: it always sticks, with no roll.
+        if (caster.Side != target.Side && chanceBp < Bp.One)
+        {
+            var bp = chanceBp + caster.StatusPowerBp - target.StatusResistBp;
+            if (!_rng.Roll(Math.Max(_config.StatusMinBp, Math.Min(_config.StatusMaxBp, bp))))
+            {
+                _events.Add(new StatusResistEvent(_now, caster.Id, target.Id, status, sourceId, false));
+                return;
+            }
+        }
+
+        if (status == StatusId.Poison)
+        {
+            var total = (int)Bp.Mul(caster.Atk(AtkType.P), _config.Poison.TotalBp);
+            AddOverTime(
+                caster, target, sourceId, OverTimeKind.Damage, status, AtkType.P, total,
+                _config.Poison.DurationMs, DamageDealtBp(caster, null));
+            return;
+        }
+
+        if (status == StatusId.Slow && valueBp == 0)
+        {
+            valueBp = _config.DefaultSlowBp;
+        }
+
+        target.Statuses.RemoveAll(s => s.Status == status && s.CasterId == caster.Id && s.SourceId == sourceId);
+        target.Statuses.Add(new ActiveStatus(status, valueBp, _now + durationMs, caster.Id, sourceId));
+        _events.Add(new StatusApplyEvent(_now, caster.Id, target.Id, status, sourceId, durationMs, valueBp, 1));
+        if (StatusRules.IsImmobilizing(status))
+        {
+            CancelCast(target, CastInterruptReason.Interrupted);
+        }
+    }
+
+    /// <summary>Reports a status that has just lost an application, and starts boss immunity.</summary>
+    private void StatusEnded(BattleUnit unit, StatusId status)
+    {
+        var stacks = status == StatusId.Poison ? unit.PoisonStacks : 0;
+        if (stacks == 0 && unit.HasStatus(status))
+        {
+            return;
+        }
+
+        _events.Add(new StatusExpireEvent(_now, unit.Id, status, stacks));
+        if (unit.IsBoss && StatusRules.IsImmobilizing(status))
+        {
+            unit.ImmuneUntil[(int)status] = _now + _config.BossStatusImmunityMs;
+        }
+    }
+
+    private void RemoveStatus(BattleUnit unit, StatusId status)
+    {
+        if (unit.Statuses.RemoveAll(s => s.Status == status) > 0)
+        {
+            StatusEnded(unit, status);
+        }
+    }
+
+    // ---- Modifiers ----
+
+    /// <summary>The same skill from the same caster replaces its earlier value of that stat.</summary>
+    internal void AddModifier(
+        BattleUnit caster, BattleUnit target, string sourceId, string stat, int valueBp, int? durationMs)
+    {
+        var baseStat = stat.StartsWith(Stat.ElementDamage, StringComparison.Ordinal) ? Stat.ElementDamage : stat;
+        if (!Stat.IsKnown(baseStat))
+        {
+            Debug($"t={_now} {sourceId}: unknown stat '{stat}', no effect");
+        }
+        else if (durationMs is not null && Stat.PermanentOnly(stat))
+        {
+            Debug($"t={_now} {sourceId}: '{stat}' cannot be temporary, no effect");
+        }
+
+        target.Modifiers.RemoveAll(m => m.Stat == stat && m.CasterId == caster.Id && m.SourceId == sourceId);
+        var expiresAt = durationMs is { } ms ? _now + ms : ActiveModifier.Never;
+        target.Modifiers.Add(new ActiveModifier(stat, valueBp, expiresAt, caster.Id, sourceId));
+        _events.Add(new ModifierApplyEvent(_now, caster.Id, target.Id, sourceId, stat, valueBp, durationMs ?? 0));
+    }
+
+    // ---- Over time ----
+
+    internal void AddOverTime(
+        BattleUnit caster, BattleUnit target, string sourceId, OverTimeKind kind, StatusId? status,
+        AtkType atkType, int total, int durationMs, int damageDealtBp)
+    {
+        if (!target.Alive)
+        {
+            return;
+        }
+
+        if (status is { } immune && target.IsImmuneTo(immune, _now))
+        {
+            _events.Add(new StatusResistEvent(_now, caster.Id, target.Id, immune, sourceId, true));
+            return;
+        }
+
+        if (status == StatusId.Poison)
+        {
+            // Each stack keeps its own time; at the cap the oldest makes room.
+            if (target.PoisonStacks >= _config.Poison.MaxStacks)
+            {
+                target.OverTimes.RemoveAt(target.OverTimes.FindIndex(o => o.Status == StatusId.Poison));
+            }
+        }
+        else
+        {
+            target.OverTimes.RemoveAll(o =>
+                o.Source == caster && o.SourceId == sourceId && o.Kind == kind && o.Status == status);
+        }
+
+        var beats = Math.Max(1, durationMs / _config.OverTimeIntervalMs);
+        target.OverTimes.Add(new ActiveOverTime(
+            caster, sourceId, kind, status, atkType, total, beats, damageDealtBp));
+        if (status is { } applied)
+        {
+            var stacks = applied == StatusId.Poison ? target.PoisonStacks : 1;
+            _events.Add(new StatusApplyEvent(
+                _now, caster.Id, target.Id, applied, sourceId, durationMs, 0, stacks));
+        }
+    }
+
+    private void TickOverTimes()
+    {
+        foreach (var unit in _units)
+        {
+            // A copy, since a beat can trigger effects that change the list.
+            foreach (var effect in unit.OverTimes.ToArray())
+            {
+                if (!unit.Alive)
+                {
+                    break;
+                }
+
+                if (!unit.OverTimes.Contains(effect))
+                {
+                    continue;
+                }
+
+                var amount = effect.NextAmount();
+                effect.Done++;
+                if (amount > 0)
+                {
+                    if (effect.Kind == OverTimeKind.Heal)
+                    {
+                        Heal(effect.Source, unit, effect.SourceId, amount);
+                    }
+                    else
+                    {
+                        DamageOverTime(effect, unit, amount);
+                    }
+                }
+
+                if (effect.Done >= effect.Beats && unit.OverTimes.Remove(effect) && effect.Status is { } status)
+                {
+                    StatusEnded(unit, status);
+                }
+            }
+        }
+    }
+
+    // No hit, crit or variance rolls; it neither wakes a sleeper nor gains the wake bonus.
+    private void DamageOverTime(ActiveOverTime effect, BattleUnit target, int amount)
+    {
+        var defense = Defense(target, effect.AtkType);
+        var damage = DamageFormula.Damage(
+            _config, amount, Bp.One, effect.DamageDealtBp, target.Sum(Stat.DamageTaken), false, Bp.One,
+            Bp.One, defense);
+        var broken = ApplyDamage(effect.Source, target, effect.SourceId, damage, false, effect.AtkType);
+        AfterDamage(effect.Source, target, broken, target.Hp <= 0);
+    }
+
+    private static int Defense(BattleUnit target, AtkType type)
+    {
+        var (value, stat) = type == AtkType.M
+            ? (target.Stats.MagicResist, Stat.MagicResist)
+            : (target.Stats.Armor, Stat.Armor);
+        return (int)Math.Max(0, Bp.Mul(value, Bp.One + target.Sum(stat)));
+    }
+
+    // ---- Lingering areas ----
+
+    internal void CreateArea(
+        BattleUnit caster, EquippedSkill skill, AreaEffect effect, IReadOnlyList<HexCell> cells)
+    {
+        var area = new AreaZone(++_nextAreaId, caster, skill, effect, cells, _now + effect.DurationMs)
+        {
+            NextPulseAt = _now + effect.IntervalMs,
+        };
+        _areas.Add(area);
+        _events.Add(new AreaCreateEvent(_now, caster.Id, skill.Def.Id, area.Id, cells, effect.DurationMs));
+    }
+
+    // Who is standing there is checked at every pulse.
+    private void PulseAreas()
+    {
+        for (var i = 0; i < _areas.Count; i++)
+        {
+            var area = _areas[i];
+            if (area.NextPulseAt <= _now && area.NextPulseAt <= area.ExpiresAt)
+            {
+                area.NextPulseAt += Math.Max(_config.TickMs, area.Effect.IntervalMs);
+                var affects = area.Skill.Def.Targeting!.Affects;
+                foreach (var target in _units
+                    .Where(u => IsAffected(area.Caster, u, affects) && area.Cells.Contains(u.Cell))
+                    .ToList())
+                {
+                    var context = new EffectContext(this, area.Caster, target, area.Skill, area.Cells);
+                    foreach (var effect in area.Effect.Effects)
+                    {
+                        if (target.Hp <= 0 || context.Missed)
+                        {
+                            break;
+                        }
+
+                        _effects.Find(effect)?.Apply(context, effect);
+                    }
+                }
+            }
+
+            if (area.NextPulseAt > area.ExpiresAt && area.ExpiresAt <= _now)
+            {
+                _events.Add(new AreaExpireEvent(_now, area.Caster.Id, area.Skill.Def.Id, area.Id));
+                _areas.RemoveAt(i--);
+            }
+        }
+    }
+
+    // ---- Triggers ----
+
+    internal void AddTrigger(BattleUnit caster, BattleUnit holder, EquippedSkill skill, TriggerEffect effect)
+    {
+        if (effect.On is not ("hit" or "miss" or "evade" or "kill" or "shieldBreak"))
+        {
+            Debug($"t={_now} {skill.Def.Id}: unknown trigger '{effect.On}', no effect");
+        }
+
+        holder.Triggers.RemoveAll(t => t.Effect == effect && t.Caster == caster);
+        var expiresAt = effect.DurationMs is { } ms ? _now + ms : ActiveModifier.Never;
+        holder.Triggers.Add(new ActiveTrigger(effect, caster, skill, expiresAt));
+    }
+
+    /// <summary>
+    /// Runs the holder's triggers for one occurrence. Heals, shields and self modifiers go to the
+    /// holder; everything else goes to the other unit involved.
+    /// </summary>
+    private void Fire(string on, BattleUnit holder, BattleUnit other)
+    {
+        if (holder.Triggers.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var trigger in holder.Triggers.ToArray())
+        {
+            if (trigger.Effect.On != on || trigger.ReadyAt > _now || holder.Hp <= 0)
+            {
+                continue;
+            }
+
+            if (_triggerDepth >= _config.TriggerMaxDepth)
+            {
+                Debug($"t={_now} {trigger.Skill.Def.Id}: trigger depth limit reached");
+                return;
+            }
+
+            trigger.ReadyAt = _now + trigger.Effect.InternalCooldownMs;
+            _triggerDepth++;
+            var missed = false;
+            foreach (var effect in trigger.Effect.Effects)
+            {
+                var toHolder = effect is HealEffect or ShieldEffect
+                    || effect is ModifierEffect { Target: Affects.Self };
+                var target = toHolder ? holder : other;
+                if (target.Hp <= 0 || (missed && !toHolder))
+                {
+                    continue;
+                }
+
+                var context = new EffectContext(this, holder, target, trigger.Skill, new[] { target.Cell });
+                _effects.Find(effect)?.Apply(context, effect);
+                missed |= context.Missed;
+            }
+
+            _triggerDepth--;
+        }
+    }
+
+    private void AfterDamage(BattleUnit source, BattleUnit target, int brokenShields, bool killed)
+    {
+        for (var i = 0; i < brokenShields; i++)
+        {
+            Fire("shieldBreak", target, source);
+        }
+
+        if (killed)
+        {
+            Fire("kill", source, target);
+        }
+    }
+
+    // ---- Expiry (tick step 1) ----
+
+    private void ExpireStatusesAndModifiers(BattleUnit unit)
+    {
+        for (var i = 0; i < unit.Statuses.Count; i++)
+        {
+            var status = unit.Statuses[i];
+            if (status.ExpiresAt <= _now)
+            {
+                unit.Statuses.RemoveAt(i--);
+                StatusEnded(unit, status.Status);
+            }
+        }
+
+        for (var i = 0; i < unit.Modifiers.Count; i++)
+        {
+            var modifier = unit.Modifiers[i];
+            if (modifier.ExpiresAt <= _now)
+            {
+                unit.Modifiers.RemoveAt(i--);
+                _events.Add(new ModifierExpireEvent(_now, unit.Id, modifier.SourceId, modifier.Stat));
+            }
+        }
+
+        unit.Triggers.RemoveAll(t => t.ExpiresAt <= _now);
+    }
+
+    /// <summary>Whether something this caster did with this skill is still in effect.</summary>
+    internal static bool StillActive(IReadOnlyList<BattleUnit> units, BattleUnit caster, string skillId) =>
+        units.Any(u => u.Alive
+            && (u.Shields.Any(s => s.CasterId == caster.Id && s.SourceId == skillId)
+                || u.Statuses.Any(s => s.CasterId == caster.Id && s.SourceId == skillId)
+                || u.Modifiers.Any(m => m.CasterId == caster.Id && m.SourceId == skillId)
+                || u.OverTimes.Any(o => o.Source == caster && o.SourceId == skillId)
+                || u.Triggers.Any(t => t.Caster == caster && t.Skill.Def.Id == skillId)));
+}

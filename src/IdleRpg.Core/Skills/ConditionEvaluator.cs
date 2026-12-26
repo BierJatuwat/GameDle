@@ -23,7 +23,7 @@ internal sealed class ConditionEvaluator
             {
                 return units.Any(u => u.Alive && u.Side != caster.Side
                         && u.Cell.DistanceTo(caster.Cell) <= _config.SkillConditions.BuffEnemyRange)
-                    && caster.Shields.All(s => s.SourceId != skill.Def.Id || s.CasterId != caster.Id);
+                    && !Battle.StillActive(units, caster, skill.Def.Id);
             }
 
             return category != SkillCategory.Summon || units.Any(u => u.Alive && u.Side != caster.Side);
@@ -48,7 +48,7 @@ internal sealed class ConditionEvaluator
     }
 
     /// <summary>Whether this unit may be the reason to use the skill.</summary>
-    public bool Qualifies(EquippedSkill skill, BattleUnit target)
+    public bool Qualifies(EquippedSkill skill, BattleUnit target, int now)
     {
         var c = skill.Conditions;
         if (c is null)
@@ -60,7 +60,8 @@ internal sealed class ConditionEvaluator
                 case SkillCategory.Heal:
                     return Below(target, _config.SkillConditions.HealHpBelowBp);
                 case SkillCategory.Control:
-                    return !target.Statuses.Any(IsImmobilizing);
+                    return !target.Immobilized
+                        && !skill.Def.Effects.Any(e => e is StatusEffect s && target.IsImmuneTo(s.Status, now));
                 default:
                     return true;
             }
@@ -70,8 +71,8 @@ internal sealed class ConditionEvaluator
         return (c.TargetHpBelowBp is not { } hp || Below(target, hp))
             && (c.AllyHpBelowBp is not { } ally || !targetsOwnSide || Below(target, ally))
             && (!c.EnemyCastingBig || targetsOwnSide || CastingBig(target))
-            && (c.TargetHasStatus is not { } has || target.Statuses.Contains(has))
-            && (c.TargetLacksStatus is not { } lacks || !target.Statuses.Contains(lacks))
+            && (c.TargetHasStatus is not { } has || target.HasStatus(has))
+            && (c.TargetLacksStatus is not { } lacks || !target.HasStatus(lacks))
             && (!c.BossOnly || target.IsBoss);
     }
 
@@ -117,8 +118,4 @@ internal sealed class ConditionEvaluator
     private static bool Below(BattleUnit unit, int bp) => (long)unit.Hp * Bp.One < (long)unit.MaxHp * bp;
 
     private static bool CastingBig(BattleUnit unit) => unit.Casting?.Skill.Def.IsBig == true;
-
-    private static bool IsImmobilizing(StatusId status) =>
-        status is StatusId.Stun or StatusId.Knockdown or StatusId.Hold
-            or StatusId.Sleep or StatusId.Daze or StatusId.Dance;
 }

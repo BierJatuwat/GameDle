@@ -31,6 +31,8 @@
     "retreatCooldownMs": 3000
   },
   "chainHopRange": 2,
+  "sleepWakeBonusBp": 3000,
+  "triggerMaxDepth": 8,
   "skillConditions": {
     "finisherHpBelowBp": 3000,
     "healHpBelowBp": 6000,

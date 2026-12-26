@@ -36,6 +36,8 @@
 - ทุกค่าที่โตตามเลเวล = `base + perLevel × (level − 1)`
 - ค่าที่เพิ่มเป็นช่วงใช้ `stepEvery` และ `stepValue`: `base + stepValue × floor(level / stepEvery)`
 
+`targeting.requiresTag` (ไม่ใส่ก็ได้): ใช้ได้เฉพาะเป้าที่มี tag นี้ เช่น `"humanoid"` ของ `hold-person`
+
 ## Effect ที่ engine ต้องรองรับ
 | type | ช่องข้อมูลหลัก |
 |---|---|

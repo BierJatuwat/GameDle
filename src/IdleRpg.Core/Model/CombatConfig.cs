@@ -34,4 +34,6 @@ public sealed record CombatConfig(
     int DamageModifierMinBp,
     BehaviorConfig Behavior,
     int ChainHopRange,
-    SkillConditionConfig SkillConditions);
+    SkillConditionConfig SkillConditions,
+    int SleepWakeBonusBp,
+    int TriggerMaxDepth);

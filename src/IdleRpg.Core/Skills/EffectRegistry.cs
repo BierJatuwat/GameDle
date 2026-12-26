@@ -46,6 +46,11 @@ public sealed class EffectRegistry
         registry.Register<HealEffect>(new HealHandler());
         registry.Register<ShieldEffect>(new ShieldHandler());
         registry.Register<DisplaceEffect>(new DisplaceHandler());
+        registry.Register<StatusEffect>(new StatusHandler());
+        registry.Register<ModifierEffect>(new ModifierHandler());
+        registry.Register<OverTimeEffect>(new OverTimeHandler());
+        registry.Register<AreaEffect>(new AreaHandler());
+        registry.Register<TriggerEffect>(new TriggerHandler());
         return registry;
     }
 

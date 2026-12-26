@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -10,8 +11,10 @@ internal sealed class BattleUnit : IUnitView
     {
         Id = id;
         Spec = spec;
-        Hp = spec.StartHp ?? spec.Stats.MaxHp;
-        Mp = spec.StartMp ?? spec.Stats.MaxMp;
+        MaxHp = spec.Stats.MaxHp;
+        MaxMp = spec.Stats.MaxMp;
+        Hp = spec.StartHp ?? MaxHp;
+        Mp = spec.StartMp ?? MaxMp;
         SkillReadyAt = spec.Skills.Select(s => s.InitialCooldownMs).ToArray();
         IsCharacter = spec.Side == Side.Player
             && !spec.Tags.Any(t => t == UnitTag.Companion || t == UnitTag.Summon);
@@ -53,10 +56,90 @@ internal sealed class BattleUnit : IUnitView
     /// <summary>Kept ordered by expiry, so damage uses the soonest to expire first.</summary>
     public List<ActiveShield> Shields { get; } = new List<ActiveShield>();
 
-    /// <summary>Empty until statuses are implemented.</summary>
-    public List<StatusId> Statuses { get; } = new List<StatusId>();
+    public List<ActiveStatus> Statuses { get; } = new List<ActiveStatus>();
 
-    public int MaxHp => Spec.Stats.MaxHp;
+    public List<ActiveModifier> Modifiers { get; } = new List<ActiveModifier>();
+
+    /// <summary>Oldest first.</summary>
+    public List<ActiveOverTime> OverTimes { get; } = new List<ActiveOverTime>();
+
+    public List<ActiveTrigger> Triggers { get; } = new List<ActiveTrigger>();
+
+    /// <summary>When a boss stops resisting each status, indexed by StatusId.</summary>
+    public int[] ImmuneUntil { get; } = new int[(int)StatusId.Exposed + 1];
+
+    /// <summary>Base value plus passives.</summary>
+    public int MaxHp { get; set; }
+
+    public int MaxMp { get; set; }
+
+    public bool IsImmuneTo(StatusId status, int now) => ImmuneUntil[(int)status] > now;
+
+    public bool HasStatus(StatusId status) =>
+        Statuses.Any(s => s.Status == status) || OverTimes.Any(o => o.Status == status);
+
+    public int PoisonStacks => OverTimes.Count(o => o.Status == StatusId.Poison);
+
+    public bool Immobilized => Statuses.Any(s => StatusRules.IsImmobilizing(s.Status));
+
+    /// <summary>The strongest value of a status such as slow or blind.</summary>
+    public int StatusValue(StatusId status)
+    {
+        var value = 0;
+        foreach (var s in Statuses)
+        {
+            if (s.Status == status && s.ValueBp > value)
+            {
+                value = s.ValueBp;
+            }
+        }
+
+        return value;
+    }
+
+    /// <summary>
+    /// The total of one stat: the best temporary bonus and the worst temporary penalty only, plus
+    /// every permanent value (docs/02 section 10).
+    /// </summary>
+    public int Sum(string stat)
+    {
+        var permanent = 0;
+        var bonus = 0;
+        var penalty = 0;
+        foreach (var m in Modifiers)
+        {
+            if (m.Stat != stat)
+            {
+                continue;
+            }
+
+            if (m.Permanent)
+            {
+                permanent += m.ValueBp;
+            }
+            else
+            {
+                bonus = Math.Max(bonus, m.ValueBp);
+                penalty = Math.Min(penalty, m.ValueBp);
+            }
+        }
+
+        return permanent + bonus + penalty;
+    }
+
+    public int Atk(AtkType type) =>
+        (int)Math.Max(0, type == AtkType.M
+            ? Bp.Mul(Stats.MAtk, Bp.One + Sum(Stat.MAtk))
+            : Bp.Mul(Stats.PAtk, Bp.One + Sum(Stat.PAtk)));
+
+    public int StatusPowerBp => Stats.StatusPowerBp + Sum(Stat.StatusPower);
+
+    public int StatusResistBp => Stats.StatusResistBp + Sum(Stat.StatusResist);
+
+    public int HealPowerBp => Stats.HealPowerBp + Sum(Stat.HealPower);
+
+    /// <summary>A duration stretched by slow.</summary>
+    public int Slowed(int ms) => (int)((long)ms * (Bp.One + StatusValue(StatusId.Slow)) / Bp.One);
 
     public bool IsBoss => Spec.Tags.Contains(UnitTag.Boss);
 

@@ -62,7 +62,9 @@ internal static class ConfigParser
                 b.Int("guardBackMaxDistance"), b.Ms("retreatCooldownMs")))!,
             o.Int("chainHopRange"),
             Child(o, "skillConditions", s => new SkillConditionConfig(
-                s.Int("finisherHpBelowBp"), s.Int("healHpBelowBp"), s.Int("buffEnemyRange")))!);
+                s.Int("finisherHpBelowBp"), s.Int("healHpBelowBp"), s.Int("buffEnemyRange")))!,
+            o.Int("sleepWakeBonusBp"),
+            o.Int("triggerMaxDepth"));
         o.Finish();
         return result;
     }

@@ -35,7 +35,8 @@ internal static class SkillParser
         }
 
         var result = new TargetingDef(
-            o.Int("range"), shape, o.Enum<Affects>("affects"), o.OptionalBool("lockCellAtCastStart"));
+            o.Int("range"), shape, o.Enum<Affects>("affects"), o.OptionalBool("lockCellAtCastStart"),
+            o.Has("requiresTag") ? o.Enum<UnitTag>("requiresTag") : (UnitTag?)null);
         o.Finish();
         return result;
     }

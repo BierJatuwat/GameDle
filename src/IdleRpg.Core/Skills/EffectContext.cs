@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 
 namespace IdleRpg.Core;
@@ -11,8 +12,12 @@ public sealed class EffectContext
     private int _hits;
     private int _misses;
 
-    internal EffectContext(Battle battle, BattleUnit caster, BattleUnit target, EquippedSkill skill)
+    private readonly IReadOnlyList<HexCell> _cells;
+
+    internal EffectContext(
+        Battle battle, BattleUnit caster, BattleUnit target, EquippedSkill skill, IReadOnlyList<HexCell> cells)
     {
+        _cells = cells;
         _battle = battle;
         _caster = caster;
         _target = target;
@@ -35,7 +40,7 @@ public sealed class EffectContext
     /// <summary>One hit on the current target.</summary>
     public void Strike(AtkType atk, int skillBp, bool neverMiss = false, int damageDealtBp = 0)
     {
-        if (_battle.Strike(_caster, _target, atk, skillBp, SourceId, neverMiss, damageDealtBp))
+        if (_battle.Strike(_caster, _target, atk, skillBp, SourceId, neverMiss, damageDealtBp, Skill.Def))
         {
             _hits++;
         }
@@ -64,12 +69,12 @@ public sealed class EffectContext
     public int ScaleAmount(AtkType? atk, int bp)
     {
         var value = atk is { } type
-            ? DamageFormula.SelectAtk(type, _caster.Stats.PAtk, _caster.Stats.MAtk).Atk
+            ? DamageFormula.SelectAtk(type, _caster.Atk(AtkType.P), _caster.Atk(AtkType.M)).Atk
             : _target.MaxHp;
         return (int)Bp.Mul(value, bp);
     }
 
-    public void Heal(int amount) => _battle.Heal(_caster, _target, SourceId, amount);
+    public void Heal(int amount) => _battle.Heal(_caster, _target, SourceId, WithHealPower(amount));
 
     public void AddShield(int amount, int durationMs) =>
         _battle.AddShield(_caster, _target, SourceId, amount, durationMs);
@@ -83,4 +88,30 @@ public sealed class EffectContext
     public void Interrupt() => _battle.CancelCast(_target, CastInterruptReason.Interrupted);
 
     public void Debug(string message) => _battle.Debug(message);
+
+    public void ApplyStatus(StatusId status, int durationMs, int valueBp, int chanceBp) =>
+        _battle.TryApplyStatus(_caster, _target, status, SourceId, durationMs, valueBp, chanceBp);
+
+    /// <summary>On the caster when toCaster, else on the current target.</summary>
+    public void ApplyModifier(bool toCaster, string stat, int valueBp, int? durationMs) =>
+        _battle.AddModifier(_caster, toCaster ? _caster : _target, SourceId, stat, valueBp, durationMs);
+
+    /// <summary>The attack value is locked now; bp is the total over the whole duration.</summary>
+    public void ApplyOverTime(OverTimeKind kind, StatusId? status, AtkType atk, int bp, int durationMs)
+    {
+        var type = DamageFormula.SelectAtk(atk, _caster.Atk(AtkType.P), _caster.Atk(AtkType.M)).Type;
+        var total = (int)Bp.Mul(_caster.Atk(type), bp);
+        _battle.AddOverTime(
+            _caster, _target, SourceId, kind, status, type,
+            kind == OverTimeKind.Heal ? WithHealPower(total) : total,
+            durationMs, _battle.DamageDealtBp(_caster, Skill.Def));
+    }
+
+    public void CreateArea(AreaEffect area) => _battle.CreateArea(_caster, Skill, area, _cells);
+
+    /// <summary>The target holds it if it is on the caster's side, else the caster does.</summary>
+    public void AddTrigger(TriggerEffect trigger) =>
+        _battle.AddTrigger(_caster, _target.Side == _caster.Side ? _target : _caster, Skill, trigger);
+
+    private int WithHealPower(int amount) => (int)Bp.Mul(amount, Bp.One + _caster.HealPowerBp);
 }

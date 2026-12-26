@@ -23,6 +23,8 @@ internal sealed partial class Battle
                     unit.Shields.RemoveAt(i--);
                 }
             }
+
+            ExpireStatusesAndModifiers(unit);
         }
     }
 
@@ -36,11 +38,13 @@ internal sealed partial class Battle
 
         foreach (var unit in _units.Where(u => u.Alive))
         {
-            unit.MpFraction += (long)unit.Stats.MaxMp * unit.Stats.MpRegenBpPerSec
+            unit.MpFraction += (long)unit.MaxMp * unit.Stats.MpRegenBpPerSec
                 * _config.OverTimeIntervalMs / 1000;
-            unit.Mp = (int)Math.Min(unit.Stats.MaxMp, unit.Mp + unit.MpFraction / MpFractionsPerPoint);
+            unit.Mp = (int)Math.Min(unit.MaxMp, unit.Mp + unit.MpFraction / MpFractionsPerPoint);
             unit.MpFraction %= MpFractionsPerPoint;
         }
+
+        TickOverTimes();
     }
 
     // Tick step 3.
@@ -57,7 +61,7 @@ internal sealed partial class Battle
             var aim = Reaim(unit, cast);
             if (aim is null)
             {
-                unit.Mp = Math.Min(unit.Stats.MaxMp, unit.Mp + cast.Skill.Def.MpCost);
+                unit.Mp = Math.Min(unit.MaxMp, unit.Mp + cast.Skill.Def.MpCost);
                 _events.Add(new CastInterruptedEvent(_now, unit.Id, cast.Skill.Def.Id, CastInterruptReason.NoTarget));
                 continue;
             }
@@ -139,7 +143,8 @@ internal sealed partial class Battle
             return Aim(unit, cast.Skill, checkConditions: false);
         }
 
-        if (!primary.Alive || cast.Skill.Def.Targeting!.Shape.Type == ShapeType.Chain)
+        var hidden = primary.Side != unit.Side && primary.HasStatus(StatusId.Stealth);
+        if (!primary.Alive || hidden || cast.Skill.Def.Targeting!.Shape.Type == ShapeType.Chain)
         {
             return Aim(unit, cast.Skill, checkConditions: false, preferred: primary);
         }
@@ -156,7 +161,12 @@ internal sealed partial class Battle
         _events.Add(new CastEvent(
             _now, unit.Id, skill.Def.Id, aim.Primary?.Id ?? 0, aim.Facing, aim.Cells, unit.Mp));
 
-        var perCast = new EffectContext(this, unit, aim.Primary ?? aim.Targets[0], skill);
+        if (skill.Def.Effects.Any(x => x is DamageEffect or OverTimeEffect { Kind: OverTimeKind.Damage } or AreaEffect))
+        {
+            RemoveStatus(unit, StatusId.Stealth);
+        }
+
+        var perCast = new EffectContext(this, unit, aim.Primary ?? aim.Targets[0], skill, aim.Cells);
         var perTarget = new List<(EffectDef Effect, IEffectHandler Handler)>();
         foreach (var effect in skill.Def.Effects)
         {
@@ -178,7 +188,7 @@ internal sealed partial class Battle
         // Targets in id order; all of one target's effects before the next target.
         foreach (var target in aim.Targets)
         {
-            var context = new EffectContext(this, unit, target, skill);
+            var context = new EffectContext(this, unit, target, skill, aim.Cells);
             foreach (var (effect, handler) in perTarget)
             {
                 if (target.Hp <= 0 || context.Missed)
@@ -216,7 +226,10 @@ internal sealed partial class Battle
     {
         var targeting = skill.Def.Targeting
             ?? throw new ArgumentException($"Active skill '{skill.Def.Id}' has no targeting.");
-        var candidates = _units.Where(u => IsAffected(caster, u, targeting.Affects)).ToList();
+        var candidates = _units
+            .Where(u => IsAffected(caster, u, targeting.Affects)
+                && (targeting.RequiresTag is not { } tag || u.Spec.Tags.Contains(tag)))
+            .ToList();
         if (candidates.Count == 0)
         {
             return null;
@@ -265,7 +278,7 @@ internal sealed partial class Battle
         if (checkConditions)
         {
             var area = aim.Primary is null || shape.Type == ShapeType.Chain;
-            if (!aim.Targets.Any(t => _conditions.Qualifies(skill, t))
+            if (!aim.Targets.Any(t => _conditions.Qualifies(skill, t, _now))
                 || ((area || skill.Conditions is not null) && !_conditions.EnoughHits(
                     skill, aim.Targets.Count,
                     _units.Count(u => u.Alive && u.Side != caster.Side), _reserves.Count > 0)))
@@ -276,7 +289,8 @@ internal sealed partial class Battle
             foreach (var effect in skill.Def.Effects)
             {
                 if (_effects.Find(effect) is { } handler
-                    && !handler.CanUse(new EffectContext(this, caster, aim.Primary ?? aim.Targets[0], skill), effect))
+                    && !handler.CanUse(
+                        new EffectContext(this, caster, aim.Primary ?? aim.Targets[0], skill, aim.Cells), effect))
                 {
                     return null;
                 }
@@ -294,13 +308,22 @@ internal sealed partial class Battle
         bool checkConditions, BattleUnit? preferred)
     {
         var targeting = skill.Def.Targeting!;
+        if (targeting.Affects == Affects.Enemies)
+        {
+            // Choosing one enemy: a taunter must be chosen, and hidden units cannot be.
+            var taunter = Taunter(caster);
+            candidates = taunter is null
+                ? candidates.Where(u => !u.HasStatus(StatusId.Stealth)).ToList()
+                : candidates.Where(u => u == taunter).ToList();
+        }
+
         BattleUnit? best = preferred is { Alive: true } && candidates.Contains(preferred) ? preferred : null;
         if (best is null)
         {
             foreach (var unit in candidates)
             {
                 if (unit.Cell.DistanceTo(caster.Cell) <= targeting.Range
-                    && (!checkConditions || _conditions.Qualifies(skill, unit))
+                    && (!checkConditions || _conditions.Qualifies(skill, unit, _now))
                     && (best is null || _conditions.Prefer(skill, unit, best)))
                 {
                     best = unit;
@@ -328,9 +351,10 @@ internal sealed partial class Battle
 
     internal BattleUnit? NextTargetInRange(BattleUnit caster, EquippedSkill skill) =>
         _units.FirstOrDefault(u => IsAffected(caster, u, skill.Def.Targeting!.Affects)
+            && (u.Side == caster.Side || !u.HasStatus(StatusId.Stealth))
             && u.Cell.DistanceTo(caster.Cell) <= skill.Def.Targeting!.Range);
 
-    private void ApplyDamage(
+    private int ApplyDamage(
         BattleUnit source, BattleUnit target, string sourceId, int amount, bool crit, AtkType type)
     {
         var remaining = amount;
@@ -358,6 +382,8 @@ internal sealed partial class Battle
         {
             _events.Add(new ShieldBreakEvent(_now, target.Id, shieldSource, false));
         }
+
+        return broken.Count;
     }
 
     internal void Heal(BattleUnit caster, BattleUnit target, string sourceId, int amount)

@@ -54,6 +54,29 @@ public sealed record JumpEvent(int T, int UnitId, HexCell From, HexCell To, int 
 /// <summary>Reserves entering; their spawn events follow.</summary>
 public sealed record WaveEvent(int T, int Wave, int Count) : BattleEvent(T);
 
+/// <summary>Stacks counts poison stacks, and is 1 for every other status.</summary>
+public sealed record StatusApplyEvent(
+    int T, int UnitId, int TargetId, StatusId Status, string SourceId, int DurationMs, int ValueBp,
+    int Stacks) : BattleEvent(T);
+
+/// <summary>Immune is a boss shrugging it off; otherwise the roll failed.</summary>
+public sealed record StatusResistEvent(
+    int T, int UnitId, int TargetId, StatusId Status, string SourceId, bool Immune) : BattleEvent(T);
+
+/// <summary>UnitId is the holder. Stacks is what is left, 0 when the status is gone.</summary>
+public sealed record StatusExpireEvent(int T, int UnitId, StatusId Status, int Stacks) : BattleEvent(T);
+
+/// <summary>DurationMs is 0 for a permanent modifier.</summary>
+public sealed record ModifierApplyEvent(
+    int T, int UnitId, int TargetId, string SourceId, string Stat, int ValueBp, int DurationMs) : BattleEvent(T);
+
+public sealed record ModifierExpireEvent(int T, int UnitId, string SourceId, string Stat) : BattleEvent(T);
+
+public sealed record AreaCreateEvent(
+    int T, int UnitId, string SourceId, int AreaId, IReadOnlyList<HexCell> Cells, int DurationMs) : BattleEvent(T);
+
+public sealed record AreaExpireEvent(int T, int UnitId, string SourceId, int AreaId) : BattleEvent(T);
+
 public sealed record EndEvent(int T, BattleOutcome Outcome, EndReason Reason) : BattleEvent(T);
 
 public sealed record UnitBattleStats(int UnitId, long DamageDealt, long DamageTaken, int HpLeft);

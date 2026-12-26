@@ -375,12 +375,14 @@ public class SkillEngineTests
     public void Effects_without_a_handler_are_skipped_and_reported_to_the_debug_log()
     {
         var messages = new List<string>();
+        var skill = new EquippedSkill(
+            Custom("call-ally", new[] { Hit(), new SummonEffect("grunt", 1, 1000, "caster") }), 1);
 
-        var result = Run(Input(new[] { Hero(At(3, 3), Caster(), Equip("shield-bash")), Dummy(At(3, 4)) })
+        var result = Run(Input(new[] { Hero(At(3, 3), Caster(), skill), Dummy(At(3, 4)) })
             with { Config = Exact, DebugLog = messages.Add });
 
-        Assert.Contains(result.Events.OfType<DamageEvent>(), d => d.SourceId == "shield-bash");
-        Assert.Contains(messages, m => m.Contains("shield-bash") && m.Contains(nameof(StatusEffect)));
+        Assert.Contains(result.Events.OfType<DamageEvent>(), d => d.SourceId == "call-ally");
+        Assert.Contains(messages, m => m.Contains("call-ally") && m.Contains(nameof(SummonEffect)));
     }
 
     [Fact]

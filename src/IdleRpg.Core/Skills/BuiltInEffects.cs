@@ -43,6 +43,47 @@ internal sealed class ShieldHandler : EffectHandler<ShieldEffect>
         context.AddShield(context.ScaleAmount(effect.Atk, effect.Value.At(context.Level)), effect.DurationMs);
 }
 
+internal sealed class StatusHandler : EffectHandler<StatusEffect>
+{
+    protected override void Apply(EffectContext context, StatusEffect effect) =>
+        context.ApplyStatus(effect.Status, effect.DurationMs, effect.ValueBp, effect.ChanceBp.At(context.Level));
+}
+
+/// <summary>A self modifier lands once on the caster; others land on each matching target.</summary>
+internal sealed class ModifierHandler : EffectHandler<ModifierEffect>
+{
+    public override bool PerCast(EffectDef effect) => ((ModifierEffect)effect).Target == Affects.Self;
+
+    protected override void Apply(EffectContext context, ModifierEffect effect)
+    {
+        var self = effect.Target == Affects.Self;
+        var ownSide = context.Target.Side == context.Caster.Side;
+        if (self || ownSide != (effect.Target == Affects.Enemies))
+        {
+            context.ApplyModifier(self, effect.Stat, effect.Value.At(context.Level), effect.DurationMs);
+        }
+    }
+}
+
+internal sealed class OverTimeHandler : EffectHandler<OverTimeEffect>
+{
+    protected override void Apply(EffectContext context, OverTimeEffect effect) =>
+        context.ApplyOverTime(
+            effect.Kind, effect.Status, effect.Atk, effect.Total.At(context.Level), effect.DurationMs);
+}
+
+internal sealed class AreaHandler : EffectHandler<AreaEffect>
+{
+    public override bool PerCast(EffectDef effect) => true;
+
+    protected override void Apply(EffectContext context, AreaEffect effect) => context.CreateArea(effect);
+}
+
+internal sealed class TriggerHandler : EffectHandler<TriggerEffect>
+{
+    protected override void Apply(EffectContext context, TriggerEffect effect) => context.AddTrigger(effect);
+}
+
 internal sealed class DisplaceHandler : EffectHandler<DisplaceEffect>
 {
     private static bool IsJump(DisplaceMode mode) =>

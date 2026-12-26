@@ -1,0 +1,122 @@
+using System.Collections.Generic;
+
+namespace IdleRpg.Core;
+
+/// <summary>One application of a status. The unit has the status while any application remains.</summary>
+internal sealed record ActiveStatus(StatusId Status, int ValueBp, int ExpiresAt, int CasterId, string SourceId);
+
+/// <summary>Temporary and permanent modifiers follow different stacking rules.</summary>
+internal sealed record ActiveModifier(string Stat, int ValueBp, int ExpiresAt, int CasterId, string SourceId)
+{
+    public const int Never = int.MaxValue;
+
+    public bool Permanent => ExpiresAt == Never;
+}
+
+/// <summary>Damage or healing delivered in equal beats; the last beat carries the remainder.</summary>
+internal sealed class ActiveOverTime
+{
+    public ActiveOverTime(
+        BattleUnit source, string sourceId, OverTimeKind kind, StatusId? status, AtkType atkType,
+        int total, int beats, int damageDealtBp)
+    {
+        Source = source;
+        SourceId = sourceId;
+        Kind = kind;
+        Status = status;
+        AtkType = atkType;
+        Total = total;
+        Beats = beats;
+        DamageDealtBp = damageDealtBp;
+    }
+
+    public BattleUnit Source { get; }
+
+    public string SourceId { get; }
+
+    public OverTimeKind Kind { get; }
+
+    public StatusId? Status { get; }
+
+    public AtkType AtkType { get; }
+
+    public int Total { get; }
+
+    public int Beats { get; }
+
+    /// <summary>Locked when the effect is applied, like the attack value.</summary>
+    public int DamageDealtBp { get; }
+
+    public int Done { get; set; }
+
+    public int NextAmount() => Done == Beats - 1 ? Total - Total / Beats * (Beats - 1) : Total / Beats;
+}
+
+internal sealed class ActiveTrigger
+{
+    public ActiveTrigger(TriggerEffect effect, BattleUnit caster, EquippedSkill skill, int expiresAt)
+    {
+        Effect = effect;
+        Caster = caster;
+        Skill = skill;
+        ExpiresAt = expiresAt;
+    }
+
+    public TriggerEffect Effect { get; }
+
+    public BattleUnit Caster { get; }
+
+    public EquippedSkill Skill { get; }
+
+    public int ExpiresAt { get; }
+
+    public int ReadyAt { get; set; }
+}
+
+internal sealed record AreaZone(
+    int Id, BattleUnit Caster, EquippedSkill Skill, AreaEffect Effect, IReadOnlyList<HexCell> Cells, int ExpiresAt)
+{
+    public int NextPulseAt { get; set; }
+}
+
+internal static class StatusRules
+{
+    /// <summary>Statuses that stop a unit from moving, attacking and casting.</summary>
+    public static bool IsImmobilizing(StatusId status) =>
+        status is StatusId.Stun or StatusId.Knockdown or StatusId.Hold
+            or StatusId.Sleep or StatusId.Daze or StatusId.Dance;
+
+    /// <summary>Attacks against these never miss. Daze is not among them.</summary>
+    public static bool AlwaysHit(StatusId status) =>
+        status is StatusId.Stun or StatusId.Knockdown or StatusId.Hold or StatusId.Sleep or StatusId.Dance;
+}
+
+/// <summary>Names of the modifier stats the engine reads.</summary>
+internal static class Stat
+{
+    public const string DamageDealt = "damageDealtBp";
+    public const string DamageTaken = "damageTakenBp";
+    public const string ElementDamage = "elementDamageBp";
+    public const string PAtk = "pAtkBp";
+    public const string MAtk = "mAtkBp";
+    public const string Accuracy = "accuracyBp";
+    public const string Evasion = "evasionBp";
+    public const string HitTaken = "hitTakenBp";
+    public const string Armor = "armorBp";
+    public const string MagicResist = "magicResistBp";
+    public const string CritChance = "critChanceBp";
+    public const string CritDamage = "critDamageBp";
+    public const string StatusPower = "statusPowerBp";
+    public const string StatusResist = "statusResistBp";
+    public const string HealPower = "healPowerBp";
+    public const string MaxHp = "maxHpBp";
+    public const string MaxMp = "maxMpBp";
+
+    /// <summary>Stats that are fixed for the fight, so only passives may change them.</summary>
+    public static bool PermanentOnly(string stat) => stat == MaxHp || stat == MaxMp;
+
+    public static bool IsKnown(string stat) =>
+        stat is DamageDealt or DamageTaken or ElementDamage or PAtk or MAtk or Accuracy or Evasion
+            or HitTaken or Armor or MagicResist or CritChance or CritDamage or StatusPower
+            or StatusResist or HealPower or MaxHp or MaxMp;
+}

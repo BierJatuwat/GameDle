@@ -60,6 +60,7 @@ internal sealed partial class Battle
         {
             ExpireEffects();
             ApplyPeriodicEffects();
+            PulseAreas();
             ResolveCasts();
             Act();
             RemoveDead();
@@ -80,7 +81,7 @@ internal sealed partial class Battle
     {
         foreach (var unit in _units)
         {
-            if (unit.Alive && unit.Casting is null && unit.BusyUntil <= _now)
+            if (unit.Alive && !unit.Immobilized && unit.Casting is null && unit.BusyUntil <= _now)
             {
                 Decide(unit);
             }
@@ -128,17 +129,43 @@ internal sealed partial class Battle
     {
         var target = unit.Target;
         var leash = unit.Stats.AttackRange * _config.Behavior.RetargetRangeMultiplier;
-        if (target is null || !target.Alive || unit.Cell.DistanceTo(target.Cell) > leash)
+        var next = Taunter(unit);
+        if (next is null)
         {
-            unit.Target = Targeting.Choose(unit, _units, _config.Behavior);
-            if (unit.Target != target)
-            {
-                unit.Positioned = false;
-                unit.CircleSteps = 0;
-            }
+            next = target is null || !target.Alive || target.HasStatus(StatusId.Stealth)
+                || unit.Cell.DistanceTo(target.Cell) > leash
+                    ? Targeting.Choose(unit, _units, _config.Behavior)
+                    : target;
+        }
+
+        unit.Target = next;
+        if (next != target)
+        {
+            unit.Positioned = false;
+            unit.CircleSteps = 0;
         }
 
         return unit.Target;
+    }
+
+    /// <summary>The living, visible enemy that taunted this unit most recently.</summary>
+    private BattleUnit? Taunter(BattleUnit unit)
+    {
+        for (var i = unit.Statuses.Count - 1; i >= 0; i--)
+        {
+            if (unit.Statuses[i].Status != StatusId.Taunt)
+            {
+                continue;
+            }
+
+            var taunter = _units[unit.Statuses[i].CasterId - 1];
+            if (taunter.Alive && taunter.Side != unit.Side && !taunter.HasStatus(StatusId.Stealth))
+            {
+                return taunter;
+            }
+        }
+
+        return null;
     }
 
     private bool TryRetreat(BattleUnit unit, BattleUnit target)
@@ -265,14 +292,16 @@ internal sealed partial class Battle
         var from = unit.Cell;
         Relocate(unit, to);
         unit.Facing = to.DirectionTo(target.Cell);
-        unit.BusyUntil = _now + unit.Stats.MoveMsPerHex;
-        _events.Add(new MoveEvent(_now, unit.Id, from, to, unit.Stats.MoveMsPerHex, unit.Facing));
+        // Whole ticks, rounded up.
+        var ms = (unit.Slowed(unit.Stats.MoveMsPerHex) + _config.TickMs - 1) / _config.TickMs * _config.TickMs;
+        unit.BusyUntil = _now + ms;
+        _events.Add(new MoveEvent(_now, unit.Id, from, to, ms, unit.Facing));
     }
 
     private void BasicAttack(BattleUnit unit, BattleUnit target)
     {
         unit.Facing = unit.Cell.DirectionTo(target.Cell);
-        unit.NextAttackAt = _now + unit.Stats.AttackIntervalMs;
+        unit.NextAttackAt = _now + unit.Slowed(unit.Stats.AttackIntervalMs);
         _events.Add(new BasicAttackEvent(_now, unit.Id, target.Id, unit.Facing));
         Strike(unit, target, unit.Spec.BasicAttackAtk, _config.BasicAttackBp, BasicAttackSource);
     }
@@ -280,23 +309,45 @@ internal sealed partial class Battle
     /// <summary>One hit on one target. Roll order: hit, crit, variance.</summary>
     internal bool Strike(
         BattleUnit unit, BattleUnit target, AtkType atkType, int skillBp, string sourceId,
-        bool neverMiss = false, int damageDealtBp = 0)
+        bool neverMiss = false, int damageDealtBp = 0, SkillDef? skill = null)
     {
-        var hitBp = DamageFormula.HitChanceBp(_config, unit.Stats.AccuracyBp, 0, target.Stats.EvasionBp);
-        if (!neverMiss && !_rng.Roll(hitBp))
+        // Attacking gives a hidden unit away.
+        RemoveStatus(unit, StatusId.Stealth);
+
+        if (!neverMiss && !target.Statuses.Any(s => StatusRules.AlwaysHit(s.Status)))
         {
-            _events.Add(new MissEvent(_now, unit.Id, target.Id, sourceId));
-            return false;
+            var accuracy = unit.Stats.AccuracyBp + unit.Sum(Stat.Accuracy) - unit.StatusValue(StatusId.Blind);
+            var evasion = target.HasStatus(StatusId.Dance) ? 0 : target.Stats.EvasionBp + target.Sum(Stat.Evasion);
+            var hitBp = DamageFormula.HitChanceBp(_config, accuracy, target.Sum(Stat.HitTaken), evasion);
+            if (!_rng.Roll(hitBp))
+            {
+                _events.Add(new MissEvent(_now, unit.Id, target.Id, sourceId));
+                Fire("miss", unit, target);
+                Fire("evade", target, unit);
+                return false;
+            }
         }
 
-        var crit = _rng.Roll(unit.Stats.CritChanceBp);
+        var held = target.HasStatus(StatusId.Hold) && unit.Cell.DistanceTo(target.Cell) == 1;
+        var crit = held || _rng.Roll(unit.Stats.CritChanceBp + unit.Sum(Stat.CritChance));
         var variance = _rng.NextInt(_config.VarianceMinBp, _config.VarianceMaxBp);
-        var (atk, type) = DamageFormula.SelectAtk(atkType, unit.Stats.PAtk, unit.Stats.MAtk);
-        var defense = type == AtkType.M ? target.Stats.MagicResist : target.Stats.Armor;
+        var type = DamageFormula.SelectAtk(atkType, unit.Atk(AtkType.P), unit.Atk(AtkType.M)).Type;
+        var asleep = target.HasStatus(StatusId.Sleep);
         var amount = DamageFormula.Damage(
-            _config, atk, skillBp, damageDealtBp, 0, crit, unit.Stats.CritDamageBp, variance, defense);
+            _config, unit.Atk(type), skillBp, DamageDealtBp(unit, skill) + damageDealtBp,
+            target.Sum(Stat.DamageTaken) + (asleep ? _config.SleepWakeBonusBp : 0), crit,
+            unit.Stats.CritDamageBp + unit.Sum(Stat.CritDamage), variance, Defense(target, type));
 
-        ApplyDamage(unit, target, sourceId, amount, crit, type);
+        var broken = ApplyDamage(unit, target, sourceId, amount, crit, type);
+        var killed = target.Hp <= 0;
+        if (asleep)
+        {
+            RemoveStatus(target, StatusId.Sleep);
+        }
+
+        Fire("hit", unit, target);
+        AfterDamage(unit, target, broken, killed);
+
         return true;
     }
 
@@ -364,9 +415,11 @@ internal sealed partial class Battle
             Place(unit, free[_rng.NextInt(0, free.Count - 1)]);
         }
 
+        var at = _events.Count;
+        ApplyPassives();
         foreach (var unit in _units)
         {
-            EmitSpawn(unit);
+            _events.Insert(at++, SpawnOf(unit));
         }
     }
 
@@ -411,7 +464,9 @@ internal sealed partial class Battle
         _events.Add(new WaveEvent(_now, ++_wave, spawned.Count));
         foreach (var unit in spawned)
         {
-            EmitSpawn(unit);
+            var at = _events.Count;
+            ApplyPassives(unit);
+            _events.Insert(at, SpawnOf(unit));
         }
     }
 
@@ -429,9 +484,8 @@ internal sealed partial class Battle
         unit.Facing = unit.Side == Side.Player ? PlayerFacing : EnemyFacing;
     }
 
-    private void EmitSpawn(BattleUnit unit) =>
-        _events.Add(new SpawnEvent(
-            _now, unit.Id, unit.Side, unit.Spec.Name, unit.Cell, unit.Facing, unit.Hp, unit.Stats.MaxHp));
+    private SpawnEvent SpawnOf(BattleUnit unit) =>
+        new SpawnEvent(_now, unit.Id, unit.Side, unit.Spec.Name, unit.Cell, unit.Facing, unit.Hp, unit.MaxHp);
 
     private BattleResult Finish(BattleOutcome outcome, EndReason reason)
     {

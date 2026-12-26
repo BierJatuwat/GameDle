@@ -51,7 +51,7 @@ internal static class Targeting
         var bestScore = 0;
         foreach (var unit in units)
         {
-            if (!unit.Alive || unit.Side == self.Side || !eligible(unit))
+            if (!unit.Alive || unit.Side == self.Side || unit.HasStatus(StatusId.Stealth) || !eligible(unit))
             {
                 continue;
             }

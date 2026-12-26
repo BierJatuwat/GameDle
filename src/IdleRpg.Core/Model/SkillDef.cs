@@ -6,7 +6,9 @@ namespace IdleRpg.Core;
 public sealed record ShapeDef(
     ShapeType Type, int Radius = 0, int Depth = 0, int Length = 0, int Width = 0, int Count = 0);
 
-public sealed record TargetingDef(int Range, ShapeDef Shape, Affects Affects, bool LockCellAtCastStart);
+/// <summary>RequiresTag, when set, limits the skill to units with that tag.</summary>
+public sealed record TargetingDef(
+    int Range, ShapeDef Shape, Affects Affects, bool LockCellAtCastStart, UnitTag? RequiresTag = null);
 
 /// <summary>Either a named skill, or any skill of the class with the given unlock level.</summary>
 public sealed record SkillRequirement(string? SkillId, int? AnyOfUnlockLevel, int Level);

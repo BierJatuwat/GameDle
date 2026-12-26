@@ -129,6 +129,59 @@ public static class EventLogSerializer
                 Field(text, "wave", w.Wave);
                 Field(text, "count", w.Count);
                 break;
+            case StatusApplyEvent sa:
+                Type(text, "statusApply");
+                Field(text, "unit", sa.UnitId);
+                Field(text, "target", sa.TargetId);
+                Field(text, "status", Name(sa.Status));
+                Field(text, "source", Quote(sa.SourceId));
+                Field(text, "ms", sa.DurationMs);
+                Field(text, "value", sa.ValueBp);
+                Field(text, "stacks", sa.Stacks);
+                break;
+            case StatusResistEvent sr:
+                Type(text, "statusResist");
+                Field(text, "unit", sr.UnitId);
+                Field(text, "target", sr.TargetId);
+                Field(text, "status", Name(sr.Status));
+                Field(text, "source", Quote(sr.SourceId));
+                Field(text, "immune", sr.Immune ? "1" : "0");
+                break;
+            case StatusExpireEvent sx:
+                Type(text, "statusExpire");
+                Field(text, "unit", sx.UnitId);
+                Field(text, "status", Name(sx.Status));
+                Field(text, "stacks", sx.Stacks);
+                break;
+            case ModifierApplyEvent ma:
+                Type(text, "modifierApply");
+                Field(text, "unit", ma.UnitId);
+                Field(text, "target", ma.TargetId);
+                Field(text, "source", Quote(ma.SourceId));
+                Field(text, "stat", Quote(ma.Stat));
+                Field(text, "value", ma.ValueBp);
+                Field(text, "ms", ma.DurationMs);
+                break;
+            case ModifierExpireEvent mx:
+                Type(text, "modifierExpire");
+                Field(text, "unit", mx.UnitId);
+                Field(text, "source", Quote(mx.SourceId));
+                Field(text, "stat", Quote(mx.Stat));
+                break;
+            case AreaCreateEvent ac:
+                Type(text, "areaCreate");
+                Field(text, "unit", ac.UnitId);
+                Field(text, "source", Quote(ac.SourceId));
+                Field(text, "area", ac.AreaId);
+                Field(text, "cells", ac.Cells);
+                Field(text, "ms", ac.DurationMs);
+                break;
+            case AreaExpireEvent ax:
+                Type(text, "areaExpire");
+                Field(text, "unit", ax.UnitId);
+                Field(text, "source", Quote(ax.SourceId));
+                Field(text, "area", ax.AreaId);
+                break;
             case EndEvent end:
                 Type(text, "end");
                 Field(text, "outcome", end.Outcome == BattleOutcome.Victory ? "victory" : "defeat");
@@ -171,6 +224,13 @@ public static class EventLogSerializer
         }
 
         Field(text, name, value.ToString());
+    }
+
+    // Enum names are stable ASCII; lower-case the first letter as in the data files.
+    private static string Name(StatusId status)
+    {
+        var name = status.ToString();
+        return char.ToLowerInvariant(name[0]) + name.Substring(1);
     }
 
     private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);

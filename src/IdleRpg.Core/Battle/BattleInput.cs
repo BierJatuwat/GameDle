@@ -19,11 +19,18 @@ public sealed record UnitStats(
     int AttackIntervalMs,
     int MoveMsPerHex,
     int MaxMp = 0,
-    int MpRegenBpPerSec = 0);
+    int MpRegenBpPerSec = 0,
+    int StatusPowerBp = 0,
+    int StatusResistBp = 0,
+    int HealPowerBp = 0);
 
 /// <summary>An active skill in a unit's loadout. Null Conditions means the category default.</summary>
 public sealed record EquippedSkill(
-    SkillDef Def, int Level, SkillConditions? Conditions = null, int InitialCooldownMs = 0);
+    SkillDef Def, int Level, SkillConditions? Conditions = null, int InitialCooldownMs = 0)
+{
+    /// <summary>The player's element for a passive that asks for one.</summary>
+    public SkillTag? Element { get; init; }
+}
 
 /// <summary>
 /// One unit entering the fight. A null StartCell on an enemy means a random free spawn cell;
