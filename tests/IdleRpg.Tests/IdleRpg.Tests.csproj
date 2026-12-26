@@ -20,6 +20,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\IdleRpg.Core\IdleRpg.Core.csproj" />
     <ProjectReference Include="..\..\src\IdleRpg.Data\IdleRpg.Data.csproj" />
+    <ProjectReference Include="..\..\src\IdleRpg.Sim\IdleRpg.Sim.csproj" />
   </ItemGroup>
 
 
