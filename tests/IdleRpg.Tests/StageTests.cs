@@ -108,7 +108,7 @@ public class StageTests
     }
 
     private static StageRunner Runner(string preset, UnitSpec hero, int startStage = 1) =>
-        new(Factory, Data.Stage.BetweenStages, preset, new[] { hero }, seed: 11, startStage);
+        new(Factory, Data.Stage.BetweenStages, preset, new[] { hero }, seed: 11, BattleEngine.Run, startStage);
 
     [Theory]
     [InlineData(1, 1)]

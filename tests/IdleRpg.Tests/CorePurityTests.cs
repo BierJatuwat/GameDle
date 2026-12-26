@@ -9,31 +9,43 @@ public class CorePurityTests
         "System.Random", "DateTime", "Stopwatch", "Guid.NewGuid", "float ", "double ",
     };
 
-    [Fact]
-    public void Core_references_only_netstandard()
+    // The projects that hold game rules. They stay free of anything outside the game.
+    private static readonly string[] RuleProjects =
     {
-        var references = Assembly.Load("IdleRpg.Core")
-            .GetReferencedAssemblies()
-            .Select(a => a.Name);
+        "IdleRpg.Contracts", "IdleRpg.Core", "IdleRpg.Character", "IdleRpg.Items", "IdleRpg.Stages",
+    };
 
-        Assert.All(references, name => Assert.Equal("netstandard", name));
+    [Fact]
+    public void Rule_projects_reference_only_netstandard_and_contracts()
+    {
+        var outside =
+            from project in RuleProjects
+            from reference in Assembly.Load(project).GetReferencedAssemblies()
+            where reference.Name != "netstandard" && reference.Name != "IdleRpg.Contracts"
+            select $"{project} references {reference.Name}";
+
+        Assert.Empty(outside);
     }
 
     [Fact]
-    public void Core_source_has_no_forbidden_tokens()
+    public void Rule_source_has_no_forbidden_tokens()
     {
-        var coreDir = Path.Combine(FindRepositoryRoot(), "src", "IdleRpg.Core");
-        var files = Directory.EnumerateFiles(coreDir, "*.cs", SearchOption.AllDirectories)
-            .Where(path => !IsBuildOutput(Path.GetRelativePath(coreDir, path)))
-            .ToList();
-        Assert.NotEmpty(files);
+        var violations = new List<string>();
+        foreach (var project in RuleProjects.Where(p => p != "IdleRpg.Items"))
+        {
+            var directory = Path.Combine(FindRepositoryRoot(), "src", project);
+            var files = Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories)
+                .Where(path => !IsBuildOutput(Path.GetRelativePath(directory, path)))
+                .ToList();
+            Assert.NotEmpty(files);
 
-        var violations =
-            from file in files
-            from line in File.ReadLines(file).Select((text, index) => (text, number: index + 1))
-            from token in ForbiddenTokens
-            where line.text.Contains(token, StringComparison.Ordinal)
-            select $"{Path.GetRelativePath(coreDir, file)}:{line.number} contains '{token}'";
+            violations.AddRange(
+                from file in files
+                from line in File.ReadLines(file).Select((text, index) => (text, number: index + 1))
+                from token in ForbiddenTokens
+                where line.text.Contains(token, StringComparison.Ordinal)
+                select $"{project}/{Path.GetRelativePath(directory, file)}:{line.number} contains '{token}'");
+        }
 
         Assert.Empty(violations);
     }

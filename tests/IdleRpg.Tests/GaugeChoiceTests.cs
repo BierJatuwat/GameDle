@@ -46,4 +46,12 @@ public class GaugeChoiceTests
 
         Assert.True(BuildJson.Read(json).SongConditions["songCharm"].BossOnly);
     }
+
+    [Fact]
+    public void The_engine_handles_every_gauge_effect_data_may_name()
+    {
+        var registry = GaugeRegistry.CreateDefault();
+
+        Assert.All(GaugeEffects.Names, name => Assert.NotNull(registry.Find(name)));
+    }
 }

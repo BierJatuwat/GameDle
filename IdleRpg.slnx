@@ -1,6 +1,10 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/IdleRpg.Contracts/IdleRpg.Contracts.csproj" />
     <Project Path="src/IdleRpg.Core/IdleRpg.Core.csproj" />
+    <Project Path="src/IdleRpg.Character/IdleRpg.Character.csproj" />
+    <Project Path="src/IdleRpg.Items/IdleRpg.Items.csproj" />
+    <Project Path="src/IdleRpg.Stages/IdleRpg.Stages.csproj" />
     <Project Path="src/IdleRpg.Data/IdleRpg.Data.csproj" />
     <Project Path="src/IdleRpg.Sim/IdleRpg.Sim.csproj" />
     <Project Path="src/IdleRpg.Web/IdleRpg.Web.csproj" />

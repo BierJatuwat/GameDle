@@ -6,7 +6,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\IdleRpg.Core\IdleRpg.Core.csproj" />
+    <ProjectReference Include="..\IdleRpg.Contracts\IdleRpg.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

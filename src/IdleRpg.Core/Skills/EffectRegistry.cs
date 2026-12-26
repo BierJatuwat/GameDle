@@ -33,7 +33,7 @@ public interface IEffectHandler
 /// Maps effects to handlers, so new effect kinds are added without touching the battle loop.
 /// Effects without a handler are skipped.
 /// </summary>
-public sealed class EffectRegistry
+public sealed class EffectRegistry : IEffectRegistry
 {
     private readonly Dictionary<Type, IEffectHandler> _byType = new Dictionary<Type, IEffectHandler>();
     private readonly Dictionary<string, IEffectHandler> _custom =

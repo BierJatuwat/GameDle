@@ -17,7 +17,6 @@ internal static class Validator
 
         const string file = "class-tiers.json";
         var count = tiers.TierClassLevels.Count;
-        var handlers = GaugeRegistry.CreateDefault();
         Duplicates(file, tiers.Gauges.Select(g => g.Id), errors);
         Duplicates(file, tiers.Gauges.SelectMany(g => g.Uses).Select(u => u.Id), errors);
         foreach (var gauge in tiers.Gauges)
@@ -39,7 +38,7 @@ internal static class Validator
                     errors.Add(new DataError(file, use.Id, "minTier", $"must be from 1 to {count}"));
                 }
 
-                if (handlers.Find(use.Effect) == null)
+                if (!GaugeEffects.Names.Contains(use.Effect))
                 {
                     errors.Add(new DataError(file, use.Id, "effect", $"unknown gauge effect '{use.Effect}'"));
                 }

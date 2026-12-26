@@ -17,16 +17,18 @@ public sealed class StageRunner
     private readonly BetweenStages _between;
     private readonly string _presetId;
     private readonly Pcg32 _seeds;
+    private readonly Func<BattleInput, BattleResult> _fight;
     private IReadOnlyList<UnitSpec> _players;
 
     public StageRunner(
         StageFactory factory, BetweenStages between, string presetId, IReadOnlyList<UnitSpec> players,
-        ulong seed, int startStage = 1)
+        ulong seed, Func<BattleInput, BattleResult> fight, int startStage = 1)
     {
         _factory = factory;
         _between = between;
         _presetId = presetId;
         _players = players;
+        _fight = fight;
         _seeds = new Pcg32(seed);
         Stage = startStage;
     }
@@ -39,7 +41,7 @@ public sealed class StageRunner
         var seed = ((ulong)_seeds.NextUInt() << 32) | _seeds.NextUInt();
         var stage = Stage;
         var input = _factory.Create(stage, _presetId, _players, seed);
-        var result = BattleEngine.Run(input);
+        var result = _fight(input);
 
         if (result.Outcome == BattleOutcome.Victory)
         {

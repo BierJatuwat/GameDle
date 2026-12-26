@@ -6,4 +6,12 @@
     <LangVersion>14.0</LangVersion>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\IsExternalInit.cs" Link="IsExternalInit.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\IdleRpg.Contracts\IdleRpg.Contracts.csproj" />
+  </ItemGroup>
+
 </Project>

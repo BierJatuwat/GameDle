@@ -41,8 +41,8 @@ internal sealed partial class Battle
         _rng = new Pcg32(input.Seed);
         _conditions = new ConditionEvaluator(_config);
         _reserves = new Queue<UnitSpec>(input.Reserves);
-        _effects = input.Effects ?? EffectRegistry.CreateDefault();
-        _gaugeUses = input.GaugeUses ?? GaugeRegistry.CreateDefault();
+        _effects = input.Effects as EffectRegistry ?? EffectRegistry.CreateDefault();
+        _gaugeUses = input.GaugeUses as GaugeRegistry ?? GaugeRegistry.CreateDefault();
         if (_config.TickMs <= 0)
         {
             throw new ArgumentException("tickMs must be positive.", nameof(input));

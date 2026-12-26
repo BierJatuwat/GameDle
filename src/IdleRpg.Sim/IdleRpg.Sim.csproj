@@ -8,6 +8,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\IdleRpg.Data\IdleRpg.Data.csproj" />
+    <ProjectReference Include="..\IdleRpg.Core\IdleRpg.Core.csproj" />
+    <ProjectReference Include="..\IdleRpg.Character\IdleRpg.Character.csproj" />
+    <ProjectReference Include="..\IdleRpg.Stages\IdleRpg.Stages.csproj" />
+    <ProjectReference Include="..\IdleRpg.Items\IdleRpg.Items.csproj" />
   </ItemGroup>
 
   <Import Project="..\..\GameData.props" />

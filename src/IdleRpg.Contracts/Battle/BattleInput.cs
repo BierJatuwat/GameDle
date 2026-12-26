@@ -73,10 +73,10 @@ public sealed record BattleInput(
     ulong Seed)
 {
     /// <summary>Effect handlers; null means the built-in set.</summary>
-    public EffectRegistry? Effects { get; init; }
+    public IEffectRegistry? Effects { get; init; }
 
     /// <summary>Gauge use handlers; null means the built-in set.</summary>
-    public GaugeRegistry? GaugeUses { get; init; }
+    public IGaugeRegistry? GaugeUses { get; init; }
 
     /// <summary>Diagnostics only. It never affects the fight and is not part of the event log.</summary>
     public Action<string>? DebugLog { get; init; }
