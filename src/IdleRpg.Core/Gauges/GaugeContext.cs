@@ -46,7 +46,8 @@ public sealed class GaugeContext
     {
         if (_target is not null)
         {
-            _battle.Strike(_unit, _target, AtkType.P, skillBp, _useId);
+            _battle.Strike(
+                _unit, _target, AtkType.P, skillBp, _useId, damageDealtBp: _unit.Sum(Stat.FreeAttack));
         }
     }
 

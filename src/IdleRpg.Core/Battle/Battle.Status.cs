@@ -47,7 +47,7 @@ internal sealed partial class Battle
                 {
                     AddTrigger(unit, unit, skill, trigger);
                 }
-                else
+                else if (effect is not CustomEffect { Handler: InterceptHandler or LowHpRegenHandler })
                 {
                     Debug($"{skill.Def.Id}: passive {effect.GetType().Name} skipped");
                 }
@@ -387,7 +387,7 @@ internal sealed partial class Battle
 
     internal void AddTrigger(BattleUnit caster, BattleUnit holder, EquippedSkill skill, TriggerEffect effect)
     {
-        if (effect.On is not ("hit" or "miss" or "evade" or "kill" or "shieldBreak"))
+        if (effect.On is not ("hit" or "miss" or "evade" or "parry" or "kill" or "shieldBreak"))
         {
             Debug($"t={_now} {skill.Def.Id}: unknown trigger '{effect.On}', no effect");
         }

@@ -79,7 +79,7 @@ internal sealed partial class Battle
                 continue;
             }
 
-            var full = gauge.Def.FullAtTier(gauge.Tier);
+            var full = Full(unit, gauge);
             var pending = action.LandedHits.Count;
             while (true)
             {
@@ -178,6 +178,11 @@ internal sealed partial class Battle
     private static int Full(BattleUnit unit, EquippedGauge gauge)
     {
         var full = gauge.Def.FullAtTier(gauge.Tier);
+        if (gauge.Def.CountsOn == GaugeCount.PAtkHit && unit.Sum(Stat.MomentumFull) is > 0 and var fewer)
+        {
+            return System.Math.Min(full, fewer);
+        }
+
         return gauge.Def.CountsOn == GaugeCount.HealAndDamage
             ? (int)System.Math.Max(1, Bp.Mul(unit.MaxHp, full))
             : full;
@@ -204,6 +209,8 @@ internal sealed partial class Battle
         public int DamageBonusBp { get; set; }
 
         public int CritBonusBp { get; set; }
+
+        public bool Intercepted { get; set; }
 
         /// <summary>Strength of a second target for a single-target spell; 0 for none.</summary>
         public int TwinBp { get; set; }

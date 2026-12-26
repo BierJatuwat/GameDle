@@ -64,6 +64,7 @@ internal sealed partial class Battle
             ApplyPeriodicEffects();
             PulseAreas();
             ResolveCasts();
+            HurrySkills();
             SingSongs();
             SpendCharges();
             Act();
@@ -328,6 +329,13 @@ internal sealed partial class Battle
         BattleUnit unit, BattleUnit target, AtkType atkType, int skillBp, string sourceId,
         bool neverMiss = false, int damageDealtBp = 0, SkillDef? skill = null, int hit = 0)
     {
+        if (!neverMiss && Parried(unit, target))
+        {
+            _events.Add(new MissEvent(_now, unit.Id, target.Id, sourceId));
+            Fire("parry", target, unit);
+            return false;
+        }
+
         var sneakBp = SneakBonusBp(unit, target);
 
         // Attacking gives a hidden unit away.
@@ -374,6 +382,7 @@ internal sealed partial class Battle
             ResetCooldown(unit, skill.Id);
         }
 
+        ReflectDamage(unit, target, amount, type);
         var killed = target.Hp <= 0;
         if (asleep)
         {

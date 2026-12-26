@@ -87,6 +87,9 @@ public sealed record GaugeChangeEvent(int T, int UnitId, string GaugeId, int Val
 
 public sealed record GaugeUseEvent(int T, int UnitId, string GaugeId, string UseId) : BattleEvent(T);
 
+/// <summary>The unit stopped an enemy that was jumping past.</summary>
+public sealed record InterceptEvent(int T, int UnitId, int TargetId, string SourceId) : BattleEvent(T);
+
 public sealed record EndEvent(int T, BattleOutcome Outcome, EndReason Reason) : BattleEvent(T);
 
 public sealed record UnitBattleStats(

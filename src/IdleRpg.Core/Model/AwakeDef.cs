@@ -19,13 +19,15 @@ public sealed record SkillTrait(string Name, int Value = 0, int Radius = 0)
     public const string MpOnShieldBreak = "mpOnShieldBreak";
     public const string ExplodeOnShieldBreak = "explodeOnShieldBreak";
     public const string ExplodeOnBurningDeath = "explodeOnBurningDeath";
+    public const string DoubleBelowHp = "doubleBelowHp";
+    public const string ResetAndDashOnKill = "resetAndDashOnKill";
     public const string CastBeforeBigHit = "castBeforeBigHit";
 
     public static readonly IReadOnlyList<string> Known = new[]
     {
         ResetCooldownOnCrit, GaugePerTarget, InterruptsBig, Cleanse, SplashHeal, PiercesShields, SpreadHits,
         SpellCount, SleepWakeBonus, SleepDrain, MpOnShieldBreak, ExplodeOnShieldBreak, ExplodeOnBurningDeath,
-        CastBeforeBigHit,
+        DoubleBelowHp, ResetAndDashOnKill, CastBeforeBigHit,
     };
 }
 

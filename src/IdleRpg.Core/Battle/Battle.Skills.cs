@@ -47,6 +47,7 @@ internal sealed partial class Battle
 
         TickOverTimes();
         DrainSleepers();
+        RegenerateWounded();
     }
 
     private void ChangeMp(BattleUnit unit, int mp)
@@ -142,7 +143,7 @@ internal sealed partial class Battle
     {
         var def = skill.Def;
         ChangeMp(unit, unit.Mp - def.MpCost);
-        unit.SkillReadyAt[index] = _now + def.CooldownMs;
+        unit.SkillReadyAt[index] = _now + def.CooldownAt(skill.Level);
         unit.Facing = aim.Facing;
 
         var castMs = def.CastTimeMs > 0 ? def.CastTimeMs
@@ -245,7 +246,8 @@ internal sealed partial class Battle
         }
 
         // Targets in id order; all of one target's effects before the next target.
-        for (var index = 0; index < targets.Count; index++)
+        // A jump that was stopped on the way loses the rest of the cast.
+        for (var index = 0; index < targets.Count && !action.Intercepted; index++)
         {
             var target = targets[index];
             var context = new EffectContext(this, unit, target, skill, aim.Cells)
@@ -283,6 +285,7 @@ internal sealed partial class Battle
         }
 
         ShareBuff(unit, skill, perTarget);
+        DashOnKill(unit, skill, targets);
 
         if (!spent)
         {
@@ -524,7 +527,8 @@ internal sealed partial class Battle
             }
         }
 
-        var lost = Math.Min(remaining, target.Hp);
+        var floor = target.Sum(Stat.Undying) > 0 ? 1 : 0;
+        var lost = Math.Min(remaining, Math.Max(0, target.Hp - floor));
         target.Hp -= lost;
         source.DamageDealt += lost;
         target.DamageTaken += lost;
@@ -655,6 +659,16 @@ internal sealed partial class Battle
         }
 
         var from = caster.Cell;
+        if (Intercept(caster, from, destination.Cell))
+        {
+            if (_action?.Unit == caster)
+            {
+                _action.Intercepted = true;
+            }
+
+            return;
+        }
+
         Relocate(caster, destination.Cell);
         caster.Facing = destination.Cell.DirectionTo(destination.Target.Cell);
         _events.Add(new JumpEvent(_now, caster.Id, from, destination.Cell, caster.Facing));

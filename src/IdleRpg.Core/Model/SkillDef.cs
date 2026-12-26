@@ -43,5 +43,13 @@ public sealed record SkillDef(
     /// <summary>Added by awakes.</summary>
     public IReadOnlyList<SkillTrait> Traits { get; init; } = Array.Empty<SkillTrait>();
 
+    /// <summary>The cooldown loses CooldownStepMs for every CooldownStepEvery levels; 0 for a fixed one.</summary>
+    public int CooldownStepEvery { get; init; }
+
+    public int CooldownStepMs { get; init; }
+
+    public int CooldownAt(int level) =>
+        CooldownStepEvery > 0 ? Math.Max(0, CooldownMs - CooldownStepMs * (level / CooldownStepEvery)) : CooldownMs;
+
     public SkillTrait? Trait(string name) => Traits.FirstOrDefault(t => t.Name == name);
 }

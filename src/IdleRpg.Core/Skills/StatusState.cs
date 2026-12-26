@@ -123,6 +123,12 @@ internal static class Stat
     public const string MaxHp = "maxHpBp";
     public const string MaxMp = "maxMpBp";
     public const string AttackSpeed = "attackSpeedBp";
+    public const string SkillSpeed = "skillSpeedBp";
+    public const string Parry = "parryBp";
+    public const string Reflect = "reflectBp";
+    public const string Undying = "undyingBp";
+    public const string FreeAttack = "freeAttackBp";
+    public const string MomentumFull = "momentumFullAt";
 
     /// <summary>Stats that are fixed for the fight, so only passives may change them.</summary>
     public static bool PermanentOnly(string stat) => stat == MaxHp || stat == MaxMp;
@@ -130,5 +136,6 @@ internal static class Stat
     public static bool IsKnown(string stat) =>
         stat is DamageDealt or DamageTaken or ElementDamage or PAtk or MAtk or Accuracy or Evasion
             or HitTaken or Armor or MagicResist or CritChance or CritDamage or StatusPower
-            or StatusResist or HealPower or MaxHp or MaxMp or AttackSpeed;
+            or StatusResist or HealPower or MaxHp or MaxMp or AttackSpeed
+            or SkillSpeed or Parry or Reflect or Undying or FreeAttack or MomentumFull;
 }

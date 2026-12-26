@@ -199,6 +199,8 @@ internal sealed class BattleUnit : IUnitView
     /// <summary>Cutting Words cannot be used on this unit again before this.</summary>
     public int CutImmuneUntil { get; set; }
 
+    public int InterceptReadyAt { get; set; }
+
     public int NextSkillCritBp { get; set; }
 
     /// <summary>Set after a skill, for the next basic attack: whether it was a spell.</summary>

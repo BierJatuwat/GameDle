@@ -40,6 +40,12 @@ public sealed class EffectContext
     /// <summary>One hit on the current target.</summary>
     public void Strike(AtkType atk, int skillBp, bool neverMiss = false, int damageDealtBp = 0, int hit = 0)
     {
+        if (Skill.Def.Trait(SkillTrait.DoubleBelowHp) is { } execute
+            && (long)_target.Hp * Bp.One < (long)_target.MaxHp * execute.Value)
+        {
+            skillBp *= 2;
+        }
+
         if (_battle.Strike(
             _caster, _target, atk, Scaled(skillBp), SourceId, neverMiss, damageDealtBp + Skill.SynergyBp, Skill.Def, hit))
         {

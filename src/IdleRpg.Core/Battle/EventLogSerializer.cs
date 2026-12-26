@@ -213,6 +213,12 @@ public static class EventLogSerializer
                 Field(text, "gauge", Quote(gu.GaugeId));
                 Field(text, "use", Quote(gu.UseId));
                 break;
+            case InterceptEvent ic:
+                Type(text, "intercept");
+                Field(text, "unit", ic.UnitId);
+                Field(text, "target", ic.TargetId);
+                Field(text, "source", Quote(ic.SourceId));
+                break;
             case EndEvent end:
                 Type(text, "end");
                 Field(text, "outcome", end.Outcome == BattleOutcome.Victory ? "victory" : "defeat");

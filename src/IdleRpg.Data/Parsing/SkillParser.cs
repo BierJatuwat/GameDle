@@ -94,6 +94,9 @@ internal static class SkillParser
             effects)
         {
             Awakes = awakes,
+            Traits = o.Has("traits") ? o.Objects("traits", Trait) : (IReadOnlyList<SkillTrait>)Array.Empty<SkillTrait>(),
+            CooldownStepEvery = o.OptionalInt("cooldownStepEvery"),
+            CooldownStepMs = o.OptionalMs("cooldownStepMs"),
         };
     }
 
