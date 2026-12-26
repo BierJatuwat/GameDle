@@ -1,0 +1,48 @@
+# เจ้าของของแต่ละ node ตอนนี้เจ้าของคนเดียวดูแลทุก node
+# จะเพิ่มคน ให้เติมชื่อ @github ต่อท้ายบรรทัดของ node นั้น
+
+* @BierJatuwat
+
+# contracts
+/src/IdleRpg.Contracts/ @BierJatuwat
+/src/IdleRpg.Data/ @BierJatuwat
+/src/Shared/ @BierJatuwat
+/tests/Shared/ @BierJatuwat
+/tests/IdleRpg.Contracts.Tests/ @BierJatuwat
+/docs/shared/ @BierJatuwat
+
+# engine
+/src/IdleRpg.Core/ @BierJatuwat
+/data/definitions/engine/ @BierJatuwat
+/data/balance/engine/ @BierJatuwat
+/tests/IdleRpg.Engine.Tests/ @BierJatuwat
+/docs/engine/ @BierJatuwat
+
+# character
+/src/IdleRpg.Character/ @BierJatuwat
+/data/definitions/character/ @BierJatuwat
+/data/balance/character/ @BierJatuwat
+/tests/IdleRpg.Character.Tests/ @BierJatuwat
+/docs/character/ @BierJatuwat
+
+# item
+/src/IdleRpg.Items/ @BierJatuwat
+/data/definitions/items/ @BierJatuwat
+
+# stage
+/src/IdleRpg.Stages/ @BierJatuwat
+/data/definitions/stages/ @BierJatuwat
+/data/balance/stages/ @BierJatuwat
+/tests/IdleRpg.Stages.Tests/ @BierJatuwat
+/docs/stages/ @BierJatuwat
+
+# balance
+/src/IdleRpg.Sim/ @BierJatuwat
+/data/balance/CLAUDE.md @BierJatuwat
+/tests/IdleRpg.Balance.Tests/ @BierJatuwat
+/docs/balance/ @BierJatuwat
+
+# ui
+/src/IdleRpg.Web/ @BierJatuwat
+/tests/IdleRpg.Ui.Tests/ @BierJatuwat
+

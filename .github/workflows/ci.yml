@@ -14,3 +14,75 @@ jobs:
           global-json-file: global.json
       - run: dotnet build
       - run: dotnet test --no-build
+
+  # Warns, never blocks, when a pull request touches more than one node.
+  nodes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Count the nodes touched
+        run: |
+          nodes=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" | bash .github/scripts/nodes.sh | paste -sd' ' -)
+          echo "nodes: ${nodes:-none}"
+          if [ "$(echo "$nodes" | wc -w)" -gt 1 ]; then
+            echo "::warning::This pull request touches more than one node: $nodes"
+          fi
+
+  # When balance numbers change, posts gate and a small balance run, before and after.
+  balance:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Look for balance changes
+        id: changed
+        run: |
+          if git diff --quiet "origin/${{ github.base_ref }}...HEAD" -- data/balance; then
+            echo "balance=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "balance=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-dotnet@v4
+        if: steps.changed.outputs.balance == 'true'
+        with:
+          global-json-file: global.json
+      - name: Run before and after
+        if: steps.changed.outputs.balance == 'true'
+        run: |
+          git worktree add ../base "origin/${{ github.base_ref }}"
+          run() {
+            (cd "$1" && dotnet build -c Release > /dev/null \
+              && { dotnet run -c Release --no-build --project src/IdleRpg.Sim -- gate > "$2/gate.txt" || true; } \
+              && dotnet run -c Release --no-build --project src/IdleRpg.Sim -- balance --out "$2" --builds-per-level 40 --fights 6)
+          }
+          mkdir -p "$RUNNER_TEMP/before" "$RUNNER_TEMP/after"
+          run ../base "$RUNNER_TEMP/before"
+          run . "$RUNNER_TEMP/after"
+          dotnet run -c Release --no-build --project src/IdleRpg.Sim -- compare \
+            --before "$RUNNER_TEMP/before/balance.json" --after "$RUNNER_TEMP/after/balance.json" \
+            --out "$RUNNER_TEMP/compare.md"
+          {
+            echo "## Balance: before and after"
+            for side in before after; do
+              printf '\n<details><summary>gate %s</summary>\n\n```\n' "$side"
+              cat "$RUNNER_TEMP/$side/gate.txt"
+              printf '```\n</details>\n'
+            done
+            echo
+            cat "$RUNNER_TEMP/compare.md"
+          } | head -c 60000 > "$RUNNER_TEMP/comment.md"
+          cat "$RUNNER_TEMP/comment.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Comment on the pull request
+        # A pull request from a fork has a read-only token; the job summary still has the result.
+        if: steps.changed.outputs.balance == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr comment "${{ github.event.pull_request.number }}" --body-file "$RUNNER_TEMP/comment.md"
