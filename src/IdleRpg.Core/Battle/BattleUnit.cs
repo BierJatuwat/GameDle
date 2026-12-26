@@ -16,6 +16,7 @@ internal sealed class BattleUnit : IUnitView
         Hp = spec.StartHp ?? MaxHp;
         Mp = spec.StartMp ?? MaxMp;
         SkillReadyAt = spec.Skills.Select(s => s.InitialCooldownMs).ToArray();
+        GaugeValues = new int[spec.Gauges.Count];
         IsCharacter = spec.Side == Side.Player
             && !spec.Tags.Any(t => t == UnitTag.Companion || t == UnitTag.Summon);
     }
@@ -50,6 +51,9 @@ internal sealed class BattleUnit : IUnitView
     public long MpFraction { get; set; }
 
     public int[] SkillReadyAt { get; }
+
+    /// <summary>Parallel to Spec.Gauges.</summary>
+    public int[] GaugeValues { get; }
 
     public PendingCast? Casting { get; set; }
 

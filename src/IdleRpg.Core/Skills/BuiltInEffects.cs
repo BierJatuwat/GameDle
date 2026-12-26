@@ -26,7 +26,7 @@ internal sealed class DamageHandler : EffectHandler<DamageEffect>
             }
 
             var bonus = effect.BonusVs is { } vs && context.TargetHasTag(vs.Tag) ? vs.BonusBp : 0;
-            context.Strike(effect.Atk, bp, effect.NeverMiss, bonus);
+            context.Strike(effect.Atk, bp, effect.NeverMiss, bonus, i);
         }
     }
 }

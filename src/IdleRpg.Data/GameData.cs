@@ -13,13 +13,14 @@ public sealed class GameData
 {
     private GameData(
         IReadOnlyList<SkillDef> skills, IReadOnlyList<EnemyDef> enemies,
-        StageConfig stage, CombatConfig combat, ClassBaseStats classStats)
+        StageConfig stage, CombatConfig combat, ClassBaseStats classStats, ClassTiers classTiers)
     {
         Skills = skills;
         Enemies = enemies;
         Stage = stage;
         Combat = combat;
         ClassStats = classStats;
+        ClassTiers = classTiers;
     }
 
     /// <summary>In file order.</summary>
@@ -34,6 +35,8 @@ public sealed class GameData
 
     public ClassBaseStats ClassStats { get; }
 
+    public ClassTiers ClassTiers { get; }
+
     /// <summary>Loads the data directory; throws with every problem found, not just the first.</summary>
     public static GameData Load(string path)
     {
@@ -44,14 +47,17 @@ public sealed class GameData
         var combat = LoadFile(path, "combat-config.json", errors, ConfigParser.ParseCombat);
         var classStats = LoadFile(path, "class-base-stats.json", errors, ConfigParser.ParseClassStats);
 
+        var classTiers = LoadFile(path, "class-tiers.json", errors, ConfigParser.ParseClassTiers);
+
         Validator.Validate(skills, enemies, stage, errors);
+        Validator.ValidateTiers(classTiers, errors);
 
         if (errors.Count > 0)
         {
             throw new GameDataException(errors);
         }
 
-        return new GameData(skills!, enemies!, stage!, combat!, classStats!);
+        return new GameData(skills!, enemies!, stage!, combat!, classStats!, classTiers!);
     }
 
     private static T? LoadFile<T>(

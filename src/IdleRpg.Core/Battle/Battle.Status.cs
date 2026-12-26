@@ -64,7 +64,7 @@ internal sealed partial class Battle
 
     internal int DamageDealtBp(BattleUnit unit, SkillDef? skill)
     {
-        var sum = unit.Sum(Stat.DamageDealt);
+        var sum = unit.Sum(Stat.DamageDealt) + (skill != null ? ActionBonusBp(unit) : 0);
         if (skill != null)
         {
             foreach (var tag in skill.Tags)
@@ -282,6 +282,7 @@ internal sealed partial class Battle
         var area = new AreaZone(++_nextAreaId, caster, skill, effect, cells, _now + effect.DurationMs)
         {
             NextPulseAt = _now + effect.IntervalMs,
+            DamageBonusBp = ActionBonusBp(caster),
         };
         _areas.Add(area);
         _events.Add(new AreaCreateEvent(_now, caster.Id, skill.Def.Id, area.Id, cells, effect.DurationMs));
@@ -301,6 +302,8 @@ internal sealed partial class Battle
                     .Where(u => IsAffected(area.Caster, u, affects) && area.Cells.Contains(u.Cell))
                     .ToList())
                 {
+                    // Keeps the bonus the cast had; pulses are not hits of an action.
+                    _action = new GaugeAction(area.Caster, countsHits: false) { DamageBonusBp = area.DamageBonusBp };
                     var context = new EffectContext(this, area.Caster, target, area.Skill, area.Cells);
                     foreach (var effect in area.Effect.Effects)
                     {
@@ -311,6 +314,8 @@ internal sealed partial class Battle
 
                         _effects.Find(effect)?.Apply(context, effect);
                     }
+
+                    _action = null;
                 }
             }
 
@@ -362,6 +367,8 @@ internal sealed partial class Battle
 
             trigger.ReadyAt = _now + trigger.Effect.InternalCooldownMs;
             _triggerDepth++;
+            var action = _action;
+            _action = null;
             var missed = false;
             foreach (var effect in trigger.Effect.Effects)
             {
@@ -378,6 +385,7 @@ internal sealed partial class Battle
                 missed |= context.Missed;
             }
 
+            _action = action;
             _triggerDepth--;
         }
     }

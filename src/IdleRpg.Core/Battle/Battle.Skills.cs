@@ -166,6 +166,10 @@ internal sealed partial class Battle
             RemoveStatus(unit, StatusId.Stealth);
         }
 
+        var action = new GaugeAction(unit);
+        _action = action;
+        var spent = SpendOnSpell(unit, skill.Def);
+
         var perCast = new EffectContext(this, unit, aim.Primary ?? aim.Targets[0], skill, aim.Cells);
         var perTarget = new List<(EffectDef Effect, IEffectHandler Handler)>();
         foreach (var effect in skill.Def.Effects)
@@ -199,6 +203,14 @@ internal sealed partial class Battle
                 handler.Apply(context, effect);
             }
         }
+
+        if (!spent)
+        {
+            CountSpell(unit, skill.Def);
+        }
+
+        CountHits(unit, action, aim.Primary);
+        _action = null;
     }
 
     private bool IsAffected(BattleUnit caster, BattleUnit unit, Affects affects)

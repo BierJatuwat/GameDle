@@ -38,9 +38,9 @@ public sealed class EffectContext
     public bool Missed => _misses > 0 && _hits == 0;
 
     /// <summary>One hit on the current target.</summary>
-    public void Strike(AtkType atk, int skillBp, bool neverMiss = false, int damageDealtBp = 0)
+    public void Strike(AtkType atk, int skillBp, bool neverMiss = false, int damageDealtBp = 0, int hit = 0)
     {
-        if (_battle.Strike(_caster, _target, atk, skillBp, SourceId, neverMiss, damageDealtBp, Skill.Def))
+        if (_battle.Strike(_caster, _target, atk, skillBp, SourceId, neverMiss, damageDealtBp, Skill.Def, hit))
         {
             _hits++;
         }

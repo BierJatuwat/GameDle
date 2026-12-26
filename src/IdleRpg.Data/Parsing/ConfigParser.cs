@@ -27,6 +27,27 @@ internal static class ConfigParser
         return result;
     }
 
+    public static ClassTiers? ParseClassTiers(JsonContext context, JsonElement root)
+    {
+        var o = JsonObject.From(context, root, "", "");
+        if (o == null)
+        {
+            return null;
+        }
+
+        var levels = o.IntList("tierClassLevels");
+        var gauges = o.Objects("gauges", g =>
+        {
+            g.UseOwnId();
+            return new GaugeDef(
+                g.String("id"), g.Enum<ClassId>("class"), g.Enum<GaugeCount>("countsOn"), g.IntList("fullAt"),
+                g.Objects("uses", u => new GaugeUseDef(
+                    u.String("id"), u.Int("minTier"), u.Bool("isBase"), u.String("effect"), u.IntList("valueBp"))));
+        });
+        o.Finish();
+        return new ClassTiers(levels, gauges);
+    }
+
     public static CombatConfig? ParseCombat(JsonContext context, JsonElement root)
     {
         var o = JsonObject.From(context, root, "", "");

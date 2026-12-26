@@ -42,6 +42,7 @@ internal sealed partial class Battle
         _conditions = new ConditionEvaluator(_config);
         _reserves = new Queue<UnitSpec>(input.Reserves);
         _effects = input.Effects ?? EffectRegistry.CreateDefault();
+        _gaugeUses = input.GaugeUses ?? GaugeRegistry.CreateDefault();
         if (_config.TickMs <= 0)
         {
             throw new ArgumentException("tickMs must be positive.", nameof(input));
@@ -303,13 +304,17 @@ internal sealed partial class Battle
         unit.Facing = unit.Cell.DirectionTo(target.Cell);
         unit.NextAttackAt = _now + unit.Slowed(unit.Stats.AttackIntervalMs);
         _events.Add(new BasicAttackEvent(_now, unit.Id, target.Id, unit.Facing));
+        var action = new GaugeAction(unit);
+        _action = action;
         Strike(unit, target, unit.Spec.BasicAttackAtk, _config.BasicAttackBp, BasicAttackSource);
+        CountHits(unit, action, target);
+        _action = null;
     }
 
     /// <summary>One hit on one target. Roll order: hit, crit, variance.</summary>
     internal bool Strike(
         BattleUnit unit, BattleUnit target, AtkType atkType, int skillBp, string sourceId,
-        bool neverMiss = false, int damageDealtBp = 0, SkillDef? skill = null)
+        bool neverMiss = false, int damageDealtBp = 0, SkillDef? skill = null, int hit = 0)
     {
         // Attacking gives a hidden unit away.
         RemoveStatus(unit, StatusId.Stealth);
@@ -338,6 +343,7 @@ internal sealed partial class Battle
             target.Sum(Stat.DamageTaken) + (asleep ? _config.SleepWakeBonusBp : 0), crit,
             unit.Stats.CritDamageBp + unit.Sum(Stat.CritDamage), variance, Defense(target, type));
 
+        CountPAtkHit(unit, type, hit);
         var broken = ApplyDamage(unit, target, sourceId, amount, crit, type);
         var killed = target.Hp <= 0;
         if (asleep)

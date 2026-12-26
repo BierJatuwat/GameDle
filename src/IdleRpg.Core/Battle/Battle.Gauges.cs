@@ -1,0 +1,181 @@
+using System.Collections.Generic;
+using System.Linq;
+
+namespace IdleRpg.Core;
+
+/// <summary>Counting, filling and spending class gauges (docs/03 section 7).</summary>
+internal sealed partial class Battle
+{
+    private readonly GaugeRegistry _gaugeUses;
+
+    /// <summary>The basic attack or cast being resolved; null for anything else that deals damage.</summary>
+    private GaugeAction? _action;
+
+    private void CountPAtkHit(BattleUnit unit, AtkType type, int hit)
+    {
+        if (type == AtkType.P && _action is { CountsHits: true } action && action.Unit == unit
+            && !action.LandedHits.Contains(hit))
+        {
+            action.LandedHits.Add(hit);
+        }
+    }
+
+    internal int ActionBonusBp(BattleUnit unit) => _action?.Unit == unit ? _action.DamageBonusBp : 0;
+
+    internal void BoostAction(BattleUnit unit, int bonusBp)
+    {
+        if (_action?.Unit == unit)
+        {
+            _action.DamageBonusBp += bonusBp;
+        }
+    }
+
+    // A full spell gauge is spent on the next spell, which then does not count toward it.
+    private bool SpendOnSpell(BattleUnit unit, SkillDef skill)
+    {
+        var spent = false;
+        for (var i = 0; i < unit.Spec.Gauges.Count; i++)
+        {
+            var gauge = unit.Spec.Gauges[i];
+            if (gauge.Def.CountsOn == GaugeCount.SpellCast && skill.Tags.Contains(SkillTag.Spell)
+                && unit.GaugeValues[i] >= gauge.Def.FullAtTier(gauge.Tier) && TrySpend(unit, i, null))
+            {
+                spent = true;
+            }
+        }
+
+        return spent;
+    }
+
+    private void CountSpell(BattleUnit unit, SkillDef skill)
+    {
+        if (!skill.Tags.Contains(SkillTag.Spell))
+        {
+            return;
+        }
+
+        for (var i = 0; i < unit.Spec.Gauges.Count; i++)
+        {
+            var gauge = unit.Spec.Gauges[i];
+            var full = gauge.Def.FullAtTier(gauge.Tier);
+            if (gauge.Def.CountsOn == GaugeCount.SpellCast && unit.GaugeValues[i] < full)
+            {
+                unit.GaugeValues[i]++;
+                _events.Add(new GaugeChangeEvent(_now, unit.Id, gauge.Def.Id, unit.GaugeValues[i], full));
+            }
+        }
+    }
+
+    /// <summary>Adds the action's landed hits one at a time, spending each time the gauge fills.</summary>
+    private void CountHits(BattleUnit unit, GaugeAction action, BattleUnit? preferred)
+    {
+        for (var i = 0; i < unit.Spec.Gauges.Count && unit.Hp > 0; i++)
+        {
+            var gauge = unit.Spec.Gauges[i];
+            if (gauge.Def.CountsOn != GaugeCount.PAtkHit)
+            {
+                continue;
+            }
+
+            var full = gauge.Def.FullAtTier(gauge.Tier);
+            var pending = action.LandedHits.Count;
+            while (true)
+            {
+                var added = System.Math.Min(pending, full - unit.GaugeValues[i]);
+                if (added > 0)
+                {
+                    pending -= added;
+                    unit.GaugeValues[i] += added;
+                    _events.Add(new GaugeChangeEvent(_now, unit.Id, gauge.Def.Id, unit.GaugeValues[i], full));
+                }
+
+                if (unit.GaugeValues[i] < full || !TrySpend(unit, i, AttackTarget(unit, preferred)))
+                {
+                    break;
+                }
+            }
+        }
+    }
+
+    private BattleUnit? AttackTarget(BattleUnit unit, BattleUnit? preferred)
+    {
+        bool Reachable(BattleUnit? u) =>
+            u is { Alive: true } && u.Side != unit.Side && !u.HasStatus(StatusId.Stealth)
+            && u.Cell.DistanceTo(unit.Cell) <= unit.Stats.AttackRange;
+
+        return Reachable(preferred) ? preferred
+            : Reachable(unit.Target) ? unit.Target
+            : _units.FirstOrDefault(Reachable);
+    }
+
+    /// <summary>
+    /// The first opened use whose condition holds, in the player's order; the base mechanic if
+    /// none does.
+    /// </summary>
+    private bool TrySpend(BattleUnit unit, int index, BattleUnit? target)
+    {
+        var gauge = unit.Spec.Gauges[index];
+        var candidates = new List<GaugeUseDef>();
+        GaugeUseDef? fallback = null;
+        foreach (var choice in gauge.Uses)
+        {
+            var use = gauge.Def.Uses.First(u => u.Id == choice.UseId);
+            if (use.IsBase)
+            {
+                fallback = use;
+            }
+            else if (choice.Condition is null || _conditions.CasterAllows(unit, choice.Condition, _units))
+            {
+                candidates.Add(use);
+            }
+        }
+
+        if (fallback is not null)
+        {
+            candidates.Add(fallback);
+        }
+
+        foreach (var use in candidates)
+        {
+            var context = new GaugeContext(this, unit, target, use.Id);
+            if (_gaugeUses.Find(use.Effect) is not { } handler || !handler.CanUse(context))
+            {
+                continue;
+            }
+
+            unit.GaugeValues[index] = 0;
+            _events.Add(new GaugeUseEvent(_now, unit.Id, gauge.Def.Id, use.Id));
+            _events.Add(new GaugeChangeEvent(_now, unit.Id, gauge.Def.Id, 0, gauge.Def.FullAtTier(gauge.Tier)));
+
+            // The use itself is not an action, so its hits are not counted.
+            var action = _action;
+            if (action is not null)
+            {
+                action.CountsHits = false;
+            }
+
+            handler.Apply(context, use.ValueAt(gauge.Tier));
+            return true;
+        }
+
+        return false;
+    }
+
+    private sealed class GaugeAction
+    {
+        public GaugeAction(BattleUnit unit, bool countsHits = true)
+        {
+            Unit = unit;
+            CountsHits = countsHits;
+        }
+
+        public BattleUnit Unit { get; }
+
+        public bool CountsHits { get; set; }
+
+        /// <summary>Which hit numbers connected with at least one target.</summary>
+        public List<int> LandedHits { get; } = new List<int>();
+
+        public int DamageBonusBp { get; set; }
+    }
+}

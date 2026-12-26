@@ -77,6 +77,8 @@ internal sealed record AreaZone(
     int Id, BattleUnit Caster, EquippedSkill Skill, AreaEffect Effect, IReadOnlyList<HexCell> Cells, int ExpiresAt)
 {
     public int NextPulseAt { get; set; }
+
+    public int DamageBonusBp { get; init; }
 }
 
 internal static class StatusRules

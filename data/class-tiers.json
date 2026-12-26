@@ -1,0 +1,35 @@
+{
+  "tierClassLevels": [1, 3, 5, 7, 10],
+  "gauges": [
+    {
+      "id": "momentum",
+      "class": "Fighter",
+      "countsOn": "pAtkHit",
+      "fullAt": [4, 4, 4, 4, 3],
+      "uses": [
+        {
+          "id": "freeAttack",
+          "minTier": 1,
+          "isBase": true,
+          "effect": "freeAttack",
+          "valueBp": [3000, 4500, 6000, 8000, 10000]
+        }
+      ]
+    },
+    {
+      "id": "metamagic",
+      "class": "Sorcerer",
+      "countsOn": "spellCast",
+      "fullAt": [4, 4, 4, 3, 3],
+      "uses": [
+        {
+          "id": "empowered",
+          "minTier": 1,
+          "isBase": true,
+          "effect": "empowerSpell",
+          "valueBp": [1200, 1800, 2400, 3200, 4000]
+        }
+      ]
+    }
+  ]
+}

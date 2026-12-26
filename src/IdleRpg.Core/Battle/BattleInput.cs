@@ -50,6 +50,8 @@ public sealed record UnitSpec(
     public IReadOnlyList<EquippedSkill> Skills { get; init; } = Array.Empty<EquippedSkill>();
 
     public int? StartMp { get; init; }
+
+    public IReadOnlyList<EquippedGauge> Gauges { get; init; } = Array.Empty<EquippedGauge>();
 }
 
 /// <summary>
@@ -66,6 +68,9 @@ public sealed record BattleInput(
 {
     /// <summary>Effect handlers; null means the built-in set.</summary>
     public EffectRegistry? Effects { get; init; }
+
+    /// <summary>Gauge use handlers; null means the built-in set.</summary>
+    public GaugeRegistry? GaugeUses { get; init; }
 
     /// <summary>Diagnostics only. It never affects the fight and is not part of the event log.</summary>
     public Action<string>? DebugLog { get; init; }

@@ -182,6 +182,19 @@ public static class EventLogSerializer
                 Field(text, "source", Quote(ax.SourceId));
                 Field(text, "area", ax.AreaId);
                 break;
+            case GaugeChangeEvent gc:
+                Type(text, "gaugeChange");
+                Field(text, "unit", gc.UnitId);
+                Field(text, "gauge", Quote(gc.GaugeId));
+                Field(text, "value", gc.Value);
+                Field(text, "max", gc.Max);
+                break;
+            case GaugeUseEvent gu:
+                Type(text, "gaugeUse");
+                Field(text, "unit", gu.UnitId);
+                Field(text, "gauge", Quote(gu.GaugeId));
+                Field(text, "use", Quote(gu.UseId));
+                break;
             case EndEvent end:
                 Type(text, "end");
                 Field(text, "outcome", end.Outcome == BattleOutcome.Victory ? "victory" : "defeat");

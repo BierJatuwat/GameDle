@@ -29,6 +29,12 @@ internal sealed class ConditionEvaluator
             return category != SkillCategory.Summon || units.Any(u => u.Alive && u.Side != caster.Side);
         }
 
+        return CasterAllows(caster, c, units);
+    }
+
+    /// <summary>The parts of a player condition that do not depend on a target.</summary>
+    public bool CasterAllows(BattleUnit caster, SkillConditions c, IReadOnlyList<BattleUnit> units)
+    {
         if (c.SelfHpBelowBp is { } self && !Below(caster, self))
         {
             return false;
@@ -39,7 +45,7 @@ internal sealed class ConditionEvaluator
             return false;
         }
 
-        if (c.MpAboveBp is { } mp && (long)caster.Mp * Bp.One <= (long)caster.Stats.MaxMp * mp)
+        if (c.MpAboveBp is { } mp && (long)caster.Mp * Bp.One <= (long)caster.MaxMp * mp)
         {
             return false;
         }

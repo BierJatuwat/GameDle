@@ -77,6 +77,10 @@ public sealed record AreaCreateEvent(
 
 public sealed record AreaExpireEvent(int T, int UnitId, string SourceId, int AreaId) : BattleEvent(T);
 
+public sealed record GaugeChangeEvent(int T, int UnitId, string GaugeId, int Value, int Max) : BattleEvent(T);
+
+public sealed record GaugeUseEvent(int T, int UnitId, string GaugeId, string UseId) : BattleEvent(T);
+
 public sealed record EndEvent(int T, BattleOutcome Outcome, EndReason Reason) : BattleEvent(T);
 
 public sealed record UnitBattleStats(int UnitId, long DamageDealt, long DamageTaken, int HpLeft);

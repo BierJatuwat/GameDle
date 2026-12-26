@@ -8,6 +8,45 @@ namespace IdleRpg.Data.Parsing;
 /// <summary>Checks that need more than one object: duplicates, references and tree cycles.</summary>
 internal static class Validator
 {
+    public static void ValidateTiers(ClassTiers? tiers, List<DataError> errors)
+    {
+        if (tiers == null)
+        {
+            return;
+        }
+
+        const string file = "class-tiers.json";
+        var count = tiers.TierClassLevels.Count;
+        var handlers = GaugeRegistry.CreateDefault();
+        Duplicates(file, tiers.Gauges.Select(g => g.Id), errors);
+        Duplicates(file, tiers.Gauges.SelectMany(g => g.Uses).Select(u => u.Id), errors);
+        foreach (var gauge in tiers.Gauges)
+        {
+            if (gauge.FullAt.Count != count || gauge.FullAt.Any(v => v <= 0))
+            {
+                errors.Add(new DataError(file, gauge.Id, "fullAt", $"needs {count} values above 0"));
+            }
+
+            foreach (var use in gauge.Uses)
+            {
+                if (use.ValueBp.Count != count)
+                {
+                    errors.Add(new DataError(file, use.Id, "valueBp", $"needs {count} values"));
+                }
+
+                if (use.MinTier < 1 || use.MinTier > count)
+                {
+                    errors.Add(new DataError(file, use.Id, "minTier", $"must be from 1 to {count}"));
+                }
+
+                if (handlers.Find(use.Effect) == null)
+                {
+                    errors.Add(new DataError(file, use.Id, "effect", $"unknown gauge effect '{use.Effect}'"));
+                }
+            }
+        }
+    }
+
     public static void Validate(
         IReadOnlyList<SkillDef>? skills, IReadOnlyList<EnemyDef>? enemies, StageConfig? stage,
         List<DataError> errors)
