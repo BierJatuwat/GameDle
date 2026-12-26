@@ -2379,5 +2379,232 @@
         "crit": true
       }
     ]
+  },
+  {
+    "id": "death-mark",
+    "name": "Death Mark",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Rogue",
+        "unlockLevel": 8,
+        "requires": [
+          {
+            "skill": "assassinate",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "control",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 14000,
+    "mpCost": 14,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "death-mark",
+        "durationMs": 8000,
+        "valueBp": 0,
+        "chanceBase": 10000,
+        "chancePerLevel": 0
+      },
+      {
+        "type": "modifier",
+        "stat": "damageTakenBp",
+        "base": 2500,
+        "perLevel": 100,
+        "durationMs": 8000,
+        "target": "enemies"
+      }
+    ]
+  },
+  {
+    "id": "plague",
+    "name": "Plague",
+    "kind": "passive",
+    "classes": [
+      {
+        "class": "Rogue",
+        "unlockLevel": 8,
+        "requires": [
+          {
+            "skill": "toxic-cloud",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 5,
+    "tags": [],
+    "effects": [
+      {
+        "type": "custom",
+        "handler": "plague",
+        "params": {
+          "radius": 1,
+          "base": 2000,
+          "perLevel": 2000
+        }
+      }
+    ]
+  },
+  {
+    "id": "death-strike",
+    "name": "Death Strike",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Rogue",
+        "unlockLevel": 9,
+        "requires": [
+          {
+            "skill": "death-mark",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 16000,
+    "mpCost": 15,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 1,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "traits": [
+      {
+        "name": "stealthOnKillMs",
+        "value": 2000
+      }
+    ],
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "P",
+        "base": 90000,
+        "perLevel": 9000,
+        "hits": 1
+      }
+    ]
+  },
+  {
+    "id": "shadow-clone",
+    "name": "Shadow Clone",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Rogue",
+        "unlockLevel": 9,
+        "requires": [
+          {
+            "skill": "shadow-step",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "buff",
+    "noteType": "buff",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 18000,
+    "mpCost": 15,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "self"
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "cloneBp",
+        "base": 4000,
+        "perLevel": 200,
+        "durationMs": 8000,
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "stroke-of-luck",
+    "name": "Stroke of Luck",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Rogue",
+        "unlockLevel": 10,
+        "requires": [
+          {
+            "anyOfUnlockLevel": 9,
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "buff",
+    "noteType": "buff",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 24000,
+    "mpCost": 17,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "self"
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "sureStrikeBp",
+        "base": 10000,
+        "perLevel": 0,
+        "durationMs": 5000,
+        "target": "self"
+      },
+      {
+        "type": "modifier",
+        "stat": "critDamageBp",
+        "base": 0,
+        "perLevel": 400,
+        "durationMs": 5000,
+        "target": "self"
+      }
+    ]
   }
 ]
