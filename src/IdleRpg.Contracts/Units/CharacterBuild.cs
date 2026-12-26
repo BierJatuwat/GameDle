@@ -19,7 +19,7 @@ public sealed record CompanionChoice(string Type, IReadOnlyList<string> Skills, 
 public sealed record GaugeUseChoice(string UseId, SkillConditions? Condition = null);
 
 /// <summary>
-/// Everything the player decides about a character before a fight (docs/03 section 9).
+/// Everything the player decides about a character before a fight (docs/character/03 section 9).
 /// ClassLevels is the class history in the order taken.
 /// </summary>
 public sealed record CharacterBuild(

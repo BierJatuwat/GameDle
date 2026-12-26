@@ -132,7 +132,7 @@ public sealed class UnitFactory
         return equipped;
     }
 
-    // A Bard's skills use whichever attack is higher (docs/04).
+    // A Bard's skills use whichever attack is higher (docs/character/04).
     private static EffectDef HigherAttack(EffectDef effect) => effect switch
     {
         DamageEffect d => d with { Atk = AtkType.Max },

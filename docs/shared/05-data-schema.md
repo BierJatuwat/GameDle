@@ -1,17 +1,38 @@
 # รูปแบบข้อมูล
 
 ## ไฟล์
-| ไฟล์ | บทบาท |
-|---|---|
-| `skills-source.json` | ตารางสกิลทั้ง 119 แถวแบบข้อความ ใช้เป็น**ต้นฉบับ**ตอนแปลงสกิล ไม่ถูกโหลดในเกม |
-| `skills.json` | สกิลที่แปลงแล้ว เกมโหลดไฟล์นี้ ตอนเริ่มมี 12 ตัว (Fighter, Sorcerer class level 1) |
-| `combat-config.json` | ค่ากลางของการต่อสู้ |
-| `class-base-stats.json` | ค่าพื้นฐานชั่วคราวของคลาส |
-| `enemies.json`, `stage-config.json` | ศัตรูและด่าน |
-| `stage-config.json` (preset) | `startCol`, `startRow` (ไม่ใส่ก็ได้): ช่องเกิดตายตัวของศัตรูตัวแรก |
-| `class-tiers.json` | กลไกอาชีพ (gauge) และค่าตามขั้น I–V: `tierClassLevels`, `gauges[]` มี `id, class, countsOn (pAtkHit/spellCast), fullAt[5], uses[]` (`id, minTier, isBase, effect, valueBp[5]`) |
 
-ใน `skills-source.json`: `requires`, `cooldownMs`, `mpCost`, `unlockLevel`, `maxLevel` เป็นค่าที่ใช้ได้เลย ส่วน `areaText`, `effectTextLv1`, `perLevelText` ต้องแปลงเป็น effect สกิลร่วมมีแถวละคลาส เมื่อแปลงแล้วให้เหลือ 1 รายการใน `skills.json` ที่มี `classes` หลายตัว
+`data/definitions/` บอกว่าของแต่ละอย่าง**ทำอะไร** ส่วน `data/balance/` เก็บ**ตัวเลข**ที่ปรับสมดุลได้
+
+| นิยาม (`data/definitions/`) | ตัวเลข (`data/balance/`) | node |
+|---|---|---|
+| `character/skills/{fighter,rogue,sorcerer,cleric,bard,shared}.json` | `character/{คลาส,shared}.csv` | character |
+| `character/class-base-stats.json` | `character/class-stats.csv` | character |
+| `character/class-tiers.json` | `character/class-tiers.csv` | character |
+| `character/companions.json` | `character/companions.csv` | character |
+| `character/progression.json` | (เป็นโครงของเกมทั้งไฟล์) | character |
+| `character/builds/*.json` | (build ตัวอย่าง ไม่มีตัวเลขสมดุล) | character |
+| `engine/combat.json` | `engine/combat.csv` | engine |
+| `stages/enemies.json`, `stages/stage-config.json` | `stages/enemies.csv`, `stages/stages.csv` | stage |
+
+### ตัวเลขสมดุล
+
+```
+id,param,base,perLevel,unit
+burning-hands,cooldown,4000,,ms
+burning-hands,damage,10500,3500,bp
+```
+
+- นิยามอ้างตัวเลขด้วยชื่อ: `{ "$bal": "damage" }` คือคอลัมน์ `base`, `{ "$perLevel": "damage" }` คือคอลัมน์ `perLevel`
+- `id` คือ `id` ของ object ที่ใกล้ที่สุดรอบจุดที่อ้าง ไฟล์ที่ไม่มี `id` ประกาศด้วย `"$id"`
+- หน่วยที่รู้จัก: `bp`, `ms`, `flat`
+- ตัวโหลดรายงานทุกข้อพร้อมกัน: อ้างค่าที่ไม่มี, แถวที่ไม่มีใครใช้, id+param ซ้ำ, หน่วยไม่รู้จัก, ไฟล์ CSV ที่ไม่มีใครอ่าน
+- **อยู่ในนิยาม ไม่ใช่ CSV:** `unlockLevel`, `maxLevel`, เลเวลในเงื่อนไข tree, `tier`, `minTier`, `range`, ขนาดรูปทรง (`radius`, `length`, `width`, `depth`), `attackRange` และค่าโครงของเกม (ขนาดสนาม, tick, เวลาไฟต์สูงสุด, จำนวนช่อง, เพดานคลาสเลเวล)
+- `order` ในนิยามสกิลคือลำดับของสกิลในรายการรวม ใช้กับการสุ่ม build และการแสดงผล สกิลใหม่ใช้เลขที่ว่าง
+
+ตัวอย่างด้านล่างเขียนตัวเลขตรงๆ เพื่อให้อ่านง่าย ในไฟล์จริงตัวเลขสมดุลเป็นการอ้างถึง CSV
+
+ตารางต้นฉบับเดิม `docs/archive/skills-source.json` เลิกใช้แล้ว
 
 ## สกิล
 ```json
@@ -69,7 +90,7 @@ passive ใช้ `modifier` แบบ `durationMs: null` หรือ `trigger`
 ชื่อ trait อยู่ใน `Model/AwakeDef.cs` ชื่อที่ไม่รู้จักโหลดไม่ผ่าน `overTime` แบบ `heal` ใช้ `ofMaxHp` แทน `atk` ได้
 
 ## ค่าการเติบโต
-`combat-config.json` → `progression`: `maxClassLevel, jobLevelsPerClassLevel, activeCapPerClassLevel, awakeLevels[3], subclassTiers[]`
+`definitions/character/progression.json` → `progression`: `maxClassLevel, jobLevelsPerClassLevel, activeCapPerClassLevel, awakeLevels[3], subclassTiers[]`
 
 ## ข้อมูล build
 รูปแบบตาม 03 ข้อ 9 อ่านและเขียนด้วย `BuildJson` เพิ่ม `name`, `element` ได้ และใช้ `skills: [{ "skill", "level" }]` แทน `spentPoints` ได้สำหรับ build ทดสอบ
@@ -122,7 +143,7 @@ passive ใช้ `modifier` แบบ `durationMs: null` หรือ `trigger`
 - stats: `inspireBonusBp`, `crossAtkBp`, `encoreBp`, `allSongsBp`, `echoBp`, `critTakenBp`
 - custom: `shieldPerHit` (bp, durationMs), `grandFinale` (base, perLevel, perCharge), `randomStatus`, `powerStun` (durationMs, thresholdBp, perLevelBp, chanceBp), `wordKill` (thresholdBp, bossBp, bossPerLevelBp)
 ## ฟิลด์ที่เพิ่มในงาน 17
-- `data/companions.json`: `returnMs`, `maxSkills`, `types[]` แต่ละสายมี `id`, `name`, `behavior`, `hpBp`, `atkBp`, `armorBp`, `magicResistBp`, `attackRange`, `skills[]` (`id`, `name`, `category` ไม่ใส่ก็ได้, `cooldownMs`, `targeting`, `effects`)
+- `data/definitions/character/companions.json`: `returnMs`, `maxSkills`, `types[]` แต่ละสายมี `id`, `name`, `behavior`, `hpBp`, `atkBp`, `armorBp`, `magicResistBp`, `attackRange`, `skills[]` (`id`, `name`, `category` ไม่ใส่ก็ได้, `cooldownMs`, `targeting`, `effects`)
 - `targeting.affects` เพิ่ม `owner` (เจ้าของของคู่หู) และ `behavior` เพิ่ม `stayByOwner`
 - custom handler ใหม่: `guardOwner`, `takeHit` (`shareBp`, `durationMs`), `restoreMp` (`bp`), `cleanseStatus` (`count`)
 - build: `"companion": { "type": "guardian", "skills": ["roar", "take-hit"], "startCell": { "col": 3, "row": 2 } }` โดย `startCell` ไม่ใส่ก็ได้

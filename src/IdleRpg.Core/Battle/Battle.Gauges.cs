@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace IdleRpg.Core;
 
-/// <summary>Counting, filling and spending class gauges (docs/03 section 7).</summary>
+/// <summary>Counting, filling and spending class gauges (docs/character/03 section 7).</summary>
 internal sealed partial class Battle
 {
     private readonly GaugeRegistry _gaugeUses;

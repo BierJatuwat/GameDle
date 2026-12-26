@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace IdleRpg.Core;
 
-/// <summary>Builds the fight for a stage number and preset (docs/06).</summary>
+/// <summary>Builds the fight for a stage number and preset (docs/stages/06).</summary>
 public sealed class StageFactory
 {
     private readonly StageConfig _stages;

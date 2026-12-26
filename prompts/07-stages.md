@@ -1,7 +1,7 @@
 # งาน 07: ศัตรูและด่าน
 
 คุณกำลังพัฒนาเกม idle RPG ที่ผู้เล่นวางแผนไว้ก่อนแล้วปล่อยให้ตัวละครสู้เอง อ่าน `CLAUDE.md` ก่อน แล้วอ่านส่วนที่งานนี้ใช้:
-- docs/06-enemies-stages.md
+- docs/stages/06-enemies-stages.md
 - data/enemies.json
 - data/stage-config.json
 
@@ -31,5 +31,5 @@
 - [ ] `dotnet build` ไม่มี warning และ test ทั้งหมดผ่าน รวม test เก่า
 
 ## ปิดงาน
-- จดข้อสมมติใหม่ลง `docs/07-decisions.md`
+- จดข้อสมมติใหม่ลง `docs/shared/07-decisions.md`
 - commit แล้วสรุป: ทำอะไร ผลของแต่ละเกณฑ์ ข้อสมมติ และสิ่งที่ค้าง

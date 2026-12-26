@@ -134,7 +134,7 @@ internal sealed class BattleUnit : IUnitView
 
     /// <summary>
     /// The total of one stat: the best temporary bonus and the worst temporary penalty only, plus
-    /// every permanent value (docs/02 section 10).
+    /// every permanent value (docs/engine/02 section 10).
     /// </summary>
     public int Sum(string stat)
     {

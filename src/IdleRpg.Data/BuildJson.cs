@@ -10,7 +10,7 @@ using IdleRpg.Data.Parsing;
 namespace IdleRpg.Data;
 
 /// <summary>
-/// A player's build as JSON (docs/03 section 9). Reading checks only the shape; whether the build
+/// A player's build as JSON (docs/character/03 section 9). Reading checks only the shape; whether the build
 /// is allowed is BuildValidator's job.
 /// </summary>
 public static class BuildJson

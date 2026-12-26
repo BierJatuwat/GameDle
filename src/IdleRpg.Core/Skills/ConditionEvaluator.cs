@@ -4,7 +4,7 @@ using System.Linq;
 namespace IdleRpg.Core;
 
 /// <summary>
-/// Decides whether a skill is worth using and which targets qualify (docs/02 section 12).
+/// Decides whether a skill is worth using and which targets qualify (docs/engine/02 section 12).
 /// </summary>
 internal sealed class ConditionEvaluator
 {

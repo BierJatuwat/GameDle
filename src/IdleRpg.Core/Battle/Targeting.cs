@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace IdleRpg.Core;
 
-/// <summary>Target choice per behavior (docs/02 section 6). Ties take lower hp, then lower id.</summary>
+/// <summary>Target choice per behavior (docs/engine/02 section 6). Ties take lower hp, then lower id.</summary>
 internal static class Targeting
 {
     public static BattleUnit? Choose(BattleUnit self, IReadOnlyList<BattleUnit> units, BehaviorConfig config)

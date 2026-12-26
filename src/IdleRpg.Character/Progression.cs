@@ -6,7 +6,7 @@ namespace IdleRpg.Core;
 
 public sealed record Learnable(string SkillId, ClassId From);
 
-/// <summary>Pure questions about what a build has and may do (docs/03).</summary>
+/// <summary>Pure questions about what a build has and may do (docs/character/03).</summary>
 public sealed class Progression
 {
     private readonly IReadOnlyList<SkillDef> _skills;
@@ -92,7 +92,7 @@ public sealed class Progression
     }
 
     /// <summary>
-    /// The bonus from the skill's direct prerequisites (docs/03 section 5); a shared skill takes the
+    /// The bonus from the skill's direct prerequisites (docs/character/03 section 5); a shared skill takes the
     /// best of its trees.
     /// </summary>
     public int SynergyBp(CharacterBuild build, SkillDef skill, int bpPerLevel)

@@ -70,7 +70,7 @@ passive: cap = 5 ถ้าปลดล็อกแล้ว
 Bard: สกิลที่อยู่ใน tree ของ Bard ใช้ `max(pAtk, mAtk)` เมื่อตัวละครมี Bard ≥ 1
 
 ## 8. ค่าพื้นฐานของตัวละคร (ชั่วคราว)
-ยังไม่มีระบบ stat ให้ใช้ `data/class-base-stats.json`: คลาสของ class level แรกให้ `base` ส่วนทุก class level ถัดไปบวก `perLevel` ของคลาสนั้น ห่อไว้หลัง interface `IUnitStatCalculator` เพราะระบบ stat จริงจะมาแทน
+ยังไม่มีระบบ stat ให้ใช้ `data/definitions/character/class-base-stats.json` กับ `data/balance/character/class-stats.csv`: คลาสของ class level แรกให้ `base` ส่วนทุก class level ถัดไปบวก `perLevel` ของคลาสนั้น ห่อไว้หลัง interface `IUnitStatCalculator` เพราะระบบ stat จริงจะมาแทน
 
 ## 9. ข้อมูล build
 ```json

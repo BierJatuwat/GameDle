@@ -10,7 +10,7 @@ public interface IUnitStatCalculator
 }
 
 /// <summary>
-/// Temporary (docs/03 section 8): the first level's class gives the base block, every later level
+/// Temporary (docs/character/03 section 8): the first level's class gives the base block, every later level
 /// adds its class's per-level block.
 /// </summary>
 public sealed class BaseStatCalculator : IUnitStatCalculator

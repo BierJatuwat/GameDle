@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace IdleRpg.Core;
 
 /// <summary>
-/// Area shapes (docs/02 section 3). Cells outside the board are dropped.
+/// Area shapes (docs/engine/02 section 3). Cells outside the board are dropped.
 /// Single, Circle, Cone and Wall are ordered by (row, col); Line and Chain by travel order.
 /// </summary>
 public static class HexShapes

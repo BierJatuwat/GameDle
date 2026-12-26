@@ -2,46 +2,50 @@
 
 เกม idle RPG: ผู้เล่นปั้นตัวละครตัวเดียวแบบผสมคลาสได้อิสระ วางแผน build กับเงื่อนไขไว้ก่อน แล้วปล่อยให้สู้เองบนสนามหกเหลี่ยมแบบ TFT ผู้เล่น **ไม่ควบคุมอะไรระหว่างสู้**
 
-## อ่านก่อนทำงาน
-- `docs/01-overview.md` ภาพรวมและศัพท์
-- `docs/02-combat-rules.md` กติกาต่อสู้ สูตร ลำดับการทำงาน
-- `docs/03-progression.md` เลเวล แต้ม tree awake ขั้นอาชีพ
-- `docs/04-classes.md` รายละเอียดอาชีพและสกิล
-- `docs/05-data-schema.md` รูปแบบไฟล์ข้อมูล
-- `docs/06-enemies-stages.md` ศัตรูและด่าน
-- `docs/07-decisions.md` อะไรเคาะแล้ว อะไรเป็นค่าชั่วคราว
+## แผนที่ node
+แต่ละ node มี `CLAUDE.md` ของตัวเอง **อ่านของ node ที่จะแก้ก่อนเริ่มเสมอ**
 
-อ่านเฉพาะไฟล์ที่ prompt ของงานนั้นระบุ ถ้าไฟล์ขัดกัน: 02 และ 03 ชนะ 04 ส่วน `07-decisions.md` ชนะทุกไฟล์
+| node | โค้ด | ข้อมูล | เอกสาร |
+|---|---|---|---|
+| contracts | `src/IdleRpg.Contracts`, `src/IdleRpg.Data` | – | `docs/shared/` |
+| engine | `src/IdleRpg.Core` | `data/definitions/engine/`, `data/balance/engine/` | `docs/engine/` |
+| character | `src/IdleRpg.Character` | `data/definitions/character/`, `data/balance/character/` | `docs/character/` |
+| item | `src/IdleRpg.Items` (ยังว่าง) | `data/definitions/items/` | – |
+| stage | `src/IdleRpg.Stages` | `data/definitions/stages/`, `data/balance/stages/` | `docs/stages/` |
+| balance | `src/IdleRpg.Sim` | `data/balance/` | `docs/balance/` |
+| ui | `src/IdleRpg.Web` | – | – |
+
+ทิศทางการอ้างอิง (มี test บังคับ): engine, character, item, stage และ Data อ้างได้แค่ contracts ส่วน Sim และ Web ประกอบทุกอย่างเข้าด้วยกัน
+
+## ขอของข้าม node
+- ห้ามแก้โค้ดของ node อื่นเอง ให้เปิด issue "ขอของข้าม node" บอกว่าต้องการอะไร เพื่ออะไร และ type ใน contracts ที่เสนอ
+- ของที่สอง node ใช้ร่วมกันต้องอยู่ใน contracts และแก้เป็น PR แยก ดู `CONTRIBUTING.md`
 
 ## กฎที่ห้ามแหก
-1. **Core ไม่รู้จักโลกภายนอก** `IdleRpg.Core` ห้ามอ้างถึงไฟล์ เครือข่าย UI เวลาจริง (`DateTime`, `Stopwatch`), engine หรือ NuGet ใดๆ
+1. **โค้ดกติกาไม่รู้จักโลกภายนอก** (Contracts, Core, Character, Items, Stages) ห้ามอ้างถึงไฟล์ เครือข่าย UI เวลาจริง (`DateTime`, `Stopwatch`), engine เกม หรือ NuGet ใดๆ
 2. **ผลซ้ำได้เสมอ** input + seed เดิมต้องได้ event log เหมือนเดิมทุกไบต์ ห้ามใช้ `System.Random`, `Guid.NewGuid`, `float`, `double`, thread, หรือวนลูปบน `Dictionary`/`HashSet` ที่ลำดับมีผลต่อเกม ถ้าต้องเรียง ให้เรียงด้วย unit id
-3. **ตัวเลขสมดุลอยู่ใน `data/`** ห้ามฝังตัวเลขสกิล ศัตรู หรือค่าด่านในโค้ด
-4. **เลขจำนวนเต็มเท่านั้นใน Core** เปอร์เซ็นต์เก็บเป็น basis point (bp): 10000 = 100% เวลาเก็บเป็นมิลลิวินาที
-5. **ห้ามเดาเงียบๆ** ถ้ากติกาไม่ชัด ให้เลือกแบบที่ง่ายที่สุด จดลงหัวข้อ "ข้อสมมติระหว่างพัฒนา" ใน `docs/07-decisions.md` แล้วบอกในสรุปท้ายงาน ถ้าการเลือกผิดจะต้องรื้อหลายไฟล์ ให้หยุดถามก่อน
+3. **ตัวเลขสมดุลอยู่ใน `data/balance/`** ห้ามฝังในโค้ดหรือในนิยาม และห้ามมีค่าสำรอง
+4. **เลขจำนวนเต็มเท่านั้นในโค้ดกติกา** เปอร์เซ็นต์เก็บเป็น basis point (bp): 10000 = 100% เวลาเก็บเป็นมิลลิวินาที
+5. **ห้ามเดาเงียบๆ** ถ้ากติกาไม่ชัด ให้เลือกแบบที่ง่ายที่สุด จดลงหัวข้อ "ข้อสมมติระหว่างพัฒนา" ใน `docs/shared/07-decisions.md` แล้วบอกในสรุปท้ายงาน ถ้าการเลือกผิดจะต้องรื้อหลายไฟล์ ให้หยุดถามก่อน
 6. **ทำเฉพาะงานใน prompt ปัจจุบัน** อย่าทำงานถัดไปล่วงหน้า อย่าเพิ่ม feature ที่ไม่ได้ขอ
 
-## เทคโนโลยี
-- .NET 10 SDK, C#, xUnit
-- `src/IdleRpg.Core` target `netstandard2.1` (เผื่อย้ายไป Unity หรือ Godot) เปิด `Nullable`
-- `src/IdleRpg.Data` โหลดและตรวจ JSON ด้วย `System.Text.Json`, target `netstandard2.1`
-- `src/IdleRpg.Sim` console จำลองไฟต์จำนวนมาก, `net10.0`
-- `src/IdleRpg.Web` ASP.NET Core minimal API + หน้าเว็บ replay สำหรับทดสอบเท่านั้น, `net10.0`
-- `tests/IdleRpg.Tests` `net10.0`
-- ทิศทางการอ้างอิง: Web, Sim → Data → Core ห้ามย้อน
+## เอกสาร
+อ่านเฉพาะไฟล์ที่งานนั้นต้องใช้ ถ้าไฟล์ขัดกัน: `engine/02` และ `character/03` ชนะ `character/04` ส่วน `shared/07-decisions.md` ชนะทุกไฟล์
 
-## คำสั่ง
+## เทคโนโลยีและคำสั่ง
+.NET 10 SDK, C#, xUnit โปรเจกต์กติกาและ Data target `netstandard2.1` เปิด `Nullable`
+
 ```
-dotnet build
-dotnet test
-dotnet run --project src/IdleRpg.Sim -- --help
+dotnet build -c Release
+dotnet test -c Release
+dotnet run -c Release --project src/IdleRpg.Sim -- --help
 dotnet run --project src/IdleRpg.Web
 ```
 
 ## ถือว่างานเสร็จเมื่อ
 - `dotnet build` ไม่มี warning และ `dotnet test` ผ่านทั้งหมด รวม test เก่า
 - ทุกเกณฑ์ใน prompt มี test หรือผลรันยืนยัน
-- commit แล้ว 1 งานต่อ 1 branch ชื่อ `task/NN-ชื่อสั้น` ข้อความ commit ภาษาอังกฤษ
+- commit แล้ว ข้อความภาษาอังกฤษ branch ชื่อ `<node>/<เรื่อง>` (งานตาม prompt ใช้ `task/NN-ชื่อสั้น`)
 - สรุปท้ายงาน: ทำอะไร, ข้อสมมติใหม่, สิ่งที่ยังไม่ได้ทำ
 
 ห้ามแก้ test หรือข้อมูลใน `data/` เพื่อให้ผ่าน ถ้าเชื่อว่า test หรือข้อมูลผิด ให้หยุดแล้วอธิบาย

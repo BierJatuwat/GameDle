@@ -2,7 +2,7 @@ using System;
 
 namespace IdleRpg.Core;
 
-/// <summary>Hit chance and damage (docs/02 section 7). Every step rounds down.</summary>
+/// <summary>Hit chance and damage (docs/engine/02 section 7). Every step rounds down.</summary>
 public static class DamageFormula
 {
     public static int HitChanceBp(CombatConfig config, int accuracyBp, int bonusBp, int evasionBp) =>

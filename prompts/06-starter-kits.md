@@ -1,8 +1,8 @@
 # งาน 06: Fighter กับ Sorcerer ชุดแรก
 
 คุณกำลังพัฒนาเกม idle RPG ที่ผู้เล่นวางแผนไว้ก่อนแล้วปล่อยให้ตัวละครสู้เอง อ่าน `CLAUDE.md` ก่อน แล้วอ่านส่วนที่งานนี้ใช้:
-- docs/03-progression.md ข้อ 5–8
-- docs/04-classes.md หัวข้อ Fighter และ Sorcerer
+- docs/character/03-progression.md ข้อ 5–8
+- docs/character/04-classes.md หัวข้อ Fighter และ Sorcerer
 - data/skills.json
 - data/class-base-stats.json
 
@@ -33,5 +33,5 @@
 - [ ] `dotnet build` ไม่มี warning และ test ทั้งหมดผ่าน รวม test เก่า
 
 ## ปิดงาน
-- จดข้อสมมติใหม่ลง `docs/07-decisions.md`
+- จดข้อสมมติใหม่ลง `docs/shared/07-decisions.md`
 - commit แล้วสรุป: ทำอะไร ผลของแต่ละเกณฑ์ ข้อสมมติ และสิ่งที่ค้าง

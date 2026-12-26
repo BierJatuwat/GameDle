@@ -2,8 +2,8 @@
 
 คุณกำลังพัฒนาเกม idle RPG ที่ผู้เล่นวางแผนไว้ก่อนแล้วปล่อยให้ตัวละครสู้เอง อ่าน `CLAUDE.md` ก่อน แล้วอ่านส่วนที่งานนี้ใช้:
 - CLAUDE.md
-- docs/01-overview.md
-- docs/07-decisions.md
+- docs/shared/01-overview.md
+- docs/shared/07-decisions.md
 
 ## เป้าหมาย
 มี solution ที่ build และ test ผ่านบนเครื่องเปล่า พร้อมโครงสร้างตามที่ `CLAUDE.md` กำหนด
@@ -30,5 +30,5 @@
 - [ ] `dotnet build` ไม่มี warning และ test ทั้งหมดผ่าน รวม test เก่า
 
 ## ปิดงาน
-- จดข้อสมมติใหม่ลง `docs/07-decisions.md`
+- จดข้อสมมติใหม่ลง `docs/shared/07-decisions.md`
 - commit แล้วสรุป: ทำอะไร ผลของแต่ละเกณฑ์ ข้อสมมติ และสิ่งที่ค้าง

@@ -3,11 +3,11 @@ using IdleRpg.Data;
 
 namespace IdleRpg.Tests;
 
-/// <summary>skills-source.json is not loaded by the game; these tests check it as data.</summary>
+/// <summary>The archived source table is not loaded by the game; these tests check it as data.</summary>
 public class SkillSourceTests
 {
     private static readonly List<JsonElement> Rows = JsonSerializer.Deserialize<List<JsonElement>>(
-        File.ReadAllText(Path.Combine(TestPaths.Data, "skills-source.json")))!;
+        File.ReadAllText(Path.Combine(TestPaths.Root, "docs", "archive", "skills-source.json")))!;
 
     private static string Text(JsonElement e, string name) => e.GetProperty(name).GetString()!;
 

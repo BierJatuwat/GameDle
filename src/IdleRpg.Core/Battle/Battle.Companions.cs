@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace IdleRpg.Core;
 
-/// <summary>Companions (docs/04): bonded to a character, back after a while, and its guard.</summary>
+/// <summary>Companions (docs/character/04): bonded to a character, back after a while, and its guard.</summary>
 internal sealed partial class Battle
 {
     private void BondCompanions()

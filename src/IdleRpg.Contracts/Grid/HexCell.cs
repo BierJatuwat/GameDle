@@ -7,7 +7,7 @@ public readonly record struct HexCell(int Q, int R)
 {
     public const int DirectionCount = 6;
 
-    // The index order is part of the rules: it breaks ties (docs/02 section 2).
+    // The index order is part of the rules: it breaks ties (docs/engine/02 section 2).
     private static readonly HexCell[] Offsets =
     {
         new(1, 0), new(0, 1), new(-1, 1), new(-1, 0), new(0, -1), new(1, -1),

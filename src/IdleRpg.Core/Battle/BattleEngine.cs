@@ -489,7 +489,7 @@ internal sealed partial class Battle
         }
     }
 
-    // Repeats while deaths cause more deaths (docs/02 section 5).
+    // Repeats while deaths cause more deaths (docs/engine/02 section 5).
     private void RemoveDead()
     {
         bool removed;
