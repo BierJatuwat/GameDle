@@ -10,6 +10,12 @@
     <Project Path="src/IdleRpg.Web/IdleRpg.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/IdleRpg.Tests/IdleRpg.Tests.csproj" />
+    <Project Path="tests/IdleRpg.Contracts.Tests/IdleRpg.Contracts.Tests.csproj" />
+    <Project Path="tests/IdleRpg.Engine.Tests/IdleRpg.Engine.Tests.csproj" />
+    <Project Path="tests/IdleRpg.Character.Tests/IdleRpg.Character.Tests.csproj" />
+    <Project Path="tests/IdleRpg.Stages.Tests/IdleRpg.Stages.Tests.csproj" />
+    <Project Path="tests/IdleRpg.Balance.Tests/IdleRpg.Balance.Tests.csproj" />
+    <Project Path="tests/IdleRpg.Ui.Tests/IdleRpg.Ui.Tests.csproj" />
+    <Project Path="tests/IdleRpg.Integration.Tests/IdleRpg.Integration.Tests.csproj" />
   </Folder>
 </Solution>

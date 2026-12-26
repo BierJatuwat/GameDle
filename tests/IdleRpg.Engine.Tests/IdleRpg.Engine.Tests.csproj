@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\IdleRpg.Contracts\IdleRpg.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\IdleRpg.Data\IdleRpg.Data.csproj" />
+    <ProjectReference Include="..\..\src\IdleRpg.Core\IdleRpg.Core.csproj" />
+    <ProjectReference Include="..\..\src\IdleRpg.Character\IdleRpg.Character.csproj" />
+    <ProjectReference Include="..\..\src\IdleRpg.Items\IdleRpg.Items.csproj" />
+    <ProjectReference Include="..\..\src\IdleRpg.Stages\IdleRpg.Stages.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\TestPaths.cs" Link="TestPaths.cs" />
+    <Compile Include="..\Shared\BattleSetup.cs" Link="BattleSetup.cs" />
+  </ItemGroup>
+
+</Project>
