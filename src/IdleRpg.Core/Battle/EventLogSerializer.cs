@@ -66,6 +66,60 @@ public static class EventLogSerializer
                 Field(text, "crit", d.Crit ? "1" : "0");
                 Field(text, "atk", d.AtkType == AtkType.M ? "M" : "P");
                 break;
+            case CastStartEvent c:
+                Type(text, "castStart");
+                Field(text, "unit", c.UnitId);
+                Field(text, "skill", Quote(c.SkillId));
+                Field(text, "ms", c.CastMs);
+                Field(text, "target", c.TargetId);
+                Field(text, "facing", c.Facing);
+                Field(text, "cells", c.Cells);
+                break;
+            case CastInterruptedEvent i:
+                Type(text, "castInterrupted");
+                Field(text, "unit", i.UnitId);
+                Field(text, "skill", Quote(i.SkillId));
+                Field(text, "reason", i.Reason == CastInterruptReason.Death ? "death"
+                    : i.Reason == CastInterruptReason.NoTarget ? "noTarget" : "interrupted");
+                break;
+            case CastEvent cast:
+                Type(text, "cast");
+                Field(text, "unit", cast.UnitId);
+                Field(text, "skill", Quote(cast.SkillId));
+                Field(text, "target", cast.TargetId);
+                Field(text, "facing", cast.Facing);
+                Field(text, "cells", cast.Cells);
+                Field(text, "mp", cast.Mp);
+                break;
+            case HealEvent h:
+                Type(text, "heal");
+                Field(text, "unit", h.UnitId);
+                Field(text, "target", h.TargetId);
+                Field(text, "source", Quote(h.SourceId));
+                Field(text, "amount", h.Amount);
+                Field(text, "hp", h.Hp);
+                break;
+            case ShieldGainEvent g:
+                Type(text, "shieldGain");
+                Field(text, "unit", g.UnitId);
+                Field(text, "target", g.TargetId);
+                Field(text, "source", Quote(g.SourceId));
+                Field(text, "amount", g.Amount);
+                Field(text, "ms", g.DurationMs);
+                break;
+            case ShieldBreakEvent sb:
+                Type(text, "shieldBreak");
+                Field(text, "unit", sb.UnitId);
+                Field(text, "source", Quote(sb.SourceId));
+                Field(text, "expired", sb.Expired ? "1" : "0");
+                break;
+            case JumpEvent j:
+                Type(text, "jump");
+                Field(text, "unit", j.UnitId);
+                Field(text, "from", j.From);
+                Field(text, "to", j.To);
+                Field(text, "facing", j.Facing);
+                break;
             case DeathEvent death:
                 Type(text, "death");
                 Field(text, "unit", death.UnitId);
@@ -102,6 +156,22 @@ public static class EventLogSerializer
 
     private static void Field(StringBuilder text, string name, HexCell cell) =>
         Field(text, name, Number(cell.Col) + "," + Number(cell.Row));
+
+    private static void Field(StringBuilder text, string name, IReadOnlyList<HexCell> cells)
+    {
+        var value = new StringBuilder();
+        foreach (var cell in cells)
+        {
+            if (value.Length > 0)
+            {
+                value.Append(';');
+            }
+
+            value.Append(Number(cell.Col)).Append(',').Append(Number(cell.Row));
+        }
+
+        Field(text, name, value.ToString());
+    }
 
     private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
 

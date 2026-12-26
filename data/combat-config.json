@@ -30,6 +30,12 @@
     "guardBackMaxDistance": 2,
     "retreatCooldownMs": 3000
   },
+  "chainHopRange": 2,
+  "skillConditions": {
+    "finisherHpBelowBp": 3000,
+    "healHpBelowBp": 6000,
+    "buffEnemyRange": 3
+  },
   "treeSynergyBpPerLevel": 200,
   "maxActiveSlots": 6,
   "maxGaugeUses": 3,

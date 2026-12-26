@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace IdleRpg.Core;
@@ -16,7 +17,13 @@ public sealed record UnitStats(
     int CritDamageBp,
     int AttackRange,
     int AttackIntervalMs,
-    int MoveMsPerHex);
+    int MoveMsPerHex,
+    int MaxMp = 0,
+    int MpRegenBpPerSec = 0);
+
+/// <summary>An active skill in a unit's loadout. Null Conditions means the category default.</summary>
+public sealed record EquippedSkill(
+    SkillDef Def, int Level, SkillConditions? Conditions = null, int InitialCooldownMs = 0);
 
 /// <summary>
 /// One unit entering the fight. A null StartCell on an enemy means a random free spawn cell;
@@ -30,7 +37,13 @@ public sealed record UnitSpec(
     AtkType BasicAttackAtk,
     IReadOnlyList<UnitTag> Tags,
     HexCell? StartCell = null,
-    int? StartHp = null);
+    int? StartHp = null)
+{
+    /// <summary>Active skills in priority order.</summary>
+    public IReadOnlyList<EquippedSkill> Skills { get; init; } = Array.Empty<EquippedSkill>();
+
+    public int? StartMp { get; init; }
+}
 
 /// <summary>
 /// Units are on the board from the start. Reserves are enemies that enter, in order, whenever
@@ -42,4 +55,11 @@ public sealed record BattleInput(
     IReadOnlyList<UnitSpec> Reserves,
     IReadOnlyList<int> SpawnRows,
     int MaxEnemiesOnBoard,
-    ulong Seed);
+    ulong Seed)
+{
+    /// <summary>Effect handlers; null means the built-in set.</summary>
+    public EffectRegistry? Effects { get; init; }
+
+    /// <summary>Diagnostics only. It never affects the fight and is not part of the event log.</summary>
+    public Action<string>? DebugLog { get; init; }
+}

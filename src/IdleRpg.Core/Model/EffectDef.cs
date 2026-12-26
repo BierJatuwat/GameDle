@@ -3,7 +3,11 @@ using System.Collections.Generic;
 namespace IdleRpg.Core;
 
 /// <summary>Base + PerLevel x (level - 1) + StepValue x floor(level / StepEvery).</summary>
-public sealed record ScaledValue(int Base, int PerLevel, int StepEvery = 0, int StepValue = 0);
+public sealed record ScaledValue(int Base, int PerLevel, int StepEvery = 0, int StepValue = 0)
+{
+    public int At(int level) =>
+        checked(Base + PerLevel * (level - 1) + (StepEvery > 0 ? StepValue * (level / StepEvery) : 0));
+}
 
 public abstract record EffectDef;
 

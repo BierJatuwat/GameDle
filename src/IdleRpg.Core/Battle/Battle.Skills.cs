@@ -1,0 +1,484 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace IdleRpg.Core;
+
+/// <summary>Cooldowns, MP, aiming, casting and what effects do to units.</summary>
+internal sealed partial class Battle
+{
+    // MP fractions are kept in basis points of a point.
+    private const int MpFractionsPerPoint = Bp.One;
+
+    // Tick step 1.
+    private void ExpireEffects()
+    {
+        foreach (var unit in _units.Where(u => u.Alive))
+        {
+            for (var i = 0; i < unit.Shields.Count; i++)
+            {
+                if (unit.Shields[i].ExpiresAt <= _now)
+                {
+                    _events.Add(new ShieldBreakEvent(_now, unit.Id, unit.Shields[i].SourceId, true));
+                    unit.Shields.RemoveAt(i--);
+                }
+            }
+        }
+    }
+
+    // Tick step 2.
+    private void ApplyPeriodicEffects()
+    {
+        if (_now == 0 || _now % _config.OverTimeIntervalMs != 0)
+        {
+            return;
+        }
+
+        foreach (var unit in _units.Where(u => u.Alive))
+        {
+            unit.MpFraction += (long)unit.Stats.MaxMp * unit.Stats.MpRegenBpPerSec
+                * _config.OverTimeIntervalMs / 1000;
+            unit.Mp = (int)Math.Min(unit.Stats.MaxMp, unit.Mp + unit.MpFraction / MpFractionsPerPoint);
+            unit.MpFraction %= MpFractionsPerPoint;
+        }
+    }
+
+    // Tick step 3.
+    private void ResolveCasts()
+    {
+        foreach (var unit in _units)
+        {
+            if (!unit.Alive || unit.Casting is not { } cast || cast.ResolveAt > _now)
+            {
+                continue;
+            }
+
+            unit.Casting = null;
+            var aim = Reaim(unit, cast);
+            if (aim is null)
+            {
+                unit.Mp = Math.Min(unit.Stats.MaxMp, unit.Mp + cast.Skill.Def.MpCost);
+                _events.Add(new CastInterruptedEvent(_now, unit.Id, cast.Skill.Def.Id, CastInterruptReason.NoTarget));
+                continue;
+            }
+
+            Release(unit, cast.Skill, aim);
+        }
+    }
+
+    internal void CancelCast(BattleUnit unit, CastInterruptReason reason)
+    {
+        if (unit.Casting is not { } cast)
+        {
+            return;
+        }
+
+        unit.Casting = null;
+
+        // The MP stays spent; an interrupted cooldown has half its remaining time left.
+        var remaining = unit.SkillReadyAt[cast.SkillIndex] - _now;
+        unit.SkillReadyAt[cast.SkillIndex] = _now + Math.Max(0, remaining) / 2;
+        _events.Add(new CastInterruptedEvent(_now, unit.Id, cast.Skill.Def.Id, reason));
+    }
+
+    internal void Debug(string message) => _input.DebugLog?.Invoke(message);
+
+    private bool TryUseSkill(BattleUnit unit)
+    {
+        for (var i = 0; i < unit.Spec.Skills.Count; i++)
+        {
+            var skill = unit.Spec.Skills[i];
+            if (skill.Def.Kind != SkillKind.Active
+                || unit.SkillReadyAt[i] > _now
+                || unit.Mp < skill.Def.MpCost
+                || !_conditions.CasterAllows(unit, skill, _units))
+            {
+                continue;
+            }
+
+            var aim = Aim(unit, skill, checkConditions: true);
+            if (aim is null)
+            {
+                continue;
+            }
+
+            StartCast(unit, i, skill, aim);
+            return true;
+        }
+
+        return false;
+    }
+
+    private void StartCast(BattleUnit unit, int index, EquippedSkill skill, CastAim aim)
+    {
+        var def = skill.Def;
+        unit.Mp -= def.MpCost;
+        unit.SkillReadyAt[index] = _now + def.CooldownMs;
+        unit.Facing = aim.Facing;
+
+        var castMs = def.CastTimeMs > 0 ? def.CastTimeMs
+            : def.IsBig && unit.Side == Side.Player ? _config.BigCastTimeMs : 0;
+        if (castMs == 0)
+        {
+            Release(unit, skill, aim);
+            return;
+        }
+
+        unit.Casting = new PendingCast(index, skill, aim, _now + castMs);
+        _events.Add(new CastStartEvent(
+            _now, unit.Id, def.Id, castMs, aim.Primary?.Id ?? 0, aim.Facing, aim.Cells));
+    }
+
+    /// <summary>The aim at the moment the cast goes off, or null if nothing is left to hit.</summary>
+    private CastAim? Reaim(BattleUnit unit, PendingCast cast)
+    {
+        // A chosen unit stays the target while it lives; areas are aimed again.
+        var primary = cast.Aim.Primary;
+        if (primary is null)
+        {
+            return Aim(unit, cast.Skill, checkConditions: false);
+        }
+
+        if (!primary.Alive || cast.Skill.Def.Targeting!.Shape.Type == ShapeType.Chain)
+        {
+            return Aim(unit, cast.Skill, checkConditions: false, preferred: primary);
+        }
+
+        // The target may have moved during the cast.
+        var facing = primary == unit ? unit.Facing : unit.Cell.DirectionTo(primary.Cell);
+        return cast.Aim with { Cells = new[] { primary.Cell }, Facing = facing };
+    }
+
+    private void Release(BattleUnit unit, EquippedSkill skill, CastAim aim)
+    {
+        unit.Facing = aim.Facing;
+        unit.BusyUntil = _now + _config.ActionLockMs;
+        _events.Add(new CastEvent(
+            _now, unit.Id, skill.Def.Id, aim.Primary?.Id ?? 0, aim.Facing, aim.Cells, unit.Mp));
+
+        var perCast = new EffectContext(this, unit, aim.Primary ?? aim.Targets[0], skill);
+        var perTarget = new List<(EffectDef Effect, IEffectHandler Handler)>();
+        foreach (var effect in skill.Def.Effects)
+        {
+            var handler = _effects.Find(effect);
+            if (handler is null)
+            {
+                Debug($"t={_now} {skill.Def.Id}: no handler for {effect.GetType().Name}, skipped");
+            }
+            else if (handler.PerCast(effect))
+            {
+                handler.Apply(perCast, effect);
+            }
+            else
+            {
+                perTarget.Add((effect, handler));
+            }
+        }
+
+        // Targets in id order; all of one target's effects before the next target.
+        foreach (var target in aim.Targets)
+        {
+            var context = new EffectContext(this, unit, target, skill);
+            foreach (var (effect, handler) in perTarget)
+            {
+                if (target.Hp <= 0 || context.Missed)
+                {
+                    break;
+                }
+
+                handler.Apply(context, effect);
+            }
+        }
+    }
+
+    private bool IsAffected(BattleUnit caster, BattleUnit unit, Affects affects)
+    {
+        if (!unit.Alive)
+        {
+            return false;
+        }
+
+        switch (affects)
+        {
+            case Affects.Enemies:
+                return unit.Side != caster.Side;
+            case Affects.Allies:
+                return unit.Side == caster.Side;
+            case Affects.Summons:
+                return unit.Side == caster.Side && unit.Spec.Tags.Contains(UnitTag.Summon);
+            default:
+                return unit == caster;
+        }
+    }
+
+    /// <summary>Picks targets for a skill, or null when it cannot (or should not) be used.</summary>
+    private CastAim? Aim(BattleUnit caster, EquippedSkill skill, bool checkConditions, BattleUnit? preferred = null)
+    {
+        var targeting = skill.Def.Targeting
+            ?? throw new ArgumentException($"Active skill '{skill.Def.Id}' has no targeting.");
+        var candidates = _units.Where(u => IsAffected(caster, u, targeting.Affects)).ToList();
+        if (candidates.Count == 0)
+        {
+            return null;
+        }
+
+        var shape = targeting.Shape;
+        var currentCell = (preferred ?? caster.Target) is { Alive: true } current ? current.Cell : (HexCell?)null;
+        var cellsOf = candidates.Select(u => u.Cell).ToList();
+        CastAim? aim;
+
+        if (targeting.Affects == Affects.Self)
+        {
+            aim = new CastAim(caster, new[] { caster }, new[] { caster.Cell }, caster.Facing);
+        }
+        else if (shape.Type == ShapeType.Cone || shape.Type == ShapeType.Line)
+        {
+            var area = AreaAim.BestDirection(
+                d => shape.Type == ShapeType.Cone
+                    ? HexShapes.Cone(_board, caster.Cell, d, shape.Depth)
+                    : HexShapes.Line(_board, caster.Cell, d, shape.Length),
+                cellsOf, currentCell);
+            aim = AreaCast(area.Cells, candidates, area.Choice);
+        }
+        else if (shape.Type == ShapeType.Circle || shape.Type == ShapeType.Wall)
+        {
+            var centers = _board.Cells().Where(c => c.DistanceTo(caster.Cell) <= targeting.Range);
+            var area = AreaAim.BestCenter(
+                centers,
+                c => shape.Type == ShapeType.Circle
+                    ? HexShapes.Circle(_board, c, shape.Radius)
+                    : HexShapes.Wall(_board, c, shape.Width),
+                cellsOf, currentCell)!;
+            var facing = area.Choice == caster.Cell ? caster.Facing : caster.Cell.DirectionTo(area.Choice);
+            aim = AreaCast(area.Cells, candidates, facing);
+        }
+        else
+        {
+            aim = UnitCast(caster, skill, candidates, checkConditions, preferred);
+        }
+
+        if (aim is null || aim.Targets.Count == 0)
+        {
+            return null;
+        }
+
+        if (checkConditions)
+        {
+            var area = aim.Primary is null || shape.Type == ShapeType.Chain;
+            if (!aim.Targets.Any(t => _conditions.Qualifies(skill, t))
+                || ((area || skill.Conditions is not null) && !_conditions.EnoughHits(
+                    skill, aim.Targets.Count,
+                    _units.Count(u => u.Alive && u.Side != caster.Side), _reserves.Count > 0)))
+            {
+                return null;
+            }
+
+            foreach (var effect in skill.Def.Effects)
+            {
+                if (_effects.Find(effect) is { } handler
+                    && !handler.CanUse(new EffectContext(this, caster, aim.Primary ?? aim.Targets[0], skill), effect))
+                {
+                    return null;
+                }
+            }
+        }
+
+        return aim;
+    }
+
+    private static CastAim AreaCast(IReadOnlyList<HexCell> cells, List<BattleUnit> candidates, int facing) =>
+        new CastAim(null, candidates.Where(u => cells.Contains(u.Cell)).ToArray(), cells, facing);
+
+    private CastAim? UnitCast(
+        BattleUnit caster, EquippedSkill skill, List<BattleUnit> candidates,
+        bool checkConditions, BattleUnit? preferred)
+    {
+        var targeting = skill.Def.Targeting!;
+        BattleUnit? best = preferred is { Alive: true } && candidates.Contains(preferred) ? preferred : null;
+        if (best is null)
+        {
+            foreach (var unit in candidates)
+            {
+                if (unit.Cell.DistanceTo(caster.Cell) <= targeting.Range
+                    && (!checkConditions || _conditions.Qualifies(skill, unit))
+                    && (best is null || _conditions.Prefer(skill, unit, best)))
+                {
+                    best = unit;
+                }
+            }
+        }
+
+        if (best is null)
+        {
+            return null;
+        }
+
+        var facing = best == caster ? caster.Facing : caster.Cell.DirectionTo(best.Cell);
+        if (targeting.Shape.Type != ShapeType.Chain)
+        {
+            return new CastAim(best, new[] { best }, new[] { best.Cell }, facing);
+        }
+
+        var cells = HexShapes.Chain(
+            _board, best.Cell, candidates.Select(u => u.Cell).ToList(),
+            targeting.Shape.Count, _config.ChainHopRange);
+        var targets = candidates.Where(u => cells.Contains(u.Cell)).ToArray();
+        return new CastAim(best, targets, cells, facing);
+    }
+
+    internal BattleUnit? NextTargetInRange(BattleUnit caster, EquippedSkill skill) =>
+        _units.FirstOrDefault(u => IsAffected(caster, u, skill.Def.Targeting!.Affects)
+            && u.Cell.DistanceTo(caster.Cell) <= skill.Def.Targeting!.Range);
+
+    private void ApplyDamage(
+        BattleUnit source, BattleUnit target, string sourceId, int amount, bool crit, AtkType type)
+    {
+        var remaining = amount;
+        var broken = new List<string>();
+        while (remaining > 0 && target.Shields.Count > 0)
+        {
+            var shield = target.Shields[0];
+            var taken = Math.Min(remaining, shield.Amount);
+            shield.Amount -= taken;
+            remaining -= taken;
+            if (shield.Amount == 0)
+            {
+                broken.Add(shield.SourceId);
+                target.Shields.RemoveAt(0);
+            }
+        }
+
+        var lost = Math.Min(remaining, target.Hp);
+        target.Hp -= lost;
+        source.DamageDealt += lost;
+        target.DamageTaken += lost;
+        _events.Add(new DamageEvent(
+            _now, source.Id, target.Id, sourceId, amount, amount - remaining, target.Hp, crit, type));
+        foreach (var shieldSource in broken)
+        {
+            _events.Add(new ShieldBreakEvent(_now, target.Id, shieldSource, false));
+        }
+    }
+
+    internal void Heal(BattleUnit caster, BattleUnit target, string sourceId, int amount)
+    {
+        var healed = Math.Max(0, Math.Min(amount, target.MaxHp - target.Hp));
+        target.Hp += healed;
+        _events.Add(new HealEvent(_now, caster.Id, target.Id, sourceId, healed, target.Hp));
+    }
+
+    /// <summary>The same skill from the same caster replaces its earlier shield.</summary>
+    internal void AddShield(BattleUnit caster, BattleUnit target, string sourceId, int amount, int durationMs)
+    {
+        if (amount <= 0)
+        {
+            return;
+        }
+
+        target.Shields.RemoveAll(s => s.CasterId == caster.Id && s.SourceId == sourceId);
+        var expiresAt = _now + durationMs;
+        var index = target.Shields.FindIndex(s => s.ExpiresAt > expiresAt);
+        target.Shields.Insert(
+            index < 0 ? target.Shields.Count : index, new ActiveShield(caster.Id, sourceId, amount, expiresAt));
+        _events.Add(new ShieldGainEvent(_now, caster.Id, target.Id, sourceId, amount, durationMs));
+    }
+
+    /// <summary>Moves the target one cell at a time away from (or toward) the caster.</summary>
+    internal void Push(BattleUnit caster, BattleUnit target, int distance, bool pull)
+    {
+        if (target.IsBoss || target == caster)
+        {
+            return;
+        }
+
+        var direction = caster.Cell.DirectionTo(target.Cell);
+        if (pull)
+        {
+            direction = HexCell.WrapDirection(direction + HexCell.DirectionCount / 2);
+        }
+
+        for (var i = 0; i < distance; i++)
+        {
+            var from = target.Cell;
+            var to = from.Neighbor(direction);
+            if (!_board.IsFree(to))
+            {
+                return;
+            }
+
+            Relocate(target, to);
+            _events.Add(new MoveEvent(_now, target.Id, from, to, 0, target.Facing));
+        }
+    }
+
+    /// <summary>
+    /// The wanted cell is directly behind the target (JumpBehind) or any neighbor of the farthest
+    /// enemy (JumpToFarthest); if taken, the free neighbor of the target closest to it.
+    /// </summary>
+    internal (HexCell Cell, BattleUnit Target)? JumpDestination(BattleUnit caster, BattleUnit target, DisplaceMode mode)
+    {
+        HexCell wanted;
+        if (mode == DisplaceMode.JumpToFarthest)
+        {
+            BattleUnit? farthest = null;
+            foreach (var enemy in Enemies(caster))
+            {
+                var further = farthest is null
+                    ? 1
+                    : enemy.Cell.DistanceTo(caster.Cell) - farthest.Cell.DistanceTo(caster.Cell);
+                if (further > 0 || (further == 0 && enemy.Hp < farthest!.Hp))
+                {
+                    farthest = enemy;
+                }
+            }
+
+            if (farthest is null)
+            {
+                return null;
+            }
+
+            target = farthest;
+            wanted = caster.Cell;
+        }
+        else
+        {
+            wanted = target.Cell.Offset(target.Facing + HexCell.DirectionCount / 2);
+        }
+
+        HexCell? best = null;
+        for (var direction = 0; direction < HexCell.DirectionCount; direction++)
+        {
+            var cell = target.Cell.Neighbor(direction);
+            if (_board.IsFree(cell) && (best is null || cell.DistanceTo(wanted) < best.Value.DistanceTo(wanted)))
+            {
+                best = cell;
+            }
+        }
+
+        return best is { } found ? (found, target) : null;
+    }
+
+    internal void Jump(BattleUnit caster, BattleUnit target, DisplaceMode mode)
+    {
+        if (JumpDestination(caster, target, mode) is not { } destination)
+        {
+            return;
+        }
+
+        var from = caster.Cell;
+        Relocate(caster, destination.Cell);
+        caster.Facing = destination.Cell.DirectionTo(destination.Target.Cell);
+        _events.Add(new JumpEvent(_now, caster.Id, from, destination.Cell, caster.Facing));
+    }
+
+    private void Relocate(BattleUnit unit, HexCell to)
+    {
+        _board.Release(unit.Cell);
+        if (!_board.TryOccupy(to, unit.Id))
+        {
+            throw new InvalidOperationException("Moved into a cell that is not free.");
+        }
+
+        unit.Cell = to;
+    }
+}

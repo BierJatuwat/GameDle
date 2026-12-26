@@ -1,0 +1,66 @@
+using System;
+using System.Collections.Generic;
+
+namespace IdleRpg.Core;
+
+public interface IUnitView
+{
+    int Id { get; }
+
+    Side Side { get; }
+
+    HexCell Cell { get; }
+
+    int Facing { get; }
+
+    int Hp { get; }
+
+    int MaxHp { get; }
+}
+
+public interface IEffectHandler
+{
+    /// <summary>True for effects that act once per cast (on the caster) instead of once per target.</summary>
+    bool PerCast(EffectDef effect);
+
+    /// <summary>False makes the skill unusable right now.</summary>
+    bool CanUse(EffectContext context, EffectDef effect);
+
+    void Apply(EffectContext context, EffectDef effect);
+}
+
+/// <summary>
+/// Maps effects to handlers, so new effect kinds are added without touching the battle loop.
+/// Effects without a handler are skipped.
+/// </summary>
+public sealed class EffectRegistry
+{
+    private readonly Dictionary<Type, IEffectHandler> _byType = new Dictionary<Type, IEffectHandler>();
+    private readonly Dictionary<string, IEffectHandler> _custom =
+        new Dictionary<string, IEffectHandler>(StringComparer.Ordinal);
+
+    public static EffectRegistry CreateDefault()
+    {
+        var registry = new EffectRegistry();
+        registry.Register<DamageEffect>(new DamageHandler());
+        registry.Register<HealEffect>(new HealHandler());
+        registry.Register<ShieldEffect>(new ShieldHandler());
+        registry.Register<DisplaceEffect>(new DisplaceHandler());
+        return registry;
+    }
+
+    public void Register<T>(IEffectHandler handler) where T : EffectDef => _byType[typeof(T)] = handler;
+
+    public void RegisterCustom(string name, IEffectHandler handler) => _custom[name] = handler;
+
+    public IEffectHandler? Find(EffectDef effect)
+    {
+        IEffectHandler? handler;
+        if (effect is CustomEffect custom)
+        {
+            return _custom.TryGetValue(custom.Handler, out handler) ? handler : null;
+        }
+
+        return _byType.TryGetValue(effect.GetType(), out handler) ? handler : null;
+    }
+}

@@ -8,454 +8,438 @@ namespace IdleRpg.Core;
 public static class BattleEngine
 {
     public static BattleResult Run(BattleInput input) => new Battle(input).Run();
+}
 
-    private sealed class Battle
+/// <summary>State and tick loop of one fight. Skill handling is in Battle.Skills.cs.</summary>
+internal sealed partial class Battle
+{
+    private const string BasicAttackSource = "basic";
+
+    // Facing toward the other side: direction 1 goes up a row, direction 4 down a row.
+    private const int PlayerFacing = 1;
+    private const int EnemyFacing = 4;
+
+    private const int MaxCircleSteps = HexCell.DirectionCount / 2;
+
+    private readonly BattleInput _input;
+    private readonly CombatConfig _config;
+    private readonly Board _board;
+    private readonly Pcg32 _rng;
+    private readonly EffectRegistry _effects;
+    private readonly ConditionEvaluator _conditions;
+    private readonly Queue<UnitSpec> _reserves;
+    private readonly List<BattleUnit> _units = new List<BattleUnit>(); // index = id - 1
+    private readonly List<BattleEvent> _events = new List<BattleEvent>();
+    private int _wave;
+    private int _now;
+
+    public Battle(BattleInput input)
     {
-        private const string BasicAttackSource = "basic";
-
-        // Facing toward the other side: direction 1 goes up a row, direction 4 down a row.
-        private const int PlayerFacing = 1;
-        private const int EnemyFacing = 4;
-
-        private const int MaxCircleSteps = HexCell.DirectionCount / 2;
-
-        private readonly BattleInput _input;
-        private readonly CombatConfig _config;
-        private readonly Board _board;
-        private readonly Pcg32 _rng;
-        private readonly Queue<UnitSpec> _reserves;
-        private readonly List<BattleUnit> _units = new List<BattleUnit>(); // index = id - 1
-        private readonly List<BattleEvent> _events = new List<BattleEvent>();
-        private int _wave;
-        private int _now;
-
-        public Battle(BattleInput input)
+        _input = input;
+        _config = input.Config;
+        _board = new Board(_config.Board.Cols, _config.Board.Rows);
+        _rng = new Pcg32(input.Seed);
+        _conditions = new ConditionEvaluator(_config);
+        _reserves = new Queue<UnitSpec>(input.Reserves);
+        _effects = input.Effects ?? EffectRegistry.CreateDefault();
+        if (_config.TickMs <= 0)
         {
-            _input = input;
-            _config = input.Config;
-            _board = new Board(_config.Board.Cols, _config.Board.Rows);
-            _rng = new Pcg32(input.Seed);
-            _reserves = new Queue<UnitSpec>(input.Reserves);
-            if (_config.TickMs <= 0)
-            {
-                throw new ArgumentException("tickMs must be positive.", nameof(input));
-            }
+            throw new ArgumentException("tickMs must be positive.", nameof(input));
+        }
 
-            if (input.Reserves.Any(r => r.Side != Side.Enemy))
+        if (input.Reserves.Any(r => r.Side != Side.Enemy))
+        {
+            throw new ArgumentException("Reserves must be enemies.", nameof(input));
+        }
+    }
+
+    public BattleResult Run()
+    {
+        PlaceStartingUnits();
+        for (_now = 0; _now < _config.MaxDurationMs; _now += _config.TickMs)
+        {
+            ExpireEffects();
+            ApplyPeriodicEffects();
+            ResolveCasts();
+            Act();
+            RemoveDead();
+            SpawnReserves();
+
+            var outcome = CheckOutcome();
+            if (outcome is not null)
             {
-                throw new ArgumentException("Reserves must be enemies.", nameof(input));
+                return Finish(outcome.Value, EndReason.Elimination);
             }
         }
 
-        public BattleResult Run()
-        {
-            PlaceStartingUnits();
-            for (_now = 0; _now < _config.MaxDurationMs; _now += _config.TickMs)
-            {
-                ExpireEffects();
-                ApplyPeriodicEffects();
-                ResolveCasts();
-                Act();
-                RemoveDead();
-                SpawnReserves();
+        _now = _config.MaxDurationMs;
+        return Finish(BattleOutcome.Defeat, EndReason.Timeout);
+    }
 
-                var outcome = CheckOutcome();
-                if (outcome is not null)
+    private void Act()
+    {
+        foreach (var unit in _units)
+        {
+            if (unit.Alive && unit.Casting is null && unit.BusyUntil <= _now)
+            {
+                Decide(unit);
+            }
+        }
+    }
+
+    private void Decide(BattleUnit unit)
+    {
+        var target = UpdateTarget(unit);
+        if (TryUseSkill(unit) || target is null)
+        {
+            return;
+        }
+
+        if (unit.Spec.Behavior == Behavior.KeepDistance && TryRetreat(unit, target))
+        {
+            return;
+        }
+
+        if (unit.Spec.Behavior == Behavior.Flanker && TryCircle(unit, target))
+        {
+            return;
+        }
+
+        if (unit.Cell.DistanceTo(target.Cell) <= unit.Stats.AttackRange)
+        {
+            if (unit.NextAttackAt <= _now)
+            {
+                BasicAttack(unit, target);
+                return;
+            }
+
+            if (unit.Spec.Behavior == Behavior.GuardBack)
+            {
+                TryReturnToWard(unit, target);
+            }
+
+            return;
+        }
+
+        Approach(unit, target);
+    }
+
+    private BattleUnit? UpdateTarget(BattleUnit unit)
+    {
+        var target = unit.Target;
+        var leash = unit.Stats.AttackRange * _config.Behavior.RetargetRangeMultiplier;
+        if (target is null || !target.Alive || unit.Cell.DistanceTo(target.Cell) > leash)
+        {
+            unit.Target = Targeting.Choose(unit, _units, _config.Behavior);
+            if (unit.Target != target)
+            {
+                unit.Positioned = false;
+                unit.CircleSteps = 0;
+            }
+        }
+
+        return unit.Target;
+    }
+
+    private bool TryRetreat(BattleUnit unit, BattleUnit target)
+    {
+        if (unit.NextRetreatAt > _now
+            || !Enemies(unit).Any(e => e.Cell.DistanceTo(unit.Cell) == 1))
+        {
+            return false;
+        }
+
+        HexCell? best = null;
+        for (var direction = 0; direction < HexCell.DirectionCount; direction++)
+        {
+            var cell = unit.Cell.Neighbor(direction);
+            if (!_board.IsFree(cell) || Enemies(unit).Any(e => e.Cell.DistanceTo(cell) < 2))
+            {
+                continue;
+            }
+
+            // Prefer a cell that can still reach the target, else the first safe one.
+            if (cell.DistanceTo(target.Cell) <= unit.Stats.AttackRange)
+            {
+                best = cell;
+                break;
+            }
+
+            best ??= cell;
+        }
+
+        if (best is null)
+        {
+            return false;
+        }
+
+        unit.NextRetreatAt = _now + _config.Behavior.RetreatCooldownMs;
+        Move(unit, best.Value, target);
+        return true;
+    }
+
+    /// <summary>Walks a flanker round to the target's rear before it starts attacking.</summary>
+    private bool TryCircle(BattleUnit unit, BattleUnit target)
+    {
+        if (unit.Cell.IsBehind(target.Cell, target.Facing))
+        {
+            unit.Positioned = true;
+        }
+
+        var inRange = unit.Cell.DistanceTo(target.Cell) <= unit.Stats.AttackRange;
+        if (unit.Positioned || !inRange)
+        {
+            return false;
+        }
+
+        var path = _board.FindPath(unit.Cell, c => c.IsBehind(target.Cell, target.Facing));
+        if (path is null || path.Count == 0 || unit.CircleSteps >= MaxCircleSteps)
+        {
+            unit.Positioned = true;
+            return false;
+        }
+
+        unit.CircleSteps++;
+        Move(unit, path[0], target);
+        return true;
+    }
+
+    private void Approach(BattleUnit unit, BattleUnit target)
+    {
+        bool InRange(HexCell c) => c.DistanceTo(target.Cell) <= unit.Stats.AttackRange;
+
+        IReadOnlyList<HexCell>? path = null;
+        switch (unit.Spec.Behavior)
+        {
+            case Behavior.Flanker:
+                path = _board.FindPath(unit.Cell, c => c.IsBehind(target.Cell, target.Facing))
+                    ?? _board.FindPath(unit.Cell, InRange);
+                break;
+            case Behavior.GuardBack:
+                var ward = Targeting.Ward(unit, _units);
+                if (ward is null)
                 {
-                    return Finish(outcome.Value, EndReason.Elimination);
+                    path = _board.FindPath(unit.Cell, InRange);
+                    break;
                 }
-            }
 
-            _now = _config.MaxDurationMs;
-            return Finish(BattleOutcome.Defeat, EndReason.Timeout);
-        }
-
-        // Tick steps 1-3 have nothing to do until skills and statuses exist.
-        private void ExpireEffects()
-        {
-        }
-
-        private void ApplyPeriodicEffects()
-        {
-        }
-
-        private void ResolveCasts()
-        {
-        }
-
-        private bool TryUseSkill(BattleUnit unit) => false;
-
-        private void Act()
-        {
-            foreach (var unit in _units)
-            {
-                if (unit.Alive && unit.BusyUntil <= _now)
+                path = _board.FindPath(unit.Cell, c => InRange(c) && NearWard(c, ward));
+                if (path is null)
                 {
-                    Decide(unit);
-                }
-            }
-        }
-
-        private void Decide(BattleUnit unit)
-        {
-            var target = UpdateTarget(unit);
-            if (TryUseSkill(unit) || target is null)
-            {
-                return;
-            }
-
-            if (unit.Spec.Behavior == Behavior.KeepDistance && TryRetreat(unit, target))
-            {
-                return;
-            }
-
-            if (unit.Spec.Behavior == Behavior.Flanker && TryCircle(unit, target))
-            {
-                return;
-            }
-
-            if (unit.Cell.DistanceTo(target.Cell) <= unit.Stats.AttackRange)
-            {
-                if (unit.NextAttackAt <= _now)
-                {
-                    BasicAttack(unit, target);
+                    TryReturnToWard(unit, target);
                     return;
                 }
 
-                if (unit.Spec.Behavior == Behavior.GuardBack)
-                {
-                    TryReturnToWard(unit, target);
-                }
-
-                return;
-            }
-
-            Approach(unit, target);
+                break;
+            default:
+                path = _board.FindPath(unit.Cell, InRange);
+                break;
         }
 
-        private BattleUnit? UpdateTarget(BattleUnit unit)
+        if (path is { Count: > 0 })
         {
-            var target = unit.Target;
-            var leash = unit.Stats.AttackRange * _config.Behavior.RetargetRangeMultiplier;
-            if (target is null || !target.Alive || unit.Cell.DistanceTo(target.Cell) > leash)
-            {
-                unit.Target = Targeting.Choose(unit, _units, _config.Behavior);
-                if (unit.Target != target)
-                {
-                    unit.Positioned = false;
-                    unit.CircleSteps = 0;
-                }
-            }
-
-            return unit.Target;
-        }
-
-        private bool TryRetreat(BattleUnit unit, BattleUnit target)
-        {
-            if (unit.NextRetreatAt > _now
-                || !Enemies(unit).Any(e => e.Cell.DistanceTo(unit.Cell) == 1))
-            {
-                return false;
-            }
-
-            HexCell? best = null;
-            for (var direction = 0; direction < HexCell.DirectionCount; direction++)
-            {
-                var cell = unit.Cell.Neighbor(direction);
-                if (!_board.IsFree(cell) || Enemies(unit).Any(e => e.Cell.DistanceTo(cell) < 2))
-                {
-                    continue;
-                }
-
-                // Prefer a cell that can still reach the target, else the first safe one.
-                if (cell.DistanceTo(target.Cell) <= unit.Stats.AttackRange)
-                {
-                    best = cell;
-                    break;
-                }
-
-                best ??= cell;
-            }
-
-            if (best is null)
-            {
-                return false;
-            }
-
-            unit.NextRetreatAt = _now + _config.Behavior.RetreatCooldownMs;
-            Move(unit, best.Value, target);
-            return true;
-        }
-
-        /// <summary>Walks a flanker round to the target's rear before it starts attacking.</summary>
-        private bool TryCircle(BattleUnit unit, BattleUnit target)
-        {
-            if (unit.Cell.IsBehind(target.Cell, target.Facing))
-            {
-                unit.Positioned = true;
-            }
-
-            var inRange = unit.Cell.DistanceTo(target.Cell) <= unit.Stats.AttackRange;
-            if (unit.Positioned || !inRange)
-            {
-                return false;
-            }
-
-            var path = _board.FindPath(unit.Cell, c => c.IsBehind(target.Cell, target.Facing));
-            if (path is null || path.Count == 0 || unit.CircleSteps >= MaxCircleSteps)
-            {
-                unit.Positioned = true;
-                return false;
-            }
-
-            unit.CircleSteps++;
             Move(unit, path[0], target);
-            return true;
+        }
+    }
+
+    private bool NearWard(HexCell cell, BattleUnit ward) =>
+        cell.DistanceTo(ward.Cell) <= _config.Behavior.GuardBackMaxDistance;
+
+    private void TryReturnToWard(BattleUnit unit, BattleUnit target)
+    {
+        var ward = Targeting.Ward(unit, _units);
+        if (ward is null || NearWard(unit.Cell, ward))
+        {
+            return;
         }
 
-        private void Approach(BattleUnit unit, BattleUnit target)
+        var path = _board.FindPath(unit.Cell, c => NearWard(c, ward));
+        if (path is { Count: > 0 })
         {
-            bool InRange(HexCell c) => c.DistanceTo(target.Cell) <= unit.Stats.AttackRange;
+            Move(unit, path[0], target);
+        }
+    }
 
-            IReadOnlyList<HexCell>? path = null;
-            switch (unit.Spec.Behavior)
-            {
-                case Behavior.Flanker:
-                    path = _board.FindPath(unit.Cell, c => c.IsBehind(target.Cell, target.Facing))
-                        ?? _board.FindPath(unit.Cell, InRange);
-                    break;
-                case Behavior.GuardBack:
-                    var ward = Targeting.Ward(unit, _units);
-                    if (ward is null)
-                    {
-                        path = _board.FindPath(unit.Cell, InRange);
-                        break;
-                    }
+    private void Move(BattleUnit unit, HexCell to, BattleUnit target)
+    {
+        var from = unit.Cell;
+        Relocate(unit, to);
+        unit.Facing = to.DirectionTo(target.Cell);
+        unit.BusyUntil = _now + unit.Stats.MoveMsPerHex;
+        _events.Add(new MoveEvent(_now, unit.Id, from, to, unit.Stats.MoveMsPerHex, unit.Facing));
+    }
 
-                    path = _board.FindPath(unit.Cell, c => InRange(c) && NearWard(c, ward));
-                    if (path is null)
-                    {
-                        TryReturnToWard(unit, target);
-                        return;
-                    }
+    private void BasicAttack(BattleUnit unit, BattleUnit target)
+    {
+        unit.Facing = unit.Cell.DirectionTo(target.Cell);
+        unit.NextAttackAt = _now + unit.Stats.AttackIntervalMs;
+        _events.Add(new BasicAttackEvent(_now, unit.Id, target.Id, unit.Facing));
+        Strike(unit, target, unit.Spec.BasicAttackAtk, _config.BasicAttackBp, BasicAttackSource);
+    }
 
-                    break;
-                default:
-                    path = _board.FindPath(unit.Cell, InRange);
-                    break;
-            }
-
-            if (path is { Count: > 0 })
-            {
-                Move(unit, path[0], target);
-            }
+    /// <summary>One hit on one target. Roll order: hit, crit, variance.</summary>
+    internal bool Strike(
+        BattleUnit unit, BattleUnit target, AtkType atkType, int skillBp, string sourceId,
+        bool neverMiss = false, int damageDealtBp = 0)
+    {
+        var hitBp = DamageFormula.HitChanceBp(_config, unit.Stats.AccuracyBp, 0, target.Stats.EvasionBp);
+        if (!neverMiss && !_rng.Roll(hitBp))
+        {
+            _events.Add(new MissEvent(_now, unit.Id, target.Id, sourceId));
+            return false;
         }
 
-        private bool NearWard(HexCell cell, BattleUnit ward) =>
-            cell.DistanceTo(ward.Cell) <= _config.Behavior.GuardBackMaxDistance;
+        var crit = _rng.Roll(unit.Stats.CritChanceBp);
+        var variance = _rng.NextInt(_config.VarianceMinBp, _config.VarianceMaxBp);
+        var (atk, type) = DamageFormula.SelectAtk(atkType, unit.Stats.PAtk, unit.Stats.MAtk);
+        var defense = type == AtkType.M ? target.Stats.MagicResist : target.Stats.Armor;
+        var amount = DamageFormula.Damage(
+            _config, atk, skillBp, damageDealtBp, 0, crit, unit.Stats.CritDamageBp, variance, defense);
 
-        private void TryReturnToWard(BattleUnit unit, BattleUnit target)
+        ApplyDamage(unit, target, sourceId, amount, crit, type);
+        return true;
+    }
+
+    private void RemoveDead()
+    {
+        foreach (var unit in _units)
         {
-            var ward = Targeting.Ward(unit, _units);
-            if (ward is null || NearWard(unit.Cell, ward))
+            if (!unit.Removed && unit.Hp <= 0)
             {
-                return;
-            }
-
-            var path = _board.FindPath(unit.Cell, c => NearWard(c, ward));
-            if (path is { Count: > 0 })
-            {
-                Move(unit, path[0], target);
+                unit.Removed = true;
+                _board.Release(unit.Cell);
+                CancelCast(unit, CastInterruptReason.Death);
+                _events.Add(new DeathEvent(_now, unit.Id));
             }
         }
+    }
 
-        private void Move(BattleUnit unit, HexCell to, BattleUnit target)
+    private BattleOutcome? CheckOutcome()
+    {
+        // Defeat first: both sides falling together counts as a loss.
+        if (!_units.Any(u => u.IsCharacter && u.Alive))
         {
-            var from = unit.Cell;
-            _board.Release(from);
-            if (!_board.TryOccupy(to, unit.Id))
-            {
-                throw new InvalidOperationException("Moved into a cell that is not free.");
-            }
-
-            unit.Cell = to;
-            unit.Facing = to.DirectionTo(target.Cell);
-            unit.BusyUntil = _now + unit.Stats.MoveMsPerHex;
-            _events.Add(new MoveEvent(_now, unit.Id, from, to, unit.Stats.MoveMsPerHex, unit.Facing));
+            return BattleOutcome.Defeat;
         }
 
-        private void BasicAttack(BattleUnit unit, BattleUnit target)
+        if (_reserves.Count == 0 && !_units.Any(u => u.Side == Side.Enemy && u.Alive))
         {
-            unit.Facing = unit.Cell.DirectionTo(target.Cell);
-            unit.NextAttackAt = _now + unit.Stats.AttackIntervalMs;
-            _events.Add(new BasicAttackEvent(_now, unit.Id, target.Id, unit.Facing));
-            Strike(unit, target, unit.Spec.BasicAttackAtk, _config.BasicAttackBp, BasicAttackSource);
+            return BattleOutcome.Victory;
         }
 
-        /// <summary>One hit on one target. Roll order: hit, crit, variance.</summary>
-        private void Strike(BattleUnit unit, BattleUnit target, AtkType atkType, int skillBp, string sourceId)
+        return null;
+    }
+
+    private IEnumerable<BattleUnit> Enemies(BattleUnit unit) =>
+        _units.Where(u => u.Alive && u.Side != unit.Side);
+
+    private void PlaceStartingUnits()
+    {
+        // Ids go to characters, then companions, then enemies (stable within each group).
+        var ordered = _input.Units.OrderBy(SpawnGroup).ToList();
+        foreach (var spec in ordered)
         {
-            var hitBp = DamageFormula.HitChanceBp(_config, unit.Stats.AccuracyBp, 0, target.Stats.EvasionBp);
-            if (!_rng.Roll(hitBp))
-            {
-                _events.Add(new MissEvent(_now, unit.Id, target.Id, sourceId));
-                return;
-            }
-
-            var crit = _rng.Roll(unit.Stats.CritChanceBp);
-            var variance = _rng.NextInt(_config.VarianceMinBp, _config.VarianceMaxBp);
-            var (atk, type) = DamageFormula.SelectAtk(atkType, unit.Stats.PAtk, unit.Stats.MAtk);
-            var defense = type == AtkType.M ? target.Stats.MagicResist : target.Stats.Armor;
-            var amount = DamageFormula.Damage(
-                _config, atk, skillBp, 0, 0, crit, unit.Stats.CritDamageBp, variance, defense);
-
-            var lost = Math.Min(amount, target.Hp);
-            target.Hp -= lost;
-            unit.DamageDealt += lost;
-            target.DamageTaken += lost;
-            _events.Add(new DamageEvent(_now, unit.Id, target.Id, sourceId, amount, 0, target.Hp, crit, type));
+            _units.Add(new BattleUnit(_units.Count + 1, spec));
         }
 
-        private void RemoveDead()
+        // Fixed cells are taken first so random spawns cannot claim them.
+        foreach (var unit in _units.Where(u => u.Spec.StartCell is not null))
         {
-            foreach (var unit in _units)
-            {
-                if (!unit.Removed && unit.Hp <= 0)
-                {
-                    unit.Removed = true;
-                    _board.Release(unit.Cell);
-                    _events.Add(new DeathEvent(_now, unit.Id));
-                }
-            }
+            Place(unit, unit.Spec.StartCell!.Value);
         }
 
-        private BattleOutcome? CheckOutcome()
+        foreach (var unit in _units.Where(u => u.Spec.StartCell is null))
         {
-            // Defeat first: both sides falling together counts as a loss.
-            if (!_units.Any(u => u.IsCharacter && u.Alive))
+            if (unit.Side != Side.Enemy)
             {
-                return BattleOutcome.Defeat;
+                throw new ArgumentException($"Player unit '{unit.Spec.Name}' needs a start cell.");
             }
 
-            if (_reserves.Count == 0 && !_units.Any(u => u.Side == Side.Enemy && u.Alive))
+            var free = FreeSpawnCells();
+            if (free.Count == 0)
             {
-                return BattleOutcome.Victory;
+                throw new ArgumentException("No free spawn cell for a starting enemy.");
             }
 
-            return null;
+            Place(unit, free[_rng.NextInt(0, free.Count - 1)]);
         }
 
-        private IEnumerable<BattleUnit> Enemies(BattleUnit unit) =>
-            _units.Where(u => u.Alive && u.Side != unit.Side);
-
-        private void PlaceStartingUnits()
+        foreach (var unit in _units)
         {
-            // Ids go to characters, then companions, then enemies (stable within each group).
-            var ordered = _input.Units.OrderBy(SpawnGroup).ToList();
-            foreach (var spec in ordered)
+            EmitSpawn(unit);
+        }
+    }
+
+    private static int SpawnGroup(UnitSpec spec) =>
+        spec.Side == Side.Enemy ? 2 : spec.Tags.Contains(UnitTag.Companion) ? 1 : 0;
+
+    private void SpawnReserves()
+    {
+        var alive = _units.Count(u => u.Side == Side.Enemy && u.Alive);
+        var spawned = new List<BattleUnit>();
+        while (_reserves.Count > 0 && alive < _input.MaxEnemiesOnBoard)
+        {
+            var spec = _reserves.Peek();
+            HexCell cell;
+            if (spec.StartCell is { } fixedCell && _board.IsFree(fixedCell))
             {
-                _units.Add(new BattleUnit(_units.Count + 1, spec));
+                cell = fixedCell;
             }
-
-            // Fixed cells are taken first so random spawns cannot claim them.
-            foreach (var unit in _units.Where(u => u.Spec.StartCell is not null))
+            else
             {
-                Place(unit, unit.Spec.StartCell!.Value);
-            }
-
-            foreach (var unit in _units.Where(u => u.Spec.StartCell is null))
-            {
-                if (unit.Side != Side.Enemy)
-                {
-                    throw new ArgumentException($"Player unit '{unit.Spec.Name}' needs a start cell.");
-                }
-
                 var free = FreeSpawnCells();
                 if (free.Count == 0)
                 {
-                    throw new ArgumentException("No free spawn cell for a starting enemy.");
+                    break;
                 }
 
-                Place(unit, free[_rng.NextInt(0, free.Count - 1)]);
+                cell = free[_rng.NextInt(0, free.Count - 1)];
             }
 
-            foreach (var unit in _units)
-            {
-                EmitSpawn(unit);
-            }
+            var unit = new BattleUnit(_units.Count + 1, _reserves.Dequeue());
+            _units.Add(unit);
+            Place(unit, cell);
+            spawned.Add(unit);
+            alive++;
         }
 
-        private static int SpawnGroup(UnitSpec spec) =>
-            spec.Side == Side.Enemy ? 2 : spec.Tags.Contains(UnitTag.Companion) ? 1 : 0;
-
-        private void SpawnReserves()
+        if (spawned.Count == 0)
         {
-            var alive = _units.Count(u => u.Side == Side.Enemy && u.Alive);
-            var spawned = new List<BattleUnit>();
-            while (_reserves.Count > 0 && alive < _input.MaxEnemiesOnBoard)
-            {
-                var spec = _reserves.Peek();
-                HexCell cell;
-                if (spec.StartCell is { } fixedCell && _board.IsFree(fixedCell))
-                {
-                    cell = fixedCell;
-                }
-                else
-                {
-                    var free = FreeSpawnCells();
-                    if (free.Count == 0)
-                    {
-                        break;
-                    }
-
-                    cell = free[_rng.NextInt(0, free.Count - 1)];
-                }
-
-                var unit = new BattleUnit(_units.Count + 1, _reserves.Dequeue());
-                _units.Add(unit);
-                Place(unit, cell);
-                spawned.Add(unit);
-                alive++;
-            }
-
-            if (spawned.Count == 0)
-            {
-                return;
-            }
-
-            _events.Add(new WaveEvent(_now, ++_wave, spawned.Count));
-            foreach (var unit in spawned)
-            {
-                EmitSpawn(unit);
-            }
+            return;
         }
 
-        private List<HexCell> FreeSpawnCells() =>
-            _board.Cells().Where(c => _input.SpawnRows.Contains(c.Row) && _board.IsFree(c)).ToList();
-
-        private void Place(BattleUnit unit, HexCell cell)
+        _events.Add(new WaveEvent(_now, ++_wave, spawned.Count));
+        foreach (var unit in spawned)
         {
-            if (!_board.TryOccupy(cell, unit.Id))
-            {
-                throw new ArgumentException($"Start cell of '{unit.Spec.Name}' is outside the board or taken.");
-            }
-
-            unit.Cell = cell;
-            unit.Facing = unit.Side == Side.Player ? PlayerFacing : EnemyFacing;
+            EmitSpawn(unit);
         }
+    }
 
-        private void EmitSpawn(BattleUnit unit) =>
-            _events.Add(new SpawnEvent(
-                _now, unit.Id, unit.Side, unit.Spec.Name, unit.Cell, unit.Facing, unit.Hp, unit.Stats.MaxHp));
+    private List<HexCell> FreeSpawnCells() =>
+        _board.Cells().Where(c => _input.SpawnRows.Contains(c.Row) && _board.IsFree(c)).ToList();
 
-        private BattleResult Finish(BattleOutcome outcome, EndReason reason)
+    private void Place(BattleUnit unit, HexCell cell)
+    {
+        if (!_board.TryOccupy(cell, unit.Id))
         {
-            _events.Add(new EndEvent(_now, outcome, reason));
-            var stats = _units
-                .Select(u => new UnitBattleStats(u.Id, u.DamageDealt, u.DamageTaken, Math.Max(0, u.Hp)))
-                .ToArray();
-            return new BattleResult(
-                outcome, reason, _now, _events.AsReadOnly(), Array.AsReadOnly(stats));
+            throw new ArgumentException($"Start cell of '{unit.Spec.Name}' is outside the board or taken.");
         }
+
+        unit.Cell = cell;
+        unit.Facing = unit.Side == Side.Player ? PlayerFacing : EnemyFacing;
+    }
+
+    private void EmitSpawn(BattleUnit unit) =>
+        _events.Add(new SpawnEvent(
+            _now, unit.Id, unit.Side, unit.Spec.Name, unit.Cell, unit.Facing, unit.Hp, unit.Stats.MaxHp));
+
+    private BattleResult Finish(BattleOutcome outcome, EndReason reason)
+    {
+        _events.Add(new EndEvent(_now, outcome, reason));
+        var stats = _units
+            .Select(u => new UnitBattleStats(u.Id, u.DamageDealt, u.DamageTaken, Math.Max(0, u.Hp)))
+            .ToArray();
+        return new BattleResult(
+            outcome, reason, _now, _events.AsReadOnly(), Array.AsReadOnly(stats));
     }
 }

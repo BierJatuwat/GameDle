@@ -7,6 +7,9 @@ public sealed record PoisonConfig(int TotalBp, int DurationMs, int MaxStacks);
 public sealed record BehaviorConfig(
     int RetargetRangeMultiplier, int FlankerSearchRange, int GuardBackMaxDistance, int RetreatCooldownMs);
 
+/// <summary>Thresholds of the default per-category skill conditions.</summary>
+public sealed record SkillConditionConfig(int FinisherHpBelowBp, int HealHpBelowBp, int BuffEnemyRange);
+
 public sealed record CombatConfig(
     int TickMs,
     int MaxDurationMs,
@@ -29,4 +32,6 @@ public sealed record CombatConfig(
     int MaxGaugeUses,
     int OverTimeIntervalMs,
     int DamageModifierMinBp,
-    BehaviorConfig Behavior);
+    BehaviorConfig Behavior,
+    int ChainHopRange,
+    SkillConditionConfig SkillConditions);

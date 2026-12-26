@@ -1,15 +1,18 @@
+using System.Collections.Generic;
 using System.Linq;
 
 namespace IdleRpg.Core;
 
 /// <summary>Mutable state of one unit during a fight.</summary>
-internal sealed class BattleUnit
+internal sealed class BattleUnit : IUnitView
 {
     public BattleUnit(int id, UnitSpec spec)
     {
         Id = id;
         Spec = spec;
         Hp = spec.StartHp ?? spec.Stats.MaxHp;
+        Mp = spec.StartMp ?? spec.Stats.MaxMp;
+        SkillReadyAt = spec.Skills.Select(s => s.InitialCooldownMs).ToArray();
         IsCharacter = spec.Side == Side.Player
             && !spec.Tags.Any(t => t == UnitTag.Companion || t == UnitTag.Summon);
     }
@@ -37,6 +40,25 @@ internal sealed class BattleUnit
     public bool Alive => Hp > 0 && !Removed;
 
     public BattleUnit? Target { get; set; }
+
+    public int Mp { get; set; }
+
+    /// <summary>MP regeneration below one point, in basis points of a point.</summary>
+    public long MpFraction { get; set; }
+
+    public int[] SkillReadyAt { get; }
+
+    public PendingCast? Casting { get; set; }
+
+    /// <summary>Kept ordered by expiry, so damage uses the soonest to expire first.</summary>
+    public List<ActiveShield> Shields { get; } = new List<ActiveShield>();
+
+    /// <summary>Empty until statuses are implemented.</summary>
+    public List<StatusId> Statuses { get; } = new List<StatusId>();
+
+    public int MaxHp => Spec.Stats.MaxHp;
+
+    public bool IsBoss => Spec.Tags.Contains(UnitTag.Boss);
 
     public int BusyUntil { get; set; }
 
