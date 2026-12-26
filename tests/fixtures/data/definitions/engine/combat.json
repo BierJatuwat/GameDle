@@ -37,5 +37,7 @@
   },
   "treeSynergyBpPerLevel": { "$bal": "treeSynergy" },
   "overTimeIntervalMs": 1000,
-  "armorConstant": { "$bal": "armorConstant" }
+  "armorConstant": { "$bal": "armorConstant" },
+  "interruptedCooldownBp": { "$bal": "interruptedCooldown" },
+  "aoeMinTargets": { "$bal": "aoeMinTargets" }
 }

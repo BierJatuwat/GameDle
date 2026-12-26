@@ -96,7 +96,7 @@ internal sealed class ConditionEvaluator
         }
 
         return skill.Def.Category != SkillCategory.AoeDamage
-            || hits >= 2
+            || hits >= _config.AoeMinTargets
             || (enemiesAlive == 1 && !reservesLeft);
     }
 

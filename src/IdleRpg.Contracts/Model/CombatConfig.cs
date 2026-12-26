@@ -41,4 +41,10 @@ public sealed record CombatConfig(
 {
     /// <summary>Armor and resist reduce damage by constant / (constant + defense).</summary>
     public int ArmorConstant { get; init; }
+
+    /// <summary>How much of the remaining cooldown an interrupted cast keeps.</summary>
+    public int InterruptedCooldownBp { get; init; }
+
+    /// <summary>Enemies an area skill must reach before the default condition casts it.</summary>
+    public int AoeMinTargets { get; init; }
 }

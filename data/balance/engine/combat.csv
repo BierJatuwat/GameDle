@@ -21,3 +21,5 @@ combat,skillConditions.finisherHpBelow,3000,,bp
 combat,skillConditions.healHpBelow,6000,,bp
 combat,treeSynergy,200,,bp
 combat,armorConstant,100,,flat
+combat,interruptedCooldown,5000,,bp
+combat,aoeMinTargets,2,,flat

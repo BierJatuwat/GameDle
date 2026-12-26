@@ -1,3 +1,4 @@
+using System.Text.Json;
 using IdleRpg.Core;
 using IdleRpg.Data;
 
@@ -64,5 +65,64 @@ public class ShippedDataTests
         Assert.All(Data.Stage.Presets, p => Assert.True(p.Count > 0 && p.Hp > 0 && p.Atk >= 0));
         Assert.True(Data.ClassStats.Common.AttackIntervalMs > 0);
         Assert.True(Data.Combat.ArmorConstant > 0);
+    }
+
+    // The numbers a definition may hold: the shape of the game, not how strong something is.
+    private static readonly string[] StructuralNumbers =
+    {
+        // skills, classes and companions
+        "order", "unlockLevel", "maxLevel", "level", "anyOfUnlockLevel", "tier", "minTier", "tierClassLevels",
+        "range", "radius", "length", "width", "depth", "attackRange", "maxSkills",
+        // stages
+        "maxEnemiesOnBoard", "spawnRows", "startCol", "startRow",
+        // the fight
+        "tickMs", "maxDurationMs", "cols", "rows", "playerRows", "overTimeIntervalMs", "triggerMaxDepth",
+        "chainHopRange", "retargetRangeMultiplier", "flankerSearchRange", "guardBackMaxDistance", "buffEnemyRange",
+    };
+
+    [Fact]
+    public void Definitions_hold_no_balance_numbers()
+    {
+        var root = Path.Combine(TestPaths.GameData, "definitions");
+        var found = new List<string>();
+        foreach (var file in Directory.EnumerateFiles(root, "*.json", SearchOption.AllDirectories))
+        {
+            var name = Path.GetRelativePath(root, file).Replace('\\', '/');
+
+            // Example builds are a player's choices; progression.json is all structure.
+            if (name.StartsWith("character/builds/", StringComparison.Ordinal) || name == "character/progression.json")
+            {
+                continue;
+            }
+
+            using var document = JsonDocument.Parse(File.ReadAllText(file));
+            Walk(document.RootElement, "", name, found);
+        }
+
+        Assert.Empty(found);
+    }
+
+    private static void Walk(JsonElement element, string key, string file, List<string> found)
+    {
+        switch (element.ValueKind)
+        {
+            case JsonValueKind.Object:
+                foreach (var property in element.EnumerateObject())
+                {
+                    Walk(property.Value, property.Name, file, found);
+                }
+
+                break;
+            case JsonValueKind.Array:
+                foreach (var item in element.EnumerateArray())
+                {
+                    Walk(item, key, file, found);
+                }
+
+                break;
+            case JsonValueKind.Number when !StructuralNumbers.Contains(key):
+                found.Add($"{file}: {key} = {element.GetRawText()}");
+                break;
+        }
     }
 }

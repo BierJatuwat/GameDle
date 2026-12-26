@@ -112,6 +112,8 @@ internal static class ConfigParser
             })!)
         {
             ArmorConstant = o.Int("armorConstant"),
+            InterruptedCooldownBp = o.Int("interruptedCooldownBp"),
+            AoeMinTargets = o.Int("aoeMinTargets"),
         };
         o.Finish();
         return result;

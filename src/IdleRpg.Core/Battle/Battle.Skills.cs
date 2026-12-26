@@ -104,9 +104,9 @@ internal sealed partial class Battle
 
         unit.Casting = null;
 
-        // The MP stays spent; an interrupted cooldown has half its remaining time left.
+        // The MP stays spent; an interrupted cooldown keeps part of its remaining time.
         var remaining = unit.SkillReadyAt[cast.SkillIndex] - _now;
-        unit.SkillReadyAt[cast.SkillIndex] = _now + Math.Max(0, remaining) / 2;
+        unit.SkillReadyAt[cast.SkillIndex] = _now + (int)Bp.Mul(Math.Max(0, remaining), _config.InterruptedCooldownBp);
         _events.Add(new CastInterruptedEvent(_now, unit.Id, cast.Skill.Def.Id, reason));
     }
 
