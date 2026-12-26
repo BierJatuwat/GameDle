@@ -2606,5 +2606,320 @@
         "target": "self"
       }
     ]
+  },
+  {
+    "id": "scorching-ray",
+    "name": "Scorching Ray",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Sorcerer",
+        "unlockLevel": 2,
+        "requires": [
+          {
+            "skill": "burning-hands",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": [
+      "spell",
+      "fire"
+    ],
+    "cooldownMs": 6000,
+    "mpCost": 9,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "traits": [
+      {
+        "name": "spreadHits"
+      }
+    ],
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": 7000,
+        "perLevel": 700,
+        "hits": 3
+      }
+    ]
+  },
+  {
+    "id": "hold-person",
+    "name": "Hold Person",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Sorcerer",
+        "unlockLevel": 2,
+        "requires": [
+          {
+            "skill": "sleep",
+            "level": 3
+          }
+        ]
+      },
+      {
+        "class": "Bard",
+        "unlockLevel": 2,
+        "requires": [
+          {
+            "skill": "sleep",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "control",
+    "noteType": "control",
+    "tags": [
+      "spell"
+    ],
+    "cooldownMs": 10000,
+    "mpCost": 9,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies",
+      "requiresTag": "humanoid"
+    },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "hold",
+        "durationMs": 2000,
+        "valueBp": 0,
+        "chanceBase": 7000,
+        "chancePerLevel": 200
+      }
+    ]
+  },
+  {
+    "id": "fireball",
+    "name": "Fireball",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Sorcerer",
+        "unlockLevel": 3,
+        "requires": [
+          {
+            "skill": "scorching-ray",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": [
+      "spell",
+      "fire"
+    ],
+    "cooldownMs": 8000,
+    "mpCost": 12,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "circle",
+        "radius": 1
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": 28000,
+        "perLevel": 3500,
+        "hits": 1
+      }
+    ]
+  },
+  {
+    "id": "hypnotic-pattern",
+    "name": "Hypnotic Pattern",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Sorcerer",
+        "unlockLevel": 3,
+        "requires": [
+          {
+            "skill": "hold-person",
+            "level": 3
+          }
+        ]
+      },
+      {
+        "class": "Bard",
+        "unlockLevel": 3,
+        "requires": [
+          {
+            "skill": "hold-person",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "control",
+    "noteType": "control",
+    "tags": [
+      "spell",
+      "psychic"
+    ],
+    "cooldownMs": 12000,
+    "mpCost": 12,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "circle",
+        "radius": 1
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "daze",
+        "durationMs": 2000,
+        "valueBp": 0,
+        "chanceBase": 7000,
+        "chancePerLevel": 200
+      }
+    ]
+  },
+  {
+    "id": "wall-of-fire",
+    "name": "Wall of Fire",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Sorcerer",
+        "unlockLevel": 4,
+        "requires": [
+          {
+            "skill": "fireball",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": [
+      "spell",
+      "fire"
+    ],
+    "cooldownMs": 10000,
+    "mpCost": 15,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "wall",
+        "width": 5
+      },
+      "affects": "enemies"
+    },
+    "traits": [
+      {
+        "name": "strikesOnEntry"
+      }
+    ],
+    "effects": [
+      {
+        "type": "area",
+        "durationMs": 6000,
+        "intervalMs": 1000,
+        "effects": [
+          {
+            "type": "damage",
+            "atk": "M",
+            "base": 5500,
+            "perLevel": 600,
+            "hits": 1,
+            "neverMiss": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "greater-invisibility",
+    "name": "Greater Invisibility",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Sorcerer",
+        "unlockLevel": 4,
+        "requires": [
+          {
+            "skill": "shield",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "buff",
+    "noteType": "buff",
+    "tags": [
+      "spell"
+    ],
+    "cooldownMs": 14000,
+    "mpCost": 15,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "allies"
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "evasionBp",
+        "base": 2000,
+        "perLevel": 100,
+        "durationMs": 6000,
+        "target": "allies"
+      },
+      {
+        "type": "modifier",
+        "stat": "accuracyBp",
+        "base": 2000,
+        "perLevel": 100,
+        "durationMs": 6000,
+        "target": "allies"
+      }
+    ]
   }
 ]
