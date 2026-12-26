@@ -73,3 +73,10 @@ passive ใช้ `modifier` แบบ `durationMs: null` หรือ `trigger`
 
 ## ข้อมูล build
 รูปแบบตาม 03 ข้อ 9 อ่านและเขียนด้วย `BuildJson` เพิ่ม `name`, `element` ได้ และใช้ `skills: [{ "skill", "level" }]` แทน `spentPoints` ได้สำหรับ build ทดสอบ
+
+## ขั้นอาชีพ (`class-tiers.json`)
+- `gauges[]`: `id, class, countsOn, fullAt[5], maxCharges[5]?, uses[]`
+  - `countsOn`: `pAtkHit, spellCast, sneakAttack, healAndDamage` (`fullAt` เป็น bp ของ HP สูงสุด), `note`
+  - use: `id, minTier, isBase, effect, valueBp[5], value2Bp[5]?, params{}?` use ที่ไม่ใช่ `isBase` ต้องเลือกสายย่อย `id` เดียวกันก่อน
+- `passives[]`: `id, class, minTier, valueBp[]?, params{}?` ทำงานเองเมื่อถึงขั้น
+- เงื่อนไขเพลงของ Bard อยู่ใน `conditions` ของ build ใช้ key `songHeal`, `songCharm`

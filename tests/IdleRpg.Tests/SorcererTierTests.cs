@@ -53,7 +53,7 @@ public class SorcererTierTests
 
         var use = Uses(events, "quickened")[0].T;
         var next = events.OfType<CastEvent>().First(c => c.T > use).T;
-        Assert.InRange(next - use, 100, wait);
+        Assert.Equal(wait, next - use);
     }
 
     [Theory]
