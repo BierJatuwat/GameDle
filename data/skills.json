@@ -5449,5 +5449,212 @@
         "target": "self"
       }
     ]
+  },
+  {
+    "id": "grand-finale",
+    "name": "Grand Finale",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Bard",
+        "unlockLevel": 7,
+        "requires": [
+          {
+            "skill": "blade-dance",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 12000,
+    "mpCost": 18,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 1,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "custom",
+        "handler": "grandFinale",
+        "params": {
+          "base": 20000,
+          "perLevel": 2500,
+          "perCharge": 8000
+        }
+      }
+    ]
+  },
+  {
+    "id": "prismatic-spray",
+    "name": "Prismatic Spray",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Bard",
+        "unlockLevel": 7,
+        "requires": [
+          {
+            "skill": "animate-objects",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": [
+      "spell"
+    ],
+    "cooldownMs": 12000,
+    "mpCost": 24,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 1,
+      "shape": {
+        "type": "cone",
+        "depth": 3
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "max",
+        "base": 35000,
+        "perLevel": 3800,
+        "hits": 1
+      },
+      {
+        "type": "custom",
+        "handler": "randomStatus",
+        "params": {
+          "slowMs": 4000,
+          "slowBp": 3000,
+          "blindMs": 3000,
+          "blindBp": 2000,
+          "stunMs": 1500
+        }
+      }
+    ]
+  },
+  {
+    "id": "power-word-stun",
+    "name": "Power Word Stun",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Bard",
+        "unlockLevel": 8,
+        "requires": [
+          {
+            "skill": "irresistible-dance",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "control",
+    "noteType": "control",
+    "tags": [
+      "spell",
+      "psychic"
+    ],
+    "cooldownMs": 16000,
+    "mpCost": 27,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "custom",
+        "handler": "powerStun",
+        "params": {
+          "durationMs": 2500,
+          "thresholdBp": 5000,
+          "perLevelBp": 100,
+          "chanceBp": 7000
+        }
+      }
+    ]
+  },
+  {
+    "id": "glibness",
+    "name": "Glibness",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Bard",
+        "unlockLevel": 8,
+        "requires": [
+          {
+            "skill": "greater-invisibility",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "buff",
+    "noteType": "buff",
+    "tags": [
+      "spell"
+    ],
+    "cooldownMs": 20000,
+    "mpCost": 27,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "self"
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "allSongsBp",
+        "base": 10000,
+        "perLevel": 0,
+        "durationMs": 8000,
+        "target": "self"
+      },
+      {
+        "type": "modifier",
+        "stat": "pAtkBp",
+        "base": 0,
+        "perLevel": 100,
+        "durationMs": 8000,
+        "target": "self"
+      },
+      {
+        "type": "modifier",
+        "stat": "mAtkBp",
+        "base": 0,
+        "perLevel": 100,
+        "durationMs": 8000,
+        "target": "self"
+      }
+    ]
   }
 ]
