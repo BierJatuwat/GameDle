@@ -4043,5 +4043,288 @@
         }
       }
     ]
+  },
+  {
+    "id": "guardian-of-faith",
+    "name": "Guardian of Faith",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Cleric",
+        "unlockLevel": 4,
+        "requires": [
+          {
+            "skill": "spirit-guardians",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "summon",
+    "noteType": "attack",
+    "tags": [
+      "spell",
+      "radiant"
+    ],
+    "cooldownMs": 12000,
+    "mpCost": 15,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "self"
+    },
+    "effects": [
+      {
+        "type": "summon",
+        "unitId": "guardian-of-faith",
+        "count": 1,
+        "durationMs": 6000,
+        "statsFrom": "caster",
+        "totalBase": 20000,
+        "totalPerLevel": 2000,
+        "range": 2,
+        "hpShareBp": 5000,
+        "oncePerEnemy": true
+      }
+    ]
+  },
+  {
+    "id": "death-ward",
+    "name": "Death Ward",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Cleric",
+        "unlockLevel": 4,
+        "requires": [
+          {
+            "skill": "sacred-armor",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "defense",
+    "noteType": "buff",
+    "tags": [
+      "spell"
+    ],
+    "cooldownMs": 20000,
+    "mpCost": 15,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 3,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "allies"
+    },
+    "cooldownStepEvery": 5,
+    "cooldownStepMs": 1000,
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "deathWardBp",
+        "base": 10000,
+        "perLevel": 0,
+        "durationMs": 10000,
+        "target": "allies"
+      }
+    ]
+  },
+  {
+    "id": "flame-strike",
+    "name": "Flame Strike",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Cleric",
+        "unlockLevel": 5,
+        "requires": [
+          {
+            "skill": "guiding-bolt",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": [
+      "spell",
+      "fire",
+      "radiant"
+    ],
+    "cooldownMs": 10000,
+    "mpCost": 18,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "circle",
+        "radius": 1
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": 35000,
+        "perLevel": 3800,
+        "hits": 1
+      }
+    ]
+  },
+  {
+    "id": "mass-cure-wounds",
+    "name": "Mass Cure Wounds",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Cleric",
+        "unlockLevel": 5,
+        "requires": [
+          {
+            "skill": "cure-wounds",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "heal",
+    "noteType": "heal",
+    "tags": [
+      "spell"
+    ],
+    "cooldownMs": 10000,
+    "mpCost": 18,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "circle",
+        "radius": 2
+      },
+      "affects": "allies"
+    },
+    "effects": [
+      {
+        "type": "heal",
+        "atk": "M",
+        "base": 25000,
+        "perLevel": 2800
+      }
+    ]
+  },
+  {
+    "id": "harm",
+    "name": "Harm",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Cleric",
+        "unlockLevel": 6,
+        "requires": [
+          {
+            "skill": "inflict-wounds",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": [
+      "spell",
+      "necrotic"
+    ],
+    "cooldownMs": 12000,
+    "mpCost": 21,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": 49000,
+        "perLevel": 4900,
+        "hits": 1
+      },
+      {
+        "type": "custom",
+        "handler": "cutMaxHp",
+        "params": {
+          "bp": 1000
+        }
+      }
+    ]
+  },
+  {
+    "id": "heal",
+    "name": "Heal",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Cleric",
+        "unlockLevel": 6,
+        "requires": [
+          {
+            "skill": "mass-cure-wounds",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "heal",
+    "noteType": "heal",
+    "tags": [
+      "spell"
+    ],
+    "cooldownMs": 14000,
+    "mpCost": 21,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "allies"
+    },
+    "traits": [
+      {
+        "name": "cleanseTarget",
+        "value": 99
+      }
+    ],
+    "effects": [
+      {
+        "type": "heal",
+        "atk": "M",
+        "base": 70000,
+        "perLevel": 7000
+      }
+    ]
   }
 ]
