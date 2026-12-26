@@ -5656,5 +5656,155 @@
         "target": "self"
       }
     ]
+  },
+  {
+    "id": "power-word-kill",
+    "name": "Power Word Kill",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Bard",
+        "unlockLevel": 9,
+        "requires": [
+          {
+            "skill": "power-word-stun",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "finisher",
+    "noteType": "attack",
+    "tags": [
+      "spell",
+      "psychic"
+    ],
+    "cooldownMs": 18000,
+    "mpCost": 30,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "custom",
+        "handler": "wordKill",
+        "params": {
+          "thresholdBp": 1500,
+          "bossBp": 100000,
+          "bossPerLevelBp": 10000
+        }
+      }
+    ]
+  },
+  {
+    "id": "foresight",
+    "name": "Foresight",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Bard",
+        "unlockLevel": 9,
+        "requires": [
+          {
+            "skill": "glibness",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "buff",
+    "noteType": "buff",
+    "tags": [
+      "spell"
+    ],
+    "cooldownMs": 24000,
+    "mpCost": 30,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 3,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "allies"
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "accuracyBp",
+        "base": 2000,
+        "perLevel": 100,
+        "durationMs": 10000,
+        "target": "allies"
+      },
+      {
+        "type": "modifier",
+        "stat": "evasionBp",
+        "base": 2000,
+        "perLevel": 100,
+        "durationMs": 10000,
+        "target": "allies"
+      },
+      {
+        "type": "modifier",
+        "stat": "statusResistBp",
+        "base": 2000,
+        "perLevel": 100,
+        "durationMs": 10000,
+        "target": "allies"
+      }
+    ]
+  },
+  {
+    "id": "words-of-creation",
+    "name": "Words of Creation",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Bard",
+        "unlockLevel": 10,
+        "requires": [
+          {
+            "anyOfUnlockLevel": 9,
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "buff",
+    "noteType": "buff",
+    "tags": [
+      "spell"
+    ],
+    "cooldownMs": 24000,
+    "mpCost": 33,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "self"
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "echoBp",
+        "base": 5000,
+        "perLevel": 200,
+        "durationMs": 8000,
+        "target": "self"
+      }
+    ]
   }
 ]
