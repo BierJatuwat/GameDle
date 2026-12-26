@@ -30,11 +30,12 @@ internal sealed partial class Battle
         }
     }
 
-    // A full spell gauge is spent on the next spell, which then does not count toward it.
-    private bool SpendOnSpell(BattleUnit unit, SkillDef skill)
+    // A full spell gauge waits for a spell that a use can change; that spell does not count toward it.
+    private bool SpendOnSpell(BattleUnit unit, SkillDef skill, BattleUnit? target)
     {
         var spent = false;
         _spell = skill;
+        _spellTarget = target;
         for (var i = 0; i < unit.Spec.Gauges.Count; i++)
         {
             var gauge = unit.Spec.Gauges[i];

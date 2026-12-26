@@ -1,3 +1,5 @@
+using System.Linq;
+
 namespace IdleRpg.Core;
 
 /// <summary>Metamagic's subclass uses. Each changes the spell being cast.</summary>
@@ -34,7 +36,10 @@ internal static class SorcererUses
 
     private sealed class Heightened : IGaugeUseHandler
     {
-        public bool CanUse(GaugeContext context) => true;
+        // There must be a chance left to raise.
+        public bool CanUse(GaugeContext context) =>
+            context.Spell!.Category == SkillCategory.Control
+            || context.Spell.Effects.OfType<StatusEffect>().Any(s => s.ChanceBp.At(1) < Bp.One);
 
         public bool Wants(GaugeContext context) => context.Spell!.Category == SkillCategory.Control;
 

@@ -149,9 +149,13 @@ public sealed class EffectContext
     /// <summary>A share of the caster's attack, or of the target's max HP when atk is null.</summary>
     public int ScaleAmount(AtkType? atk, int bp)
     {
-        var value = atk is { } type
-            ? DamageFormula.SelectAtk(type, _caster.Atk(AtkType.P), _caster.Atk(AtkType.M)).Atk
-            : _target.MaxHp;
+        var value = _target.MaxHp;
+        if (atk is { } wanted)
+        {
+            var chosen = DamageFormula.SelectAtk(wanted, _caster.Atk(AtkType.P), _caster.Atk(AtkType.M));
+            value = chosen.Atk + _battle.CrossAtkBonus(_caster, Skill.Def, chosen.Type);
+        }
+
         return (int)Bp.Mul(value, bp);
     }
 
@@ -188,7 +192,8 @@ public sealed class EffectContext
         var type = atk is { } wanted
             ? DamageFormula.SelectAtk(wanted, _caster.Atk(AtkType.P), _caster.Atk(AtkType.M)).Type
             : AtkType.P;
-        var total = (int)Bp.Mul(atk is null ? _target.MaxHp : _caster.Atk(type), Scaled(bp));
+        var cross = kind == OverTimeKind.Heal ? _battle.CrossAtkBonus(_caster, Skill.Def, type) : 0;
+        var total = (int)Bp.Mul(atk is null ? _target.MaxHp : _caster.Atk(type) + cross, Scaled(bp));
         _battle.AddOverTime(
             _caster, _target, SourceId, kind, status, type,
             kind == OverTimeKind.Heal ? WithHealPower(total) : total,

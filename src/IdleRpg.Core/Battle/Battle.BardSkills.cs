@@ -13,7 +13,7 @@ internal sealed partial class Battle
     internal int RollOneOf(int sides) => _rng.NextInt(0, sides - 1);
 
     // Jack of All Trades: a skill of another class also counts a share of the other attack.
-    private int CrossAtkBonus(BattleUnit unit, SkillDef? skill, AtkType type)
+    internal int CrossAtkBonus(BattleUnit unit, SkillDef? skill, AtkType type)
     {
         var share = unit.Sum(Stat.CrossAtk);
         if (share <= 0 || skill is null || skill.Classes.Any(c => c.Class == ClassId.Bard))
@@ -31,18 +31,19 @@ internal sealed partial class Battle
         AddShield(unit, unit, sourceId, held + (int)Bp.Mul(HigherAtk(unit), bp), durationMs, NoTraits);
     }
 
+    /// <summary>Spends every charge and returns their strengths added up, 10000 for a full one.</summary>
     internal int TakeCharges(BattleUnit unit)
     {
-        var count = unit.Charges.Count;
+        var strength = unit.Charges.Sum(c => c.StrengthBp);
         var index = NoteGauge(unit);
-        if (count > 0 && index >= 0)
+        if (unit.Charges.Count > 0 && index >= 0)
         {
             var gauge = unit.Spec.Gauges[index];
             unit.Charges.Clear();
             _events.Add(new GaugeChangeEvent(_now, unit.Id, ChargeGauge, 0, gauge.Def.MaxCharges[gauge.Tier - 1]));
         }
 
-        return count;
+        return strength;
     }
 
     /// <summary>Death outright: shields and wards do not help.</summary>

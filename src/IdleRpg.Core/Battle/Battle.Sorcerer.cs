@@ -11,6 +11,22 @@ internal sealed partial class Battle
 
     internal SkillDef? CurrentSpell => _spell;
 
+    private BattleUnit? _spellTarget;
+
+    /// <summary>Whether a damage bonus would change anything the spell being cast does.</summary>
+    internal bool SpellDealsDamage => _spell is { } spell && spell.Effects.Any(DealsDamage);
+
+    private bool DealsDamage(EffectDef effect) => effect switch
+    {
+        DamageEffect => true,
+        OverTimeEffect o => o.Kind == OverTimeKind.Damage,
+        AreaEffect a => a.Effects.Any(DealsDamage),
+        CustomEffect { Handler: RandomHitsHandler.Name or GrandFinaleHandler.Name } => true,
+        // Only the blow against a boss is damage; the kill is not.
+        CustomEffect { Handler: WordKillHandler.Name } => _spellTarget?.IsBoss == true,
+        _ => false,
+    };
+
     internal static bool SingleEnemySpell(SkillDef skill) =>
         skill.Targeting is { Affects: Affects.Enemies, Shape.Type: ShapeType.Single };
 
@@ -57,7 +73,8 @@ internal sealed partial class Battle
         BattleUnit caster, EquippedSkill skill, List<(EffectDef Effect, IEffectHandler Handler)> effects)
     {
         if (caster.Passive("twinSoul") is not { } twin
-            || skill.Def.Targeting?.Affects != Affects.Self || skill.Def.NoteType != NoteType.Buff)
+            || skill.Def.Targeting?.Affects != Affects.Self
+            || skill.Def.Category is not (SkillCategory.Buff or SkillCategory.Defense))
         {
             return;
         }

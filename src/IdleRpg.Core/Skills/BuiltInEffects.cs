@@ -237,7 +237,8 @@ internal sealed class GrandFinaleHandler : IEffectHandler
     {
         var rule = (CustomEffect)effect;
         var bp = context.Param(rule, "base") + context.Param(rule, "perLevel") * (context.Level - 1);
-        context.Strike(AtkType.Max, bp + context.Param(rule, "perCharge") * context.TakeCharges());
+        var charged = (int)Bp.Mul(context.Param(rule, "perCharge"), context.TakeCharges());
+        context.Strike(AtkType.Max, bp + charged);
     }
 }
 

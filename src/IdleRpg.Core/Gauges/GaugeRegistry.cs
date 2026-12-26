@@ -62,7 +62,7 @@ internal sealed class FreeAttackHandler : IGaugeUseHandler
 /// <summary>Metamagic Empowered: the spell being cast does more damage.</summary>
 internal sealed class EmpowerSpellHandler : IGaugeUseHandler
 {
-    public bool CanUse(GaugeContext context) => true;
+    public bool CanUse(GaugeContext context) => context.Battle.SpellDealsDamage;
 
     public void Apply(GaugeContext context, int valueBp) => context.BoostSpellDamage(valueBp);
 }

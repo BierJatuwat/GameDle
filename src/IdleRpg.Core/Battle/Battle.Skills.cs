@@ -249,7 +249,8 @@ internal sealed partial class Battle
         var action = new GaugeAction(unit) { CritBonusBp = unit.NextSkillCritBp, FromStealth = fromStealth };
         unit.NextSkillCritBp = 0;
         _action = action;
-        var spent = SpendOnSpell(unit, skill.Def);
+        var spent = SpendOnSpell(
+            unit, skill.Def, aim.Primary ?? (aim.Targets.Count > 0 ? aim.Targets[0] : null));
 
         var perCast = new EffectContext(
             this, unit, aim.Primary ?? (aim.Targets.Count > 0 ? aim.Targets[0] : unit), skill, aim.Cells);
