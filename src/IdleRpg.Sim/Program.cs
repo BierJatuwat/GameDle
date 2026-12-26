@@ -9,10 +9,15 @@ const string Help = """
       run  --builds <file> --preset <name|all> [--stage N] [--fights N] [--seed N]
            [--out csv|json] [--threads N]
       gate [--builds <file>] [--seed N] [--threads N]
+      balance [--out <dir>] [--notes <file>] [--builds-per-level N] [--fights N] [--seed N] [--threads N]
+      compare --before <balance.json> --after <balance.json> [--out <file>]
 
     run prints a table, or csv/json with --out. Defaults: stage 1, 100 fights, seed 1,
     one thread per processor. Results do not depend on the thread count.
     gate runs 500 fights per cell at stage 5 and exits with 1 when a check fails.
+    balance looks for builds that are too strong or weak and writes report.md and balance.json
+    (defaults: docs/balance, 400 builds per level, 20 fights per stage).
+    compare shows what changed between two balance.json files.
     """;
 
 if (args.Length == 0 || args[0] is "--help" or "-h" or "help")
@@ -28,6 +33,8 @@ try
     {
         "run" => new[] { "--builds", "--preset", "--stage", "--fights", "--seed", "--out", "--threads" },
         "gate" => new[] { "--builds", "--seed", "--threads" },
+        "balance" => new[] { "--out", "--notes", "--builds-per-level", "--fights", "--seed", "--threads" },
+        "compare" => new[] { "--before", "--after", "--out" },
         _ => throw new ArgumentException($"Unknown command '{command}'."),
     };
 
@@ -54,10 +61,44 @@ try
             : throw new ArgumentException($"{name} needs a whole number above 0.");
     }
 
+    if (command == "compare")
+    {
+        BalanceData Read(string name) => options.TryGetValue(name, out var path)
+            ? BalanceReport.Load(File.ReadAllText(path))
+            : throw new ArgumentException($"compare needs {name} <balance.json>.");
+
+        var difference = BalanceReport.Compare(Read("--before"), Read("--after"));
+        if (options.TryGetValue("--out", out var target))
+        {
+            File.WriteAllText(target, difference);
+        }
+        else
+        {
+            Console.Write(difference);
+        }
+
+        return 0;
+    }
+
     var dataPath = Path.Combine(AppContext.BaseDirectory, "data");
     var simulator = new Simulator(GameData.Load(dataPath));
     var seed = (ulong)Number("--seed", 1);
     var threads = Number("--threads", Environment.ProcessorCount);
+
+    if (command == "balance")
+    {
+        var directory = options.GetValueOrDefault("--out", Path.Combine("docs", "balance"));
+        var notes = options.TryGetValue("--notes", out var notesPath) ? File.ReadAllText(notesPath) : "";
+        var settings = new BalanceOptions(seed, Number("--builds-per-level", 400), Number("--fights", 20), threads);
+        var watch = Stopwatch.StartNew();
+        var result = new Balance(GameData.Load(dataPath))
+            .Run(settings, step => Console.Error.WriteLine($"{watch.Elapsed.TotalSeconds:0}s {step}"));
+        Directory.CreateDirectory(directory);
+        File.WriteAllText(Path.Combine(directory, "balance.json"), BalanceReport.Save(result));
+        File.WriteAllText(Path.Combine(directory, "report.md"), BalanceReport.Markdown(result, notes));
+        Console.WriteLine($"Wrote report.md and balance.json to {directory} in {watch.Elapsed.TotalSeconds:0}s.");
+        return 0;
+    }
     var builds = BuildFile.Load(options.TryGetValue("--builds", out var file)
         ? file
         : command == "gate"

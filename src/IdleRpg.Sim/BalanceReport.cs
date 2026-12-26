@@ -1,0 +1,322 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using IdleRpg.Core;
+
+namespace IdleRpg.Sim;
+
+/// <summary>Writes the balance run as Markdown, and compares two saved runs. No clock, no machine names.</summary>
+public static class BalanceReport
+{
+    private const int ListLength = 20;
+    private const int SkillListLength = 15;
+    private const int MinSkillBuilds = 20;
+
+    private static readonly JsonSerializerOptions Json = new() { WriteIndented = false };
+
+    public static string Save(BalanceData data) => JsonSerializer.Serialize(data, Json);
+
+    public static BalanceData Load(string json) =>
+        JsonSerializer.Deserialize<BalanceData>(json, Json)
+        ?? throw new ArgumentException("Not a balance data file.");
+
+    private static string N(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private static decimal Mean(IReadOnlyCollection<int> values) =>
+        values.Count == 0 ? 0 : decimal.Round((decimal)values.Sum() / values.Count, 1);
+
+    private static decimal Median(IReadOnlyList<int> values)
+    {
+        var sorted = values.OrderBy(v => v).ToList();
+        var middle = sorted.Count / 2;
+        return sorted.Count % 2 == 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2m;
+    }
+
+    private static void Table(StringBuilder text, IReadOnlyList<string> head, IEnumerable<IReadOnlyList<string>> rows)
+    {
+        text.Append("| ").Append(string.Join(" | ", head)).Append(" |\n");
+        text.Append('|').Append(string.Concat(head.Select(_ => "---|"))).Append('\n');
+        foreach (var row in rows)
+        {
+            text.Append("| ").Append(string.Join(" | ", row)).Append(" |\n");
+        }
+
+        text.Append('\n');
+    }
+
+    private static bool IsPure(BuildResult build) => !build.Classes.Contains('/');
+
+    private static bool Has(BuildResult build, ClassId classId) =>
+        build.Classes.Contains(classId.ToString(), StringComparison.Ordinal);
+
+    /// <summary>Where each build stands among builds of its level: 0 weakest, 100 strongest.</summary>
+    public static IReadOnlyDictionary<string, decimal> Percentiles(IReadOnlyList<BuildResult> builds)
+    {
+        var result = new Dictionary<string, decimal>(StringComparer.Ordinal);
+        foreach (var level in builds.GroupBy(b => b.Level))
+        {
+            var scores = level.Select(b => b.Score).ToList();
+            foreach (var build in level)
+            {
+                var below = scores.Count(s => s < build.Score);
+                var same = scores.Count(s => s == build.Score);
+                result[build.Id] = decimal.Round((below + same / 2m) * 100 / scores.Count, 1);
+            }
+        }
+
+        return result;
+    }
+
+    public static string Markdown(BalanceData data, string notes)
+    {
+        var text = new StringBuilder();
+        var percentiles = Percentiles(data.Builds);
+        var levels = data.Builds.Select(b => b.Level).Distinct().OrderBy(l => l).ToList();
+
+        text.Append("# รายงาน balance\n\n");
+        text.Append($"seed {data.Seed} · สุ่ม {data.BuildsPerLevel} build ต่อ level · {data.Fights} ไฟต์ต่อด่าน\n\n");
+        text.Append("**ด่านสูงสุด** คือด่านสูงสุดที่ชนะ ≥ 50% (0 = แพ้ตั้งแต่ด่าน 1) ");
+        text.Append($"**คะแนน** คือผลรวมด่านสูงสุดของ preset {string.Join(", ", data.Presets)} ");
+        text.Append("เทียบกันได้เฉพาะใน level เดียวกัน\n\n");
+        if (notes.Length > 0)
+        {
+            text.Append(notes.Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd('\n')).Append("\n\n");
+        }
+
+        ByClass(text, data, levels);
+        PureAgainstMixed(text, data, levels);
+        Studies(text, data);
+        Skills(text, data, percentiles);
+        Ranking(text, data, levels);
+        return text.ToString();
+    }
+
+    private static void ByClass(StringBuilder text, BalanceData data, List<int> levels)
+    {
+        text.Append("## คะแนนต่อคลาส\n\n");
+        foreach (var level in levels)
+        {
+            var builds = data.Builds.Where(b => b.Level == level).ToList();
+            text.Append($"### Level {level}\n\n");
+            var head = new List<string> { "คลาส", "คลาสเดียว: n", "ต่ำสุด", "กลาง", "สูงสุด", "เฉลี่ย" };
+            head.AddRange(data.Presets);
+            head.Add("ผสมที่มีคลาสนี้: เฉลี่ย");
+            Table(text, head, Enum.GetValues<ClassId>().Select(c =>
+            {
+                var pure = builds.Where(b => IsPure(b) && Has(b, c)).ToList();
+                var mixed = builds.Where(b => !IsPure(b) && Has(b, c)).Select(b => b.Score).ToList();
+                var row = new List<string> { c.ToString(), pure.Count.ToString(CultureInfo.InvariantCulture) };
+                var scores = pure.Select(b => b.Score).ToList();
+                row.Add(pure.Count == 0 ? "-" : N(scores.Min()));
+                row.Add(pure.Count == 0 ? "-" : N(Median(scores)));
+                row.Add(pure.Count == 0 ? "-" : N(scores.Max()));
+                row.Add(pure.Count == 0 ? "-" : N(Mean(scores)));
+                row.AddRange(data.Presets.Select((_, i) =>
+                    pure.Count == 0 ? "-" : N(Mean(pure.Select(b => b.MaxStages[i]).ToList()))));
+                row.Add(mixed.Count == 0 ? "-" : N(Mean(mixed)));
+                return (IReadOnlyList<string>)row;
+            }));
+        }
+    }
+
+    private static void PureAgainstMixed(StringBuilder text, BalanceData data, List<int> levels)
+    {
+        text.Append("## คลาสเดียวเทียบผสม\n\n");
+        Table(text, new[] { "level", "เดี่ยว: n", "เฉลี่ย", "สูงสุด", "ผสม: n", "เฉลี่ย", "สูงสุด" }, levels.Select(level =>
+        {
+            var row = new List<string> { N(level) };
+            foreach (var pure in new[] { true, false })
+            {
+                var scores = data.Builds.Where(b => b.Level == level && IsPure(b) == pure).Select(b => b.Score).ToList();
+                row.Add(N(scores.Count));
+                row.Add(scores.Count == 0 ? "-" : N(Mean(scores)));
+                row.Add(scores.Count == 0 ? "-" : N(scores.Max()));
+            }
+
+            return (IReadOnlyList<string>)row;
+        }));
+    }
+
+    private static void Studies(StringBuilder text, BalanceData data)
+    {
+        text.Append("## จุดเสี่ยง\n\n");
+        List<StudyRow> Of(string study) => data.Studies.Where(s => s.Study == study).ToList();
+
+        var pairs = Of(Balance.PairStudy);
+        if (pairs.Count > 0)
+        {
+            var alone = pairs.Where(p => !p.Group.Contains('+')).ToDictionary(p => p.Group, p => p.Value, StringComparer.Ordinal);
+            text.Append("### สายผสม 5/5 เทียบคลาสเดียว 10 (คะแนนเฉลี่ย)\n\n");
+            text.Append("ชนิด atk: Fighter, Rogue = P · Sorcerer, Cleric = M · Bard = ค่าที่สูงกว่า\n\n");
+            Table(text, new[] { "คู่", "ชนิด", "คะแนน", "% ของคลาสเดี่ยวเฉลี่ยสองฝั่ง" }, pairs
+                .Where(p => p.Group.Contains('+'))
+                .OrderByDescending(p => p.Value).ThenBy(p => p.Group, StringComparer.Ordinal)
+                .Select(p =>
+                {
+                    var sides = p.Group.Split('+');
+                    var kind = string.Join("+", sides.Select(AtkKind).OrderByDescending(k => k, StringComparer.Ordinal));
+                    var baseline = (alone[sides[0]] + alone[sides[1]]) / 2;
+                    return (IReadOnlyList<string>)new[]
+                    {
+                        p.Group, kind, N(p.Value), baseline == 0 ? "-" : N(decimal.Round(p.Value * 100 / baseline, 0)),
+                    };
+                }));
+            Table(text, new[] { "คลาสเดียว 10", "คะแนน" }, alone.OrderByDescending(a => a.Value)
+                .ThenBy(a => a.Key, StringComparer.Ordinal)
+                .Select(a => (IReadOnlyList<string>)new[] { a.Key, N(a.Value) }));
+        }
+
+        var gauges = Of(Balance.GaugeStudy);
+        if (gauges.Count > 0)
+        {
+            text.Append("### Sorcerer 10 (ขั้น V): วิธีใช้ gauge\n\n");
+            text.Append("build ชุดเดียวกัน ต่างกันแค่วิธีใช้ที่เปิดก่อน Empowered\n\n");
+            var baseline = gauges.First(g => g.Group == "empowered").Value;
+            Table(text, new[] { "วิธีใช้", "คะแนน", "% ของ empowered อย่างเดียว" }, gauges.Select(g =>
+                (IReadOnlyList<string>)new[]
+                {
+                    g.Group, N(g.Value), baseline == 0 ? "-" : N(decimal.Round(g.Value * 100 / baseline, 0)),
+                }));
+        }
+
+        var roles = data.Studies.Where(s => s.Study.StartsWith("role-", StringComparison.Ordinal)).ToList();
+        if (roles.Count > 0)
+        {
+            text.Append("### Bard เทียบตัวจริงในแต่ละหน้าที่ (เป้า 75%)\n\n");
+            text.Append("คลาสเดียว เน้นสกิลของหน้าที่นั้น · damage/heal/control วัดต่อวินาทีใน `squad` ด่าน 8 ");
+            text.Append("(heal รวมโล่, control เป็นวินาทีของสถานะที่ใส่ศัตรูต่อวินาทีไฟต์ ×1000) · ");
+            text.Append("defense วัดวินาทีที่อยู่รอดใน `squad` ด่าน 25\n\n");
+            Table(text, new[] { "หน้าที่", "level", "Bard", "ตัวจริง", "Bard ได้ %" }, roles
+                .GroupBy(r => r.Study)
+                .Select(group =>
+                {
+                    var bard = group.First(r => r.Group == nameof(ClassId.Bard)).Value;
+                    var others = group.Where(r => r.Group != nameof(ClassId.Bard)).ToList();
+                    var best = others.Max(r => r.Value);
+                    var parts = group.Key.Split('-');
+                    return (IReadOnlyList<string>)new[]
+                    {
+                        parts[1], parts[2][1..], N(bard),
+                        string.Join(", ", others.Select(r => $"{r.Group} {N(r.Value)}")),
+                        best == 0 ? "-" : N(decimal.Round(bard * 100 / best, 0)),
+                    };
+                }));
+        }
+    }
+
+    private static string AtkKind(string classId) => classId switch
+    {
+        nameof(ClassId.Fighter) or nameof(ClassId.Rogue) => "P",
+        nameof(ClassId.Sorcerer) or nameof(ClassId.Cleric) => "M",
+        _ => "max",
+    };
+
+    private static void Skills(StringBuilder text, BalanceData data, IReadOnlyDictionary<string, decimal> percentiles)
+    {
+        var top = data.Builds.Where(b => percentiles[b.Id] >= 95).ToList();
+        var bottom = data.Builds.Where(b => percentiles[b.Id] <= 5).ToList();
+        var all = data.Builds.SelectMany(b => b.Skills.Concat(b.Subclasses).Select(s => (Skill: s, Build: b)))
+            .GroupBy(x => x.Skill, x => x.Build, StringComparer.Ordinal)
+            .Select(g => (
+                Id: g.Key,
+                Builds: g.Count(),
+                Top: top.Count(b => g.Contains(b)),
+                Bottom: bottom.Count(b => g.Contains(b)),
+                Mean: decimal.Round(g.Sum(b => percentiles[b.Id]) / g.Count(), 1)))
+            .ToList();
+
+        text.Append("## สกิลใน build บน 5% และล่าง 5%\n\n");
+        text.Append($"บน 5% มี {top.Count} build, ล่าง 5% มี {bottom.Count} build (คิดแยกตาม level แล้วรวม) ");
+        text.Append("นับสกิลที่ใส่ในช่อง passive ที่เรียน และวิธีใช้ gauge ที่เลือก ");
+        text.Append("**percentile เฉลี่ย** 50 คือกลางๆ\n\n");
+
+        var head = new[] { "สกิล", "อยู่ใน build", "บน 5%", "ล่าง 5%", "percentile เฉลี่ย" };
+        IReadOnlyList<string> Row((string Id, int Builds, int Top, int Bottom, decimal Mean) s) =>
+            new[] { s.Id, N(s.Builds), N(s.Top), N(s.Bottom), N(s.Mean) };
+
+        var known = all.Where(s => s.Builds >= MinSkillBuilds).ToList();
+        text.Append($"### สกิลที่มากับ build แรง (ใช้อย่างน้อย {MinSkillBuilds} build)\n\n");
+        Table(text, head, known.OrderByDescending(s => s.Mean).ThenBy(s => s.Id, StringComparer.Ordinal)
+            .Take(SkillListLength).Select(Row));
+        text.Append("### สกิลที่มากับ build อ่อน\n\n");
+        Table(text, head, known.OrderBy(s => s.Mean).ThenBy(s => s.Id, StringComparer.Ordinal)
+            .Take(SkillListLength).Select(Row));
+    }
+
+    private static void Ranking(StringBuilder text, BalanceData data, List<int> levels)
+    {
+        text.Append("## อันดับ build\n\n");
+        text.Append("**ถนัด** คือ preset ที่ build นั้นสูงกว่าค่าเฉลี่ยของ level เดียวกันมากที่สุด\n\n");
+        foreach (var level in levels)
+        {
+            var builds = data.Builds.Where(b => b.Level == level).ToList();
+            var means = data.Presets.Select((_, i) => Mean(builds.Select(b => b.MaxStages[i]).ToList())).ToList();
+            var ranked = builds.OrderByDescending(b => b.Score).ThenBy(b => b.Id, StringComparer.Ordinal).ToList();
+            var head = new List<string> { "อันดับ", "build", "คลาส", "คะแนน" };
+            head.AddRange(data.Presets);
+            head.AddRange(new[] { "ถนัด", "สกิลและวิธีใช้" });
+
+            IReadOnlyList<string> Row(BuildResult b)
+            {
+                var row = new List<string> { N(ranked.IndexOf(b) + 1), b.Id, b.Classes, N(b.Score) };
+                row.AddRange(b.MaxStages.Select(s => N(s)));
+                var best = Enumerable.Range(0, data.Presets.Count).MaxBy(i => b.MaxStages[i] - means[i]);
+                row.Add(data.Presets[best]);
+                row.Add(string.Join(", ", b.Skills.Concat(b.Subclasses)));
+                return row;
+            }
+
+            text.Append($"### Level {level}: บนสุด {ListLength}\n\n");
+            Table(text, head, ranked.Take(ListLength).Select(Row));
+            text.Append($"### Level {level}: ล่างสุด {ListLength}\n\n");
+            Table(text, head, ranked.Skip(Math.Max(0, ranked.Count - ListLength)).Select(Row));
+        }
+    }
+
+    /// <summary>What changed between two runs, to see the effect of editing numbers.</summary>
+    public static string Compare(BalanceData before, BalanceData after)
+    {
+        var text = new StringBuilder("# เทียบรายงาน balance\n\n");
+        if (before.Seed != after.Seed || before.BuildsPerLevel != after.BuildsPerLevel
+            || before.Fights != after.Fights || !before.Presets.SequenceEqual(after.Presets))
+        {
+            text.Append("**เตือน:** สองรายงานใช้ค่าการรันต่างกัน ตัวเลขเทียบกันตรงๆ ไม่ได้\n\n");
+        }
+
+        var old = before.Builds.ToDictionary(b => b.Id, StringComparer.Ordinal);
+        var same = after.Builds.Where(b => old.ContainsKey(b.Id)).ToList();
+        var changed = same.Where(b => b.Score != old[b.Id].Score).ToList();
+        text.Append($"build ที่เทียบได้ {same.Count} · คะแนนเปลี่ยน {changed.Count}\n\n");
+
+        text.Append("## คะแนนเฉลี่ยต่อคลาส (คลาสเดียว)\n\n");
+        Table(text, new[] { "level", "คลาส", "ก่อน", "หลัง", "ต่าง" },
+            same.Where(IsPure).GroupBy(b => (b.Level, b.Classes.Split(' ')[0]))
+                .OrderBy(g => g.Key.Level).ThenBy(g => g.Key.Item2, StringComparer.Ordinal)
+                .Select(g =>
+                {
+                    var a = Mean(g.Select(b => old[b.Id].Score).ToList());
+                    var b = Mean(g.Select(x => x.Score).ToList());
+                    return (IReadOnlyList<string>)new[] { N(g.Key.Level), g.Key.Item2, N(a), N(b), N(b - a) };
+                }));
+
+        text.Append("## จุดเสี่ยง\n\n");
+        var oldStudies = before.Studies.ToDictionary(s => (s.Study, s.Group), s => s.Value);
+        Table(text, new[] { "การทดลอง", "กลุ่ม", "ก่อน", "หลัง", "ต่าง" }, after.Studies
+            .Where(s => oldStudies.TryGetValue((s.Study, s.Group), out var v) && v != s.Value)
+            .Select(s => (IReadOnlyList<string>)new[]
+            {
+                s.Study, s.Group, N(oldStudies[(s.Study, s.Group)]), N(s.Value),
+                N(s.Value - oldStudies[(s.Study, s.Group)]),
+            }));
+
+        text.Append("## build ที่เปลี่ยนมากที่สุด\n\n");
+        Table(text, new[] { "build", "คลาส", "ก่อน", "หลัง", "ต่าง" }, changed
+            .OrderByDescending(b => Math.Abs(b.Score - old[b.Id].Score)).ThenBy(b => b.Id, StringComparer.Ordinal)
+            .Take(ListLength)
+            .Select(b => (IReadOnlyList<string>)new[]
+            {
+                b.Id, b.Classes, N(old[b.Id].Score), N(b.Score), N(b.Score - old[b.Id].Score),
+            }));
+        return text.ToString();
+    }
+}
