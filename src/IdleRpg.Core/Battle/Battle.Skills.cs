@@ -15,6 +15,17 @@ internal sealed partial class Battle
     {
         foreach (var unit in _units.Where(u => u.Alive))
         {
+            if (unit.ExpiresAt <= _now)
+            {
+                unit.Hp = 0;
+                continue;
+            }
+
+            if (unit.FrozenUntil <= _now)
+            {
+                unit.FrozenUntil = 0;
+            }
+
             for (var i = 0; i < unit.Shields.Count; i++)
             {
                 if (unit.Shields[i].ExpiresAt <= _now)
@@ -64,7 +75,7 @@ internal sealed partial class Battle
     {
         foreach (var unit in _units)
         {
-            if (!unit.Alive || unit.Casting is not { } cast || cast.ResolveAt > _now)
+            if (!unit.Alive || unit.FrozenUntil > 0 || unit.Casting is not { } cast || cast.ResolveAt > _now)
             {
                 continue;
             }
@@ -287,6 +298,7 @@ internal sealed partial class Battle
         ShareBuff(unit, skill, perTarget);
         DashOnKill(unit, skill, targets);
         AfterRogueSkill(unit, skill, action, targets, perTarget, aim);
+        QueueRaised(unit, skill, targets);
 
         if (!spent)
         {
@@ -350,6 +362,10 @@ internal sealed partial class Battle
                     : HexShapes.Line(_board, caster.Cell, d, shape.Length),
                 cellsOf, currentCell);
             aim = AreaCast(area.Cells, candidates, area.Choice);
+        }
+        else if (shape.Type == ShapeType.Circle && skill.Def.Trait(SkillTrait.Centers) is { } several)
+        {
+            aim = SeveralCircles(caster, targeting, candidates, several.Value);
         }
         else if (shape.Type == ShapeType.Circle || shape.Type == ShapeType.Wall)
         {

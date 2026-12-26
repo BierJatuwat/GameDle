@@ -38,8 +38,23 @@ internal sealed partial class Battle
         for (var i = 0; i < unit.Spec.Gauges.Count; i++)
         {
             var gauge = unit.Spec.Gauges[i];
-            if (gauge.Def.CountsOn == GaugeCount.SpellCast && skill.Tags.Contains(SkillTag.Spell)
-                && unit.GaugeValues[i] >= gauge.Def.FullAtTier(gauge.Tier) && TrySpend(unit, i, null))
+            if (gauge.Def.CountsOn != GaugeCount.SpellCast || !skill.Tags.Contains(SkillTag.Spell))
+            {
+                continue;
+            }
+
+            var full = gauge.Def.FullAtTier(gauge.Tier);
+            if (unit.Sum(Stat.MetamagicAll) > 0)
+            {
+                // Every spell is altered and the gauge keeps what it had.
+                var held = unit.GaugeValues[i];
+                if (TrySpend(unit, i, null) && unit.GaugeValues[i] != held)
+                {
+                    unit.GaugeValues[i] = held;
+                    _events.Add(new GaugeChangeEvent(_now, unit.Id, gauge.Def.Id, held, full));
+                }
+            }
+            else if (unit.GaugeValues[i] >= full && TrySpend(unit, i, null))
             {
                 spent = true;
             }

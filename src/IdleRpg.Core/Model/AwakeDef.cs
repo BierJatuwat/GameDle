@@ -32,6 +32,10 @@ public sealed record SkillTrait(string Name, int Value = 0, int Radius = 0)
     public const string CritBeforeMs = "critBeforeMs";
     public const string StealthOnKill = "stealthOnKillMs";
     public const string TargetsFarthest = "targetsFarthest";
+    public const string RaiseOnKill = "raiseOnKillMs";
+    public const string Centers = "centers";
+    public const string DriftsForward = "driftsForward";
+    public const string StrikesOnEntry = "strikesOnEntry";
     public const string CastBeforeBigHit = "castBeforeBigHit";
 
     public static readonly IReadOnlyList<string> Known = new[]
@@ -41,6 +45,7 @@ public sealed record SkillTrait(string Name, int Value = 0, int Radius = 0)
         DoubleBelowHp, ResetAndDashOnKill, CastBeforeBigHit,
         RefundMpOnSneak, ArmorPierce, StrikeNextOnKill, OverTimeCanCrit, PoisonMaxStacks, PoisonPersists,
         PoisonAroundSelf, StartHidden, CritBeforeMs, StealthOnKill, TargetsFarthest,
+        RaiseOnKill, Centers, DriftsForward, StrikesOnEntry,
     };
 }
 

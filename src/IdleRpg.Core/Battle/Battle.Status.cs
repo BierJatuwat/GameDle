@@ -124,6 +124,7 @@ internal sealed partial class Battle
         }
 
         target.Statuses.RemoveAll(s => s.Status == status && s.CasterId == caster.Id && s.SourceId == sourceId);
+        durationMs += target.FreezeLeft(_now);
         target.Statuses.Add(new ActiveStatus(status, valueBp, _now + durationMs, caster.Id, sourceId)
         {
             WakeBonusBp = wakeBonusBp,
@@ -177,6 +178,7 @@ internal sealed partial class Battle
         }
 
         target.Modifiers.RemoveAll(m => m.Stat == stat && m.CasterId == caster.Id && m.SourceId == sourceId);
+        durationMs += target.FreezeLeft(_now);
         var expiresAt = durationMs is { } ms ? _now + ms : ActiveModifier.Never;
         target.Modifiers.Add(new ActiveModifier(stat, valueBp, expiresAt, caster.Id, sourceId));
         _events.Add(new ModifierApplyEvent(_now, caster.Id, target.Id, sourceId, stat, valueBp, durationMs ?? 0));
@@ -246,7 +248,7 @@ internal sealed partial class Battle
             // A copy, since a beat can trigger effects that change the list.
             foreach (var effect in unit.OverTimes.ToArray())
             {
-                if (!unit.Alive)
+                if (!unit.Alive || unit.FrozenUntil > 0)
                 {
                     break;
                 }
@@ -285,7 +287,7 @@ internal sealed partial class Battle
         foreach (var unit in _units)
         {
             var sleep = unit.Statuses.FirstOrDefault(s => s.Status == StatusId.Sleep && s.DrainBp > 0);
-            if (sleep is null || !unit.Alive)
+            if (sleep is null || !unit.Alive || unit.FrozenUntil > 0)
             {
                 continue;
             }
@@ -345,6 +347,8 @@ internal sealed partial class Battle
         {
             NextPulseAt = _now + effect.IntervalMs,
             DamageBonusBp = ActionBonusBp(caster),
+            // Forward is toward the other side, wherever the cast was aimed.
+            Direction = caster.Side == Side.Player ? PlayerFacing : EnemyFacing,
         };
         _areas.Add(area);
         _events.Add(new AreaCreateEvent(_now, caster.Id, skill.Def.Id, area.Id, cells, effect.DurationMs));
@@ -356,37 +360,66 @@ internal sealed partial class Battle
         for (var i = 0; i < _areas.Count; i++)
         {
             var area = _areas[i];
-            if (area.NextPulseAt <= _now && area.NextPulseAt <= area.ExpiresAt)
+            var interval = Math.Max(_config.TickMs, area.Effect.IntervalMs);
+            var onEntry = area.Skill.Def.Trait(SkillTrait.StrikesOnEntry) is not null;
+            var pulse = !onEntry && area.NextPulseAt <= _now && area.NextPulseAt <= area.ExpiresAt;
+            if (onEntry && _now > area.ExpiresAt - area.Effect.DurationMs && _now <= area.ExpiresAt)
             {
-                area.NextPulseAt += Math.Max(_config.TickMs, area.Effect.IntervalMs);
-                var affects = area.Skill.Def.Targeting!.Affects;
-                foreach (var target in _units
-                    .Where(u => IsAffected(area.Caster, u, affects) && area.Cells.Contains(u.Cell))
-                    .ToList())
+                // Standing in it or walking through it: once per interval for each unit.
+                foreach (var target in InArea(area)
+                    .Where(u => !area.StruckAt.TryGetValue(u.Id, out var at) || _now - at >= interval))
                 {
-                    // Keeps the bonus the cast had; pulses are not hits of an action.
-                    _action = new GaugeAction(area.Caster, countsHits: false) { DamageBonusBp = area.DamageBonusBp, Direct = false };
-                    var context = new EffectContext(this, area.Caster, target, area.Skill, area.Cells);
-                    foreach (var effect in area.Effect.Effects)
-                    {
-                        if (target.Hp <= 0 || context.Missed)
-                        {
-                            break;
-                        }
-
-                        _effects.Find(effect)?.Apply(context, effect);
-                    }
-
-                    _action = null;
+                    area.StruckAt[target.Id] = _now;
+                    StrikeWithArea(area, target);
+                }
+            }
+            else if (pulse)
+            {
+                area.NextPulseAt += interval;
+                foreach (var target in InArea(area))
+                {
+                    StrikeWithArea(area, target);
                 }
             }
 
-            if (area.NextPulseAt > area.ExpiresAt && area.ExpiresAt <= _now)
+            var spent = onEntry || area.NextPulseAt > area.ExpiresAt;
+            if (spent && area.ExpiresAt <= _now)
             {
                 _events.Add(new AreaExpireEvent(_now, area.Caster.Id, area.Skill.Def.Id, area.Id));
                 _areas.RemoveAt(i--);
             }
+            else if (pulse && area.Skill.Def.Trait(SkillTrait.DriftsForward) is not null)
+            {
+                var cells = area.Cells.Select(c => c.Offset(area.Direction)).ToArray();
+                _areas[i] = area with { Cells = cells };
+                _events.Add(new AreaCreateEvent(
+                    _now, area.Caster.Id, area.Skill.Def.Id, area.Id, cells, area.ExpiresAt - _now));
+            }
         }
+    }
+
+    private List<BattleUnit> InArea(AreaZone area)
+    {
+        var affects = area.Skill.Def.Targeting!.Affects;
+        return _units.Where(u => IsAffected(area.Caster, u, affects) && area.Cells.Contains(u.Cell)).ToList();
+    }
+
+    private void StrikeWithArea(AreaZone area, BattleUnit target)
+    {
+        // Keeps the bonus the cast had; pulses are not hits of an action.
+        _action = new GaugeAction(area.Caster, countsHits: false) { DamageBonusBp = area.DamageBonusBp, Direct = false };
+        var context = new EffectContext(this, area.Caster, target, area.Skill, area.Cells);
+        foreach (var effect in area.Effect.Effects)
+        {
+            if (target.Hp <= 0 || context.Missed)
+            {
+                break;
+            }
+
+            _effects.Find(effect)?.Apply(context, effect);
+        }
+
+        _action = null;
     }
 
     // ---- Triggers ----

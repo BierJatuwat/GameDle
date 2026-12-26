@@ -90,6 +90,12 @@ internal sealed record AreaZone(
 {
     public int NextPulseAt { get; set; }
 
+    /// <summary>The way a drifting area moves.</summary>
+    public int Direction { get; init; }
+
+    /// <summary>When each unit was last struck by an area that hits on entry. Looked up, never iterated.</summary>
+    public Dictionary<int, int> StruckAt { get; } = new Dictionary<int, int>();
+
     public int DamageBonusBp { get; init; }
 }
 
@@ -139,6 +145,7 @@ internal static class Stat
     public const string HitFloor = "hitFloorBp";
     public const string SureStrike = "sureStrikeBp";
     public const string Clone = "cloneBp";
+    public const string MetamagicAll = "metamagicAllBp";
 
     /// <summary>Stats that are fixed for the fight, so only passives may change them.</summary>
     public static bool PermanentOnly(string stat) => stat == MaxHp || stat == MaxMp;
@@ -148,5 +155,6 @@ internal static class Stat
             or HitTaken or Armor or MagicResist or CritChance or CritDamage or StatusPower
             or StatusResist or HealPower or MaxHp or MaxMp or AttackSpeed
             or SkillSpeed or Parry or Reflect or Undying or FreeAttack or MomentumFull
-            or HealTaken or SneakBonus or FirstHitTaken or AreaTaken or HitFloor or SureStrike or Clone;
+            or HealTaken or SneakBonus or FirstHitTaken or AreaTaken or HitFloor or SureStrike or Clone
+            or MetamagicAll;
 }

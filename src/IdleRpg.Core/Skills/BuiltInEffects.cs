@@ -114,6 +114,22 @@ internal sealed class RuptureHandler : IEffectHandler
     }
 }
 
+/// <summary>Enemies stand still; their statuses and cooldowns wait with them.</summary>
+internal sealed class TimeStopHandler : IEffectHandler
+{
+    public const string Name = "timeStop";
+
+    public bool PerCast(EffectDef effect) => true;
+
+    public bool CanUse(EffectContext context, EffectDef effect) => true;
+
+    public void Apply(EffectContext context, EffectDef effect)
+    {
+        var rule = (CustomEffect)effect;
+        context.StopTime(context.Param(rule, "durationMs"), context.Param(rule, "bossDurationMs"));
+    }
+}
+
 /// <summary>A self modifier lands once on the caster; others land on each matching target.</summary>
 internal sealed class ModifierHandler : EffectHandler<ModifierEffect>
 {

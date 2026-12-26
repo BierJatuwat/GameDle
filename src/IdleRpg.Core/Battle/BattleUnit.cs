@@ -88,7 +88,7 @@ internal sealed class BattleUnit : IUnitView
 
     public int PoisonStacks => OverTimes.Count(o => o.Status == StatusId.Poison);
 
-    public bool Immobilized => Statuses.Any(s => StatusRules.IsImmobilizing(s.Status));
+    public bool Immobilized => FrozenUntil > 0 || Statuses.Any(s => StatusRules.IsImmobilizing(s.Status));
 
     /// <summary>The strongest value of a status such as slow or blind.</summary>
     public int StatusValue(StatusId status)
@@ -200,6 +200,14 @@ internal sealed class BattleUnit : IUnitView
     public int CutImmuneUntil { get; set; }
 
     public int InterceptReadyAt { get; set; }
+
+    /// <summary>Time stands still for this unit until then; 0 when it does not.</summary>
+    public int FrozenUntil { get; set; }
+
+    public int FreezeLeft(int now) => FrozenUntil > now ? FrozenUntil - now : 0;
+
+    /// <summary>When a raised unit falls again.</summary>
+    public int? ExpiresAt { get; set; }
 
     public int NextHitBp { get; set; }
 

@@ -41,7 +41,7 @@ internal sealed partial class Battle
         {
             if (unit.Spec.Skills[i].Def.Id == skill.Id)
             {
-                var cut = (int)Bp.Mul(skill.CooldownMs, cutBp);
+                var cut = (int)Bp.Mul(skill.CooldownAt(unit.Spec.Skills[i].Level), cutBp);
                 unit.SkillReadyAt[i] -= cut - cut % _config.TickMs;
             }
         }

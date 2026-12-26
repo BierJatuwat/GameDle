@@ -104,6 +104,9 @@ public sealed class EffectContext
 
     internal int ConsumePoison() => _battle.ConsumePoison(_target);
 
+    internal void StopTime(int durationMs, int bossDurationMs) =>
+        _battle.StopTime(_caster, durationMs, bossDurationMs);
+
     internal void EmpowerNextHit(int damageBp, bool crit)
     {
         _caster.NextHitBp = System.Math.Max(_caster.NextHitBp, damageBp);

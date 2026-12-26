@@ -460,6 +460,8 @@ internal sealed partial class Battle
             }
         }
         while (removed);
+
+        RaiseTheFallen();
     }
 
     private void ExplodeIfBurning(BattleUnit dead)

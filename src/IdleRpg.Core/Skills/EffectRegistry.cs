@@ -54,6 +54,7 @@ public sealed class EffectRegistry
         registry.Register<NextHitEffect>(new NextHitHandler());
         registry.RegisterCustom(RandomHitsHandler.Name, new RandomHitsHandler());
         registry.RegisterCustom(RuptureHandler.Name, new RuptureHandler());
+        registry.RegisterCustom(TimeStopHandler.Name, new TimeStopHandler());
         return registry;
     }
 
