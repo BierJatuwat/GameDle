@@ -2680,6 +2680,16 @@
             "level": 3
           }
         ]
+      },
+      {
+        "class": "Cleric",
+        "unlockLevel": 2,
+        "requires": [
+          {
+            "skill": "bless",
+            "level": 3
+          }
+        ]
       }
     ],
     "maxLevel": 20,
@@ -3476,6 +3486,561 @@
         "perLevel": 400,
         "durationMs": 8000,
         "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "guiding-bolt",
+    "name": "Guiding Bolt",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Cleric",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": [
+      "spell",
+      "radiant"
+    ],
+    "cooldownMs": 4000,
+    "mpCost": 6,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 4,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": 14000,
+        "perLevel": 3500,
+        "hits": 1
+      },
+      {
+        "type": "custom",
+        "handler": "guide",
+        "params": {
+          "bp": 2000,
+          "hits": 1
+        }
+      }
+    ],
+    "awakes": [
+      {
+        "tier": 1,
+        "traits": [
+          {
+            "name": "guideHits",
+            "value": 3
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "targeting": {
+              "range": 4,
+              "shape": {
+                "type": "chain",
+                "count": 2
+              },
+              "affects": "enemies"
+            }
+          },
+          {
+            "damageScaleBp": 15000
+          }
+        ]
+      },
+      {
+        "tier": 3,
+        "traits": [
+          {
+            "name": "guideRadiantBp",
+            "value": 2500
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "inflict-wounds",
+    "name": "Inflict Wounds",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Cleric",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": [
+      "spell",
+      "necrotic"
+    ],
+    "cooldownMs": 4000,
+    "mpCost": 6,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 1,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "M",
+        "base": 11000,
+        "perLevel": 3000,
+        "hits": 1
+      },
+      {
+        "type": "modifier",
+        "stat": "damageDealtBp",
+        "base": -1000,
+        "perLevel": 0,
+        "durationMs": 4000,
+        "target": "enemies"
+      }
+    ],
+    "awakes": [
+      {
+        "tier": 1,
+        "traits": [
+          {
+            "name": "lifestealBp",
+            "value": 3000
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "effects": [
+              {
+                "type": "overTime",
+                "kind": "damage",
+                "atk": "M",
+                "totalBase": 6000,
+                "totalPerLevel": 0,
+                "durationMs": 6000
+              }
+            ]
+          },
+          {
+            "effects": [
+              {
+                "type": "modifier",
+                "stat": "damageDealtBp",
+                "base": -2500,
+                "perLevel": 0,
+                "durationMs": 4000,
+                "target": "enemies"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tier": 3,
+        "traits": [
+          {
+            "name": "hpForMpBp",
+            "value": 500
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cure-wounds",
+    "name": "Cure Wounds",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Cleric",
+        "unlockLevel": 1,
+        "requires": []
+      },
+      {
+        "class": "Bard",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 20,
+    "category": "heal",
+    "noteType": "heal",
+    "tags": [
+      "spell"
+    ],
+    "cooldownMs": 6000,
+    "mpCost": 6,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 3,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "allies"
+    },
+    "effects": [
+      {
+        "type": "heal",
+        "atk": "M",
+        "base": 12000,
+        "perLevel": 3000
+      }
+    ],
+    "awakes": [
+      {
+        "tier": 1,
+        "traits": [
+          {
+            "name": "cleanseTarget",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "effects": [
+              {
+                "type": "overTime",
+                "kind": "heal",
+                "atk": "M",
+                "totalBase": 6000,
+                "totalPerLevel": 0,
+                "durationMs": 6000
+              }
+            ]
+          },
+          {
+            "traits": [
+              {
+                "name": "overhealScaleBp",
+                "value": 20000
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tier": 3,
+        "traits": [
+          {
+            "name": "smiteAfterHealBp",
+            "value": 5000
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bless",
+    "name": "Bless",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Cleric",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 20,
+    "category": "buff",
+    "noteType": "buff",
+    "tags": [
+      "spell"
+    ],
+    "cooldownMs": 12000,
+    "mpCost": 6,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "circle",
+        "radius": 1
+      },
+      "affects": "allies"
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "accuracyBp",
+        "base": 1000,
+        "perLevel": 100,
+        "durationMs": 8000,
+        "target": "allies"
+      },
+      {
+        "type": "modifier",
+        "stat": "statusResistBp",
+        "base": 1000,
+        "perLevel": 100,
+        "durationMs": 8000,
+        "target": "allies"
+      }
+    ],
+    "awakes": [
+      {
+        "tier": 1,
+        "effects": [
+          {
+            "type": "modifier",
+            "stat": "critChanceBp",
+            "base": 500,
+            "perLevel": 0,
+            "durationMs": 8000,
+            "target": "allies"
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "targeting": {
+              "range": 0,
+              "shape": {
+                "type": "circle",
+                "radius": 2
+              },
+              "affects": "allies"
+            }
+          },
+          {
+            "modifierScaleBp": 15000
+          }
+        ]
+      },
+      {
+        "tier": 3,
+        "traits": [
+          {
+            "name": "castAtStart"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "disciple-of-life",
+    "name": "Disciple of Life",
+    "kind": "passive",
+    "classes": [
+      {
+        "class": "Cleric",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 5,
+    "tags": [],
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "healPowerBp",
+        "base": 300,
+        "perLevel": 300,
+        "durationMs": null,
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "sacred-armor",
+    "name": "Sacred Armor",
+    "kind": "passive",
+    "classes": [
+      {
+        "class": "Cleric",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 5,
+    "tags": [],
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "overhealCapBp",
+        "base": 400,
+        "perLevel": 400,
+        "durationMs": null,
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "spiritual-weapon",
+    "name": "Spiritual Weapon",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Cleric",
+        "unlockLevel": 2,
+        "requires": [
+          {
+            "skill": "guiding-bolt",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "summon",
+    "noteType": "attack",
+    "tags": [
+      "spell",
+      "force"
+    ],
+    "cooldownMs": 12000,
+    "mpCost": 9,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "self"
+    },
+    "effects": [
+      {
+        "type": "summon",
+        "unitId": "spiritual-weapon",
+        "count": 1,
+        "durationMs": 8000,
+        "statsFrom": "caster",
+        "totalBase": 30000,
+        "totalPerLevel": 3200,
+        "intervalMs": 1000,
+        "range": 4
+      }
+    ]
+  },
+  {
+    "id": "spirit-guardians",
+    "name": "Spirit Guardians",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Cleric",
+        "unlockLevel": 3,
+        "requires": [
+          {
+            "skill": "spiritual-weapon",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": [
+      "spell",
+      "radiant"
+    ],
+    "cooldownMs": 12000,
+    "mpCost": 12,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "circle",
+        "radius": 1
+      },
+      "affects": "enemies"
+    },
+    "traits": [
+      {
+        "name": "followsCaster"
+      }
+    ],
+    "effects": [
+      {
+        "type": "area",
+        "durationMs": 6000,
+        "intervalMs": 1000,
+        "effects": [
+          {
+            "type": "damage",
+            "atk": "M",
+            "base": 5000,
+            "perLevel": 550,
+            "hits": 1,
+            "neverMiss": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "revivify",
+    "name": "Revivify",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Cleric",
+        "unlockLevel": 3,
+        "requires": [
+          {
+            "skill": "cure-wounds",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "heal",
+    "noteType": "heal",
+    "tags": [
+      "spell"
+    ],
+    "cooldownMs": 0,
+    "mpCost": 12,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 3,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "allies"
+    },
+    "effects": [
+      {
+        "type": "custom",
+        "handler": "revivify",
+        "params": {
+          "hpBp": 2000,
+          "perLevelBp": 300
+        }
       }
     ]
   }
