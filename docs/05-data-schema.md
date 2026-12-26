@@ -121,3 +121,8 @@ passive ใช้ `modifier` แบบ `durationMs: null` หรือ `trigger`
 - traits: `pullInstead`, `freeCastOnCharge`, `freeCastOnEvade`, `glowNote`, `shieldToHeal`
 - stats: `inspireBonusBp`, `crossAtkBp`, `encoreBp`, `allSongsBp`, `echoBp`, `critTakenBp`
 - custom: `shieldPerHit` (bp, durationMs), `grandFinale` (base, perLevel, perCharge), `randomStatus`, `powerStun` (durationMs, thresholdBp, perLevelBp, chanceBp), `wordKill` (thresholdBp, bossBp, bossPerLevelBp)
+## ฟิลด์ที่เพิ่มในงาน 17
+- `data/companions.json`: `returnMs`, `maxSkills`, `types[]` แต่ละสายมี `id`, `name`, `behavior`, `hpBp`, `atkBp`, `armorBp`, `magicResistBp`, `attackRange`, `skills[]` (`id`, `name`, `category` ไม่ใส่ก็ได้, `cooldownMs`, `targeting`, `effects`)
+- `targeting.affects` เพิ่ม `owner` (เจ้าของของคู่หู) และ `behavior` เพิ่ม `stayByOwner`
+- custom handler ใหม่: `guardOwner`, `takeHit` (`shareBp`, `durationMs`), `restoreMp` (`bp`), `cleanseStatus` (`count`)
+- build: `"companion": { "type": "guardian", "skills": ["roar", "take-hit"], "startCell": { "col": 3, "row": 2 } }` โดย `startCell` ไม่ใส่ก็ได้

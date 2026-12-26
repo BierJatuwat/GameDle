@@ -13,8 +13,10 @@ public sealed class GameData
 {
     private GameData(
         IReadOnlyList<SkillDef> skills, IReadOnlyList<EnemyDef> enemies,
-        StageConfig stage, CombatConfig combat, ClassBaseStats classStats, ClassTiers classTiers)
+        StageConfig stage, CombatConfig combat, ClassBaseStats classStats, ClassTiers classTiers,
+        CompanionRules companions)
     {
+        Companions = companions;
         Skills = skills;
         Enemies = enemies;
         Stage = stage;
@@ -37,6 +39,8 @@ public sealed class GameData
 
     public ClassTiers ClassTiers { get; }
 
+    public CompanionRules Companions { get; }
+
     /// <summary>Loads the data directory; throws with every problem found, not just the first.</summary>
     public static GameData Load(string path)
     {
@@ -49,6 +53,8 @@ public sealed class GameData
 
         var classTiers = LoadFile(path, "class-tiers.json", errors, ConfigParser.ParseClassTiers);
 
+        var companions = LoadFile(path, "companions.json", errors, CompanionParser.Parse);
+
         Validator.Validate(skills, enemies, stage, errors);
         Validator.ValidateTiers(classTiers, errors);
 
@@ -57,7 +63,7 @@ public sealed class GameData
             throw new GameDataException(errors);
         }
 
-        return new GameData(skills!, enemies!, stage!, combat!, classStats!, classTiers!);
+        return new GameData(skills!, enemies!, stage!, combat!, classStats!, classTiers!, companions!);
     }
 
     private static T? LoadFile<T>(

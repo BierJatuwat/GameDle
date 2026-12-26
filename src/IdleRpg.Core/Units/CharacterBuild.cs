@@ -12,6 +12,9 @@ public sealed record SpentPoint(string SkillId, ClassId From, int Points);
 /// <summary>An active skill in priority order. Null Conditions means the category default.</summary>
 public sealed record LoadoutEntry(string SkillId, SkillConditions? Conditions = null);
 
+/// <summary>The companion brought along. A null StartCell picks one beside the owner.</summary>
+public sealed record CompanionChoice(string Type, IReadOnlyList<string> Skills, HexCell? StartCell = null);
+
 /// <summary>A gauge use the player opened. Null Condition means "whenever the gauge is full".</summary>
 public sealed record GaugeUseChoice(string UseId, SkillConditions? Condition = null);
 
@@ -52,6 +55,8 @@ public sealed record CharacterBuild(
     public IReadOnlyList<GaugeUseChoice>? GaugeUses { get; init; }
 
     public HexCell? StartCell { get; init; }
+
+    public CompanionChoice? Companion { get; init; }
 
     /// <summary>A Bard's Magical Secrets: active skills taken from other classes.</summary>
     public IReadOnlyList<string> MagicalSecrets { get; init; } = Array.Empty<string>();

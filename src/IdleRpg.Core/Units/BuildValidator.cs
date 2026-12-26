@@ -26,6 +26,10 @@ public static class BuildErrorCodes
     public const string ElementMissing = "ELEMENT_MISSING";
     public const string AwakeChoiceMissing = "AWAKE_CHOICE_MISSING";
     public const string AwakeChoiceInvalid = "AWAKE_CHOICE_INVALID";
+    public const string UnknownCompanion = "UNKNOWN_COMPANION";
+    public const string UnknownCompanionSkill = "UNKNOWN_COMPANION_SKILL";
+    public const string TooManyCompanionSkills = "TOO_MANY_COMPANION_SKILLS";
+    public const string CompanionCellInvalid = "COMPANION_CELL_INVALID";
     public const string TooManySecrets = "TOO_MANY_SECRETS";
     public const string SecretNotAllowed = "SECRET_NOT_ALLOWED";
     public const string SubclassNotAvailable = "SUBCLASS_NOT_AVAILABLE";
@@ -46,9 +50,12 @@ public sealed class BuildValidator
     private readonly ClassTiers _tiers;
     private readonly CombatConfig _config;
     private readonly Progression _progression;
+    private readonly CompanionRules _companions;
 
-    public BuildValidator(IReadOnlyList<SkillDef> skills, ClassTiers tiers, CombatConfig config)
+    public BuildValidator(
+        IReadOnlyList<SkillDef> skills, ClassTiers tiers, CombatConfig config, CompanionRules? companions = null)
     {
+        _companions = companions ?? CompanionRules.None;
         _skills = skills;
         _tiers = tiers;
         _config = config;
@@ -96,6 +103,7 @@ public sealed class BuildValidator
         Loadout(build, Add);
         Subclasses(build, Add);
         Gauges(build, Add);
+        Companion(build, Add);
         return errors;
     }
 
@@ -317,6 +325,42 @@ public sealed class BuildValidator
             {
                 add(BuildErrorCodes.GaugeUseNotAvailable, $"gauge use '{choice.UseId}' is not available", null);
             }
+        }
+    }
+
+    private void Companion(CharacterBuild build, Action<string, string, string?> add)
+    {
+        if (build.Companion is not { } choice)
+        {
+            return;
+        }
+
+        var type = _companions.Types.FirstOrDefault(t => t.Id == choice.Type);
+        if (type is null)
+        {
+            add(BuildErrorCodes.UnknownCompanion, $"there is no companion '{choice.Type}'", null);
+            return;
+        }
+
+        if (choice.Skills.Count > _companions.MaxSkills)
+        {
+            add(BuildErrorCodes.TooManyCompanionSkills, $"a companion takes {_companions.MaxSkills} skills", null);
+        }
+
+        foreach (var repeated in choice.Skills.GroupBy(s => s).Where(g => g.Count() > 1))
+        {
+            add(BuildErrorCodes.DuplicateSkill, $"'{repeated.Key}' is equipped twice", repeated.Key);
+        }
+
+        foreach (var id in choice.Skills.Distinct().Where(id => type.Skills.All(s => s.Id != id)))
+        {
+            add(BuildErrorCodes.UnknownCompanionSkill, $"'{id}' is not a skill of {type.Id}", id);
+        }
+
+        if (choice.StartCell is { } cell
+            && (cell.Col < 0 || cell.Col >= _config.Board.Cols || cell.Row < 0 || cell.Row >= _config.Board.PlayerRows))
+        {
+            add(BuildErrorCodes.CompanionCellInvalid, "a companion starts on the player's side of the board", null);
         }
     }
 

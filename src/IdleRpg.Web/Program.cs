@@ -9,7 +9,10 @@ builder.WebHost.ConfigureKestrel(options => options.ListenLocalhost(port));
 
 var dataPath = Path.Combine(AppContext.BaseDirectory, "data");
 builder.Services.AddSingleton(new BattleService(
-    GameData.Load(dataPath), BuildFile.Load(Path.Combine(dataPath, "test-builds.json"))));
+    GameData.Load(dataPath),
+    BuildFile.Load(Path.Combine(dataPath, "test-builds.json"))
+        .Concat(BuildFile.Load(Path.Combine(dataPath, "companion-builds.json")))
+        .ToList()));
 
 var app = builder.Build();
 app.UseDefaultFiles();
@@ -19,12 +22,14 @@ app.MapGet("/api/presets", (BattleService battles) => new
 {
     presets = battles.Presets.Select(p => new { id = p.Id, count = p.Count, hp = p.Hp, atk = p.Atk }),
     skillNames = battles.SkillNames,
+    companions = battles.Companions.Select(c => c.Id),
 });
 
 app.MapGet("/api/test-builds", (BattleService battles) => battles.Builds.Select(b => new
 {
     id = b.Id,
     classes = b.Build.ClassLevels.Select(c => c.ToString()),
+    companion = b.Build.Companion?.Type,
     skills = b.Build.SkillLevels.Select(s => new { id = s.SkillId, level = s.Level }),
 }));
 

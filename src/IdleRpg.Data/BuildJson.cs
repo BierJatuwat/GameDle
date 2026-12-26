@@ -107,6 +107,22 @@ public static class BuildJson
                 Strings(json, "magicalSecrets", build.MagicalSecrets);
             }
 
+            if (build.Companion is { } companion)
+            {
+                json.WriteStartObject("companion");
+                json.WriteString("type", companion.Type);
+                Strings(json, "skills", companion.Skills);
+                if (companion.StartCell is { } at)
+                {
+                    json.WriteStartObject("startCell");
+                    json.WriteNumber("col", at.Col);
+                    json.WriteNumber("row", at.Row);
+                    json.WriteEndObject();
+                }
+
+                json.WriteEndObject();
+            }
+
             Strings(json, "loadout", build.Loadout.Select(l => l.SkillId));
             json.WriteStartObject("conditions");
             var conditions = build.Loadout.Select(l => (Id: l.SkillId, l.Conditions))
@@ -232,12 +248,32 @@ public static class BuildJson
             Behavior = o.Has("behavior") ? o.Enum<Behavior>("behavior") : (Behavior?)null,
             Element = o.Has("element") ? o.Enum<SkillTag>("element") : (SkillTag?)null,
             StartCell = start,
+            Companion = Companion(o),
             MagicalSecrets = o.Has("magicalSecrets") ? o.StringList("magicalSecrets") : Array.Empty<string>(),
             UnknownClasses = unknown,
             SongConditions = conditions
                 .Where(c => c.Key is "songHeal" or "songCharm")
                 .ToDictionary(c => c.Key, c => c.Value, StringComparer.Ordinal),
         };
+    }
+
+    internal static CompanionChoice? Companion(JsonObject owner)
+    {
+        if (!owner.Has("companion") || owner.Object("companion") is not { } o)
+        {
+            return null;
+        }
+
+        HexCell? start = null;
+        if (o.Has("startCell") && o.Object("startCell") is { } cell)
+        {
+            start = HexCell.FromOffset(cell.Int("col"), cell.Int("row"));
+            cell.Finish();
+        }
+
+        var choice = new CompanionChoice(o.String("type"), o.StringList("skills"), start);
+        o.Finish();
+        return choice;
     }
 
     private static SkillConditions Condition(JsonObject o)

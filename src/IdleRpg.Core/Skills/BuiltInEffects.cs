@@ -208,6 +208,61 @@ internal sealed class ResetCooldownsHandler : IEffectHandler
     public void Apply(EffectContext context, EffectDef effect) => context.ResetOtherCooldowns();
 }
 
+/// <summary>A companion jumps in front of whoever is at its owner's side.</summary>
+internal sealed class GuardOwnerHandler : IEffectHandler
+{
+    public const string Name = "guardOwner";
+
+    public bool PerCast(EffectDef effect) => true;
+
+    public bool CanUse(EffectContext context, EffectDef effect) => context.CanGuardOwner;
+
+    public void Apply(EffectContext context, EffectDef effect) => context.GuardOwner();
+}
+
+/// <summary>The caster takes a share of the damage meant for the target.</summary>
+internal sealed class TakeHitHandler : IEffectHandler
+{
+    public const string Name = "takeHit";
+
+    public bool PerCast(EffectDef effect) => false;
+
+    public bool CanUse(EffectContext context, EffectDef effect) => true;
+
+    public void Apply(EffectContext context, EffectDef effect)
+    {
+        var rule = (CustomEffect)effect;
+        context.TakeHits(context.Param(rule, "shareBp"), context.Param(rule, "durationMs"));
+    }
+}
+
+/// <summary>Gives back a share of the target's max MP, when that much is missing.</summary>
+internal sealed class RestoreMpHandler : IEffectHandler
+{
+    public const string Name = "restoreMp";
+
+    public bool PerCast(EffectDef effect) => false;
+
+    public bool CanUse(EffectContext context, EffectDef effect) =>
+        context.TargetMissesMp(context.Param((CustomEffect)effect, "bp"));
+
+    public void Apply(EffectContext context, EffectDef effect) =>
+        context.RestoreMp(context.Param((CustomEffect)effect, "bp"));
+}
+
+/// <summary>Takes statuses off the target, when it has any.</summary>
+internal sealed class CleanseStatusHandler : IEffectHandler
+{
+    public const string Name = "cleanseStatus";
+
+    public bool PerCast(EffectDef effect) => false;
+
+    public bool CanUse(EffectContext context, EffectDef effect) => context.CanCleanse;
+
+    public void Apply(EffectContext context, EffectDef effect) =>
+        context.CleanseTargetOf(context.Param((CustomEffect)effect, "count"));
+}
+
 /// <summary>The caster gains a shield for every target the skill reaches.</summary>
 internal sealed class ShieldPerHitHandler : IEffectHandler
 {

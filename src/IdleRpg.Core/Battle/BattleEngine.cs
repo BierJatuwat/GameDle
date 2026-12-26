@@ -64,6 +64,7 @@ internal sealed partial class Battle
             ApplyPeriodicEffects();
             PulseAreas();
             TickSentinels();
+            ReturnCompanions();
             ResolveCasts();
             HurrySkills();
             SingSongs();
@@ -104,7 +105,18 @@ internal sealed partial class Battle
             return;
         }
 
-        if (TryUseSkill(unit) || target is null)
+        if (TryUseSkill(unit))
+        {
+            return;
+        }
+
+        if (unit.Spec.Behavior == Behavior.StayByOwner)
+        {
+            StayByOwner(unit, target);
+            return;
+        }
+
+        if (target is null)
         {
             return;
         }
@@ -491,6 +503,7 @@ internal sealed partial class Battle
                 {
                     unit.Removed = true;
                     removed = true;
+                    AwaitReturn(unit);
                     _board.Release(unit.Cell);
                     CancelCast(unit, CastInterruptReason.Death);
                     _events.Add(new DeathEvent(_now, unit.Id));
@@ -570,6 +583,7 @@ internal sealed partial class Battle
 
         var at = _events.Count;
         ApplyPassives();
+        BondCompanions();
         foreach (var unit in _units)
         {
             _events.Insert(at++, SpawnOf(unit));

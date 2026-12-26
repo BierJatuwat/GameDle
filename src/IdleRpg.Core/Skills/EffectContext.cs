@@ -128,6 +128,20 @@ public sealed class EffectContext
 
     internal void AfterHeal() => _battle.AfterHeal(_caster, _target, Skill);
 
+    internal bool CanGuardOwner => _battle.OwnerThreat(_caster) is not null;
+
+    internal void GuardOwner() => _battle.GuardOwner(_caster);
+
+    internal void TakeHits(int shareBp, int durationMs) => _battle.TakeHits(_caster, _target, shareBp, durationMs);
+
+    internal bool TargetMissesMp(int bp) => _target.MaxMp - _target.Mp >= Bp.Mul(_target.MaxMp, bp) && _target.MaxMp > 0;
+
+    internal void RestoreMp(int bp) => _battle.RestoreMp(_target, bp);
+
+    internal bool CanCleanse => _battle.HasHarm(_target);
+
+    internal void CleanseTargetOf(int count) => _battle.CleanseStatuses(_target, count);
+
     internal void ShieldPerHit(int bp, int durationMs) => _battle.ShieldPerHit(_caster, SourceId, bp, durationMs);
 
     internal int Charges => _caster.Charges.Count;

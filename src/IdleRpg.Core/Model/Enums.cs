@@ -13,7 +13,7 @@ public enum SkillTag
     Spell, Physical, Fire, Cold, Lightning, Radiant, Necrotic, Thunder, Force, Psychic, Poison,
 }
 
-public enum Affects { Enemies, Allies, Self, Summons }
+public enum Affects { Enemies, Allies, Self, Summons, Owner }
 
 public enum ShapeType { Single, Circle, Cone, Line, Wall, Chain }
 
@@ -30,6 +30,6 @@ public enum StatusId
 
 public enum DisplaceMode { Push, Pull, JumpBehind, JumpToFarthest }
 
-public enum Behavior { Frontline, KeepDistance, Flanker, GuardBack }
+public enum Behavior { Frontline, KeepDistance, Flanker, GuardBack, StayByOwner }
 
 public enum UnitTag { Humanoid, Undead, Boss, Summon, Companion }

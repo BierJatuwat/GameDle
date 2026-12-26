@@ -19,6 +19,7 @@ const REASON = {
 
 let board = { cols: 7, rows: 8, playerRows: 4 };
 let skillNames = {};
+let companions = [];
 let fight = null;
 let state = emptyState();
 let time = 0;
@@ -93,7 +94,8 @@ function drawUnit(unit) {
   const { x, y } = position(unit, time);
   const boss = unit.name === 'brute';
   const r = boss ? 22 : 16;
-  ctx.fillStyle = unit.side === 'player' ? '#4c6ef5' : boss ? '#ae3ec9' : '#e8590c';
+  const companion = unit.side === 'player' && companions.includes(unit.name);
+  ctx.fillStyle = companion ? '#12b886' : unit.side === 'player' ? '#4c6ef5' : boss ? '#ae3ec9' : '#e8590c';
   ctx.beginPath();
   if (unit.side === 'player') {
     ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -190,6 +192,7 @@ function describe(e) {
     case 'castInterrupted': return `${skillName(e.skillId)} ของ ${who(e.unitId)} ถูกยกเลิก`;
     case 'gaugeUse': return `${who(e.unitId)} ใช้ ${skillName(e.useId)}`;
     case 'statusApply': return `${who(e.targetId)} ติด ${STATUS[e.status] ?? e.status}`;
+    case 'spawn': return e.t > 0 && companions.includes(e.name) ? `${e.name} #${e.unitId} กลับมา` : null;
     case 'death': return `${who(e.unitId)} ตาย`;
     case 'wave': return `ระลอกใหม่ ${e.count} ตัว`;
     case 'end': return e.outcome === 'victory' ? 'ชนะ' : e.reason === 'timeout' ? 'แพ้ (หมดเวลา)' : 'แพ้';
@@ -304,9 +307,10 @@ async function start(event) {
 async function init() {
   const [presets, builds] = await Promise.all([json('/api/presets'), json('/api/test-builds')]);
   skillNames = presets.skillNames;
+  companions = presets.companions;
   $('preset').replaceChildren(...presets.presets.map((p) => new Option(`${p.id} (${p.count} ตัว)`, p.id)));
   $('build').replaceChildren(...builds.map((b) => new Option(
-    `${b.id}: ${b.skills.map((s) => `${skillName(s.id)} Lv${s.level}`).join(', ')}`, b.id)));
+    `${b.id}: ${b.skills.map((s) => `${skillName(s.id)} Lv${s.level}`).join(', ')}${b.companion ? ` + ${b.companion}` : ''}`, b.id)));
 
   canvas.width = Math.ceil(W * (board.cols + 0.5)) + 16;
   canvas.height = Math.ceil(HEX * (1.5 * board.rows + 0.5)) + 16;

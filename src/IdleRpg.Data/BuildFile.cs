@@ -67,6 +67,7 @@ public static class BuildFile
         {
             Behavior = o.Has("behavior") ? o.Enum<Behavior>("behavior") : (Behavior?)null,
             Element = o.Has("element") ? o.Enum<SkillTag>("element") : (SkillTag?)null,
+            Companion = BuildJson.Companion(o),
         };
         return new NamedBuild(id, build, HexCell.FromOffset(o.Int("startCol"), o.Int("startRow")));
     }

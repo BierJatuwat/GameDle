@@ -59,6 +59,10 @@ public sealed class EffectRegistry
         registry.RegisterCustom(MassHealHandler.Name, new MassHealHandler());
         registry.RegisterCustom(ResetCooldownsHandler.Name, new ResetCooldownsHandler());
         registry.RegisterCustom(ShieldPerHitHandler.Name, new ShieldPerHitHandler());
+        registry.RegisterCustom(GuardOwnerHandler.Name, new GuardOwnerHandler());
+        registry.RegisterCustom(TakeHitHandler.Name, new TakeHitHandler());
+        registry.RegisterCustom(RestoreMpHandler.Name, new RestoreMpHandler());
+        registry.RegisterCustom(CleanseStatusHandler.Name, new CleanseStatusHandler());
         registry.RegisterCustom(GrandFinaleHandler.Name, new GrandFinaleHandler());
         registry.RegisterCustom(RandomStatusHandler.Name, new RandomStatusHandler());
         registry.RegisterCustom(PowerStunHandler.Name, new PowerStunHandler());

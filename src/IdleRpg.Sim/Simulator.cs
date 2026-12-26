@@ -7,7 +7,11 @@ namespace IdleRpg.Sim;
 public sealed record FightSummary(
     bool Won, int DurationMs, int HpLeftBp, int MpLeftBp, long Damage,
     IReadOnlyList<(string Source, long Amount)> DamageBySource,
-    IReadOnlyList<(string Skill, int Count)> Uses);
+    IReadOnlyList<(string Skill, int Count)> Uses)
+{
+    /// <summary>How long the character stayed up.</summary>
+    public int AliveMs { get; init; }
+}
 
 public sealed record SourceShare(string Source, int ShareBp);
 
@@ -20,7 +24,11 @@ public sealed record SkillUses(string Skill, long Count);
 public sealed record CellReport(
     string Build, string Preset, int Stage, int Fights, int WinRateBp, int? MedianClearMs,
     int HpLeftBp, int MpLeftBp, long DamagePerSecond,
-    IReadOnlyList<SourceShare> DamageShare, IReadOnlyList<SkillUses> Uses);
+    IReadOnlyList<SourceShare> DamageShare, IReadOnlyList<SkillUses> Uses)
+{
+    /// <summary>Mean time the character stayed up, wins and losses alike.</summary>
+    public int MeanAliveMs { get; init; }
+}
 
 public sealed class Simulator
 {
@@ -32,7 +40,8 @@ public sealed class Simulator
     {
         _data = data;
         _units = new UnitFactory(
-            data.Skills, data.ClassStats, data.ClassTiers, data.Combat, new BaseStatCalculator(data.ClassStats));
+            data.Skills, data.ClassStats, data.ClassTiers, data.Combat, new BaseStatCalculator(data.ClassStats),
+            data.Companions);
         _stages = new StageFactory(data.Stage, data.Enemies, data.ClassStats.Common, data.Combat);
     }
 
@@ -44,19 +53,19 @@ public sealed class Simulator
     /// </summary>
     public CellReport Run(NamedBuild build, string preset, int stage, int fights, ulong seed, int threads)
     {
-        var player = _units.Create(build.Build, build.StartCell);
+        var party = _units.CreateParty(build.Build, build.StartCell);
         var results = new FightSummary[fights];
         var options = new ParallelOptions { MaxDegreeOfParallelism = threads };
         Parallel.For(0, fights, options, i =>
-            results[i] = Fight(player, preset, stage, unchecked(seed + (ulong)i)));
+            results[i] = Fight(party, preset, stage, unchecked(seed + (ulong)i)));
         return Report(build.Id, preset, stage, results);
     }
 
-    private FightSummary Fight(UnitSpec player, string preset, int stage, ulong seed)
+    private FightSummary Fight(IReadOnlyList<UnitSpec> party, string preset, int stage, ulong seed)
     {
-        var result = BattleEngine.Run(_stages.Create(stage, preset, new[] { player }, seed));
+        var result = BattleEngine.Run(_stages.Create(stage, preset, party, seed));
 
-        // The only player unit has id 1.
+        // The character has id 1; a companion is not counted in its numbers.
         const int hero = 1;
         var hp = new Dictionary<int, int>();
         var damage = new SortedDictionary<string, long>(StringComparer.Ordinal);
@@ -95,11 +104,15 @@ public sealed class Simulator
         }
 
         var end = result.Stats[hero - 1];
+        var alive = result.Events.OfType<DeathEvent>().FirstOrDefault(d => d.UnitId == hero)?.T ?? result.DurationMs;
         return new FightSummary(
             result.Outcome == BattleOutcome.Victory, result.DurationMs,
             Share(end.HpLeft, end.MaxHp), Share(end.Mp, end.MaxMp), total,
             damage.Select(p => (p.Key, p.Value)).ToList(),
-            uses.Select(p => (p.Key, p.Value)).ToList());
+            uses.Select(p => (p.Key, p.Value)).ToList())
+        {
+            AliveMs = alive,
+        };
     }
 
     private static int Share(long part, long whole) => whole == 0 ? 0 : (int)(part * Bp.One / whole);
@@ -129,6 +142,9 @@ public sealed class Simulator
             build, preset, stage, fights.Length, Share(clears.Count, fights.Length), median,
             (int)(fights.Sum(f => (long)f.HpLeftBp) / fights.Length),
             (int)(fights.Sum(f => (long)f.MpLeftBp) / fights.Length),
-            time == 0 ? 0 : damage * 1000 / time, bySource, uses);
+            time == 0 ? 0 : damage * 1000 / time, bySource, uses)
+        {
+            MeanAliveMs = (int)(fights.Sum(f => (long)f.AliveMs) / fights.Length),
+        };
     }
 }

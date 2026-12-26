@@ -25,7 +25,24 @@ internal sealed class BattleUnit : IUnitView
 
     public int Id { get; }
 
-    public UnitSpec Spec { get; }
+    public UnitSpec Spec { get; private set; }
+
+    /// <summary>A companion's character.</summary>
+    public BattleUnit? Owner { get; private set; }
+
+    /// <summary>When a fallen companion comes back.</summary>
+    public int? ReturnAt { get; set; }
+
+    /// <summary>Who takes a share of the damage this unit would take.</summary>
+    public (BattleUnit Unit, int ShareBp, int Until)? Guard { get; set; }
+
+    public void Bond(BattleUnit owner, UnitStats stats)
+    {
+        Owner = owner;
+        Spec = Spec with { Stats = stats };
+        MaxHp = stats.MaxHp;
+        Hp = System.Math.Min(MaxHp, Spec.StartHp ?? MaxHp);
+    }
 
     public Side Side => Spec.Side;
 

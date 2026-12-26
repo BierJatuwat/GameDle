@@ -54,6 +54,9 @@ public sealed record UnitSpec(
 
     public int? StartMp { get; init; }
 
+    /// <summary>Set for a companion; the fight works its stats out from the owner's.</summary>
+    public CompanionLink? Companion { get; init; }
+
     public IReadOnlyList<EquippedGauge> Gauges { get; init; } = Array.Empty<EquippedGauge>();
 }
 

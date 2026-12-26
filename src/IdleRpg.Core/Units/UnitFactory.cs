@@ -14,17 +14,19 @@ public sealed class UnitFactory
     private readonly IUnitStatCalculator _stats;
     private readonly BuildValidator _validator;
     private readonly Progression _progression;
+    private readonly CompanionRules _companions;
 
     public UnitFactory(
         IReadOnlyList<SkillDef> skills, ClassBaseStats classes, ClassTiers tiers, CombatConfig config,
-        IUnitStatCalculator stats)
+        IUnitStatCalculator stats, CompanionRules? companions = null)
     {
+        _companions = companions ?? CompanionRules.None;
         _skills = skills;
         _classes = classes;
         _tiers = tiers;
         _config = config;
         _stats = stats;
-        _validator = new BuildValidator(skills, tiers, config);
+        _validator = new BuildValidator(skills, tiers, config, companions);
         _progression = new Progression(skills, config.Progression, tiers);
     }
 
@@ -46,6 +48,56 @@ public sealed class UnitFactory
             Skills = Skills(build),
             Gauges = Gauges(build),
         };
+    }
+
+    /// <summary>The character and, when the build brings one, its companion.</summary>
+    public IReadOnlyList<UnitSpec> CreateParty(CharacterBuild build, HexCell startCell)
+    {
+        var owner = Create(build, startCell);
+        return build.Companion is null ? new[] { owner } : new[] { owner, Companion(build.Companion, owner) };
+    }
+
+    private UnitSpec Companion(CompanionChoice choice, UnitSpec owner)
+    {
+        var def = _companions.Types.First(t => t.Id == choice.Type);
+        var cell = choice.StartCell ?? Beside(owner.StartCell!.Value, def.Behavior);
+        if (cell == owner.StartCell!.Value)
+        {
+            throw new ArgumentException("A companion cannot start in its owner's cell.");
+        }
+
+        var own = owner.Stats;
+        // The fight redoes these from the owner once passives are on.
+        var atk = (int)Bp.Mul(Math.Max(own.PAtk, own.MAtk), def.AtkBp);
+        var common = _classes.Common;
+        var stats = new UnitStats(
+            (int)Math.Max(1, Bp.Mul(own.MaxHp, def.HpBp)), atk, atk, common.AccuracyBp, 0,
+            (int)Bp.Mul(own.Armor, def.ArmorBp), (int)Bp.Mul(own.MagicResist, def.MagicResistBp),
+            common.CritChanceBp, common.CritDamageBp, def.AttackRange, common.AttackIntervalMs, common.MoveMsPerHex,
+            StatusPowerBp: common.StatusPowerBp, StatusResistBp: common.StatusResistBp);
+        return new UnitSpec(
+            Side.Player, def.Id, stats, def.Behavior, AtkType.P, new[] { UnitTag.Companion }, cell)
+        {
+            // In the order the player listed them.
+            Skills = choice.Skills.Select(id => Equipped(def.Skills.First(s => s.Id == id))).ToList(),
+            Companion = new CompanionLink(
+                0, def.HpBp, def.AtkBp, def.ArmorBp, def.MagicResistBp, _companions.ReturnMs),
+        };
+    }
+
+    private static EquippedSkill Equipped(CompanionSkillDef skill) =>
+        new EquippedSkill(
+            new SkillDef(
+                skill.Id, skill.Name, SkillKind.Active, Array.Empty<SkillClassDef>(), 1, skill.Category, null,
+                new[] { SkillTag.Physical }, skill.CooldownMs, 0, 0, false, skill.Targeting, skill.Effects),
+            1);
+
+    // A tank steps in front where the player's rows allow; a helper stands at the side.
+    private HexCell Beside(HexCell owner, Behavior behavior)
+    {
+        var order = behavior == Behavior.Frontline ? new[] { 1, 2, 0, 3, 5, 4 } : new[] { 0, 3, 5, 4, 1, 2 };
+        return order.Select(owner.Neighbor).First(c =>
+            c.Col >= 0 && c.Col < _config.Board.Cols && c.Row >= 0 && c.Row < _config.Board.PlayerRows);
     }
 
     private IReadOnlyList<EquippedSkill> Skills(CharacterBuild build)

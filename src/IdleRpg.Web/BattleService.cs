@@ -24,7 +24,8 @@ public sealed class BattleService
         _data = data;
         Builds = builds;
         _units = new UnitFactory(
-            data.Skills, data.ClassStats, data.ClassTiers, data.Combat, new BaseStatCalculator(data.ClassStats));
+            data.Skills, data.ClassStats, data.ClassTiers, data.Combat, new BaseStatCalculator(data.ClassStats),
+            data.Companions);
         _stages = new StageFactory(data.Stage, data.Enemies, data.ClassStats.Common, data.Combat);
     }
 
@@ -32,10 +33,13 @@ public sealed class BattleService
 
     public IReadOnlyList<StagePreset> Presets => _data.Stage.Presets;
 
+    public IReadOnlyList<CompanionDef> Companions => _data.Companions.Types;
+
     /// <summary>Skill ids to their English names.</summary>
     public IReadOnlyDictionary<string, string> SkillNames =>
         _data.Skills.Select(s => (s.Id, s.Name))
             .Concat(_data.Enemies.SelectMany(e => e.Skills).Select(s => (s.Id, Name: Title(s.Id))))
+            .Concat(_data.Companions.Types.SelectMany(t => t.Skills).Select(s => (s.Id, s.Name)))
             .DistinctBy(s => s.Id)
             .ToDictionary(s => s.Id, s => s.Name);
 
@@ -53,9 +57,9 @@ public sealed class BattleService
             return null;
         }
 
-        var player = _units.Create(build!.Build, build.StartCell);
+        var party = _units.CreateParty(build!.Build, build.StartCell);
         var result = BattleEngine.Run(
-            _stages.Create(request.Stage, request.Preset!, new[] { player }, (ulong)request.Seed));
+            _stages.Create(request.Stage, request.Preset!, party, (ulong)request.Seed));
         return new BattleResponse(
             result.Outcome == BattleOutcome.Victory ? "victory" : "defeat",
             result.Reason == EndReason.Timeout ? "timeout" : "elimination",

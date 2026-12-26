@@ -348,6 +348,8 @@ internal sealed partial class Battle
                 return unit.Side != caster.Side;
             case Affects.Allies:
                 return unit.Side == caster.Side;
+            case Affects.Owner:
+                return unit == caster.Owner;
             case Affects.Summons:
                 return unit.Side == caster.Side && unit.Spec.Tags.Contains(UnitTag.Summon);
             default:
@@ -557,8 +559,13 @@ internal sealed partial class Battle
 
     private int ApplyDamage(
         BattleUnit source, BattleUnit target, string sourceId, int amount, bool crit, AtkType type,
-        bool pierce = false)
+        bool pierce = false, bool redirected = false)
     {
+        if (!redirected)
+        {
+            amount -= Redirect(source, target, sourceId, amount, crit, type, pierce);
+        }
+
         var remaining = amount;
         var broken = new List<ActiveShield>();
         while (!pierce && remaining > 0 && target.Shields.Count > 0)
