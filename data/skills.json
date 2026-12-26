@@ -1012,5 +1012,296 @@
         }
       }
     ]
+  },
+  {
+    "id": "execute",
+    "name": "Execute",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Fighter",
+        "unlockLevel": 5,
+        "requires": [
+          {
+            "skill": "power-strike",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "finisher",
+    "noteType": "attack",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 10000,
+    "mpCost": 9,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 1,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "traits": [
+      {
+        "name": "doubleBelowHp",
+        "value": 3000
+      }
+    ],
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "P",
+        "base": 30000,
+        "perLevel": 3000,
+        "hits": 1
+      }
+    ]
+  },
+  {
+    "id": "extra-attack",
+    "name": "Extra Attack",
+    "kind": "passive",
+    "classes": [
+      {
+        "class": "Fighter",
+        "unlockLevel": 5,
+        "requires": [
+          {
+            "skill": "improved-critical",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 5,
+    "tags": [],
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "freeAttackBp",
+        "base": 1000,
+        "perLevel": 1000,
+        "durationMs": null,
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "sunder-armor",
+    "name": "Sunder Armor",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Fighter",
+        "unlockLevel": 6,
+        "requires": [
+          {
+            "skill": "power-strike",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 10000,
+    "mpCost": 11,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 1,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "P",
+        "base": 25000,
+        "perLevel": 2500,
+        "hits": 1
+      },
+      {
+        "type": "modifier",
+        "stat": "armorBp",
+        "base": -2500,
+        "perLevel": 0,
+        "durationMs": 6000,
+        "target": "enemies"
+      },
+      {
+        "type": "modifier",
+        "stat": "magicResistBp",
+        "base": -2500,
+        "perLevel": 0,
+        "durationMs": 6000,
+        "target": "enemies"
+      }
+    ]
+  },
+  {
+    "id": "battle-cry",
+    "name": "Battle Cry",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Fighter",
+        "unlockLevel": 6,
+        "requires": [
+          {
+            "skill": "second-wind",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "buff",
+    "noteType": "buff",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 14000,
+    "mpCost": 11,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "circle",
+        "radius": 2
+      },
+      "affects": "allies"
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "pAtkBp",
+        "base": 2000,
+        "perLevel": 100,
+        "durationMs": 8000,
+        "target": "allies"
+      },
+      {
+        "type": "modifier",
+        "stat": "mAtkBp",
+        "base": 2000,
+        "perLevel": 100,
+        "durationMs": 8000,
+        "target": "allies"
+      }
+    ]
+  },
+  {
+    "id": "rampage",
+    "name": "Rampage",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Fighter",
+        "unlockLevel": 7,
+        "requires": [
+          {
+            "skill": "whirlwind",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 12000,
+    "mpCost": 12,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 1,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "traits": [
+      {
+        "name": "resetAndDashOnKill"
+      }
+    ],
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "P",
+        "base": 35000,
+        "perLevel": 3500,
+        "hits": 1
+      }
+    ]
+  },
+  {
+    "id": "bulwark",
+    "name": "Bulwark",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Fighter",
+        "unlockLevel": 7,
+        "requires": [
+          {
+            "skill": "riposte",
+            "level": 3
+          }
+        ]
+      }
+    ],
+    "maxLevel": 20,
+    "category": "defense",
+    "noteType": "buff",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": 14000,
+    "mpCost": 12,
+    "castTimeMs": 0,
+    "isBig": false,
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "circle",
+        "radius": 1
+      },
+      "affects": "allies"
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "damageTakenBp",
+        "base": -5000,
+        "perLevel": 0,
+        "durationMs": 4000,
+        "target": "allies"
+      },
+      {
+        "type": "modifier",
+        "stat": "reflectBp",
+        "base": 2000,
+        "perLevel": 200,
+        "durationMs": 4000,
+        "target": "allies"
+      }
+    ]
   }
 ]
