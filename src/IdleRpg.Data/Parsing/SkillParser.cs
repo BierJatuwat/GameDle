@@ -89,9 +89,16 @@ internal static class SkillParser
             }
         }
 
+        var category = o.Enum<SkillCategory>("category");
+        var mobility = o.Has("mobility") ? Mobility(o) : null;
+        if ((category == SkillCategory.Mobility) != (mobility != null))
+        {
+            o.Error("mobility", "goes with the mobility category, and that category needs it");
+        }
+
         return new SkillDef(
             id, name, kind, classes, maxLevel,
-            o.Enum<SkillCategory>("category"),
+            category,
             o.Enum<NoteType>("noteType"),
             tags,
             o.Ms("cooldownMs"),
@@ -103,11 +110,27 @@ internal static class SkillParser
         {
             Capacity = capacity,
             CapacityPerRank = capacityPerRank,
+            Mobility = mobility,
             Awakes = awakes,
             Traits = o.Has("traits") ? o.Objects("traits", Trait) : (IReadOnlyList<SkillTrait>)Array.Empty<SkillTrait>(),
             CooldownStepEvery = o.OptionalInt("cooldownStepEvery"),
             CooldownStepMs = o.OptionalMs("cooldownStepMs"),
         };
+    }
+
+    private static MobilityDef? Mobility(JsonObject owner)
+    {
+        var o = owner.Object("mobility");
+        if (o == null)
+        {
+            return null;
+        }
+
+        var value = new MobilityDef(
+            o.Enum<MobilityPurpose>("purpose"), o.Enum<MobilityMode>("mode"), o.Enum<MobilityStyle>("style"),
+            o.OptionalInt("carry"));
+        o.Finish();
+        return value;
     }
 
     private static ScaledValue? Child(JsonObject owner)

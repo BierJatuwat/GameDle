@@ -31,6 +31,12 @@ internal sealed partial class Battle
         AddShield(unit, unit, sourceId, held + (int)Bp.Mul(HigherAtk(unit), bp), durationMs, NoTraits);
     }
 
+    internal void HpShieldPerHit(BattleUnit unit, string sourceId, int bp, int durationMs)
+    {
+        var held = unit.Shields.Where(s => s.CasterId == unit.Id && s.SourceId == sourceId).Sum(s => s.Amount);
+        AddShield(unit, unit, sourceId, held + (int)Bp.Mul(unit.MaxHp, bp), durationMs, NoTraits);
+    }
+
     /// <summary>Spends every charge and returns their strengths added up, 10000 for a full one.</summary>
     internal int TakeCharges(BattleUnit unit)
     {

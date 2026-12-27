@@ -171,3 +171,15 @@ divine-intervention,mAtk,0,400,bp
 divine-intervention,mAtk.duration,8000,,ms
 divine-intervention,capacity,40,,flat
 divine-intervention,capacityPerRank,2,,flat
+rescue,cooldown,12000,,ms
+rescue,mp,12,,flat
+rescue,castTime,0,,ms
+rescue,capacity,16,,flat
+rescue,capacityPerRank,2,,flat
+rescue,range,4,,flat
+rescue,shield,12000,2000,bp
+rescue,shield.duration,5000,,ms
+rescue,awake1.cleanse,1,,flat
+rescue,awake2.choice1.heal,8000,0,bp
+rescue,awake2.choice2.push,1,,flat
+rescue,awake3.selfShare,5000,,bp

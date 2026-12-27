@@ -52,6 +52,17 @@ public sealed record SkillTrait(string Name, int Value = 0, int Radius = 0)
     public const string ShieldToHeal = "shieldToHeal";
     public const string CastBeforeBigHit = "castBeforeBigHit";
 
+    // Mobility skills.
+    public const string CarryAllies = "carryAllies";
+    public const string ResetOnNextHitKill = "resetOnNextHitKill";
+    public const string CooldownOnKill = "cooldownOnKillBp";
+    public const string RefundMpOnDodge = "refundMpOnDodge";
+    public const string PushAtOrigin = "pushAtOrigin";
+    public const string SelfShare = "selfShareBp";
+    public const string GainCharge = "gainCharge";
+    public const string DazeAtOrigin = "dazeAtOrigin";
+    public const string NextSpell = "nextSpellBp";
+
     public static readonly IReadOnlyList<string> Known = new[]
     {
         ResetCooldownOnCrit, GaugePerTarget, InterruptsBig, Cleanse, SplashHeal, PiercesShields, SpreadHits,
@@ -62,6 +73,8 @@ public sealed record SkillTrait(string Name, int Value = 0, int Radius = 0)
         RaiseOnKill, Centers, DriftsForward, StrikesOnEntry,
         GuideHits, GuideRadiant, Lifesteal, HpForMp, CleanseTarget, OverhealScale, SmiteAfterHeal, CastAtStart, FollowsCaster,
         PullInstead, FreeOnCharge, FreeOnEvade, GlowNote, ShieldToHeal,
+        CarryAllies, ResetOnNextHitKill, CooldownOnKill, RefundMpOnDodge, PushAtOrigin, SelfShare, GainCharge,
+        DazeAtOrigin, NextSpell,
     };
 }
 

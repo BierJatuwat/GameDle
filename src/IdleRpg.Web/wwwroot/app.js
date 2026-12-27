@@ -55,7 +55,10 @@ function position(unit, t) {
   if (!unit.move || unit.move.ms <= 0 || t >= unit.move.start + unit.move.ms) return to;
   const from = centre(unit.move.from);
   const k = (t - unit.move.start) / unit.move.ms;
-  return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k };
+  // A blink is not travelled: the unit is gone from one cell and then at the other.
+  if (unit.move.style === 'blink') return k < 0.5 ? from : to;
+  const lift = unit.move.style === 'leap' ? Math.sin(Math.PI * k) * HEX * 2 : 0;
+  return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k - lift };
 }
 
 function hexPath(x, y, size) {
@@ -138,6 +141,31 @@ function drawUnit(unit) {
   }
 }
 
+function drawMove(e) {
+  const from = centre(e.from);
+  const to = centre(e.to);
+  const age = (time - e.t) / FLASH_MS;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, 1 - age);
+  ctx.strokeStyle = e.style === 'blink' ? '#da77f2' : '#66d9e8';
+  ctx.lineWidth = e.style === 'dash' ? 8 : 3;
+  if (e.style === 'blink') {
+    for (const at of [from, to]) {
+      ctx.beginPath();
+      ctx.arc(at.x, at.y, HEX * (0.4 + 0.5 * age), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  } else {
+    ctx.setLineDash(e.style === 'roll' ? [5, 5] : e.style === 'pull' ? [10, 4] : []);
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    if (e.style === 'leap') ctx.quadraticCurveTo((from.x + to.x) / 2, Math.min(from.y, to.y) - HEX * 3, to.x, to.y);
+    else ctx.lineTo(to.x, to.y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function draw() {
   ctx.clearRect(0, 0, canvas.width / SHARPNESS, canvas.height / SHARPNESS);
   for (let row = 0; row < board.rows; row++) {
@@ -165,6 +193,9 @@ function draw() {
     const progress = Math.min(1, (time - cast.start) / cast.ms);
     paintCells(cast.cells, `rgba(250, 82, 82, ${0.15 + 0.35 * progress})`, '#ffd43b', true);
   }
+
+  // Where a mobility skill moved someone: a trail, or two rings for a blink.
+  for (const e of recent.filter((e) => e.type === 'mobility')) drawMove(e);
 
   const living = [...state.units.values()].filter((u) => !u.dead);
   living.forEach(drawUnit);
@@ -210,6 +241,7 @@ function describe(e) {
   const skill = (id) => [skillName(id), 'skill'];
   switch (e.type) {
     case 'cast': return [`${who(e.unitId)} ใช้ `, skill(e.skillId)];
+    case 'mobility': return [`${who(e.unitId)} ย้ายช่องด้วย `, skill(e.skillId)];
     case 'castStart': return [`⚠ ${who(e.unitId)} กำลังร่าย ${skillName(e.skillId)}`];
     case 'castInterrupted': return [skill(e.skillId), ` ของ ${who(e.unitId)} ถูกยกเลิก`];
     case 'gaugeUse': return [`${who(e.unitId)} ใช้ `, skill(e.useId)];

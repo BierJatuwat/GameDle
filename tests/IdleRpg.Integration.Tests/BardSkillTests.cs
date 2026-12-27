@@ -70,7 +70,7 @@ public class BardSkillTests
             .Select(r => r.GetProperty("id").GetString()!)
             .Order();
 
-        var converted = Game.Skills.Where(s => s.Classes.Any(c => c.Class == ClassId.Bard)).Select(s => s.Id);
+        var converted = Game.Skills.Where(s => s.Category != SkillCategory.Mobility && s.Classes.Any(c => c.Class == ClassId.Bard)).Select(s => s.Id);
 
         Assert.Equal(source, converted.Order());
     }

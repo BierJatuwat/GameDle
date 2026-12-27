@@ -99,7 +99,13 @@ internal static class ConfigParser
                 b.Int("guardBackMaxDistance"), b.Ms("retreatCooldownMs")))!,
             o.Int("chainHopRange"),
             Child(o, "skillConditions", s => new SkillConditionConfig(
-                s.Int("finisherHpBelowBp"), s.Int("healHpBelowBp"), s.Int("buffEnemyRange")))!,
+                s.Int("finisherHpBelowBp"), s.Int("healHpBelowBp"), s.Int("buffEnemyRange"))
+            {
+                EscapeAdjacentEnemies = s.Int("escapeAdjacentEnemies"),
+                EscapeHpBelowBp = s.Int("escapeHpBelowBp"),
+                EngageMinHits = s.Int("engageMinHits"),
+                RescueHpBelowBp = s.Int("rescueHpBelowBp"),
+            })!,
             o.Int("sleepWakeBonusBp"),
             o.Int("triggerMaxDepth"),
             Child(o, "progression", p => new ProgressionConfig(

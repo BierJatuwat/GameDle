@@ -8,7 +8,20 @@ public sealed record BehaviorConfig(
     int RetargetRangeMultiplier, int FlankerSearchRange, int GuardBackMaxDistance, int RetreatCooldownMs);
 
 /// <summary>Thresholds of the default per-category skill conditions.</summary>
-public sealed record SkillConditionConfig(int FinisherHpBelowBp, int HealHpBelowBp, int BuffEnemyRange);
+public sealed record SkillConditionConfig(int FinisherHpBelowBp, int HealHpBelowBp, int BuffEnemyRange)
+{
+    /// <summary>Adjacent enemies that make a unit want to escape.</summary>
+    public int EscapeAdjacentEnemies { get; init; }
+
+    /// <summary>Below this HP one adjacent enemy is enough to escape.</summary>
+    public int EscapeHpBelowBp { get; init; }
+
+    /// <summary>Enemies an engaging move must hit when the target is already in reach.</summary>
+    public int EngageMinHits { get; init; }
+
+    /// <summary>HP below which an ally beside an enemy is rescued.</summary>
+    public int RescueHpBelowBp { get; init; }
+}
 
 public sealed record CombatConfig(
     int TickMs,

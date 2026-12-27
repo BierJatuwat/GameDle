@@ -33,7 +33,11 @@
   "skillConditions": {
     "finisherHpBelowBp": { "$bal": "skillConditions.finisherHpBelow" },
     "healHpBelowBp": { "$bal": "skillConditions.healHpBelow" },
-    "buffEnemyRange": 3
+    "buffEnemyRange": 3,
+    "escapeAdjacentEnemies": { "$bal": "skillConditions.escapeAdjacentEnemies" },
+    "escapeHpBelowBp": { "$bal": "skillConditions.escapeHpBelow" },
+    "engageMinHits": { "$bal": "skillConditions.engageMinHits" },
+    "rescueHpBelowBp": { "$bal": "skillConditions.rescueHpBelow" }
   },
   "treeSynergyBpPerLevel": { "$bal": "treeSynergy" },
   "overTimeIntervalMs": 1000,

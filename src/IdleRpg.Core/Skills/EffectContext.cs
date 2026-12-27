@@ -144,6 +144,8 @@ public sealed class EffectContext
 
     internal void ShieldPerHit(int bp, int durationMs) => _battle.ShieldPerHit(_caster, SourceId, bp, durationMs);
 
+    internal void HpShieldPerHit(int bp, int durationMs) => _battle.HpShieldPerHit(_caster, SourceId, bp, durationMs);
+
     internal int Charges => _caster.Charges.Count;
 
     internal int TakeCharges() => _battle.TakeCharges(_caster);

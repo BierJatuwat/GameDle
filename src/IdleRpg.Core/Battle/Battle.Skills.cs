@@ -114,6 +114,11 @@ internal sealed partial class Battle
 
     private bool TryUseSkill(BattleUnit unit)
     {
+        if (TryEscapeFirst(unit))
+        {
+            return true;
+        }
+
         for (var i = 0; i < unit.Spec.Skills.Count; i++)
         {
             var skill = unit.Spec.Skills[i];
@@ -248,9 +253,20 @@ internal sealed partial class Battle
 
         var action = new GaugeAction(unit) { CritBonusBp = unit.NextSkillCritBp, FromStealth = fromStealth };
         unit.NextSkillCritBp = 0;
+        if (skill.Def.Tags.Contains(SkillTag.Spell) && unit.NextSpellBp > 0)
+        {
+            action.DamageBonusBp += unit.NextSpellBp;
+            unit.NextSpellBp = 0;
+        }
+
         _action = action;
         var spent = SpendOnSpell(
             unit, skill.Def, aim.Primary ?? (aim.Targets.Count > 0 ? aim.Targets[0] : null));
+
+        if (skill.Def.Mobility is not null)
+        {
+            aim = PerformMobility(unit, skill, aim);
+        }
 
         var perCast = new EffectContext(
             this, unit, aim.Primary ?? (aim.Targets.Count > 0 ? aim.Targets[0] : unit), skill, aim.Cells);
@@ -332,7 +348,25 @@ internal sealed partial class Battle
         CountHits(unit, action, aim.Primary);
         ResolveSneak(unit, action);
         _action = null;
+        if (skill.Def.Mobility is not null)
+        {
+            AfterMobility(unit, IndexOfSkill(unit, skill), skill, aim, targets);
+        }
+
         AfterSkill(unit, skill.Def);
+    }
+
+    private static int IndexOfSkill(BattleUnit unit, EquippedSkill skill)
+    {
+        for (var i = 0; i < unit.Spec.Skills.Count; i++)
+        {
+            if (unit.Spec.Skills[i] == skill)
+            {
+                return i;
+            }
+        }
+
+        return 0;
     }
 
     private bool IsAffected(BattleUnit caster, BattleUnit unit, Affects affects)
@@ -362,6 +396,11 @@ internal sealed partial class Battle
     {
         var targeting = skill.Def.Targeting
             ?? throw new ArgumentException($"Active skill '{skill.Def.Id}' has no targeting.");
+        if (skill.Def.Mobility is not null)
+        {
+            return MobilityAim(caster, skill, checkConditions);
+        }
+
         var candidates = _units
             .Where(u => IsAffected(caster, u, targeting.Affects)
                 && (targeting.RequiresTag is not { } tag || u.Spec.Tags.Contains(tag)))

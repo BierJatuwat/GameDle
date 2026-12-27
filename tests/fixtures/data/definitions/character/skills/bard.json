@@ -741,5 +741,6 @@
         "target": "self"
       }
     ]
-  }
+  },
+  {"id": "dimension-door", "order": 1150, "name": "Dimension Door", "kind": "active", "classes": [{"class": "Bard", "unlockLevel": 4, "requires": [{"skill": "hypnotic-pattern", "level": 3}]}], "maxLevel": 20, "capacity": {"$bal": "capacity"}, "capacityPerRank": {"$bal": "capacityPerRank"}, "category": "mobility", "noteType": "buff", "tags": ["spell"], "cooldownMs": {"$bal": "cooldown"}, "mpCost": {"$bal": "mp"}, "castTimeMs": {"$bal": "castTime"}, "isBig": false, "mobility": {"purpose": "escape", "mode": "safeCell", "style": "blink", "carry": {"$bal": "carry"}}, "targeting": {"range": {"$bal": "range"}, "shape": {"type": "single"}, "affects": "self"}, "awakes": [{"tier": 1, "effects": [{"type": "modifier", "stat": "evasionBp", "base": {"$bal": "evasion"}, "perLevel": {"$perLevel": "evasion"}, "durationMs": {"$bal": "awake1.evasion.duration"}, "target": "allies"}]}, {"tier": 2, "choices": [{"traits": [{"name": "gainCharge", "value": {"$bal": "awake2.choice1.charge"}}]}, {"traits": [{"name": "carryAllies", "value": {"$bal": "awake2.choice2.carry"}}]}]}, {"tier": 3, "traits": [{"name": "dazeAtOrigin", "value": {"$bal": "awake3.daze"}}]}], "effects": [{"type": "modifier", "stat": "evasionBp", "base": {"$bal": "evasion"}, "perLevel": {"$perLevel": "evasion"}, "durationMs": {"$bal": "evasion.duration"}, "target": "allies"}]}
 ]

@@ -416,6 +416,7 @@ public class SkillEngineTests
                     case SpawnEvent s: cells[s.UnitId] = s.Cell; break;
                     case MoveEvent m: cells[m.UnitId] = m.To; break;
                     case JumpEvent j: cells[j.UnitId] = j.To; break;
+                    case MobilityEvent m: cells[m.UnitId] = m.To; break;
                     case DeathEvent d: cells.Remove(d.UnitId); break;
                     default: continue;
                 }

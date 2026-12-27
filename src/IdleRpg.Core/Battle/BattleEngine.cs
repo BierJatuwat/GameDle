@@ -39,7 +39,7 @@ internal sealed partial class Battle
         _config = input.Config;
         _board = new Board(_config.Board.Cols, _config.Board.Rows);
         _rng = new Pcg32(input.Seed);
-        _conditions = new ConditionEvaluator(_config);
+        _conditions = new ConditionEvaluator(_config, InDanger);
         _reserves = new Queue<UnitSpec>(input.Reserves);
         _effects = input.Effects as EffectRegistry ?? EffectRegistry.CreateDefault();
         _gaugeUses = input.GaugeUses as GaugeRegistry ?? GaugeRegistry.CreateDefault();
@@ -383,6 +383,13 @@ internal sealed partial class Battle
             unit.NextHitCrit = false;
         }
 
+        // Only the first direct hit after the move counts, kill or not.
+        var resetOnKill = direct ? unit.ResetOnKill : null;
+        if (direct)
+        {
+            unit.ResetOnKill = null;
+        }
+
         var sneakBp = SneakBonusBp(unit, target);
 
         // Attacking gives a hidden unit away.
@@ -478,6 +485,11 @@ internal sealed partial class Battle
 
         ReflectDamage(unit, target, amount, type);
         var killed = target.Hp <= 0;
+        if (killed && resetOnKill is not null)
+        {
+            ResetCooldown(unit, resetOnKill);
+        }
+
         if (asleep)
         {
             RemoveStatus(target, StatusId.Sleep);

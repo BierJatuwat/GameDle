@@ -589,5 +589,6 @@
         "target": "self"
       }
     ]
-  }
+  },
+  {"id": "misty-step", "order": 1130, "name": "Misty Step", "kind": "active", "classes": [{"class": "Sorcerer", "unlockLevel": 2, "requires": [{"skill": "shield", "level": 3}]}], "maxLevel": 20, "capacity": {"$bal": "capacity"}, "capacityPerRank": {"$bal": "capacityPerRank"}, "category": "mobility", "noteType": "buff", "tags": ["spell"], "cooldownMs": {"$bal": "cooldown"}, "mpCost": {"$bal": "mp"}, "castTimeMs": {"$bal": "castTime"}, "isBig": false, "mobility": {"purpose": "escape", "mode": "safeCell", "style": "blink"}, "targeting": {"range": {"$bal": "range"}, "shape": {"type": "single"}, "affects": "self"}, "awakes": [{"tier": 1, "targeting": {"range": {"$bal": "awake1.range"}, "shape": {"type": "single"}, "affects": "self"}}, {"tier": 2, "choices": [{"effects": [{"type": "area", "durationMs": {"$bal": "awake2.choice1.area.duration"}, "intervalMs": {"$bal": "awake2.choice1.area.interval"}, "effects": [{"type": "status", "statusId": "slow", "durationMs": {"$bal": "awake2.choice1.slow.duration"}, "valueBp": {"$bal": "awake2.choice1.slow.value"}, "chanceBase": {"$bal": "awake2.choice1.slow.chance"}, "chancePerLevel": {"$perLevel": "awake2.choice1.slow.chance"}}]}]}, {"traits": [{"name": "nextSpellBp", "value": {"$bal": "awake2.choice2.nextSpell"}}]}]}, {"tier": 3, "traits": [{"name": "refundMpOnDodge"}]}], "effects": [{"type": "shield", "atk": "M", "base": {"$bal": "shield"}, "perLevel": {"$perLevel": "shield"}, "durationMs": {"$bal": "shield.duration"}}]}
 ]
