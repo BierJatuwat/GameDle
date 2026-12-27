@@ -95,6 +95,24 @@ public class BuildEditorTests
     }
 
     [Fact]
+    public void The_editor_is_told_the_pool_and_what_each_rank_costs()
+    {
+        var build = Buy(Empty((ClassId.Sorcerer, 4)), "burning-hands", ClassId.Sorcerer, 8) with
+        {
+            Loadout = new[] { new LoadoutEntry("burning-hands") { Rank = 0 } },
+        };
+
+        var report = Advisor.Check(build);
+        var card = report.Skills.Single(s => s.Id == "burning-hands").Capacity;
+
+        Assert.Equal(new CapacityReport(50, 8), report.Capacity);
+        Assert.Equal(0, card.Chosen);
+        Assert.Equal(new[] { 8, 10, 12, 14 }, card.Ranks.Select(r => r.Cost));
+        Assert.Equal(new[] { true, true, false, false }, card.Ranks.Select(r => r.Open));
+        Assert.Equal(new[] { 5, 8 }, card.Ranks.Take(2).Select(r => r.Level));
+    }
+
+    [Fact]
     public void Removing_a_class_keeps_its_skills_and_warns()
     {
         var build = Buy(Empty((ClassId.Fighter, 1), (ClassId.Rogue, 1)), "backstab", ClassId.Rogue, 1);
