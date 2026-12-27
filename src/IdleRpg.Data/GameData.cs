@@ -15,9 +15,10 @@ public sealed class GameData
     private GameData(
         IReadOnlyList<SkillDef> skills, IReadOnlyList<EnemyDef> enemies,
         StageConfig stage, CombatConfig combat, ClassBaseStats classStats, ClassTiers classTiers,
-        CompanionRules companions)
+        CompanionRules companions, StatConfig stats)
     {
         Companions = companions;
+        Stats = stats;
         Skills = skills;
         Enemies = enemies;
         Stage = stage;
@@ -42,12 +43,14 @@ public sealed class GameData
 
     public CompanionRules Companions { get; }
 
+    public StatConfig Stats { get; }
+
     private const string Definitions = "definitions";
 
     private const string Balance = "balance";
 
     // Every other CSV under balance/character holds skill numbers.
-    private static readonly string[] CharacterTables = { "class-stats.csv", "class-tiers.csv", "companions.csv" };
+    private static readonly string[] CharacterTables = { "class-stats.csv", "class-tiers.csv", "companions.csv", "stats.csv" };
 
     /// <summary>
     /// Loads the data directory: definitions/ says what things do, balance/ holds their numbers.
@@ -117,6 +120,10 @@ public sealed class GameData
             "companions.json", CompanionParser.Parse, Table("balance/character/companions.csv"),
             () => Json("character/companions.json"));
 
+        var stats = Parse(
+            "stats.json", ConfigParser.ParseStats, Table("balance/character/stats.csv"),
+            () => Json("character/stats.json"));
+
         foreach (var stray in CsvFiles(path, Balance).Where(f => !read.Contains(f)))
         {
             errors.Add(new DataError(stray, "", "", "nothing reads this balance file"));
@@ -130,7 +137,7 @@ public sealed class GameData
             throw new GameDataException(errors);
         }
 
-        return new GameData(skills!, enemies!, stage!, combat!, classStats!, classTiers!, companions!);
+        return new GameData(skills!, enemies!, stage!, combat!, classStats!, classTiers!, companions!, stats!);
     }
 
     private static string[] CsvFiles(string root, string directory)

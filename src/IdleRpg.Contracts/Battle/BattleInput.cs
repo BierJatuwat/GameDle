@@ -22,7 +22,17 @@ public sealed record UnitStats(
     int MpRegenBpPerSec = 0,
     int StatusPowerBp = 0,
     int StatusResistBp = 0,
-    int HealPowerBp = 0);
+    int HealPowerBp = 0)
+{
+    /// <summary>Cooldowns take time * 10000 / (10000 + this).</summary>
+    public int CooldownSpeedBp { get; init; }
+
+    /// <summary>Raises the low end of the damage roll, never past its high end.</summary>
+    public int VarianceMinBonusBp { get; init; }
+
+    /// <summary>Kept for loot; nothing reads it yet.</summary>
+    public int DropChanceBp { get; init; }
+}
 
 /// <summary>An active skill in a unit's loadout. Null Conditions means the category default.</summary>
 public sealed record EquippedSkill(
