@@ -23,6 +23,7 @@ public static class BuildErrorCodes
     public const string AboveCap = "ABOVE_CAP";
     public const string TooManyActive = "TOO_MANY_ACTIVE";
     public const string RankNotUnlocked = "RANK_NOT_UNLOCKED";
+    public const string CapacityExceeded = "CAPACITY_EXCEEDED";
     public const string NotEquippable = "NOT_EQUIPPABLE";
     public const string ElementMissing = "ELEMENT_MISSING";
     public const string AwakeChoiceMissing = "AWAKE_CHOICE_MISSING";
@@ -113,6 +114,7 @@ public sealed class BuildValidator
         Secrets(build, Add);
         Skills(build, Add);
         Loadout(build, Add);
+        Capacity(build, Add);
         Subclasses(build, Add);
         Gauges(build, Add);
         Companion(build, Add);
@@ -283,6 +285,15 @@ public sealed class BuildValidator
                 add(BuildErrorCodes.AwakeChoiceInvalid,
                     $"'{chosen.Key}' has no awake choice {chosen.Value}", chosen.Key);
             }
+        }
+    }
+
+    private void Capacity(CharacterBuild build, Action<string, string, string?> add)
+    {
+        var use = CapacityRules.Use(_config.Capacity, _skills, _config.Progression.AwakeLevels, build);
+        if (use.Used > use.Pool)
+        {
+            add(BuildErrorCodes.CapacityExceeded, $"{use.Used} capacity used, the character has {use.Pool}", null);
         }
     }
 
