@@ -168,7 +168,7 @@ internal sealed partial class Battle
             ChangeMp(unit, unit.Mp - def.MpCost);
         }
 
-        unit.SkillReadyAt[index] = _now + def.CooldownAt(skill.Level);
+        unit.SkillReadyAt[index] = _now + Hastened(unit, def.CooldownAt(skill.Level));
 
         // Encore: the roll is made only by those who have it, so other fights keep their sequence.
         var encore = unit.Sum(Stat.Encore);

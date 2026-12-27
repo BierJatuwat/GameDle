@@ -62,6 +62,7 @@
 - unit id แจกตามลำดับเกิด: ตัวละคร → คู่หู → ศัตรู → ตัวที่อัญเชิญทีหลัง ไม่ใช้ id ซ้ำ
 - ใช้สกิลไม่รีเซ็ตเวลาโจมตีปกติ
 - `castTimeMs` ค่าเริ่ม 0 สกิล `isBig` ของผู้เล่นใช้ 600 ms หลังผลออกมี action lock 500 ms
+- ความเร็ว cooldown ของยูนิต (`cooldownSpeedBp`): เวลา = เวลาเดิม × 10000 / (10000 + bp) ไม่ครบ tick ให้รอ tick ถัดไป
 - MP และ cooldown เริ่มนับตอนเริ่มร่าย ถ้าร่ายถูกขัด เสีย MP และ cooldown เหลือครึ่ง
 - ถ้าเป้าตายระหว่างร่าย: เลือกเป้าใหม่ที่ถูกต้องในระยะ ไม่มีก็ยกเลิกและคืน MP
 
@@ -89,8 +90,9 @@ BFS จากช่องปัจจุบันไปช่องว่าง�
 ## 7. โอกาสโดนและดาเมจ
 โอกาสโดนใช้กับโจมตีปกติและสกิลดาเมจทุกตัว ทอยแยกต่อเป้าต่อฮิต ยกเว้นสกิล `neverMiss`
 ```
-hitBp = clamp(attacker.accuracyBp + bonus - target.evasionBp, 500, 9500)
+hitBp = clamp(attacker.accuracyBp + bonus - min(evasionCapBp, target.evasionBp), 500, 9500)
 ```
+- หลบรวมทุกแหล่ง (คลาส, stat, passive, บัฟ) ไม่เกิน `evasionCapBp` (60%) ก่อนหักด้วยโอกาสโดน
 - โบนัสอย่าง "โดนง่ายขึ้น 20%" = +2000 bp
 - เป้าที่ถูกมึน ตรึง หลับ ล้ม หรือเต้น โดนเสมอ
 - Reliable Talent ยกค่าขั้นต่ำ (500) ขึ้นตามเลเวล
@@ -101,7 +103,7 @@ d = atk * skillBp / 10000
 d = d * (10000 + ผลรวม damageDealtBp ของผู้ตี) / 10000
 d = d * (10000 + ผลรวม damageTakenBp ของเป้า) / 10000
 d = d * critDamageBp / 10000            (เมื่อคริ)
-d = d * random[8500..11500] / 10000
+d = d * random[min(8500 + varianceMinBonusBp, 11500)..11500] / 10000
 d = d * 100 / (100 + defense)           (armor สำหรับ P, magicResist สำหรับ M)
 d = max(1, d)
 ```
