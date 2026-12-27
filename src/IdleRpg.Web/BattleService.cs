@@ -28,7 +28,7 @@ public sealed class BattleService
         Builds = builds;
         _units = new UnitFactory(
             data.Skills, data.ClassStats, data.ClassTiers, data.Combat, new BaseStatCalculator(data.ClassStats),
-            data.Companions);
+            data.Companions, data.Stats);
         _stages = new StageFactory(data.Stage, data.Enemies, data.ClassStats.Common, data.Combat);
     }
 
@@ -94,7 +94,8 @@ public sealed class BattleService
             return null;
         }
 
-        var errors = new BuildValidator(_data.Skills, _data.ClassTiers, _data.Combat, _data.Companions)
+        var errors = new BuildValidator(
+                _data.Skills, _data.ClassTiers, _data.Combat, _data.Companions, _data.Stats)
             .Validate(build);
         if (errors.Count > 0)
         {

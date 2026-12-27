@@ -16,10 +16,20 @@ public sealed record ClassReport(
 
 public sealed record GaugeOption(string Id, ClassId Class, bool IsBase);
 
+/// <summary>Blocked is the validator's reason against one more point, null when it is allowed.</summary>
+public sealed record StatLine(StatId Id, int Value, int? NextCost, string? Blocked);
+
+/// <summary>Plain is the unit from class levels alone; Final has the stats on top. Passives are in neither.</summary>
+public sealed record StatReport(
+    int CharacterLevel, int Budget, int Spent, IReadOnlyList<StatLine> Lines, UnitStats? Plain, UnitStats? Final);
+
 public sealed record BuildReport(
     JsonNode Json, IReadOnlyList<BuildError> Errors, IReadOnlyList<ClassReport> Classes,
     IReadOnlyList<SkillReport> Skills, IReadOnlyList<GaugeOption> GaugeUses,
-    int SecretSlots, IReadOnlyList<string> SecretOptions, bool NeedsElement);
+    int SecretSlots, IReadOnlyList<string> SecretOptions, bool NeedsElement)
+{
+    public required StatReport Stats { get; init; }
+}
 
 /// <summary>
 /// What the editor may show about a build. It has no rules of its own: whether something is allowed
@@ -34,7 +44,7 @@ public sealed class BuildAdvisor
     public BuildAdvisor(GameData data)
     {
         _data = data;
-        _validator = new BuildValidator(data.Skills, data.ClassTiers, data.Combat, data.Companions);
+        _validator = new BuildValidator(data.Skills, data.ClassTiers, data.Combat, data.Companions, data.Stats);
         _progression = new Progression(data.Skills, data.Combat.Progression, data.ClassTiers);
     }
 
@@ -58,7 +68,36 @@ public sealed class BuildAdvisor
             _progression.SecretSlots(build),
             _progression.SecretSlots(build) > 0 ? secrets : new List<string>(),
             _data.Skills.Any(s => build.LevelOf(s.Id) > 0
-                && s.Effects.Any(e => e is ModifierEffect { Choice: "element" })));
+                && s.Effects.Any(e => e is ModifierEffect { Choice: "element" })))
+        {
+            Stats = Stats(build, errors),
+        };
+    }
+
+    private StatReport Stats(CharacterBuild build, IReadOnlyList<BuildError> errors)
+    {
+        var rules = _data.Stats;
+        var lines = Enum.GetValues<StatId>()
+            .Select(id =>
+            {
+                var value = build.Stats.Of(id);
+                var more = build with { Stats = build.Stats.With(id, value + 1) };
+                // Only what the point itself would newly break counts against it.
+                var problem = _validator.Validate(more).Except(errors).FirstOrDefault(e =>
+                    e.Code is BuildErrorCodes.StatPointsExceeded or BuildErrorCodes.StatAboveCap);
+                return new StatLine(id, value, StatRules.NextCost(rules, value), problem?.Message);
+            })
+            .ToList();
+
+        var known = build.ClassLevels.Count > 0 && build.ClassLevels.All(c => Enum.IsDefined(c));
+        var plain = known ? new BaseStatCalculator(_data.ClassStats).Calculate(build.ClassLevels) : null;
+        return new StatReport(
+            build.CharacterLevel,
+            StatRules.Budget(rules, build.CharacterLevel),
+            StatRules.Spent(rules, build.Stats),
+            lines,
+            plain,
+            plain is null ? null : StatRules.Apply(rules, plain, build.Stats));
     }
 
     private ClassReport Class(CharacterBuild build, ClassId id)

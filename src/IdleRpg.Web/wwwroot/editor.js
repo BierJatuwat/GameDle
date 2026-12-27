@@ -16,6 +16,8 @@ const CODES = {
   AWAKE_CHOICE_MISSING: 'ยังไม่เลือก awake', SUBCLASS_NOT_AVAILABLE: 'สายย่อยเกิน',
   TOO_MANY_GAUGE_USES: 'วิธีใช้ gauge เกิน', GAUGE_USE_NOT_AVAILABLE: 'วิธีใช้ gauge ใช้ไม่ได้',
   TOO_MANY_SECRETS: 'Magical Secrets เกิน', SECRET_NOT_ALLOWED: 'Magical Secrets ใช้ไม่ได้',
+  STAT_POINTS_EXCEEDED: 'ใช้แต้ม stat เกิน', STAT_ABOVE_CAP: 'stat เกินเพดาน', STAT_NEGATIVE: 'stat ติดลบ',
+  CHARACTER_LEVEL_INVALID: 'character level ผิด',
 };
 const CONDITIONS = [
   ['selfHpBelowBp', 'HP ตัวเองต่ำกว่า %', 'percent'], ['allyHpBelowBp', 'HP เพื่อนต่ำกว่า %', 'percent'],
@@ -33,6 +35,7 @@ let detail = null;
 let placing = 'hero';
 let dragged = null;
 let asked = 0;
+let valuesOpen = false;
 
 const skill = (id) => data.skills.find((s) => s.id === id);
 const nameOf = (id) => skill(id)?.name ?? id;
@@ -177,6 +180,61 @@ function renderClasses() {
     ...report.classes.map((c) => el('div', { className: 'summary' },
       span('', `${c.id} Lv ${c.level} · ขั้น ${['-', 'I', 'II', 'III', 'IV', 'V'][c.tier]}`),
       span(c.spent > c.points ? 'over' : c.spent === c.points ? 'full' : '', `${c.spent}/${c.points} แต้ม`))));
+}
+
+// The values a fight starts from: label, field of the unit, and how to write it.
+const percent = (bp) => `${bp / 100}%`;
+const UNIT_VALUES = [
+  ['HP', 'maxHp'], ['MP', 'maxMp'], ['P.atk', 'pAtk'], ['M.atk', 'mAtk'],
+  ['ตีทุก', 'attackIntervalMs', (v) => `${v / 1000} วิ`], ['โดน', 'accuracyBp', percent],
+  ['หลบ', 'evasionBp', (v) => (v > data.evasionCapBp ? `${percent(v)} (ใช้ได้ ${percent(data.evasionCapBp)})` : percent(v))],
+  ['คริ', 'critChanceBp', percent], ['ดาเมจคริ', 'critDamageBp', percent], ['armor', 'armor'],
+  ['magicResist', 'magicResist'], ['ติดสถานะ', 'statusPowerBp', percent], ['ต้านสถานะ', 'statusResistBp', percent],
+  ['ความเร็ว cooldown', 'cooldownSpeedBp', percent], ['ดาเมจต่ำสุด +', 'varianceMinBonusBp', percent],
+  ['ฟื้น MP/วิ', 'mpRegenBpPerSec', percent], ['โอกาสดรอป +', 'dropChanceBp', percent],
+];
+
+function setStat(id, value) {
+  return change(() => { build.stats = { ...(build.stats ?? {}), [id]: Math.max(0, value) }; });
+}
+
+async function addStat(id, count) {
+  for (let i = 0; i < count; i++) {
+    const line = report.stats.lines.find((l) => l.id.toLowerCase() === id);
+    if (line.blocked) break;
+    await setStat(id, line.value + 1);
+  }
+}
+
+function renderStats() {
+  const s = report.stats;
+  const level = el('input', {
+    type: 'number', id: 'characterLevel', min: 1, max: data.maxCharacterLevel, value: s.characterLevel,
+    onchange: () => change(() => { build.characterLevel = Number(level.value); }),
+  });
+  const rows = [
+    heading('Stat', span(`tag${s.spent > s.budget ? ' over' : ''}`, `เหลือ ${s.budget - s.spent}/${s.budget} แต้ม`)),
+    field(`character level (1–${data.maxCharacterLevel})`, level),
+    ...s.lines.map((line, i) => {
+      const stat = data.stats[i];
+      return el('div', { className: 'stat', title: stat.text },
+        span('stat-name', stat.name),
+        button('−1', () => setStat(stat.id, line.value - 1), { disabled: line.value <= 0 }),
+        span('stat-value', String(line.value)),
+        button('+1', () => addStat(stat.id, 1), { disabled: !!line.blocked, title: line.blocked ?? `เพิ่ม 1 · ${stat.text}` }),
+        button('+5', () => addStat(stat.id, 5), { disabled: !!line.blocked, title: line.blocked ?? 'เพิ่มสูงสุด 5' }),
+        span('stat-cost', line.nextCost === null ? 'ตัน' : `${line.nextCost} แต้ม`));
+    }),
+  ];
+  if (s.plain) {
+    rows.push(el('details', { className: 'values', open: valuesOpen },
+      el('summary', { textContent: 'ค่าจริง: คลาสอย่างเดียว → รวม stat' }),
+      ...UNIT_VALUES.map(([label, key, write = String]) => el('div', { className: s.plain[key] === s.final[key] ? 'value' : 'value changed' },
+        span('', label), span('', write(s.plain[key])), span('', '→'), span('', write(s.final[key])))),
+      el('p', { className: 'muted', textContent: 'ยังไม่รวม passive และบัฟระหว่างสู้' })));
+    rows.at(-1).addEventListener('toggle', (e) => { valuesOpen = e.target.open; });
+  }
+  $('stats').replaceChildren(...rows);
 }
 
 function renderOptions() {
@@ -521,6 +579,7 @@ function render() {
   if (document.activeElement !== $('name')) $('name').value = build.name;
   renderProblems();
   renderClasses();
+  renderStats();
   renderOptions();
   renderCompanion();
   renderPlace();
@@ -583,7 +642,7 @@ async function init() {
   $('save').addEventListener('click', save);
   // Starting over throws the build away, so it is confirmed in a dialog.
   $('reset').addEventListener('click', () => {
-    $('confirmText').textContent = `การเริ่มใหม่จะล้างลำดับคลาส สกิลที่อัป และเงื่อนไขทั้งหมดของ build "${build.name}"`;
+    $('confirmText').textContent = `การเริ่มใหม่จะล้างลำดับคลาส stat สกิลที่อัป และเงื่อนไขทั้งหมดของ build "${build.name}"`;
     $('confirm').showModal();
   });
   $('confirm').addEventListener('close', () => {

@@ -221,4 +221,25 @@ public static class SkillText
         "castBeforeBigHit" => "ใช้ดักก่อนโดนท่าใหญ่",
         _ => t.Name,
     };
+
+    /// <summary>What one point of a stat gives, from the numbers in the data.</summary>
+    public static string Stat(StatConfig rules, StatId stat)
+    {
+        static string Pct(int bp) => (bp / 100m).ToString("0.##", CultureInfo.InvariantCulture) + "%";
+        static string Flat(int centi) => (centi / 100m).ToString("0.##", CultureInfo.InvariantCulture);
+        return "ต่อ 1 จุด: " + stat switch
+        {
+            StatId.Str => $"P.atk +{Pct(rules.Str.PAtkBp)}, HP +{Pct(rules.Str.HpBp)}",
+            StatId.Agi => $"ความเร็วตี +{Pct(rules.Agi.AttackSpeedBp)}, หลบ +{Pct(rules.Agi.EvasionBp)}, "
+                + $"ความเร็ว cooldown +{Pct(rules.Agi.CooldownSpeedBp)}",
+            StatId.Vit => $"HP +{Pct(rules.Vit.HpBp)}, armor +{Flat(rules.Vit.ArmorCenti)}, "
+                + $"magicResist +{Flat(rules.Vit.MagicResistCenti)}, ต้านสถานะ +{Pct(rules.Vit.StatusResistBp)}",
+            StatId.Int => $"M.atk +{Pct(rules.Int.MAtkBp)}, MP สูงสุด +{Pct(rules.Int.MaxMpBp)}, "
+                + $"ฟื้น MP +{Pct(rules.Int.MpRegenBp)}",
+            StatId.Dex => $"โดน +{Pct(rules.Dex.AccuracyBp)}, ติดสถานะ +{Pct(rules.Dex.StatusPowerBp)}, "
+                + $"ดาเมจต่ำสุด +{Pct(rules.Dex.VarianceMinBp)}",
+            _ => $"โอกาสคริ +{Pct(rules.Luk.CritChanceBp)}, ดาเมจคริ +{Pct(rules.Luk.CritDamageBp)}, "
+                + $"โอกาสดรอป +{Pct(rules.Luk.DropChanceBp)} (ยังไม่มีระบบดรอป)",
+        };
+    }
 }
