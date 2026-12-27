@@ -60,6 +60,8 @@ public class BuildEditorTests
 
         build = build with
         {
+            // Six top-rank skills need the capacity of a high character level.
+            CharacterLevel = 100,
             AwakeChoices = report.Skills.Where(s => s.AwakeOpen).ToDictionary(s => s.Id, _ => 0),
             Loadout = report.Skills
                 .Where(s => s.Level > 0 && Game.Skills.Single(d => d.Id == s.Id).Kind == SkillKind.Active)

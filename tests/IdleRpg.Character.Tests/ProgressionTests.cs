@@ -177,7 +177,10 @@ public class ProgressionTests
     public void Tier_2_awake_needs_a_choice_from_level_11()
     {
         var validator = new BuildValidator(Data.Skills, Data.ClassTiers, Data.Combat);
-        var build = Build(Of(Sorcerer, 3), new SpentPoint("burning-hands", Sorcerer, 11));
+        var build = Build(Of(Sorcerer, 3), new SpentPoint("burning-hands", Sorcerer, 11)) with
+        {
+            Loadout = new[] { new LoadoutEntry("burning-hands") },
+        };
 
         Assert.Equal(Codes.AwakeChoiceMissing, Assert.Single(validator.Validate(build)).Code);
         Assert.Empty(validator.Validate(build with { AwakeChoices = Choice(1) }));

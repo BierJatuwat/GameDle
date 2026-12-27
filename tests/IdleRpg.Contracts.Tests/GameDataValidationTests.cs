@@ -223,7 +223,7 @@ public sealed class GameDataValidationTests : IDisposable
             """;
         EditSkill("cleave", s => s["effects"] = JsonNode.Parse(effects));
         // The effects now hold plain numbers, so the rows they used have to go.
-        string[] top = { "cooldown", "mp", "castTime" };
+        string[] top = { "cooldown", "mp", "castTime", "capacity", "capacityPerRank" };
         EditBalance("cleave", cells => top.Contains(cells[1]) || cells[1].StartsWith("awake", StringComparison.Ordinal)
             ? string.Join(",", cells)
             : null);
