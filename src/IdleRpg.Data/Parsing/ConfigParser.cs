@@ -155,6 +155,21 @@ internal static class ConfigParser
         return new ClassBaseStats(common!, new ReadOnlyDictionary<ClassId, ClassStats>(classes));
     }
 
+    public static CapacityConfig? ParseCapacity(JsonContext context, JsonElement root)
+    {
+        var o = JsonObject.From(context, root, "", "");
+        if (o == null)
+        {
+            return null;
+        }
+
+        var result = new CapacityConfig(
+            o.Int("base"), o.Int("perCharacterLevelBp"), o.Int("discountCapBp"), o.Int("statDiscountFromUnlock"),
+            o.Int("strDiscountBp"), o.Int("intDiscountBp"));
+        o.Finish();
+        return result;
+    }
+
     public static StatConfig? ParseStats(JsonContext context, JsonElement root)
     {
         var o = JsonObject.From(context, root, "", "");

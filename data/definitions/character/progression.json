@@ -1,5 +1,5 @@
 {
-  "maxActiveSlots": 6,
+  "maxActiveSlots": 10,
   "maxGaugeUses": 3,
   "progression": {
     "maxClassLevel": 10,

@@ -137,6 +137,17 @@ public static class BuildJson
             }
 
             Strings(json, "loadout", build.Loadout.Select(l => l.SkillId));
+            if (build.Loadout.Any(l => l.Rank != null))
+            {
+                json.WriteStartObject("ranks");
+                foreach (var entry in build.Loadout.Where(l => l.Rank != null))
+                {
+                    json.WriteNumber(entry.SkillId, entry.Rank!.Value);
+                }
+
+                json.WriteEndObject();
+            }
+
             json.WriteStartObject("conditions");
             var conditions = build.Loadout.Select(l => (Id: l.SkillId, l.Conditions))
                 .Concat((build.GaugeUses ?? Array.Empty<GaugeUseChoice>())
@@ -241,7 +252,18 @@ public static class BuildJson
         }
 
         SkillConditions? Of(string id) => conditions.TryGetValue(id, out var found) ? found : null;
-        var loadout = o.StringList("loadout").Select(id => new LoadoutEntry(id, Of(id))).ToList();
+        var ranks = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (o.Has("ranks") && o.Object("ranks") is { } rankObject)
+        {
+            foreach (var id in rankObject.FieldNames())
+            {
+                ranks[id] = rankObject.Int(id);
+            }
+        }
+
+        var loadout = o.StringList("loadout")
+            .Select(id => new LoadoutEntry(id, Of(id)) { Rank = ranks.TryGetValue(id, out var rank) ? rank : (int?)null })
+            .ToList();
         HexCell? start = null;
         if (o.Has("startCell") && o.Object("startCell") is { } cell)
         {

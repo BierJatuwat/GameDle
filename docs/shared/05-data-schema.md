@@ -9,6 +9,7 @@
 | `character/skills/{fighter,rogue,sorcerer,cleric,bard,shared}.json` | `character/{คลาส,shared}.csv` | character |
 | `character/class-base-stats.json` | `character/class-stats.csv` | character |
 | `character/stats.json` | `character/stats.csv` | character |
+| `character/capacity.json` | `character/capacity.csv` | character |
 | `character/class-tiers.json` | `character/class-tiers.csv` | character |
 | `character/companions.json` | `character/companions.csv` | character |
 | `character/progression.json` | (เป็นโครงของเกมทั้งไฟล์) | character |
@@ -160,3 +161,9 @@ passive ใช้ `modifier` แบบ `durationMs: null` หรือ `trigger`
 build (ไม่ใส่ก็ได้): `characterLevel` (ค่าปริยาย 1) และ `stats` เช่น `{ "str": 20, "agi": 0 }` ตัวที่ไม่ระบุเป็น 0
 
 `combat.json` เพิ่ม `evasionCapBp`: เพดานหลบรวมทุกแหล่งของเป้า ก่อนหักด้วยโอกาสโดน
+
+## ความจุสกิล
+- ทุกสกิลมี `capacity` และ `capacityPerRank` (passive ก็มี ค่าเป็น 0) ตัวเลขอยู่ใน CSV ของคลาสนั้น
+- passive ที่ลดความจุของสกิลนอก tree ของตัวเองมี `capacityDiscount` (`base, perLevel` หน่วย bp)
+- `character/capacity.json`: ความจุรวม, เพดานส่วนลด, ส่วนลดจาก STR/INT และ class level ที่เริ่มได้ส่วนลด
+- build: `ranks` = id สกิลในช่อง → ขั้น upcast ที่ใส่ ไม่ระบุคือขั้นสูงสุดที่ปลดล็อก

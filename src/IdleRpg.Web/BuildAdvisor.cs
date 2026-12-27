@@ -7,9 +7,20 @@ namespace IdleRpg.Web;
 /// <summary>Code is the validator's, null when the skill is simply at its top level.</summary>
 public sealed record AddOption(ClassId From, string? Blocked, string? Code);
 
+/// <summary>One upcast rank of a skill for this build: what it costs and the level it fights at (0 unlearned).</summary>
+public sealed record RankOption(int Rank, bool Open, int Cost, int Level);
+
+/// <summary>Chosen is the rank the loadout asks for, or the highest open one when it asks for none.</summary>
+public sealed record SkillCapacity(int DiscountBp, int Chosen, IReadOnlyList<RankOption> Ranks);
+
+public sealed record CapacityReport(int Pool, int Used);
+
 public sealed record SkillReport(
     string Id, int Level, int Cap, string? Now, string? Next, IReadOnlyList<AddOption> Add,
-    IReadOnlyList<string> AwakeChoices, bool AwakeOpen);
+    IReadOnlyList<string> AwakeChoices, bool AwakeOpen)
+{
+    public required SkillCapacity Capacity { get; init; }
+}
 
 public sealed record ClassReport(
     ClassId Id, int Level, int Tier, int Points, int Spent, int SubclassSlots, IReadOnlyList<string> Subclasses);
@@ -29,6 +40,8 @@ public sealed record BuildReport(
     int SecretSlots, IReadOnlyList<string> SecretOptions, bool NeedsElement)
 {
     public required StatReport Stats { get; init; }
+
+    public required CapacityReport Capacity { get; init; }
 }
 
 /// <summary>
@@ -71,7 +84,35 @@ public sealed class BuildAdvisor
                 && s.Effects.Any(e => e is ModifierEffect { Choice: "element" })))
         {
             Stats = Stats(build, errors),
+            Capacity = Capacity(build),
         };
+    }
+
+    private CapacityReport Capacity(CharacterBuild build)
+    {
+        var use = CapacityRules.Use(_data.Capacity, _data.Skills, _data.Combat.Progression.AwakeLevels, build);
+        return new CapacityReport(use.Pool, use.Used);
+    }
+
+    private SkillCapacity Cost(CharacterBuild build, SkillDef skill)
+    {
+        var awakeLevels = _data.Combat.Progression.AwakeLevels;
+        var level = build.LevelOf(skill.Id);
+        var unlocked = Awakening.UnlockedRank(level, awakeLevels);
+        // Passives have no rank.
+        var top = skill.Kind == SkillKind.Passive ? 0 : awakeLevels.Count;
+        var ranks = Enumerable.Range(0, top + 1)
+            .Select(rank => new RankOption(
+                rank,
+                rank <= unlocked,
+                CapacityRules.Line(_data.Capacity, _data.Skills, build, skill, rank).Cost,
+                level == 0 ? 0 : Awakening.LevelAtRank(level, rank, awakeLevels)))
+            .ToList();
+        var asked = build.Loadout.FirstOrDefault(l => l.SkillId == skill.Id)?.Rank;
+        return new SkillCapacity(
+            CapacityRules.DiscountBp(_data.Capacity, _data.Skills, build, skill),
+            asked ?? Math.Min(unlocked, top),
+            ranks);
     }
 
     private StatReport Stats(CharacterBuild build, IReadOnlyList<BuildError> errors)
@@ -159,7 +200,10 @@ public sealed class BuildAdvisor
             level < skill.MaxLevel ? Text(level + 1) : null,
             payers.Select(from => Option(build, skill, from)).ToList(),
             choices,
-            choiceAwake is not null && level >= awakeLevels[choiceAwake.Tier - 1]);
+            choiceAwake is not null && level >= awakeLevels[choiceAwake.Tier - 1])
+        {
+            Capacity = Cost(build, skill),
+        };
     }
 
     // Why one more point from this class is not allowed, or nothing when it is.

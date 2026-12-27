@@ -45,12 +45,14 @@ public sealed class GameData
 
     public StatConfig Stats { get; }
 
+    public CapacityConfig Capacity => Combat.Capacity;
+
     private const string Definitions = "definitions";
 
     private const string Balance = "balance";
 
     // Every other CSV under balance/character holds skill numbers.
-    private static readonly string[] CharacterTables = { "class-stats.csv", "class-tiers.csv", "companions.csv", "stats.csv" };
+    private static readonly string[] CharacterTables = { "class-stats.csv", "class-tiers.csv", "companions.csv", "stats.csv", "capacity.csv" };
 
     /// <summary>
     /// Loads the data directory: definitions/ says what things do, balance/ holds their numbers.
@@ -124,6 +126,10 @@ public sealed class GameData
             "stats.json", ConfigParser.ParseStats, Table("balance/character/stats.csv"),
             () => Json("character/stats.json"));
 
+        var capacity = Parse(
+            "capacity.json", ConfigParser.ParseCapacity, Table("balance/character/capacity.csv"),
+            () => Json("character/capacity.json"));
+
         foreach (var stray in CsvFiles(path, Balance).Where(f => !read.Contains(f)))
         {
             errors.Add(new DataError(stray, "", "", "nothing reads this balance file"));
@@ -137,6 +143,7 @@ public sealed class GameData
             throw new GameDataException(errors);
         }
 
+        combat = combat! with { Capacity = capacity! };
         return new GameData(skills!, enemies!, stage!, combat!, classStats!, classTiers!, companions!, stats!);
     }
 

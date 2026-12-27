@@ -63,7 +63,10 @@ public static class BuildFile
             id,
             o.EnumList<ClassId>("classLevels"),
             o.Objects("skills", s => new SkillLevel(s.String("skill"), s.Int("level"))),
-            o.Objects("loadout", s => new LoadoutEntry(s.String("skill"))))
+            o.Objects("loadout", s => new LoadoutEntry(s.String("skill"))
+            {
+                Rank = s.Has("rank") ? s.Int("rank") : (int?)null,
+            }))
         {
             Behavior = o.Has("behavior") ? o.Enum<Behavior>("behavior") : (Behavior?)null,
             Element = o.Has("element") ? o.Enum<SkillTag>("element") : (SkillTag?)null,

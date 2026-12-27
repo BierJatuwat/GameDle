@@ -3,6 +3,17 @@ using IdleRpg.Data;
 
 namespace IdleRpg.Sim;
 
+/// <summary>
+/// How a random build fills its capacity: random skills at random ranks, many cheap ones, or the
+/// dearest at the highest ranks.
+/// </summary>
+public enum LoadoutStyle
+{
+    Mixed,
+    Wide,
+    Tall,
+}
+
 /// <summary>Random builds the rules allow. The same generator state gives the same build.</summary>
 public sealed class BuildGenerator
 {
@@ -51,6 +62,7 @@ public sealed class BuildGenerator
         var build = new CharacterBuild(name, history, Array.Empty<SkillLevel>(), Array.Empty<LoadoutEntry>())
         {
             SpentPoints = Array.Empty<SpentPoint>(),
+            CharacterLevel = CharacterLevelFor(history.Count),
         };
         build = build with { MagicalSecrets = Secrets(rng, build, focus) };
         build = Spend(rng, build, focus);
@@ -59,7 +71,7 @@ public sealed class BuildGenerator
             AwakeChoices = Awakes(rng, build),
             Element = Element(rng, build),
             Subclasses = subclasses ?? Subclasses(rng, build),
-            Loadout = Loadout(rng, build, focus),
+            Loadout = Loadout(rng, build, focus, LoadoutStyle.Mixed),
         };
         build = build with { StartCell = StartCell(history[0]) };
 
@@ -131,22 +143,26 @@ public sealed class BuildGenerator
             if (Def(skillId).Kind == SkillKind.Active && build.Loadout.Any(l => l.SkillId == skillId))
             {
                 var equipped = changed.Loadout.Select(l => l.SkillId).ToHashSet(StringComparer.Ordinal);
-                var replacement = changed.LearnedSkillIds()
+                var fitted = changed.LearnedSkillIds()
                     .Where(id => id != skillId && !equipped.Contains(id) && Def(id).Kind == SkillKind.Active)
                     .OrderByDescending(id => changed.LevelOf(id))
                     .ThenBy(id => id, StringComparer.Ordinal)
-                    .FirstOrDefault();
-                if (replacement is null)
+                    .SelectMany(id => Enumerable
+                        .Range(0, Awakening.UnlockedRank(changed.LevelOf(id), _data.Combat.Progression.AwakeLevels) + 1)
+                        .Reverse()
+                        .Select(rank => changed with
+                        {
+                            Loadout = build.Loadout
+                                .Select(l => l.SkillId == skillId ? new LoadoutEntry(id) { Rank = rank } : l)
+                                .ToList(),
+                        }))
+                    .FirstOrDefault(candidate => _validator.Validate(candidate).Count == 0);
+                if (fitted is null)
                 {
                     return null;
                 }
 
-                changed = changed with
-                {
-                    Loadout = build.Loadout
-                        .Select(l => l.SkillId == skillId ? new LoadoutEntry(replacement) : l)
-                        .ToList(),
-                };
+                changed = fitted;
             }
 
             return _validator.Validate(changed).Count == 0 ? changed : null;
@@ -286,21 +302,98 @@ public sealed class BuildGenerator
         return picked;
     }
 
-    // Mostly the skills with the most points in them, in a random order of priority.
-    private IReadOnlyList<LoadoutEntry> Loadout(Pcg32 rng, CharacterBuild build, IReadOnlyList<SkillCategory>? focus)
+    /// <summary>The same points and picks, with only the loadout refilled in another style.</summary>
+    public CharacterBuild WithStyle(Pcg32 rng, CharacterBuild build, LoadoutStyle style)
     {
+        var empty = build with { Loadout = Array.Empty<LoadoutEntry>() };
+        return empty with { Loadout = Loadout(rng, empty, null, style) };
+    }
+
+    /// <summary>The character level that goes with this many class levels, as the sim takes it.</summary>
+    public static int CharacterLevelFor(int classLevels)
+    {
+        (int Classes, int Character)[] points = { (1, 10), (3, 26), (5, 41), (10, 80) };
+        for (var i = 1; i < points.Length; i++)
+        {
+            var (low, high) = (points[i - 1], points[i]);
+            if (classLevels <= high.Classes)
+            {
+                return low.Character
+                    + ((classLevels - low.Classes) * (high.Character - low.Character) / (high.Classes - low.Classes));
+            }
+        }
+
+        return points[points.Length - 1].Character;
+    }
+
+    // Takes learned actives until nothing more fits, then puts them in a random order of priority.
+    private IReadOnlyList<LoadoutEntry> Loadout(
+        Pcg32 rng, CharacterBuild build, IReadOnlyList<SkillCategory>? focus, LoadoutStyle style)
+    {
+        var levels = _data.Combat.Progression.AwakeLevels;
+        var use = CapacityRules.Use(_data.Capacity, _data.Skills, levels, build);
+        var left = use.Pool - use.Used;
+        int Cost(string id, int rank) =>
+            CapacityRules.Line(_data.Capacity, _data.Skills, build, Def(id), rank).Cost;
+        int Unlocked(string id) => Awakening.UnlockedRank(build.LevelOf(id), levels);
+
+        // Mostly the skills with the most points in them.
         var active = build.LearnedSkillIds()
             .Where(id => Def(id).Kind == SkillKind.Active)
             .Select(id => (Id: id, Weight: build.LevelOf(id) + rng.NextInt(0, 10)))
-            .ToList();
-        var chosen = active
+            .ToList()
             .OrderBy(a => Wanted(Def(a.Id), focus) ? 0 : 1)
+            .ThenBy(a => style switch
+            {
+                LoadoutStyle.Wide => Cost(a.Id, 0),
+                LoadoutStyle.Tall => -Cost(a.Id, Unlocked(a.Id)),
+                _ => 0,
+            })
             .ThenByDescending(a => a.Weight)
             .ThenBy(a => a.Id, StringComparer.Ordinal)
-            .Take(_data.Combat.MaxActiveSlots)
-            .Select(a => new LoadoutEntry(a.Id))
+            .Select(a => a.Id)
             .ToList();
-        return Shuffle(rng, chosen);
+
+        var chosen = new List<(string Id, int Rank)>();
+        foreach (var id in active)
+        {
+            if (chosen.Count == _data.Combat.MaxActiveSlots)
+            {
+                break;
+            }
+
+            var rank = style switch
+            {
+                LoadoutStyle.Wide => 0,
+                LoadoutStyle.Tall => Unlocked(id),
+                _ => rng.NextInt(0, Unlocked(id)),
+            };
+            while (rank >= 0 && Cost(id, rank) > left)
+            {
+                rank--;
+            }
+
+            if (rank >= 0)
+            {
+                chosen.Add((id, rank));
+                left -= Cost(id, rank);
+            }
+        }
+
+        // A wide loadout puts what is still free into ranks.
+        for (var i = 0; style == LoadoutStyle.Wide && i < chosen.Count; i++)
+        {
+            var (id, rank) = chosen[i];
+            while (rank < Unlocked(id) && Cost(id, rank + 1) - Cost(id, rank) <= left)
+            {
+                left -= Cost(id, rank + 1) - Cost(id, rank);
+                rank++;
+            }
+
+            chosen[i] = (id, rank);
+        }
+
+        return Shuffle(rng, chosen.Select(c => new LoadoutEntry(c.Id) { Rank = c.Rank }).ToList());
     }
 
     private static List<T> Shuffle<T>(Pcg32 rng, List<T> list)

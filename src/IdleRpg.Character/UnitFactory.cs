@@ -113,7 +113,11 @@ public sealed class UnitFactory
         foreach (var entry in build.Loadout)
         {
             var skill = Find(entry.SkillId);
-            var level = build.LevelOf(skill.Id);
+            // The rank caps everything the skill does; synergy still counts what was learned.
+            var learned = build.LevelOf(skill.Id);
+            var awakeLevels = _config.Progression.AwakeLevels;
+            var level = Awakening.LevelAtRank(
+                learned, entry.Rank ?? Awakening.UnlockedRank(learned, awakeLevels), awakeLevels);
             var choice = build.AwakeChoices.TryGetValue(skill.Id, out var picked) ? picked : (int?)null;
             var awake = Awakening.Apply(skill, level, choice, _config.Progression.AwakeLevels);
             if (build.ClassLevels.Contains(ClassId.Bard) && skill.Classes.Any(c => c.Class == ClassId.Bard))

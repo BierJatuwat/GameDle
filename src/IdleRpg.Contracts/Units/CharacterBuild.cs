@@ -10,7 +10,11 @@ public sealed record SkillLevel(string SkillId, int Level);
 public sealed record SpentPoint(string SkillId, ClassId From, int Points);
 
 /// <summary>An active skill in priority order. Null Conditions means the category default.</summary>
-public sealed record LoadoutEntry(string SkillId, SkillConditions? Conditions = null);
+public sealed record LoadoutEntry(string SkillId, SkillConditions? Conditions = null)
+{
+    /// <summary>The upcast rank it is equipped at; null takes the highest the skill has opened.</summary>
+    public int? Rank { get; init; }
+}
 
 /// <summary>The companion brought along. A null StartCell picks one beside the owner.</summary>
 public sealed record CompanionChoice(string Type, IReadOnlyList<string> Skills, HexCell? StartCell = null);

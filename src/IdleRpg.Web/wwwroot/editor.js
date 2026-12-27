@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 const STORE = 'build';
 const FIRST = () => ({
   name: 'hero', classHistory: ['Fighter'], currentJobLevel: 20, spentPoints: [], awakeChoices: {},
-  subclasses: {}, loadout: [], conditions: {}, startCell: { col: 3, row: 1 },
+  subclasses: {}, loadout: [], ranks: {}, conditions: {}, startCell: { col: 3, row: 1 },
 });
 
 const CODES = {
@@ -18,6 +18,7 @@ const CODES = {
   TOO_MANY_SECRETS: 'Magical Secrets เกิน', SECRET_NOT_ALLOWED: 'Magical Secrets ใช้ไม่ได้',
   STAT_POINTS_EXCEEDED: 'ใช้แต้ม stat เกิน', STAT_ABOVE_CAP: 'stat เกินเพดาน', STAT_NEGATIVE: 'stat ติดลบ',
   CHARACTER_LEVEL_INVALID: 'character level ผิด',
+  CAPACITY_EXCEEDED: 'ความจุเกิน', RANK_NOT_UNLOCKED: 'ขั้นยังไม่เปิด',
 };
 const CONDITIONS = [
   ['selfHpBelowBp', 'HP ตัวเองต่ำกว่า %', 'percent'], ['allyHpBelowBp', 'HP เพื่อนต่ำกว่า %', 'percent'],
@@ -117,6 +118,7 @@ function forget(id) {
   return change(() => {
     build.spentPoints = build.spentPoints.filter((p) => p.skill !== id);
     build.loadout = build.loadout.filter((s) => s !== id);
+    delete build.ranks[id];
     build.magicalSecrets = (build.magicalSecrets ?? []).filter((s) => s !== id);
     delete build.awakeChoices[id];
     delete build.conditions[id];
@@ -345,6 +347,10 @@ function card(entry, treeClass, unlock) {
     el('span', { className: 'more' },
       button('+1', () => add(entry.id, treeClass, 1), { disabled: !option || !!blocked, title: blocked ?? 'เพิ่ม 1' }),
       button('+5', () => add(entry.id, treeClass, 5), { disabled: !option || !!blocked, title: blocked ?? 'เพิ่มสูงสุด 5' })));
+  const cost = entry.capacity.ranks[entry.capacity.chosen] ?? entry.capacity.ranks[0];
+  const room = s.passive && !cost.cost ? null : el('div', { className: 'room muted' },
+    `ความจุ ${cost.cost}${entry.capacity.discountBp ? ` (ลด ${entry.capacity.discountBp / 100}%)` : ''}`,
+    entry.level && cost.level < entry.level ? ` · ใช้ Lv ${cost.level}` : '');
   const node = el('article', {
     className: `card${entry.level ? ' learned' : ''}${locked ? ' locked' : ''}${errors.length ? ' bad' : ''}${viewing ? ' viewing reticle' : ''}`,
     onclick: (e) => { if (!e.target.closest('button')) show(entry.id); },
@@ -353,6 +359,7 @@ function card(entry, treeClass, unlock) {
     el('button', { type: 'button', className: 'name', textContent: s.name + (s.passive ? ' (Passive)' : ''), onclick: () => show(entry.id) }),
     span('badge', badge)),
   line,
+  room,
   others ? el('div', { className: 'muted', textContent: `${others} แต้มมาจากคลาสอื่น` }) : null,
   foot);
   node.dataset.id = entry.id;
@@ -434,6 +441,12 @@ function renderDetail() {
     rows.push(el('div', { className: 'compare' },
       entry.now ? box(`ตอนนี้ (Lv ${entry.level})`, now, 'now') : null,
       entry.next ? box(`ถัดไป (Lv ${entry.level + 1})`, entry.next.split(' · '), 'next', entry.now ? now : null) : null));
+    if (!skill(entry.id).passive || entry.capacity.ranks[0].cost) {
+      const off = entry.capacity.discountBp;
+      rows.push(span('eyebrow plain', `ความจุต่อขั้น${off ? ` (ลดแล้ว ${off / 100}%)` : ''}`));
+      rows.push(el('p', { className: 'muted', textContent: entry.capacity.ranks
+        .map((r) => `ขั้น ${r.rank}: ${r.cost}${r.open ? '' : ' (ยังไม่เปิด)'}`).join(' · ') }));
+    }
     if (entry.awakeChoices.length) {
       rows.push(span('eyebrow plain', `ทางเลือก AWAKE${entry.awakeOpen ? '' : ' (ยังไม่เปิด)'}`));
       rows.push(el('div', { className: 'awakes' }, ...entry.awakeChoices.map((text, i) => el('button', {
@@ -500,6 +513,21 @@ function move(list, from, to) {
   change(() => list.splice(to, 0, ...list.splice(from, 1)));
 }
 
+// The rank buttons of an equipped skill; the server says which are open and what each costs.
+function rankRow(id) {
+  const { capacity } = info(id) ?? {};
+  if (!capacity) return null;
+  const chosen = capacity.ranks[capacity.chosen];
+  return el('div', { className: 'ranks' }, span('muted', 'ขั้น'),
+    ...capacity.ranks.map((r) => button(String(r.rank), () => change(() => { build.ranks[id] = r.rank; }), {
+      className: r.rank === capacity.chosen ? 'on' : '',
+      ariaPressed: String(r.rank === capacity.chosen),
+      disabled: !r.open,
+      title: r.open ? `Lv ${r.level} · ความจุ ${r.cost}` : 'ยังไม่เปิด',
+    })),
+    span('muted', chosen ? `ใช้ Lv ${chosen.level} · ความจุ ${chosen.cost}` : ''));
+}
+
 function ordered(list, key, label, problem, redraw, withConditions) {
   return list.map((id, i) => {
     const parts = withConditions ? conditionParts(id, redraw) : { toggle: null, below: [] };
@@ -509,7 +537,11 @@ function ordered(list, key, label, problem, redraw, withConditions) {
         parts.toggle,
         button('↑', () => move(list, i, i - 1), { className: 'square', disabled: i === 0, ariaLabel: 'เลื่อนขึ้น' }),
         button('↓', () => move(list, i, i + 1), { className: 'square', disabled: i === list.length - 1, ariaLabel: 'เลื่อนลง' }),
-        button('✕', () => change(() => list.splice(i, 1)), { className: 'square', ariaLabel: 'นำออก' })),
+        button('✕', () => change(() => {
+          list.splice(i, 1);
+          if (key === 'loadout') delete build.ranks[id];
+        }), { className: 'square', ariaLabel: 'นำออก' })),
+      key === 'loadout' ? rankRow(id) : null,
       problem(id) ? el('div', { className: 'muted', textContent: `⚠ ${problem(id)}` }) : null,
       ...parts.below);
     node.addEventListener('dragstart', () => { dragged = { key, i }; });
@@ -524,11 +556,15 @@ function ordered(list, key, label, problem, redraw, withConditions) {
 
 function renderLoadout() {
   const learned = report.skills.filter((s) => s.level > 0 && !skill(s.id).passive && !build.loadout.includes(s.id));
+  const { used, pool } = report.capacity;
   $('loadout').replaceChildren(
     heading(`สกิลที่ใส่ (${build.loadout.length}/${data.maxActive})`, span('muted', 'เรียงลำดับใช้ก่อน')),
+    el('div', { className: `capacity${used > pool ? ' over' : ''}` },
+      span('', `ความจุ ${used}/${pool}`),
+      el('progress', { max: pool, value: Math.min(used, pool), ariaLabel: `ใช้ความจุ ${used} จาก ${pool}` })),
     ...ordered(build.loadout, 'loadout', nameOf, (id) => errorsOf(id).map((e) => CODES[e.code] ?? e.code).join(', '),
       renderLoadout, true),
-    ...learned.map((s) => button(`+ เพิ่ม ${nameOf(s.id)} เข้าคิว`,
+    ...learned.map((s) => button(`+ เพิ่ม ${nameOf(s.id)} เข้าคิว (ความจุ ${s.capacity.ranks[s.capacity.chosen].cost})`,
       () => change(() => build.loadout.push(s.id)), { className: 'dashed', disabled: build.loadout.length >= data.maxActive })));
 }
 
@@ -593,7 +629,7 @@ function render() {
 // The server writes the build the way the game reads it, so that is what is saved and loaded.
 function adopt(canonical) {
   build = {
-    spentPoints: [], awakeChoices: {}, subclasses: {}, loadout: [], conditions: {}, ...canonical,
+    spentPoints: [], awakeChoices: {}, subclasses: {}, loadout: [], ranks: {}, conditions: {}, ...canonical,
   };
   if (canonical.skills) delete build.skills;
 }

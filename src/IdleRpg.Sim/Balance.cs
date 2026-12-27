@@ -48,6 +48,16 @@ public sealed class Balance
 
     private const string NoStat = "none";
 
+    /// <summary>Rows are "loadoutStyle-L5" and so on; the group is "Class:mixed".</summary>
+    public const string StyleStudy = "loadoutStyle";
+
+    /// <summary>Rows are "dps-rank0" and so on; Builds holds the capacity cost, Value the damage a second.</summary>
+    public const string DpsStudy = "dps";
+
+    private const int DpsSkillLevel = 20;
+
+    private const int DpsClassLevels = 10;
+
     /// <summary>Skills whose worth is measured by swapping each one out of builds that have it.</summary>
     public static IReadOnlyList<string> SwappedSkills { get; } =
         new[] { "sleep", "hold-person", "font-of-magic", "elemental-affinity", "thunderwave" };
@@ -109,6 +119,10 @@ public sealed class Balance
         studies.AddRange(Swaps(options, sample, results));
         progress?.Invoke("stats");
         studies.AddRange(StatEffects(options));
+        progress?.Invoke("loadout styles");
+        studies.AddRange(Styles(options));
+        progress?.Invoke("damage per capacity");
+        studies.AddRange(DamagePerCapacity(options));
         return new BalanceData(options.Seed, options.BuildsPerLevel, options.Fights, Presets, results, studies)
         {
             RandomStats = options.RandomStats,
@@ -292,6 +306,86 @@ public sealed class Balance
                 GaugeStudy, use, builds.Count, Mean(Measure(options, builds).Select(r => r.Score)));
         }
     }
+
+    // The same points and picks, filled three ways.
+    private IEnumerable<StudyRow> Styles(BalanceOptions options)
+    {
+        var classes = BuildGenerator.Classes;
+        foreach (var level in options.Levels)
+        {
+            for (var c = 0; c < classes.Count; c++)
+            {
+                var plain = Enumerable.Range(0, options.StudyBuilds).Select(i =>
+                {
+                    var rng = Rng(options, 700 + (level * 20) + c, i);
+                    return Statted(
+                        options, rng, level,
+                        _generator.Build(rng, "style", BuildGenerator.History(rng, (classes[c], level))));
+                }).ToList();
+                foreach (var style in Enum.GetValues<LoadoutStyle>())
+                {
+                    var builds = plain.Select((build, i) => (
+                        "style", level, _generator.WithStyle(Rng(options, 900 + (level * 20) + c, i), build, style)))
+                        .ToList();
+                    yield return new StudyRow(
+                        $"{StyleStudy}-L{level}", $"{classes[c]}:{style.ToString().ToLowerInvariant()}", builds.Count,
+                        Mean(Measure(options, builds).Select(r => r.Score)));
+                }
+            }
+        }
+    }
+
+    // Every damage skill alone, at each rank, against one enemy that never dies and never hits back.
+    private IEnumerable<StudyRow> DamagePerCapacity(BalanceOptions options)
+    {
+        var levels = _data.Combat.Progression.AwakeLevels;
+        var skills = _data.Skills.Where(s => s.Category is
+            SkillCategory.SingleDamage or SkillCategory.AoeDamage or SkillCategory.Finisher).ToList();
+        foreach (var skill in skills)
+        {
+            var classId = skill.Classes[0].Class;
+            var bare = new CharacterBuild(
+                "dps", Enumerable.Repeat(classId, DpsClassLevels).ToList(), Array.Empty<SkillLevel>(),
+                Array.Empty<LoadoutEntry>())
+            {
+                CharacterLevel = BuildGenerator.CharacterLevelFor(DpsClassLevels),
+            };
+            var hero = _units.Create(bare, HexCell.FromOffset(3, _data.Combat.Board.PlayerRows - 1));
+            for (var rank = 0; rank <= levels.Count; rank++)
+            {
+                var level = Awakening.LevelAtRank(Math.Min(DpsSkillLevel, skill.MaxLevel), rank, levels);
+                var equipped = new EquippedSkill(
+                    Awakening.Apply(skill, level, 0, levels), level, new SkillConditions());
+                var party = new[] { hero with { Skills = new[] { equipped }, Gauges = Array.Empty<EquippedGauge>() } };
+                long damage = 0;
+                long time = 0;
+                for (var fight = 0; fight < options.Fights; fight++)
+                {
+                    var input = _stages.Create(1, "single", party, options.Seed + (ulong)fight);
+                    input = input with
+                    {
+                        Units = input.Units.Select(Dummy).ToList(),
+                        Reserves = input.Reserves.Select(Dummy).ToList(),
+                    };
+                    var result = BattleEngine.Run(input);
+                    time += result.DurationMs;
+                    damage += result.Events.OfType<DamageEvent>()
+                        .Where(d => d.UnitId == Hero && d.SourceId == skill.Id)
+                        .Sum(d => (long)d.Amount + d.Absorbed);
+                }
+
+                var cost = CapacityRules.Line(_data.Capacity, _data.Skills, bare, skill, rank).Cost;
+                yield return new StudyRow(
+                    $"{DpsStudy}-rank{rank}", skill.Id, cost,
+                    time == 0 ? 0 : decimal.Round((decimal)damage * 1000 / time, 2));
+            }
+        }
+    }
+
+    private static UnitSpec Dummy(UnitSpec unit) =>
+        unit.Side == Side.Enemy
+            ? unit with { Stats = unit.Stats with { MaxHp = EndlessHp, PAtk = 0, MAtk = 0 } }
+            : unit;
 
     private sealed record Role(string Name, SkillCategory[] Focus, ClassId[] Specialists);
 

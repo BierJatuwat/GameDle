@@ -60,6 +60,8 @@ public class BuildEditorTests
 
         build = build with
         {
+            // Six top-rank skills need the capacity of a high character level.
+            CharacterLevel = 100,
             AwakeChoices = report.Skills.Where(s => s.AwakeOpen).ToDictionary(s => s.Id, _ => 0),
             Loadout = report.Skills
                 .Where(s => s.Level > 0 && Game.Skills.Single(d => d.Id == s.Id).Kind == SkillKind.Active)
@@ -92,6 +94,24 @@ public class BuildEditorTests
         Assert.Contains(report.Errors, e => e.SkillId == needs.Id && e.Code == BuildErrorCodes.PrereqNotMet);
         // It is still there with its points, only flagged.
         Assert.Equal(1, report.Skills.Single(s => s.Id == needs.Id).Level);
+    }
+
+    [Fact]
+    public void The_editor_is_told_the_pool_and_what_each_rank_costs()
+    {
+        var build = Buy(Empty((ClassId.Sorcerer, 4)), "burning-hands", ClassId.Sorcerer, 8) with
+        {
+            Loadout = new[] { new LoadoutEntry("burning-hands") { Rank = 0 } },
+        };
+
+        var report = Advisor.Check(build);
+        var card = report.Skills.Single(s => s.Id == "burning-hands").Capacity;
+
+        Assert.Equal(new CapacityReport(50, 8), report.Capacity);
+        Assert.Equal(0, card.Chosen);
+        Assert.Equal(new[] { 8, 10, 12, 14 }, card.Ranks.Select(r => r.Cost));
+        Assert.Equal(new[] { true, true, false, false }, card.Ranks.Select(r => r.Open));
+        Assert.Equal(new[] { 5, 8 }, card.Ranks.Take(2).Select(r => r.Level));
     }
 
     [Fact]

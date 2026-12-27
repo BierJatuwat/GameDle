@@ -19,8 +19,10 @@ public class BlockedTargetBuildTests
     {
         var build = BuildJson.Read(File.ReadAllText(
             Path.Combine(TestPaths.Root, "tests", "fixtures", "builds", id + ".json")));
+        // These loadouts were sampled before capacity; a wide pool keeps the fights as they were.
+        var combat = Game.Combat with { Capacity = Game.Combat.Capacity with { Base = 200 } };
         var units = new UnitFactory(
-            Game.Skills, Game.ClassStats, Game.ClassTiers, Game.Combat,
+            Game.Skills, Game.ClassStats, Game.ClassTiers, combat,
             new BaseStatCalculator(Game.ClassStats), Game.Companions);
         var stages = new StageFactory(Game.Stage, Game.Enemies, Game.ClassStats.Common, Game.Combat);
         var party = units.CreateParty(build, build.StartCell!.Value);

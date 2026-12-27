@@ -165,3 +165,12 @@ dialog form > div { display: flex; justify-content: flex-end; gap: 8px; }
   .rail > .scroll, .canvas, .inspector { overflow: visible; }
   #fight { position: sticky; bottom: 0; z-index: 2; }
 }
+
+/* Capacity pool and upcast ranks. */
+.capacity { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.capacity progress { flex: 1; height: 8px; accent-color: var(--cobalt); }
+.capacity.over { color: var(--error); }
+.capacity.over progress { accent-color: var(--error); }
+.ranks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
+.ranks button { min-width: 32px; }
+.card .room { font-size: 12px; }

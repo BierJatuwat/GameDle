@@ -42,6 +42,9 @@ public sealed record CombatConfig(
     /// <summary>Armor and resist reduce damage by constant / (constant + defense).</summary>
     public int ArmorConstant { get; init; }
 
+    /// <summary>The pool of capacity a loadout must fit in, and its discounts.</summary>
+    public CapacityConfig Capacity { get; init; } = null!;
+
     /// <summary>The most evasion a target brings to a hit roll, from every source together.</summary>
     public int EvasionCapBp { get; init; }
 

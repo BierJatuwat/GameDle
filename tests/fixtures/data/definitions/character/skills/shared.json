@@ -9,6 +9,8 @@
       { "class": "Bard", "unlockLevel": 1, "requires": [] }
     ],
     "maxLevel": 20,
+    "capacity": { "$bal": "capacity" },
+    "capacityPerRank": { "$bal": "capacityPerRank" },
     "category": "control",
     "noteType": "control",
     "tags": ["spell"],
@@ -48,6 +50,8 @@
       { "class": "Rogue", "unlockLevel": 3, "requires": [{"skill": "light-feet", "level": 3}] }
     ],
     "maxLevel": 20,
+    "capacity": { "$bal": "capacity" },
+    "capacityPerRank": { "$bal": "capacityPerRank" },
     "category": "defense",
     "noteType": "buff",
     "tags": ["physical"],
@@ -91,6 +95,8 @@
       { "class": "Rogue", "unlockLevel": 7, "requires": [{"skill": "throwing-knives", "level": 3}] }
     ],
     "maxLevel": 20,
+    "capacity": { "$bal": "capacity" },
+    "capacityPerRank": { "$bal": "capacityPerRank" },
     "category": "singleDamage",
     "noteType": "attack",
     "tags": ["physical"],
@@ -121,6 +127,8 @@
       { "class": "Cleric", "unlockLevel": 2, "requires": [{"skill": "bless", "level": 3}] }
     ],
     "maxLevel": 20,
+    "capacity": { "$bal": "capacity" },
+    "capacityPerRank": { "$bal": "capacityPerRank" },
     "category": "control",
     "noteType": "control",
     "tags": ["spell"],
@@ -150,6 +158,8 @@
       { "class": "Bard", "unlockLevel": 3, "requires": [{"skill": "hold-person", "level": 3}] }
     ],
     "maxLevel": 20,
+    "capacity": { "$bal": "capacity" },
+    "capacityPerRank": { "$bal": "capacityPerRank" },
     "category": "control",
     "noteType": "control",
     "tags": ["spell", "psychic"],
@@ -179,6 +189,8 @@
       { "class": "Bard", "unlockLevel": 4, "requires": [{"skill": "heroism", "level": 3}] }
     ],
     "maxLevel": 20,
+    "capacity": { "$bal": "capacity" },
+    "capacityPerRank": { "$bal": "capacityPerRank" },
     "category": "buff",
     "noteType": "buff",
     "tags": ["spell"],
@@ -216,6 +228,8 @@
       { "class": "Bard", "unlockLevel": 5, "requires": [{"skill": "hypnotic-pattern", "level": 3}] }
     ],
     "maxLevel": 20,
+    "capacity": { "$bal": "capacity" },
+    "capacityPerRank": { "$bal": "capacityPerRank" },
     "category": "control",
     "noteType": "control",
     "tags": ["spell"],
@@ -245,6 +259,8 @@
       { "class": "Bard", "unlockLevel": 1, "requires": [] }
     ],
     "maxLevel": 20,
+    "capacity": { "$bal": "capacity" },
+    "capacityPerRank": { "$bal": "capacityPerRank" },
     "category": "heal",
     "noteType": "heal",
     "tags": ["spell"],
@@ -287,6 +303,8 @@
       { "class": "Bard", "unlockLevel": 7, "requires": [{"skill": "cure-wounds", "level": 3}] }
     ],
     "maxLevel": 20,
+    "capacity": { "$bal": "capacity" },
+    "capacityPerRank": { "$bal": "capacityPerRank" },
     "category": "heal",
     "noteType": "heal",
     "tags": ["spell"],
