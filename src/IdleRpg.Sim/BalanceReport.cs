@@ -75,6 +75,9 @@ public static class BalanceReport
 
         text.Append("# รายงาน balance\n\n");
         text.Append($"seed {data.Seed} · สุ่ม {data.BuildsPerLevel} build ต่อ level · {data.Fights} ไฟต์ต่อด่าน\n\n");
+        text.Append(data.RandomStats
+            ? "build สุ่มมี stat เน้น 1–3 ตัว (ยกเว้นการทดลอง stat)\n\n"
+            : "build สุ่มไม่มี stat (ยกเว้นการทดลอง stat)\n\n");
         text.Append("**ด่านสูงสุด** คือด่านสูงสุดที่ชนะ ≥ 50% (0 = แพ้ตั้งแต่ด่าน 1) ");
         text.Append($"**คะแนน** คือผลรวมด่านสูงสุดของ preset {string.Join(", ", data.Presets)} ");
         text.Append("เทียบกันได้เฉพาะใน level เดียวกัน\n\n");
@@ -86,6 +89,7 @@ public static class BalanceReport
         ByClass(text, data, levels);
         PureAgainstMixed(text, data, levels);
         Studies(text, data);
+        Stats(text, data);
         Skills(text, data, percentiles);
         Ranking(text, data, levels);
         return text.ToString();
@@ -230,6 +234,37 @@ public static class BalanceReport
         }
     }
 
+    // One table per level: the score with no stats, then with every point in each stat alone.
+    private static void Stats(StringBuilder text, BalanceData data)
+    {
+        var rows = data.Studies.Where(s => s.Study.StartsWith(Balance.StatStudy + "-", StringComparison.Ordinal)).ToList();
+        if (rows.Count == 0)
+        {
+            return;
+        }
+
+        text.Append("## ผลของ stat\n\n");
+        text.Append("build คลาสเดียวชุดเดียวกัน ใส่แต้มทั้งหมดลง stat เดียวเทียบกับไม่ใส่ · ");
+        text.Append("ตัวเลขคือคะแนนเฉลี่ย ในวงเล็บคือ % ที่เปลี่ยนจากไม่ใส่\n\n");
+        foreach (var level in rows.GroupBy(r => r.Study))
+        {
+            var stats = level.Select(r => r.Group.Split(':')[1]).Distinct().Where(s => s != "none").ToList();
+            text.Append($"### class level {level.Key.Split('L')[1]}\n\n");
+            var head = new List<string> { "คลาส", "ไม่ใส่" };
+            head.AddRange(stats.Select(s => s.ToUpperInvariant()));
+            Table(text, head, level.GroupBy(r => r.Group.Split(':')[0]).Select(group =>
+            {
+                var values = group.ToDictionary(r => r.Group.Split(':')[1], r => r.Value, StringComparer.Ordinal);
+                var none = values["none"];
+                var row = new List<string> { group.Key, N(none) };
+                row.AddRange(stats.Select(s => none == 0
+                    ? N(values[s])
+                    : $"{N(values[s])} ({(values[s] >= none ? "+" : "")}{N(decimal.Round((values[s] - none) * 100 / none, 0))}%)"));
+                return (IReadOnlyList<string>)row;
+            }));
+        }
+    }
+
     private static string AtkKind(string classId) => classId switch
     {
         nameof(ClassId.Fighter) or nameof(ClassId.Rogue) => "P",
@@ -304,7 +339,8 @@ public static class BalanceReport
     {
         var text = new StringBuilder("# เทียบรายงาน balance\n\n");
         if (before.Seed != after.Seed || before.BuildsPerLevel != after.BuildsPerLevel
-            || before.Fights != after.Fights || !before.Presets.SequenceEqual(after.Presets))
+            || before.Fights != after.Fights || !before.Presets.SequenceEqual(after.Presets)
+            || before.RandomStats != after.RandomStats)
         {
             text.Append("**เตือน:** สองรายงานใช้ค่าการรันต่างกัน ตัวเลขเทียบกันตรงๆ ไม่ได้\n\n");
         }

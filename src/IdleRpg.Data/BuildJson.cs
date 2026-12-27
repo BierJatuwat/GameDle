@@ -55,6 +55,19 @@ public static class BuildJson
             Strings(json, "classHistory", build.ClassLevels.Select(c =>
                 Enum.IsDefined(typeof(ClassId), c) ? c.ToString() : build.UnknownClasses[unknown++]));
             json.WriteNumber("currentJobLevel", build.CurrentJobLevel);
+            // A build that never touched stats is written as it always was.
+            if (build.CharacterLevel != 1 || build.Stats != StatAllocation.None)
+            {
+                json.WriteNumber("characterLevel", build.CharacterLevel);
+                json.WriteStartObject("stats");
+                foreach (StatId stat in Enum.GetValues(typeof(StatId)))
+                {
+                    json.WriteNumber(Camel(stat.ToString()), build.Stats.Of(stat));
+                }
+
+                json.WriteEndObject();
+            }
+
             if (build.SpentPoints is { } spent)
             {
                 json.WriteStartArray("spentPoints");
@@ -239,6 +252,8 @@ public static class BuildJson
         return new CharacterBuild(o.OptionalString("name") ?? "character", history, levels, loadout)
         {
             CurrentJobLevel = o.OptionalInt("currentJobLevel", 20),
+            CharacterLevel = o.OptionalInt("characterLevel", 1),
+            Stats = Stats(o),
             SpentPoints = spent,
             AwakeChoices = awakes,
             Subclasses = subclasses,
@@ -255,6 +270,23 @@ public static class BuildJson
                 .Where(c => c.Key is "songHeal" or "songCharm")
                 .ToDictionary(c => c.Key, c => c.Value, StringComparer.Ordinal),
         };
+    }
+
+    internal static StatAllocation Stats(JsonObject owner)
+    {
+        if (!owner.Has("stats") || owner.Object("stats") is not { } o)
+        {
+            return StatAllocation.None;
+        }
+
+        var stats = StatAllocation.None;
+        foreach (StatId stat in Enum.GetValues(typeof(StatId)))
+        {
+            stats = stats.With(stat, o.OptionalInt(Camel(stat.ToString())));
+        }
+
+        o.Finish();
+        return stats;
     }
 
     internal static CompanionChoice? Companion(JsonObject owner)

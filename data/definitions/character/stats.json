@@ -1,0 +1,35 @@
+{
+  "$id": "stats",
+  "pointsPerLevel": { "$bal": "pointsPerLevel" },
+  "maxCharacterLevel": { "$bal": "maxCharacterLevel" },
+  "statCap": { "$bal": "cap" },
+  "bracketSize": { "$bal": "bracketSize" },
+  "bracketCosts": [{ "$bal": "cost1" }, { "$bal": "cost2" }, { "$bal": "cost3" }, { "$bal": "cost4" }],
+  "str": { "pAtkBp": { "$bal": "str.pAtk" }, "hpBp": { "$bal": "str.hp" } },
+  "agi": {
+    "attackSpeedBp": { "$bal": "agi.attackSpeed" },
+    "evasionBp": { "$bal": "agi.evasion" },
+    "cooldownSpeedBp": { "$bal": "agi.cooldownSpeed" }
+  },
+  "vit": {
+    "hpBp": { "$bal": "vit.hp" },
+    "armorCenti": { "$bal": "vit.armorCenti" },
+    "magicResistCenti": { "$bal": "vit.magicResistCenti" },
+    "statusResistBp": { "$bal": "vit.statusResist" }
+  },
+  "int": {
+    "mAtkBp": { "$bal": "int.mAtk" },
+    "maxMpBp": { "$bal": "int.maxMp" },
+    "mpRegenBp": { "$bal": "int.mpRegen" }
+  },
+  "dex": {
+    "accuracyBp": { "$bal": "dex.accuracy" },
+    "statusPowerBp": { "$bal": "dex.statusPower" },
+    "varianceMinBp": { "$bal": "dex.varianceMin" }
+  },
+  "luk": {
+    "critChanceBp": { "$bal": "luk.critChance" },
+    "critDamageBp": { "$bal": "luk.critDamage" },
+    "dropChanceBp": { "$bal": "luk.dropChance" }
+  }
+}

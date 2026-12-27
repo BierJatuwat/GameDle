@@ -11,6 +11,13 @@ public sealed record BalanceOptions(ulong Seed, int BuildsPerLevel, int Fights, 
 
     /// <summary>Builds per composition in the class pair study, per role and per gauge use.</summary>
     public int StudyBuilds { get; init; } = 30;
+
+    /// <summary>Gives every random build stats on one to three of them; off, none has any.</summary>
+    public bool RandomStats { get; init; }
+
+    /// <summary>Character level that goes with each total class level.</summary>
+    public IReadOnlyDictionary<int, int> CharacterLevels { get; init; } =
+        new Dictionary<int, int> { [1] = 10, [3] = 26, [5] = 41, [10] = 80 };
 }
 
 /// <summary>MaxStages follows the presets in the report; Score is their sum.</summary>
@@ -23,7 +30,10 @@ public sealed record StudyRow(string Study, string Group, int Builds, decimal Va
 
 public sealed record BalanceData(
     ulong Seed, int BuildsPerLevel, int Fights, IReadOnlyList<string> Presets,
-    IReadOnlyList<BuildResult> Builds, IReadOnlyList<StudyRow> Studies);
+    IReadOnlyList<BuildResult> Builds, IReadOnlyList<StudyRow> Studies)
+{
+    public bool RandomStats { get; init; }
+}
 
 /// <summary>Looks for builds that are far too strong or weak (task 19). Changes no numbers.</summary>
 public sealed class Balance
@@ -32,6 +42,11 @@ public sealed class Balance
     public const string GaugeStudy = "sorcererGauge";
     public const string SwapStudy = "swap";
     public const string RoleStageStudy = "roleStage";
+
+    /// <summary>Rows are "stat-L5" and so on; the group is "Class:none" or "Class:str".</summary>
+    public const string StatStudy = "stat";
+
+    private const string NoStat = "none";
 
     /// <summary>Skills whose worth is measured by swapping each one out of builds that have it.</summary>
     public static IReadOnlyList<string> SwappedSkills { get; } =
@@ -51,7 +66,7 @@ public sealed class Balance
         _generator = new BuildGenerator(data);
         _units = new UnitFactory(
             data.Skills, data.ClassStats, data.ClassTiers, data.Combat, new BaseStatCalculator(data.ClassStats),
-            data.Companions);
+            data.Companions, data.Stats);
         _stages = new StageFactory(data.Stage, data.Enemies, data.ClassStats.Common, data.Combat);
     }
 
@@ -71,7 +86,7 @@ public sealed class Balance
                 var history = level >= 2 && i % 2 == 1
                     ? BuildGenerator.MixedHistory(rng, level)
                     : BuildGenerator.History(rng, (BuildGenerator.Classes[i / 2 % BuildGenerator.Classes.Count], level));
-                builds.Add((id, level, _generator.Build(rng, id, history)));
+                builds.Add((id, level, Statted(options, rng, level, _generator.Build(rng, id, history))));
             }
         }
 
@@ -92,7 +107,42 @@ public sealed class Balance
         studies.AddRange(Roles(options));
         progress?.Invoke("swaps");
         studies.AddRange(Swaps(options, sample, results));
-        return new BalanceData(options.Seed, options.BuildsPerLevel, options.Fights, Presets, results, studies);
+        progress?.Invoke("stats");
+        studies.AddRange(StatEffects(options));
+        return new BalanceData(options.Seed, options.BuildsPerLevel, options.Fights, Presets, results, studies)
+        {
+            RandomStats = options.RandomStats,
+        };
+    }
+
+    // Called after the build's own picks, so the same seed gives the same picks with or without stats.
+    private CharacterBuild Statted(BalanceOptions options, Pcg32 rng, int level, CharacterBuild build) =>
+        options.RandomStats ? _generator.WithRandomStats(rng, build, options.CharacterLevels[level]) : build;
+
+    // The same single-class builds with no stats, then with every point in one stat at a time.
+    private IEnumerable<StudyRow> StatEffects(BalanceOptions options)
+    {
+        var classes = BuildGenerator.Classes;
+        foreach (var level in new[] { 5, 10 })
+        {
+            for (var c = 0; c < classes.Count; c++)
+            {
+                var plain = Enumerable.Range(0, options.StudyBuilds).Select(i =>
+                {
+                    var rng = Rng(options, 600 + (level * 10) + c, i);
+                    return _generator.Build(rng, "stat", BuildGenerator.History(rng, (classes[c], level)));
+                }).ToList();
+                foreach (var stat in Enum.GetValues<StatId>().Cast<StatId?>().Prepend(null))
+                {
+                    var builds = plain.Select(build => ("stat", level, stat is { } id
+                        ? _generator.WithStats(build, options.CharacterLevels[level], new[] { id })
+                        : build)).ToList();
+                    var group = $"{classes[c]}:{stat?.ToString().ToLowerInvariant() ?? NoStat}";
+                    yield return new StudyRow(
+                        $"{StatStudy}-L{level}", group, builds.Count, Mean(Measure(options, builds).Select(r => r.Score)));
+                }
+            }
+        }
     }
 
     private static Pcg32 Rng(BalanceOptions options, int group, int index) =>
@@ -211,7 +261,7 @@ public sealed class Balance
             {
                 var rng = Rng(options, 100 + g, i);
                 var build = _generator.Build(rng, "pair", BuildGenerator.History(rng, groups[g].Parts));
-                return ("pair", 10, build);
+                return ("pair", 10, Statted(options, rng, 10, build));
             }).ToList();
             yield return new StudyRow(
                 PairStudy, groups[g].Name, builds.Count, Mean(Measure(options, builds).Select(r => r.Score)));
@@ -236,7 +286,7 @@ public sealed class Balance
                     Subclasses = new Dictionary<ClassId, IReadOnlyList<string>> { [ClassId.Sorcerer] = picked },
                     GaugeUses = picked.Append("empowered").Select(u => new GaugeUseChoice(u)).ToList(),
                 };
-                return ("gauge", 10, build);
+                return ("gauge", 10, Statted(options, rng, 10, build));
             }).ToList();
             yield return new StudyRow(
                 GaugeStudy, use, builds.Count, Mean(Measure(options, builds).Select(r => r.Score)));
@@ -262,7 +312,7 @@ public sealed class Balance
             {
                 var rng = Rng(options, 400 + (level * 10) + c, i);
                 var build = _generator.Build(rng, "limit", BuildGenerator.History(rng, (classId, level)));
-                return ("limit", level, build);
+                return ("limit", level, build: Statted(options, rng, level, build));
             })).ToList();
         var stages = new int[builds.Count];
         Parallel.For(0, builds.Count, new ParallelOptions { MaxDegreeOfParallelism = options.Threads }, i =>
@@ -295,8 +345,8 @@ public sealed class Balance
                         0, options.StudyBuilds, new ParallelOptions { MaxDegreeOfParallelism = options.Threads }, i =>
                         {
                             var rng = Rng(options, 300 + level, i);
-                            var build = _generator.Build(
-                                rng, "role", BuildGenerator.History(rng, (classId, level)), role.Focus);
+                            var build = Statted(options, rng, level, _generator.Build(
+                                rng, "role", BuildGenerator.History(rng, (classId, level)), role.Focus));
                             var party = _units.CreateParty(build, build.StartCell!.Value);
                             values[i] = MeasureRole(options, role.Name, measures, party, stage);
                         });

@@ -39,5 +39,6 @@
   "overTimeIntervalMs": 1000,
   "armorConstant": { "$bal": "armorConstant" },
   "interruptedCooldownBp": { "$bal": "interruptedCooldown" },
-  "aoeMinTargets": { "$bal": "aoeMinTargets" }
+  "aoeMinTargets": { "$bal": "aoeMinTargets" },
+  "evasionCapBp": { "$bal": "evasionCap" }
 }

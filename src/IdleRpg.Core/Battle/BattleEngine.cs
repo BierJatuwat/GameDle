@@ -394,7 +394,9 @@ internal sealed partial class Battle
         if (!neverMiss && !target.Statuses.Any(s => StatusRules.AlwaysHit(s.Status) || s.Status == StatusId.Exposed))
         {
             var accuracy = unit.Stats.AccuracyBp + unit.Sum(Stat.Accuracy) - unit.StatusValue(StatusId.Blind);
-            var evasion = target.HasStatus(StatusId.Dance) ? 0 : target.Stats.EvasionBp + target.Sum(Stat.Evasion);
+            var evasion = target.HasStatus(StatusId.Dance)
+                ? 0
+                : Math.Min(_config.EvasionCapBp, target.Stats.EvasionBp + target.Sum(Stat.Evasion));
             var hitBp = Math.Max(
                 DamageFormula.HitChanceBp(
                     _config, accuracy, target.Sum(Stat.HitTaken) + (direct && target.GuidedHits > 0 ? target.GuidedBp : 0), evasion),
@@ -422,10 +424,12 @@ internal sealed partial class Battle
             }
         }
 
-        var held = target.HasStatus(StatusId.Hold) && unit.Cell.DistanceTo(target.Cell) == 1;
+        // Attacks and skills crit a held target from any range; areas and triggers only from beside it.
+        var held = target.HasStatus(StatusId.Hold) && (direct || unit.Cell.DistanceTo(target.Cell) == 1);
         var bonusCrit = skill != null && _action?.Unit == unit ? _action.CritBonusBp : 0;
         var crit = held || sure || _rng.Roll(unit.Stats.CritChanceBp + unit.Sum(Stat.CritChance) + bonusCrit + target.Sum(Stat.CritTaken));
-        var variance = _rng.NextInt(_config.VarianceMinBp, _config.VarianceMaxBp);
+        var lowest = Math.Min(_config.VarianceMinBp + unit.Stats.VarianceMinBonusBp, _config.VarianceMaxBp);
+        var variance = _rng.NextInt(lowest, _config.VarianceMaxBp);
         var type = DamageFormula.SelectAtk(atkType, unit.Atk(AtkType.P), unit.Atk(AtkType.M)).Type;
         var asleep = target.HasStatus(StatusId.Sleep);
         var wake = 0;
@@ -500,6 +504,10 @@ internal sealed partial class Battle
             Fire("attacked", target, attacker);
         }
     }
+
+    // A unit's own cooldown speed; a part of a tick rounds up when the cooldown is checked.
+    private static int Hastened(BattleUnit unit, int cooldownMs) =>
+        (int)((long)cooldownMs * Bp.One / (Bp.One + unit.Stats.CooldownSpeedBp));
 
     private void ResetCooldown(BattleUnit unit, string skillId)
     {

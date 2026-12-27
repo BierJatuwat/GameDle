@@ -223,7 +223,7 @@ Sorcerer ยืนหลังและมีดาเมจต่อครั�
 | 1 | Font of Magic (passive) | – | ตัวเอง | MP สูงสุด +4% | +4% | – |
 | 1 | Elemental Affinity (passive) | – | ตัวเอง | ดาเมจธาตุที่เลือก +3% | +3% | – |
 | 2 | Scorching Ray | Burning Hands 3 | ไกล แบ่งเป้าได้ | 3 ลำ ลำละ 70% M.atk | +7% ต่อลำ | 6 / 9 |
-| 2 | Hold Person | Sleep 3 | ไกล 1 เป้า | ตรึง humanoid 2 วิ ตีระยะประชิดคริแน่นอน | โอกาสติด +2% | 10 / 9 |
+| 2 | Hold Person | Sleep 3 | ไกล 1 เป้า | ตรึง humanoid 2 วิ ตีปกติและสกิลคริแน่นอน | โอกาสติด +2% | 10 / 9 |
 | 3 | Fireball | Scorching Ray 3 | วง 1 ระยะไกล | 280% M.atk | +35% | 8 / 12 |
 | 3 | Hypnotic Pattern | Hold Person 3 | วง 1 ระยะไกล | เหม่อ 2 วิ ไม่หลุดเมื่อโดนตี | โอกาสติด +2% | 12 / 12 |
 | 4 | Wall of Fire | Fireball 3 | กำแพง 5 ช่อง ขวางหน้าแนวหลัง | ผู้ที่ยืนหรือผ่านโดนรวม 330% M.atk ใน 6 วิ | +36% | 10 / 15 |
@@ -279,7 +279,7 @@ Cleric ยืนกลางทีม มีออร่ารอบตัวท
 | 1 | Disciple of Life (passive) | – | ตัวเอง | พลังฮีล +3% | +3% | – |
 | 1 | Sacred Armor (passive) | – | ผู้ที่ถูกฮีล | เพดานโล่ Overheal +4% ของ HP | +4% | – |
 | 2 | Spiritual Weapon | Guiding Bolt 3 | อัญเชิญ ระยะไกล | อาวุธตีเองรวม 300% M.atk ใน 8 วิ | +32% | 12 / 9 |
-| 2 | Hold Person | Bless 3 | ไกล 1 เป้า | ตรึง humanoid 2 วิ ตีระยะประชิดคริแน่นอน | โอกาสติด +2% | 10 / 9 |
+| 2 | Hold Person | Bless 3 | ไกล 1 เป้า | ตรึง humanoid 2 วิ ตีปกติและสกิลคริแน่นอน | โอกาสติด +2% | 10 / 9 |
 | 3 | Spirit Guardians | Spiritual Weapon 3 | วง 1 รอบตัว | ศัตรูในวงโดนรวม 300% M.atk ใน 6 วิ | +33% | 12 / 12 |
 | 3 | Revivify | Cure Wounds 3 | กลาง 1 คน | ชุบตัวเองหรือเพื่อนที่ HP 20% ได้ 1 ครั้งต่อด่าน | HP ตอนฟื้น +3% | – / 12 |
 | 4 | Guardian of Faith | Spirit Guardians 3 | อัญเชิญ ข้างแนวหลัง | 6 วิ: ศัตรูที่เข้าใกล้โดน 200% M.atk | +20% | 12 / 15 |
@@ -376,7 +376,7 @@ Bard เล่นได้ทุกหน้าที่ที่ราว 75% �
 | 1 | Bardic Inspiration (passive) | – | – | ผู้ได้ Inspiration | ดาเมจจาก Inspiration +2% | +2% | – |
 | 1 | Jack of All Trades (passive) | – | – | ตัวเอง | สกิลคลาสอื่นนับ 6% ของ P.atk เป็น M.atk และกลับกัน | +6% | – |
 | 2 | Shatter | โจมตี | Thunderwave 3 | วง 1 ระยะไกล | 135% atk และลดเกราะ 10% 4 วิ | +20% | 6 / 9 |
-| 2 | Hold Person | ควบคุม | Sleep 3 | ไกล 1 เป้า | ตรึง humanoid 2 วิ ตีระยะประชิดคริแน่นอน | โอกาสติด +2% | 10 / 9 |
+| 2 | Hold Person | ควบคุม | Sleep 3 | ไกล 1 เป้า | ตรึง humanoid 2 วิ ตีปกติและสกิลคริแน่นอน | โอกาสติด +2% | 10 / 9 |
 | 3 | Hypnotic Pattern | ควบคุม | Hold Person 3 | วง 1 ระยะไกล | เหม่อ 2 วิ ไม่หลุดเมื่อโดนตี | โอกาสติด +2% | 12 / 12 |
 | 3 | Bestow Curse | ควบคุม | Faerie Fire 3 | ไกล 1 เป้า | เป้ารับดาเมจจากทุกคน +15% 8 วิ | +1% | 10 / 12 |
 | 4 | Blade Dance | โจมตี | Blade Flourish 3 | วง 1 รอบตัว | 135% atk และได้โล่ 15% atk ต่อเป้าที่โดน | +16% | 8 / 10 |

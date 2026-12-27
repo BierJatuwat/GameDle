@@ -42,6 +42,9 @@ public sealed record CombatConfig(
     /// <summary>Armor and resist reduce damage by constant / (constant + defense).</summary>
     public int ArmorConstant { get; init; }
 
+    /// <summary>The most evasion a target brings to a hit roll, from every source together.</summary>
+    public int EvasionCapBp { get; init; }
+
     /// <summary>How much of the remaining cooldown an interrupted cast keeps.</summary>
     public int InterruptedCooldownBp { get; init; }
 

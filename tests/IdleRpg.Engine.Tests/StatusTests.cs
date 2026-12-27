@@ -172,6 +172,49 @@ public class StatusTests
         Assert.True(Hits(result, "basic")[0].Crit);
     }
 
+    private static EffectDef Blow() => new DamageEffect(AtkType.P, Flat(1000), 1, 0, false, null, false);
+
+    [Fact]
+    public void Attacks_and_skills_crit_a_held_target_from_range()
+    {
+        var result = Run(
+            Hero(At(3, 1), Fighter(range: 4),
+                Skill("hold", Status(StatusId.Hold, 3000)),
+                Skill("zap", Blow())),
+            Dummy(At(3, 4)));
+
+        var basics = Hits(result, "basic").Where(d => d.UnitId == 1).ToList();
+        Assert.All(basics.Where(d => d.T < 3000), d => Assert.True(d.Crit));
+        Assert.All(basics.Where(d => d.T >= 3000 && d.T < 60000), d => Assert.False(d.Crit));
+        Assert.Contains(basics, d => d.T < 3000);
+        Assert.Contains(basics, d => d.T >= 3000);
+        var zap = Assert.Single(Hits(result, "zap"), d => d.T < 60000);
+        Assert.True(zap.T < 3000);
+        Assert.True(zap.Crit);
+    }
+
+    [Fact]
+    public void Hold_gives_no_ranged_crit_to_damage_over_time_areas_or_triggers()
+    {
+        var area = new AreaEffect(2000, 1000, new[] { Blow() });
+        var echo = new TriggerEffect("hit", new[] { Blow() }, null, 60000);
+
+        var result = Run(
+            Hero(At(3, 1), Fighter(range: 0),
+                Skill("hold", Status(StatusId.Hold, 10000)),
+                Skill("dot", Dot(10000, 4000)),
+                Skill("cloud", area),
+                Passive("echo", echo)),
+            Dummy(At(3, 4)));
+
+        foreach (var source in new[] { "dot", "cloud", "echo" })
+        {
+            var hits = Hits(result, source).Where(d => d.T < 10000).ToList();
+            Assert.NotEmpty(hits);
+            Assert.All(hits, d => Assert.False(d.Crit));
+        }
+    }
+
     [Theory]
     [InlineData(0, 8)]
     [InlineData(60000, 1)]

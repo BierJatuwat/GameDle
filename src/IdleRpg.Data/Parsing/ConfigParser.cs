@@ -112,6 +112,7 @@ internal static class ConfigParser
             })!)
         {
             ArmorConstant = o.Int("armorConstant"),
+            EvasionCapBp = o.Int("evasionCapBp"),
             InterruptedCooldownBp = o.Int("interruptedCooldownBp"),
             AoeMinTargets = o.Int("aoeMinTargets"),
         };
@@ -152,6 +153,42 @@ internal static class ConfigParser
 
         o.Finish();
         return new ClassBaseStats(common!, new ReadOnlyDictionary<ClassId, ClassStats>(classes));
+    }
+
+    public static StatConfig? ParseStats(JsonContext context, JsonElement root)
+    {
+        var o = JsonObject.From(context, root, "", "");
+        if (o == null)
+        {
+            return null;
+        }
+
+        var pointsPerLevel = o.Int("pointsPerLevel");
+        var maxLevel = o.Int("maxCharacterLevel");
+        var cap = o.Int("statCap");
+        var bracket = o.Int("bracketSize");
+        var costs = o.IntList("bracketCosts");
+        var result = new StatConfig(
+            pointsPerLevel, maxLevel, cap, bracket, costs,
+            Child(o, "str", s => new StrEffect(s.Int("pAtkBp"), s.Int("hpBp")))!,
+            Child(o, "agi", s => new AgiEffect(
+                s.Int("attackSpeedBp"), s.Int("evasionBp"), s.Int("cooldownSpeedBp")))!,
+            Child(o, "vit", s => new VitEffect(
+                s.Int("hpBp"), s.Int("armorCenti"), s.Int("magicResistCenti"), s.Int("statusResistBp")))!,
+            Child(o, "int", s => new IntEffect(s.Int("mAtkBp"), s.Int("maxMpBp"), s.Int("mpRegenBp")))!,
+            Child(o, "dex", s => new DexEffect(
+                s.Int("accuracyBp"), s.Int("statusPowerBp"), s.Int("varianceMinBp")))!,
+            Child(o, "luk", s => new LukEffect(
+                s.Int("critChanceBp"), s.Int("critDamageBp"), s.Int("dropChanceBp")))!);
+        o.Finish();
+
+        // Every stat point up to the cap needs a price.
+        if (bracket < 1 || (long)costs.Count * bracket < cap)
+        {
+            context.Error("stats", "bracketCosts", "does not price every point up to statCap");
+        }
+
+        return result;
     }
 
     private static IReadOnlyList<int> OptionalIntList(JsonObject o, string field) =>

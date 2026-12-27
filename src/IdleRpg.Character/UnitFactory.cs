@@ -15,18 +15,20 @@ public sealed class UnitFactory
     private readonly BuildValidator _validator;
     private readonly Progression _progression;
     private readonly CompanionRules _companions;
+    private readonly StatConfig? _statRules;
 
     public UnitFactory(
         IReadOnlyList<SkillDef> skills, ClassBaseStats classes, ClassTiers tiers, CombatConfig config,
-        IUnitStatCalculator stats, CompanionRules? companions = null)
+        IUnitStatCalculator stats, CompanionRules? companions = null, StatConfig? statRules = null)
     {
+        _statRules = statRules;
         _companions = companions ?? CompanionRules.None;
         _skills = skills;
         _classes = classes;
         _tiers = tiers;
         _config = config;
         _stats = stats;
-        _validator = new BuildValidator(skills, tiers, config, companions);
+        _validator = new BuildValidator(skills, tiers, config, companions, statRules);
         _progression = new Progression(skills, config.Progression, tiers);
     }
 
@@ -40,6 +42,11 @@ public sealed class UnitFactory
         }
 
         var stats = _stats.Calculate(build.ClassLevels);
+        if (build.Stats != StatAllocation.None)
+        {
+            // The validator above has refused a build with stats when there are no rules for them.
+            stats = StatRules.Apply(_statRules!, stats, build.Stats);
+        }
         var first = _classes.Classes[build.ClassLevels[0]];
         return new UnitSpec(
             Side.Player, build.Name, stats, build.Behavior ?? first.DefaultBehavior, first.BasicAttackAtk,

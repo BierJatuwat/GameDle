@@ -20,7 +20,7 @@ public static class Snapshot
     {
         var units = new UnitFactory(
             data.Skills, data.ClassStats, data.ClassTiers, data.Combat, new BaseStatCalculator(data.ClassStats),
-            data.Companions);
+            data.Companions, data.Stats);
         var stages = new StageFactory(data.Stage, data.Enemies, data.ClassStats.Common, data.Combat);
         var builds = files.Select(f => (f.Id, Stage: 8, f.Build, f.StartCell))
             .Concat(Generated(data))
@@ -50,7 +50,7 @@ public static class Snapshot
     private static IEnumerable<(string Id, int Stage, CharacterBuild Build, HexCell Start)> Generated(GameData data)
     {
         var generator = new BuildGenerator(data);
-        var validator = new BuildValidator(data.Skills, data.ClassTiers, data.Combat, data.Companions);
+        var validator = new BuildValidator(data.Skills, data.ClassTiers, data.Combat, data.Companions, data.Stats);
         var classes = BuildGenerator.Classes;
         foreach (var (level, stage) in Levels)
         {

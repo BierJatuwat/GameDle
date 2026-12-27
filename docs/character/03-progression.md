@@ -72,6 +72,14 @@ Bard: สกิลที่อยู่ใน tree ของ Bard ใช้ `max
 ## 8. ค่าพื้นฐานของตัวละคร (ชั่วคราว)
 ยังไม่มีระบบ stat ให้ใช้ `data/definitions/character/class-base-stats.json` กับ `data/balance/character/class-stats.csv`: คลาสของ class level แรกให้ `base` ส่วนทุก class level ถัดไปบวก `perLevel` ของคลาสนั้น ห่อไว้หลัง interface `IUnitStatCalculator` เพราะระบบ stat จริงจะมาแทน
 
+### character level และ stat
+- character level 1–100 แยกจาก job level (EXP ยังไม่ทำ ระบุเลเวลใน build ตรงๆ) ตัวเลเวลเองไม่เพิ่มพลัง
+- ได้ 2 แต้ม stat ต่อเลเวล รวมเลเวล 1
+- stat 6 ตัว STR, AGI, VIT, INT, DEX, LUK เริ่ม 0 ตัน 80 ราคาต่อจุด 1 / 2 / 3 / 4 แต้มในช่วง 1–20 / 21–40 / 41–60 / 61–80
+- ผลต่อจุดอยู่ใน `data/balance/character/stats.csv` เปอร์เซ็นต์ของ P.atk, M.atk, HP, MP, การฟื้น MP คูณกับค่าจากคลาส ส่วนหลบ โดน คริ สถานะ armor และ magicResist บวกตรง
+- ความเร็ว: เวลา = เวลาเดิม × 10000 / (10000 + bp) รวมทุกจุดก่อนแล้วปัดลงครั้งเดียว
+- คู่หูได้ผลทางอ้อมผ่านค่าของเจ้าของ (HP, atk, armor, magicResist)
+
 ## 9. ข้อมูล build
 ```json
 {

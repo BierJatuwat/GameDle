@@ -49,6 +49,15 @@ public sealed class Editor
         maxActive = _data.Combat.MaxActiveSlots,
         maxGaugeUses = _data.Combat.MaxGaugeUses,
         board = _data.Combat.Board,
+        maxCharacterLevel = _data.Stats.MaxCharacterLevel,
+        statCap = _data.Stats.StatCap,
+        evasionCapBp = _data.Combat.EvasionCapBp,
+        stats = Enum.GetValues<StatId>().Select(s => new
+        {
+            id = s.ToString().ToLowerInvariant(),
+            name = s.ToString().ToUpperInvariant(),
+            text = SkillText.Stat(_data.Stats, s),
+        }),
         skills = _data.Skills.Select(s => new
         {
             id = s.Id,

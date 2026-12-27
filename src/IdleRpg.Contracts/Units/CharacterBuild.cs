@@ -18,6 +18,34 @@ public sealed record CompanionChoice(string Type, IReadOnlyList<string> Skills, 
 /// <summary>A gauge use the player opened. Null Condition means "whenever the gauge is full".</summary>
 public sealed record GaugeUseChoice(string UseId, SkillConditions? Condition = null);
 
+/// <summary>Points put into each stat. All zero leaves the character as its classes make it.</summary>
+public sealed record StatAllocation(int Str = 0, int Agi = 0, int Vit = 0, int Int = 0, int Dex = 0, int Luk = 0)
+{
+    public static readonly StatAllocation None = new StatAllocation();
+
+    public int Of(StatId stat) => stat switch
+    {
+        StatId.Str => Str,
+        StatId.Agi => Agi,
+        StatId.Vit => Vit,
+        StatId.Int => Int,
+        StatId.Dex => Dex,
+        StatId.Luk => Luk,
+        _ => throw new ArgumentOutOfRangeException(nameof(stat)),
+    };
+
+    public StatAllocation With(StatId stat, int value) => stat switch
+    {
+        StatId.Str => this with { Str = value },
+        StatId.Agi => this with { Agi = value },
+        StatId.Vit => this with { Vit = value },
+        StatId.Int => this with { Int = value },
+        StatId.Dex => this with { Dex = value },
+        StatId.Luk => this with { Luk = value },
+        _ => throw new ArgumentOutOfRangeException(nameof(stat)),
+    };
+}
+
 /// <summary>
 /// Everything the player decides about a character before a fight (docs/character/03 section 9).
 /// ClassLevels is the class history in the order taken.
@@ -30,6 +58,11 @@ public sealed record CharacterBuild(
 {
     /// <summary>Job level inside the last class level; earlier ones are complete.</summary>
     public int CurrentJobLevel { get; init; } = 20;
+
+    /// <summary>Separate from class levels. It only hands out stat points.</summary>
+    public int CharacterLevel { get; init; } = 1;
+
+    public StatAllocation Stats { get; init; } = StatAllocation.None;
 
     /// <summary>
     /// Where each point came from. When present it defines the skill levels and SkillLevels is

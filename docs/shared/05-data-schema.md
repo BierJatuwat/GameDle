@@ -8,6 +8,7 @@
 |---|---|---|
 | `character/skills/{fighter,rogue,sorcerer,cleric,bard,shared}.json` | `character/{คลาส,shared}.csv` | character |
 | `character/class-base-stats.json` | `character/class-stats.csv` | character |
+| `character/stats.json` | `character/stats.csv` | character |
 | `character/class-tiers.json` | `character/class-tiers.csv` | character |
 | `character/companions.json` | `character/companions.csv` | character |
 | `character/progression.json` | (เป็นโครงของเกมทั้งไฟล์) | character |
@@ -151,3 +152,11 @@ passive ใช้ `modifier` แบบ `durationMs: null` หรือ `trigger`
 - `POST /api/battle` รับ `custom` (build JSON ตาม `BuildJson`) แทน `build` ได้
 - `GET /api/editor/data` รายการคลาส สกิล คู่หู และค่าจำกัด
 - `POST /api/editor/check` ส่ง build JSON ได้ข้อผิดพลาดทั้งหมด แต้ม เพดาน ตัวเลือกที่เปิดอยู่ คำอธิบายสกิล และ build JSON รูปแบบมาตรฐาน
+
+## character level และ stat
+
+`stats.json`: `pointsPerLevel`, `maxCharacterLevel`, `statCap`, `bracketSize`, `bracketCosts[]` (ราคาต่อจุดของแต่ละช่วง) และผลต่อ 1 จุดของ `str, agi, vit, int, dex, luk` ค่า `Bp` เป็น basis point ค่า `Centi` เป็นหนึ่งในร้อย
+
+build (ไม่ใส่ก็ได้): `characterLevel` (ค่าปริยาย 1) และ `stats` เช่น `{ "str": 20, "agi": 0 }` ตัวที่ไม่ระบุเป็น 0
+
+`combat.json` เพิ่ม `evasionCapBp`: เพดานหลบรวมทุกแหล่งของเป้า ก่อนหักด้วยโอกาสโดน
