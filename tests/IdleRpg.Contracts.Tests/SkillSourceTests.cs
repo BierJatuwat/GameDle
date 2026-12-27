@@ -1,4 +1,5 @@
 using System.Text.Json;
+using IdleRpg.Core;
 using IdleRpg.Data;
 
 namespace IdleRpg.Tests;
@@ -52,7 +53,8 @@ public class SkillSourceTests
     [Fact]
     public void Converted_skills_agree_with_the_source_table()
     {
-        foreach (var skill in GameData.Load(TestPaths.Data).Skills)
+        // Mobility skills came after the table (task 24) and have no rows in it.
+        foreach (var skill in GameData.Load(TestPaths.Data).Skills.Where(s => s.Category != SkillCategory.Mobility))
         {
             var rows = Rows.Where(r => Text(r, "id") == skill.Id).ToList();
             Assert.Equal(

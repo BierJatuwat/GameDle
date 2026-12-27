@@ -695,5 +695,6 @@
         "target": "self"
       }
     ]
-  }
+  },
+  {"id": "tumble", "order": 1120, "name": "Tumble", "kind": "active", "classes": [{"class": "Rogue", "unlockLevel": 2, "requires": [{"skill": "vanish", "level": 3}]}], "maxLevel": 20, "capacity": {"$bal": "capacity"}, "capacityPerRank": {"$bal": "capacityPerRank"}, "category": "mobility", "noteType": "buff", "tags": ["physical"], "cooldownMs": {"$bal": "cooldown"}, "mpCost": {"$bal": "mp"}, "castTimeMs": {"$bal": "castTime"}, "isBig": false, "mobility": {"purpose": "escape", "mode": "safeCell", "style": "roll"}, "targeting": {"range": {"$bal": "range"}, "shape": {"type": "single"}, "affects": "self"}, "awakes": [{"tier": 1, "effects": [{"type": "modifier", "stat": "evasionBp", "base": {"$bal": "awake1.evasion"}, "perLevel": {"$perLevel": "awake1.evasion"}, "durationMs": {"$bal": "awake1.evasion.duration"}, "target": "self"}]}, {"tier": 2, "choices": [{"effects": [{"type": "nextHit", "base": {"$bal": "awake2.choice1.nextHit"}, "perLevel": {"$perLevel": "awake2.choice1.nextHit"}, "crit": true}]}, {"targeting": {"range": {"$bal": "awake2.choice2.range"}, "shape": {"type": "single"}, "affects": "self"}}]}, {"tier": 3, "traits": [{"name": "resetOnNextHitKill"}]}], "effects": [{"type": "nextHit", "base": {"$bal": "nextHit"}, "perLevel": {"$perLevel": "nextHit"}, "crit": false}]}
 ]

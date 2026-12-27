@@ -175,3 +175,16 @@ words-of-creation,echo,5000,200,bp
 words-of-creation,echo.duration,8000,,ms
 words-of-creation,capacity,40,,flat
 words-of-creation,capacityPerRank,2,,flat
+dimension-door,cooldown,14000,,ms
+dimension-door,mp,15,,flat
+dimension-door,castTime,0,,ms
+dimension-door,capacity,18,,flat
+dimension-door,capacityPerRank,2,,flat
+dimension-door,range,5,,flat
+dimension-door,carry,1,,flat
+dimension-door,evasion,1500,100,bp
+dimension-door,evasion.duration,4000,,ms
+dimension-door,awake1.evasion.duration,6000,,ms
+dimension-door,awake2.choice1.charge,1,,flat
+dimension-door,awake2.choice2.carry,2,,flat
+dimension-door,awake3.daze,1000,,ms
