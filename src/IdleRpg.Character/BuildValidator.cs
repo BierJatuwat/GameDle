@@ -128,18 +128,21 @@ public sealed class BuildValidator
 
     private void Stats(CharacterBuild build, Action<string, string, string?> add)
     {
-        if (build.CharacterLevel == 1 && build.Stats == StatAllocation.None)
+        // Character level also sets the capacity pool, so it is allowed without stat rules; only points
+        // need them. The upper bound is part of those rules.
+        if (build.CharacterLevel < 1 || build.CharacterLevel > (_statRules?.MaxCharacterLevel ?? int.MaxValue))
+        {
+            add(BuildErrorCodes.CharacterLevelInvalid,
+                $"character level must be from 1 to {_statRules?.MaxCharacterLevel}", null);
+        }
+
+        if (build.Stats == StatAllocation.None)
         {
             return;
         }
 
         var rules = _statRules
             ?? throw new InvalidOperationException("This build has stats, and no stat rules were given.");
-        if (build.CharacterLevel < 1 || build.CharacterLevel > rules.MaxCharacterLevel)
-        {
-            add(BuildErrorCodes.CharacterLevelInvalid,
-                $"character level must be from 1 to {rules.MaxCharacterLevel}", null);
-        }
 
         foreach (StatId stat in Enum.GetValues(typeof(StatId)))
         {
