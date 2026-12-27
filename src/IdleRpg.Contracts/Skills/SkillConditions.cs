@@ -23,4 +23,9 @@ public sealed record SkillConditions
     public StatusId? TargetLacksStatus { get; init; }
 
     public bool BossOnly { get; init; }
+
+    public int? AdjacentEnemiesAtLeast { get; init; }
+
+    /// <summary>The caster stands where an enemy's big cast or lingering area will hit.</summary>
+    public bool InDangerArea { get; init; }
 }

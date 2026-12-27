@@ -345,6 +345,8 @@ public static class BuildJson
             TargetHasStatus = Status("targetHasStatus"),
             TargetLacksStatus = Status("targetLacksStatus"),
             BossOnly = o.OptionalBool("bossOnly"),
+            AdjacentEnemiesAtLeast = Number("adjacentEnemiesAtLeast"),
+            InDangerArea = o.OptionalBool("inDangerArea"),
         };
     }
 
@@ -382,6 +384,12 @@ public static class BuildJson
         if (c.BossOnly)
         {
             json.WriteBoolean("bossOnly", true);
+        }
+
+        Number("adjacentEnemiesAtLeast", c.AdjacentEnemiesAtLeast);
+        if (c.InDangerArea)
+        {
+            json.WriteBoolean("inDangerArea", true);
         }
 
         json.WriteEndObject();

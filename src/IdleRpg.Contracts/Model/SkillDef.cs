@@ -18,6 +18,12 @@ public sealed record SkillRequirement(string? SkillId, int? AnyOfUnlockLevel, in
 public sealed record SkillClassDef(
     ClassId Class, int UnlockLevel, IReadOnlyList<SkillRequirement> Requires);
 
+/// <summary>
+/// The movement of a skill, done when it goes off and before its effects. How far is the targeting
+/// range. Carry is how many adjacent allies come along.
+/// </summary>
+public sealed record MobilityDef(MobilityPurpose Purpose, MobilityMode Mode, MobilityStyle Style, int Carry = 0);
+
 /// <summary>Passives have no category, note type or targeting.</summary>
 public sealed record SkillDef(
     string Id,
@@ -35,6 +41,9 @@ public sealed record SkillDef(
     TargetingDef? Targeting,
     IReadOnlyList<EffectDef> Effects)
 {
+    /// <summary>Set for skills of the mobility category.</summary>
+    public MobilityDef? Mobility { get; init; }
+
     /// <summary>What equipping it costs at rank 0; 0 for passives.</summary>
     public int Capacity { get; init; }
 

@@ -167,3 +167,14 @@ build (ไม่ใส่ก็ได้): `characterLevel` (ค่าปริ�
 - passive ที่ลดความจุของสกิลนอก tree ของตัวเองมี `capacityDiscount` (`base, perLevel` หน่วย bp)
 - `character/capacity.json`: ความจุรวม, เพดานส่วนลด, ส่วนลดจาก STR/INT และ class level ที่เริ่มได้ส่วนลด
 - build: `ranks` = id สกิลในช่อง → ขั้น upcast ที่ใส่ ไม่ระบุคือขั้นสูงสุดที่ปลดล็อก
+
+## สกิล mobility (งาน 24)
+สกิลที่ `category` เป็น `mobility` ต้องมีบล็อก `mobility` และสกิลหมวดอื่นห้ามมี
+```json
+"mobility": { "purpose": "escape", "mode": "safeCell", "style": "blink", "carry": 1 }
+```
+- `purpose`: `escape` / `engage` / `rescue` เป็นเงื่อนไขปริยาย เกณฑ์อยู่ใน `skillConditions` ของ config กติกา
+- `mode`: `safeCell` / `dashLine` / `leapToCluster` / `pullAlly`
+- `style`: `dash` / `leap` / `roll` / `blink` / `pull` ใช้แสดงผลอย่างเดียว
+- ระยะเคลื่อนที่คือ `targeting.range` · `carry` คือจำนวนเพื่อนติดตัวที่พาไปด้วย (ไม่ใส่ = 0)
+- เงื่อนไขใหม่ใน build: `adjacentEnemiesAtLeast` (ตัวเลข), `inDangerArea` (true)

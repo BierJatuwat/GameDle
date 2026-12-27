@@ -61,6 +61,10 @@ public sealed record MpChangeEvent(int T, int UnitId, int Mp) : BattleEvent(T);
 
 public sealed record JumpEvent(int T, int UnitId, HexCell From, HexCell To, int Facing) : BattleEvent(T);
 
+/// <summary>A unit moved by a mobility skill: its own, or one that pulled or carried it.</summary>
+public sealed record MobilityEvent(
+    int T, int UnitId, string SkillId, MobilityStyle Style, HexCell From, HexCell To, int Facing) : BattleEvent(T);
+
 /// <summary>Reserves entering; their spawn events follow.</summary>
 public sealed record WaveEvent(int T, int Wave, int Count) : BattleEvent(T);
 

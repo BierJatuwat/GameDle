@@ -4,7 +4,7 @@ public enum ClassId { Fighter, Rogue, Sorcerer, Cleric, Bard }
 
 public enum SkillKind { Active, Passive }
 
-public enum SkillCategory { AoeDamage, SingleDamage, Finisher, Heal, Control, Buff, Defense, Summon }
+public enum SkillCategory { AoeDamage, SingleDamage, Finisher, Heal, Control, Buff, Defense, Summon, Mobility }
 
 public enum NoteType { Attack, Heal, Control, Buff }
 
@@ -33,3 +33,12 @@ public enum DisplaceMode { Push, Pull, JumpBehind, JumpToFarthest }
 public enum Behavior { Frontline, KeepDistance, Flanker, GuardBack, StayByOwner }
 
 public enum UnitTag { Humanoid, Undead, Boss, Summon, Companion }
+
+/// <summary>What a mobility skill is for, and so when it is used without a player condition.</summary>
+public enum MobilityPurpose { Escape, Engage, Rescue }
+
+/// <summary>How the cell to move to is chosen, and who moves.</summary>
+public enum MobilityMode { SafeCell, DashLine, LeapToCluster, PullAlly }
+
+/// <summary>How a move looks. It changes no rule.</summary>
+public enum MobilityStyle { Dash, Leap, Roll, Blink, Pull }

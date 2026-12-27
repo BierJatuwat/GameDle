@@ -19,6 +19,10 @@ combat,behavior.retreatCooldown,3000,,ms
 combat,sleepWakeBonus,3000,,bp
 combat,skillConditions.finisherHpBelow,3000,,bp
 combat,skillConditions.healHpBelow,6000,,bp
+combat,skillConditions.escapeAdjacentEnemies,3,,flat
+combat,skillConditions.escapeHpBelow,4000,,bp
+combat,skillConditions.engageMinHits,2,,flat
+combat,skillConditions.rescueHpBelow,5000,,bp
 combat,treeSynergy,200,,bp
 combat,armorConstant,100,,flat
 combat,interruptedCooldown,5000,,bp
