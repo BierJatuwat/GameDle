@@ -90,6 +90,8 @@ public static class BalanceReport
         PureAgainstMixed(text, data, levels);
         Studies(text, data);
         Stats(text, data);
+        Styles(text, data);
+        DamagePerCapacity(text, data);
         Skills(text, data, percentiles);
         Ranking(text, data, levels);
         return text.ToString();
@@ -263,6 +265,57 @@ public static class BalanceReport
                 return (IReadOnlyList<string>)row;
             }));
         }
+    }
+
+    private static void Styles(StringBuilder text, BalanceData data)
+    {
+        var rows = data.Studies.Where(s => s.Study.StartsWith(Balance.StyleStudy + "-", StringComparison.Ordinal)).ToList();
+        if (rows.Count == 0)
+        {
+            return;
+        }
+
+        text.Append("## แบบการจัดชุด\n\n");
+        text.Append("build ชุดเดียวกัน แต้มเท่ากัน ต่างกันแค่วิธีเติมความจุ (คะแนนเฉลี่ย) · ");
+        text.Append("mixed สุ่มสกิลและขั้น, wide สกิลถูกหลายตัว, tall สกิลแพงขั้นสูง\n\n");
+        var styles = rows.Select(r => r.Group.Split(':')[1]).Distinct().ToList();
+        var head = new List<string> { "class level", "คลาส" };
+        head.AddRange(styles);
+        Table(text, head, rows.GroupBy(r => (r.Study, Class: r.Group.Split(':')[0])).Select(group =>
+        {
+            var row = new List<string> { group.Key.Study.Split('L')[^1], group.Key.Class };
+            row.AddRange(styles.Select(s => N(group.First(r => r.Group.EndsWith(":" + s, StringComparison.Ordinal)).Value)));
+            return (IReadOnlyList<string>)row;
+        }));
+    }
+
+    private static void DamagePerCapacity(StringBuilder text, BalanceData data)
+    {
+        var rows = data.Studies.Where(s => s.Study.StartsWith(Balance.DpsStudy + "-", StringComparison.Ordinal)).ToList();
+        if (rows.Count == 0)
+        {
+            return;
+        }
+
+        var skills = rows.GroupBy(r => r.Group)
+            .Select(g => (
+                Id: g.Key,
+                Ranks: g.OrderBy(r => r.Study, StringComparer.Ordinal).ToList(),
+                Best: g.Max(r => r.Builds == 0 ? 0 : decimal.Round(r.Value / r.Builds, 2))))
+            .OrderByDescending(s => s.Best).ThenBy(s => s.Id, StringComparer.Ordinal)
+            .ToList();
+        text.Append("## ดาเมจเป้าเดี่ยวต่อความจุ\n\n");
+        text.Append("สกิลเลเวล 20 ตัวเดียว ไม่มี passive, gauge หรือ synergy ตีเป้าที่ไม่ตายและไม่ตีกลับ ");
+        text.Append("DPS นับเฉพาะดาเมจของสกิลนั้น (ไม่นับตีปกติ) · สกิลวงกว้างจึงดูต่ำกว่าจริงเมื่อมีหลายเป้า · ");
+        text.Append("0 แปลว่าสถานการณ์นี้ไม่ทำให้สกิลออก\n\n");
+        var head = new List<string> { "สกิล", "DPS ต่อความจุที่ดีที่สุด" };
+        head.AddRange(Enumerable.Range(0, skills.Max(s => s.Ranks.Count)).Select(i => $"ขั้น {i}: DPS (ความจุ)"));
+        Table(text, head, skills.Select(s =>
+        {
+            var row = new List<string> { s.Id, N(s.Best) };
+            row.AddRange(s.Ranks.Select(r => $"{N(r.Value)} ({r.Builds})"));
+            return (IReadOnlyList<string>)row;
+        }));
     }
 
     private static string AtkKind(string classId) => classId switch
