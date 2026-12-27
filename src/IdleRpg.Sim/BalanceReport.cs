@@ -214,6 +214,25 @@ public static class BalanceReport
                 }));
         }
 
+        var moves = Of(Balance.MobilityStudy);
+        if (moves.Count > 0)
+        {
+            text.Append("### สกิล mobility\n\n");
+            text.Append("build ในชุดสุ่มที่ใส่สกิลนั้น สู้ที่ด่านสูงสุดที่ผ่านได้ของแต่ละชุดศัตรู · ");
+            text.Append("หลบท่าใหญ่ = ออกจากพื้นที่ที่ศัตรูล็อกไว้ด้วยสกิลเคลื่อนที่ และยังอยู่นอกพื้นที่ตอนท่าลง\n\n");
+            Table(
+                text, new[] { "สกิล", "n", "ใช้ต่อไฟต์", "% ไฟต์ที่ได้ใช้", "หลบท่าใหญ่ต่อไฟต์" },
+                moves.GroupBy(s => s.Group.Split(':')[0]).Select(group =>
+                {
+                    StudyRow Row(string what) => group.First(s => s.Group == $"{group.Key}:{what}");
+                    return (IReadOnlyList<string>)new[]
+                    {
+                        group.Key, N(Row("uses").Builds), N(Row("uses").Value), N(Row("used").Value),
+                        N(Row("dodges").Value),
+                    };
+                }));
+        }
+
         var swaps = Of(Balance.SwapStudy);
         if (swaps.Count > 0)
         {

@@ -36,7 +36,7 @@ public sealed record BalanceData(
 }
 
 /// <summary>Looks for builds that are far too strong or weak (task 19). Changes no numbers.</summary>
-public sealed class Balance
+public sealed partial class Balance
 {
     public const string PairStudy = "pair";
     public const string GaugeStudy = "sorcererGauge";
@@ -60,7 +60,11 @@ public sealed class Balance
 
     /// <summary>Skills whose worth is measured by swapping each one out of builds that have it.</summary>
     public static IReadOnlyList<string> SwappedSkills { get; } =
-        new[] { "sleep", "hold-person", "font-of-magic", "elemental-affinity", "thunderwave" };
+        new[]
+        {
+            "sleep", "hold-person", "font-of-magic", "elemental-affinity", "thunderwave",
+            "charge", "crashing-leap", "tumble", "misty-step", "rescue", "dimension-door",
+        };
 
     // Enemies in a toughness run never run out.
     private const int EndlessHp = 100_000_000;
@@ -117,6 +121,8 @@ public sealed class Balance
         studies.AddRange(Roles(options));
         progress?.Invoke("swaps");
         studies.AddRange(Swaps(options, sample, results));
+        progress?.Invoke("mobility");
+        studies.AddRange(Mobility(options, sample, results));
         progress?.Invoke("stats");
         studies.AddRange(StatEffects(options));
         progress?.Invoke("loadout styles");
