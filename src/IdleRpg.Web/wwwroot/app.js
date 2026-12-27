@@ -22,6 +22,7 @@ let board = { cols: 7, rows: 8, playerRows: 4 };
 let custom = null; // a build sent over from the editor
 let skillNames = {};
 let companions = [];
+let presets = [];
 let fight = null;
 let state = emptyState();
 let time = 0;
@@ -32,6 +33,14 @@ let previous = 0;
 const skillName = (id) =>
   ({ basic: 'โจมตีปกติ', freeAttack: 'Free Attack', empowered: 'Empowered' })[id] ?? skillNames[id] ?? id;
 const seconds = (ms) => (ms / 1000).toFixed(1);
+const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+const THAI = '"Noto Sans Thai", system-ui, sans-serif';
+const icon = (name) => Object.assign(document.createElement('span'), { className: 'icon', textContent: name, ariaHidden: 'true' });
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
 
 // Odd rows sit half a hex to the right; the player's rows are drawn at the bottom.
 function centre(cell) {
@@ -74,8 +83,8 @@ function paintCells(cells, fill, stroke, dashed) {
   }
 }
 
-function text(value, x, y, size, color) {
-  ctx.font = `bold ${size}px system-ui, sans-serif`;
+function text(value, x, y, size, color, family = MONO) {
+  ctx.font = `bold ${size}px ${family}, ${THAI}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineWidth = 3;
@@ -85,11 +94,11 @@ function text(value, x, y, size, color) {
   ctx.fillText(value, x, y);
 }
 
-function bar(x, y, width, part, color) {
-  ctx.fillStyle = '#000a';
-  ctx.fillRect(x - width / 2, y, width, 4);
+function bar(x, y, width, part, color, height) {
+  ctx.fillStyle = '#0c0e15';
+  ctx.fillRect(x - width / 2, y, width, height);
   ctx.fillStyle = color;
-  ctx.fillRect(x - width / 2, y, width * Math.max(0, Math.min(1, part)), 4);
+  ctx.fillRect(x - width / 2, y, width * Math.max(0, Math.min(1, part)), height);
 }
 
 function drawUnit(unit) {
@@ -97,7 +106,8 @@ function drawUnit(unit) {
   const boss = unit.name === 'brute';
   const r = boss ? 22 : 16;
   const companion = unit.side === 'player' && companions.includes(unit.name);
-  ctx.fillStyle = companion ? '#12b886' : unit.side === 'player' ? '#4c6ef5' : boss ? '#ae3ec9' : '#e8590c';
+  const [fill, stroke] = companion ? ['#2b8a3e', '#b2f2bb'] : unit.side === 'player' ? ['#3b5bdb', '#b8c3ff']
+    : boss ? ['#6741d9', '#e5dbff'] : ['#e8590c', '#ffd8a8'];
   ctx.beginPath();
   if (unit.side === 'player') {
     ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -106,21 +116,25 @@ function drawUnit(unit) {
   } else {
     ctx.rect(x - r + 3, y - r + 3, (r - 3) * 2, (r - 3) * 2);
   }
+  ctx.fillStyle = fill;
   ctx.fill();
-  text(unit.side === 'player' ? unit.name[0].toUpperCase() : unit.name[0], x, y, 14, '#fff');
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  text(unit.side === 'player' ? unit.name[0].toUpperCase() : unit.name[0].toUpperCase(), x, y, 14, '#fff');
 
-  const width = 40;
-  bar(x, y - r - 9, width, unit.hp / unit.maxHp, unit.side === 'player' ? '#51cf66' : '#ff6b6b');
+  const width = 34;
+  bar(x, y - r - 10, width, unit.hp / unit.maxHp, unit.hp * 100 > unit.maxHp * 35 ? '#51cf66' : '#ff6b6b', 5);
   if (unit.shield > 0) {
-    ctx.fillStyle = '#e9ecef';
-    ctx.fillRect(x - width / 2, y - r - 12, width * Math.min(1, unit.shield / unit.maxHp), 3);
+    ctx.fillStyle = '#f4f6f9';
+    ctx.fillRect(x - width / 2, y - r - 14, width * Math.min(1, unit.shield / unit.maxHp), 3);
   }
-  if (unit.maxMp > 0) bar(x, y - r - 4, width, unit.mp / unit.maxMp, '#339af0');
+  if (unit.maxMp > 0) bar(x, y - r - 4, width, unit.mp / unit.maxMp, '#3b5bdb', 3);
 
   let i = 0;
   for (const [status, stacks] of unit.statuses) {
     const label = (STATUS[status] ?? status) + (stacks > 1 ? stacks : '');
-    text(label, x, y + r + 7 + i++ * 11, 10, '#ffd43b');
+    text(label, x, y + r + 8 + i++ * 12, 11, '#ffd43b', THAI);
   }
 }
 
@@ -139,7 +153,7 @@ function draw() {
   }
   if (!fight) return;
 
-  for (const area of state.areas.values()) paintCells(area.cells, '#e8590c55', '#e8590c');
+  for (const area of state.areas.values()) paintCells(area.cells, '#4d2612', '#ffa94d');
 
   // Skill areas that just went off, then warnings for casts still in progress (e.g. Slam).
   const recent = fight.events.filter((e) => e.t <= time && e.t > time - FLASH_MS);
@@ -186,21 +200,28 @@ function draw() {
   }
 }
 
+// A log line is a list of plain strings and [text, colour class] pairs.
 function describe(e) {
   const who = (id) => {
     const u = state.units.get(id);
     return u ? `${u.name} #${id}` : `#${id}`;
   };
+  const mine = (id) => state.units.get(id)?.side === 'player';
+  const skill = (id) => [skillName(id), 'skill'];
   switch (e.type) {
-    case 'cast': return `${who(e.unitId)} ใช้ ${skillName(e.skillId)}`;
-    case 'castStart': return `${who(e.unitId)} กำลังร่าย ${skillName(e.skillId)}`;
-    case 'castInterrupted': return `${skillName(e.skillId)} ของ ${who(e.unitId)} ถูกยกเลิก`;
-    case 'gaugeUse': return `${who(e.unitId)} ใช้ ${skillName(e.useId)}`;
-    case 'statusApply': return `${who(e.targetId)} ติด ${STATUS[e.status] ?? e.status}`;
-    case 'spawn': return e.t > 0 && companions.includes(e.name) ? `${e.name} #${e.unitId} กลับมา` : null;
-    case 'death': return `${who(e.unitId)} ตาย`;
-    case 'wave': return `ระลอกใหม่ ${e.count} ตัว`;
-    case 'end': return e.outcome === 'victory' ? 'ชนะ' : e.reason === 'timeout' ? 'แพ้ (หมดเวลา)' : 'แพ้';
+    case 'cast': return [`${who(e.unitId)} ใช้ `, skill(e.skillId)];
+    case 'castStart': return [`⚠ ${who(e.unitId)} กำลังร่าย ${skillName(e.skillId)}`];
+    case 'castInterrupted': return [skill(e.skillId), ` ของ ${who(e.unitId)} ถูกยกเลิก`];
+    case 'gaugeUse': return [`${who(e.unitId)} ใช้ `, skill(e.useId)];
+    case 'damage': return [[`${who(e.unitId)} → ${who(e.targetId)} ${e.amount}${e.crit ? '! (คริ)' : ''} · ${skillName(e.sourceId)}`,
+      mine(e.targetId) ? 'hurt' : '']];
+    case 'heal': return [[`${who(e.targetId)} ฟื้น +${e.amount} HP จาก ${skillName(e.sourceId)}`, 'mend']];
+    case 'miss': return [[`${who(e.unitId)} โจมตี ${who(e.targetId)} — พลาด`, 'whiff']];
+    case 'statusApply': return [`${who(e.targetId)} ติด ${STATUS[e.status] ?? e.status}`];
+    case 'spawn': return e.t > 0 && companions.includes(e.name) ? [`${e.name} #${e.unitId} กลับมา`] : null;
+    case 'death': return [[`${who(e.unitId)} ตาย`, 'hurt']];
+    case 'wave': return [`ระลอกใหม่ ${e.count} ตัว`];
+    case 'end': return [e.outcome === 'victory' ? 'ชนะ' : e.reason === 'timeout' ? 'แพ้ (หมดเวลา)' : 'แพ้'];
     default: return null;
   }
 }
@@ -209,15 +230,20 @@ function showLog() {
   const lines = [];
   for (let i = state.index - 1; i >= 0 && lines.length < 8; i--) {
     const e = fight.events[i];
-    const line = describe(e);
-    if (line) lines.push({ t: e.t, type: e.type, line });
+    const parts = describe(e);
+    if (parts) lines.push({ t: e.t, type: e.type, parts });
   }
-  $('log').replaceChildren(...lines.map(({ t, type, line }) => {
-    const item = Object.assign(document.createElement('li'), { className: type });
-    item.append(Object.assign(document.createElement('time'), { textContent: `${seconds(t)}s` }), line);
-    return item;
-  }));
+  $('log').replaceChildren(...lines.map(({ t, type, parts }) => el('li', { className: type },
+    el('time', { textContent: `${seconds(t)}s` }),
+    el('p', {}, ...parts.map((part) => (typeof part === 'string' ? part
+      : el('span', { className: part[1], textContent: part[0] })))))));
+  tabLabel('log', `เหตุการณ์ล่าสุด (${lines.length})`);
 }
+
+const tabLabel = (panel, label) => {
+  const node = $('panels').querySelector(`[data-panel="${panel}"]`);
+  if (node.textContent !== label) node.textContent = label;
+};
 
 function table(title, head, rows) {
   const element = (tag, value) => Object.assign(document.createElement(tag), { textContent: value });
@@ -247,12 +273,15 @@ function showSummary() {
   const hero = all.find((u) => u.side === 'player' && !companions.includes(u.name));
   const enemies = all.filter((u) => u.side !== 'player');
   const left = hero ? Math.round((Math.max(0, hero.dead ? 0 : hero.hp) * 100) / hero.maxHp) : 0;
-  $('result').className = fight.outcome === 'victory' ? '' : 'lost';
+  const won = fight.outcome === 'victory';
+  $('result').className = won ? '' : 'lost';
   $('result').replaceChildren(
-    Object.assign(document.createElement('b'), { textContent: `ผล: ${outcome} ใน ${seconds(fight.durationMs)} วิ` }),
-    Object.assign(document.createElement('div'), {
-      textContent: `HP เหลือ ${left}% · กำจัดศัตรู ${enemies.filter((u) => u.dead).length}/${enemies.length} ตัว`,
-    }));
+    icon(won ? 'emoji_events' : 'skull'),
+    el('div', {},
+      el('b', { textContent: `ผล: ${outcome} ใน ${seconds(fight.durationMs)} วิ` }),
+      el('p', { textContent: `HP เหลือ ${left}% · กำจัดศัตรู ${enemies.filter((u) => u.dead).length}/${enemies.length} ตัว` })),
+    el('span', { className: 'verdict', textContent: won ? 'WIN' : 'LOSE' }));
+  tabLabel('unused', `สกิลไม่ได้ใช้ (${s.unused.length})`);
 
   $('dealt').replaceChildren(table('ดาเมจที่ทำ', ['ที่มา', 'ใช้', 'โดน', 'ดาเมจ', '%'], s.dealt.map((d) =>
     // A gauge use such as Empowered hits nothing by itself.
@@ -277,13 +306,20 @@ function refresh() {
   if (!fight) return;
   $('seek').value = time;
   $('clock').textContent = `${seconds(time)} / ${seconds(fight.durationMs)} วิ`;
-  $('play').textContent = playing ? 'หยุด' : 'เล่น';
+  playLabel();
   showLog();
   // The result and its tables stay closed until the replay reaches the end.
   const done = time >= fight.durationMs;
   $('result').hidden = !done;
   for (const b of $('panels').children) b.disabled = !done && b.dataset.panel !== 'log';
   if (!done) openPanel('log');
+}
+
+function playLabel() {
+  const label = playing ? 'หยุด' : 'เล่น';
+  if ($('play').dataset.label === label) return;
+  $('play').dataset.label = label;
+  $('play').replaceChildren(icon(playing ? 'pause' : 'play_arrow'), label);
 }
 
 function seek(t) {
@@ -327,7 +363,9 @@ async function start(event) {
     return;
   }
   board = fight.board;
-  $('caption').textContent = `ด่าน ${$('stage').value} · seed ${$('seed').value} · สนาม ${board.cols}×${board.rows}`;
+  $('where').textContent = `STAGE ${$('stage').value} // SEED ${$('seed').value}`;
+  const preset = presets.find((p) => p.id === $('preset').value);
+  $('caption').textContent = `สนามหกเหลี่ยม ${board.cols}×${board.rows}${preset ? ` · ${preset.count} ศัตรู (${preset.id})` : ''}`;
   openPanel('log');
   $('seek').max = fight.durationMs;
   $('seek').disabled = $('play').disabled = false;
@@ -337,12 +375,13 @@ async function start(event) {
 }
 
 async function init() {
-  const [presets, builds] = await Promise.all([json('/api/presets'), json('/api/test-builds')]);
-  skillNames = presets.skillNames;
-  companions = presets.companions;
-  $('preset').replaceChildren(...presets.presets.map((p) => new Option(`${p.id} (${p.count} ตัว)`, p.id)));
+  const [known, builds] = await Promise.all([json('/api/presets'), json('/api/test-builds')]);
+  skillNames = known.skillNames;
+  companions = known.companions;
+  presets = known.presets;
+  $('preset').replaceChildren(...presets.map((p) => new Option(`${p.id} (${p.count} ตัว)`, p.id)));
   $('build').replaceChildren(...builds.map((b) => new Option(
-    `${b.id}: ${b.skills.map((s) => `${skillName(s.id)} Lv${s.level}`).join(', ')}${b.companion ? ` + ${b.companion}` : ''}`, b.id)));
+    `ทดสอบ: ${b.id} — ${b.skills.map((s) => `${skillName(s.id)} Lv${s.level}`).join(', ')}${b.companion ? ` + ${b.companion}` : ''}`, b.id)));
 
   canvas.width = (Math.ceil(W * (board.cols + 0.5)) + 16) * SHARPNESS;
   canvas.height = (Math.ceil(HEX * (1.5 * board.rows + 0.5)) + 16) * SHARPNESS;
@@ -363,13 +402,19 @@ async function init() {
     speed = Number(e.target.dataset.speed);
     for (const b of $('speeds').children) b.classList.toggle('on', b === e.target);
   });
+  playLabel();
   draw();
+  // The canvas is drawn again once the web fonts have arrived.
+  document.fonts.ready.then(draw);
   requestAnimationFrame(frame);
 
   const sent = location.hash === '#custom' && JSON.parse(sessionStorage.getItem('fight') ?? 'null');
   if (sent) {
     custom = sent.custom;
-    $('build').prepend(new Option(`build ของฉัน: ${custom.name}`, '__custom'));
+    const levels = new Map();
+    for (const c of custom.classHistory) levels.set(c, (levels.get(c) ?? 0) + 1);
+    const classes = [...levels].map(([c, n]) => `${c} ${n}`).join(' / ');
+    $('build').prepend(new Option(`Build ของฉัน: ${custom.name} (${classes})`, '__custom'));
     $('build').value = '__custom';
     $('stage').value = sent.stage;
     $('preset').value = sent.preset;

@@ -8,33 +8,35 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&family=Noto+Sans+Thai:wght@400;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&display=block">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <form id="setup" class="topbar">
     <span class="brand"><b>HX</b> HEXBOUND</span>
-    <nav class="modes"><a href="editor.html">จัด Build</a><a href="index.html" aria-current="page">ดู Replay</a></nav>
+    <nav class="modes"><a href="editor.html"><span class="icon" aria-hidden="true">account_tree</span>จัด Build</a><a href="index.html" aria-current="page"><span class="icon" aria-hidden="true">play_circle</span>ดู Replay</a></nav>
     <span class="spacer"></span>
     <span id="error" role="alert"></span>
-    <label>ตัวละคร <select id="build"></select></label>
-    <label>ด่าน <input id="stage" type="number" min="1" max="100" value="5"></label>
-    <label>ศัตรู <select id="preset"></select></label>
-    <label>SEED <input id="seed" type="number" min="0" value="1"></label>
-    <button type="submit" class="primary">เริ่มไฟต์</button>
+    <select id="build" aria-label="เลือกตัวละคร"></select>
+    <label class="boxed"><span>ด่าน</span><input id="stage" type="number" min="1" max="100" value="5"></label>
+    <select id="preset" aria-label="ชนิดศัตรู"></select>
+    <label class="boxed"><span>SEED</span><input id="seed" type="number" min="0" value="1"></label>
+    <button type="submit" class="primary"><span class="icon" aria-hidden="true">replay</span>เริ่มไฟต์</button>
   </form>
   <main class="replay">
     <section class="stage">
-      <div class="legend">
-        <span id="caption" class="mono">สนามหกเหลี่ยม 7×8</span>
+      <div class="hud">
+        <span id="where" class="chip">STAGE — // SEED —</span>
+        <span id="caption">สนามหกเหลี่ยม 7×8</span>
         <span class="spacer"></span>
-        <span class="dot" style="--dot: #4c6ef5"><i></i>ฉัน</span>
-        <span class="dot" style="--dot: #12b886"><i></i>คู่หู</span>
-        <span class="dot" style="--dot: #e8590c"><i></i>ศัตรู</span>
-        <span class="dot" style="--dot: #ae3ec9"><i></i>Boss</span>
+        <span class="dot" style="--dot: #3b5bdb"><i></i>ฉัน</span>
+        <span class="dot" style="--dot: #51cf66"><i></i>คู่หู</span>
+        <span class="dot square" style="--dot: #ffa94d"><i></i>ศัตรู</span>
+        <span class="dot square" style="--dot: #ff6b6b"><i></i>Boss</span>
       </div>
       <div class="arena reticle"><canvas id="board"></canvas></div>
       <div id="controls">
-        <button id="play" type="button" class="primary" disabled>เล่น</button>
+        <button id="play" type="button" class="primary" disabled></button>
         <span id="speeds">
           <button type="button" data-speed="1" class="on">1x</button>
           <button type="button" data-speed="2">2x</button>
@@ -46,7 +48,7 @@
     </section>
     <aside>
       <div id="result" hidden></div>
-      <div id="panels">
+      <div id="panels" class="segmented">
         <button type="button" data-panel="log" class="on">เหตุการณ์ล่าสุด</button>
         <button type="button" data-panel="dealt" disabled>ดาเมจที่ทำ</button>
         <button type="button" data-panel="taken" disabled>ดาเมจรับ &amp; ตาย</button>
