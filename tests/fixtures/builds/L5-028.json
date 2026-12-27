@@ -1,0 +1,127 @@
+{
+  "name": "L5-028",
+  "classHistory": [
+    "Bard",
+    "Bard",
+    "Bard",
+    "Bard",
+    "Bard"
+  ],
+  "currentJobLevel": 20,
+  "spentPoints": [
+    {
+      "skill": "bardic-inspiration",
+      "from": "Bard",
+      "points": 3
+    },
+    {
+      "skill": "faerie-fire",
+      "from": "Bard",
+      "points": 9
+    },
+    {
+      "skill": "jack-of-all-trades",
+      "from": "Bard",
+      "points": 5
+    },
+    {
+      "skill": "heroism",
+      "from": "Bard",
+      "points": 7
+    },
+    {
+      "skill": "sleep",
+      "from": "Bard",
+      "points": 10
+    },
+    {
+      "skill": "hold-person",
+      "from": "Bard",
+      "points": 3
+    },
+    {
+      "skill": "hypnotic-pattern",
+      "from": "Bard",
+      "points": 12
+    },
+    {
+      "skill": "greater-invisibility",
+      "from": "Bard",
+      "points": 10
+    },
+    {
+      "skill": "hypnotic-pattern",
+      "from": "Bard",
+      "points": 3
+    },
+    {
+      "skill": "thunderwave",
+      "from": "Bard",
+      "points": 3
+    },
+    {
+      "skill": "poison-blade",
+      "from": "Bard",
+      "points": 7
+    },
+    {
+      "skill": "faerie-fire",
+      "from": "Bard",
+      "points": 7
+    },
+    {
+      "skill": "poison-blade",
+      "from": "Bard",
+      "points": 3
+    },
+    {
+      "skill": "faerie-fire",
+      "from": "Bard",
+      "points": 4
+    },
+    {
+      "skill": "blade-flourish",
+      "from": "Bard",
+      "points": 3
+    },
+    {
+      "skill": "shatter",
+      "from": "Bard",
+      "points": 4
+    },
+    {
+      "skill": "animate-objects",
+      "from": "Bard",
+      "points": 5
+    },
+    {
+      "skill": "thunderwave",
+      "from": "Bard",
+      "points": 2
+    }
+  ],
+  "awakeChoices": {
+    "faerie-fire": 1
+  },
+  "subclasses": {
+    "Bard": [
+      "valor"
+    ]
+  },
+  "magicalSecrets": [
+    "poison-blade"
+  ],
+  "loadout": [
+    "sleep",
+    "faerie-fire",
+    "hypnotic-pattern",
+    "greater-invisibility",
+    "hold-person",
+    "poison-blade"
+  ],
+  "conditions": {},
+  "startCell": {
+    "col": 3,
+    "row": 0
+  }
+}

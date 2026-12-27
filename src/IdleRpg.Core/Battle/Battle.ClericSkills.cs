@@ -147,6 +147,11 @@ internal sealed partial class Battle
             return;
         }
 
+        if (state.Effect.Moves)
+        {
+            target = LeaveBlockedTarget(unit, target);
+        }
+
         if (unit.Cell.DistanceTo(target.Cell) > unit.Stats.AttackRange)
         {
             if (state.Effect.Moves)

@@ -1,0 +1,81 @@
+{
+  "name": "L3-238",
+  "classHistory": [
+    "Bard",
+    "Bard",
+    "Bard"
+  ],
+  "currentJobLevel": 20,
+  "spentPoints": [
+    {
+      "skill": "shield",
+      "from": "Bard",
+      "points": 10
+    },
+    {
+      "skill": "heroism",
+      "from": "Bard",
+      "points": 9
+    },
+    {
+      "skill": "cure-wounds",
+      "from": "Bard",
+      "points": 4
+    },
+    {
+      "skill": "sleep",
+      "from": "Bard",
+      "points": 12
+    },
+    {
+      "skill": "bardic-inspiration",
+      "from": "Bard",
+      "points": 4
+    },
+    {
+      "skill": "sleep",
+      "from": "Bard",
+      "points": 3
+    },
+    {
+      "skill": "faerie-fire",
+      "from": "Bard",
+      "points": 11
+    },
+    {
+      "skill": "bestow-curse",
+      "from": "Bard",
+      "points": 5
+    },
+    {
+      "skill": "faerie-fire",
+      "from": "Bard",
+      "points": 2
+    }
+  ],
+  "awakeChoices": {
+    "faerie-fire": 0,
+    "sleep": 0
+  },
+  "subclasses": {
+    "Bard": [
+      "lore"
+    ]
+  },
+  "magicalSecrets": [
+    "shield"
+  ],
+  "loadout": [
+    "sleep",
+    "faerie-fire",
+    "bestow-curse",
+    "shield",
+    "heroism",
+    "cure-wounds"
+  ],
+  "conditions": {},
+  "startCell": {
+    "col": 3,
+    "row": 0
+  }
+}

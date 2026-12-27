@@ -86,10 +86,13 @@ internal sealed partial class Battle
         {
             Approach(unit, owner);
         }
-        else if (target is not null && unit.Cell.DistanceTo(target.Cell) <= unit.Stats.AttackRange
-            && unit.NextAttackAt <= _now)
+        else if (target is not null)
         {
-            BasicAttack(unit, target);
+            target = LeaveBlockedTarget(unit, target);
+            if (unit.Cell.DistanceTo(target.Cell) <= unit.Stats.AttackRange && unit.NextAttackAt <= _now)
+            {
+                BasicAttack(unit, target);
+            }
         }
     }
 

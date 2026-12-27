@@ -1,0 +1,221 @@
+{
+  "name": "L10-058",
+  "classHistory": [
+    "Bard",
+    "Bard",
+    "Bard",
+    "Bard",
+    "Bard",
+    "Bard",
+    "Bard",
+    "Bard",
+    "Bard",
+    "Bard"
+  ],
+  "currentJobLevel": 20,
+  "spentPoints": [
+    {
+      "skill": "jack-of-all-trades",
+      "from": "Bard",
+      "points": 3
+    },
+    {
+      "skill": "bardic-inspiration",
+      "from": "Bard",
+      "points": 3
+    },
+    {
+      "skill": "inflict-wounds",
+      "from": "Bard",
+      "points": 9
+    },
+    {
+      "skill": "faerie-fire",
+      "from": "Bard",
+      "points": 10
+    },
+    {
+      "skill": "heroism",
+      "from": "Bard",
+      "points": 9
+    },
+    {
+      "skill": "heroism",
+      "from": "Bard",
+      "points": 3
+    },
+    {
+      "skill": "sleep",
+      "from": "Bard",
+      "points": 10
+    },
+    {
+      "skill": "inflict-wounds",
+      "from": "Bard",
+      "points": 1
+    },
+    {
+      "skill": "encore",
+      "from": "Bard",
+      "points": 4
+    },
+    {
+      "skill": "greater-invisibility",
+      "from": "Bard",
+      "points": 10
+    },
+    {
+      "skill": "heroism",
+      "from": "Bard",
+      "points": 3
+    },
+    {
+      "skill": "greater-invisibility",
+      "from": "Bard",
+      "points": 10
+    },
+    {
+      "skill": "encore",
+      "from": "Bard",
+      "points": 1
+    },
+    {
+      "skill": "bardic-inspiration",
+      "from": "Bard",
+      "points": 2
+    },
+    {
+      "skill": "sleep",
+      "from": "Bard",
+      "points": 4
+    },
+    {
+      "skill": "hold-person",
+      "from": "Bard",
+      "points": 3
+    },
+    {
+      "skill": "bestow-curse",
+      "from": "Bard",
+      "points": 8
+    },
+    {
+      "skill": "bless",
+      "from": "Bard",
+      "points": 5
+    },
+    {
+      "skill": "bestow-curse",
+      "from": "Bard",
+      "points": 4
+    },
+    {
+      "skill": "sleep",
+      "from": "Bard",
+      "points": 6
+    },
+    {
+      "skill": "hypnotic-pattern",
+      "from": "Bard",
+      "points": 9
+    },
+    {
+      "skill": "phantasmal-killer",
+      "from": "Bard",
+      "points": 10
+    },
+    {
+      "skill": "glibness",
+      "from": "Bard",
+      "points": 11
+    },
+    {
+      "skill": "foresight",
+      "from": "Bard",
+      "points": 10
+    },
+    {
+      "skill": "hypnotic-pattern",
+      "from": "Bard",
+      "points": 6
+    },
+    {
+      "skill": "jack-of-all-trades",
+      "from": "Bard",
+      "points": 2
+    },
+    {
+      "skill": "bless",
+      "from": "Bard",
+      "points": 5
+    },
+    {
+      "skill": "glibness",
+      "from": "Bard",
+      "points": 4
+    },
+    {
+      "skill": "bestow-curse",
+      "from": "Bard",
+      "points": 4
+    },
+    {
+      "skill": "hold-monster",
+      "from": "Bard",
+      "points": 3
+    },
+    {
+      "skill": "blade-flourish",
+      "from": "Bard",
+      "points": 7
+    },
+    {
+      "skill": "bestow-curse",
+      "from": "Bard",
+      "points": 4
+    },
+    {
+      "skill": "blade-dance",
+      "from": "Bard",
+      "points": 9
+    },
+    {
+      "skill": "blade-flourish",
+      "from": "Bard",
+      "points": 4
+    },
+    {
+      "skill": "phantasmal-killer",
+      "from": "Bard",
+      "points": 4
+    }
+  ],
+  "awakeChoices": {
+    "blade-flourish": 0,
+    "heroism": 1,
+    "sleep": 0
+  },
+  "subclasses": {
+    "Bard": [
+      "lore",
+      "valor"
+    ]
+  },
+  "magicalSecrets": [
+    "bless",
+    "inflict-wounds"
+  ],
+  "loadout": [
+    "greater-invisibility",
+    "phantasmal-killer",
+    "heroism",
+    "bestow-curse",
+    "glibness",
+    "sleep"
+  ],
+  "conditions": {},
+  "startCell": {
+    "col": 3,
+    "row": 0
+  }
+}

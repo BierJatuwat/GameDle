@@ -20,6 +20,11 @@ internal static class Targeting
         }
     }
 
+    /// <summary>The nearest visible enemy the unit can hit from where it stands, or null.</summary>
+    public static BattleUnit? NearestInReach(BattleUnit self, IReadOnlyList<BattleUnit> units) =>
+        Best(self, units, e => e.Cell.DistanceTo(self.Cell) <= self.Stats.AttackRange,
+            e => -e.Cell.DistanceTo(self.Cell));
+
     /// <summary>The living ally furthest to the back of its side, excluding self.</summary>
     public static BattleUnit? Ward(BattleUnit self, IReadOnlyList<BattleUnit> units)
     {

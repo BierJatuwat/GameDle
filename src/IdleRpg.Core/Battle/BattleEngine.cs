@@ -121,6 +121,8 @@ internal sealed partial class Battle
             return;
         }
 
+        target = LeaveBlockedTarget(unit, target);
+
         if (unit.Spec.Behavior == Behavior.KeepDistance && TryRetreat(unit, target))
         {
             return;
@@ -171,6 +173,27 @@ internal sealed partial class Battle
         }
 
         return unit.Target;
+    }
+
+    /// <summary>
+    /// A target out of reach that no walk leads to is dropped for the nearest enemy already in attack
+    /// range. A taunted unit stays on its taunter, and with nobody in range the target is kept.
+    /// </summary>
+    private BattleUnit LeaveBlockedTarget(BattleUnit unit, BattleUnit target)
+    {
+        var range = unit.Stats.AttackRange;
+        if (unit.Cell.DistanceTo(target.Cell) <= range
+            || Taunter(unit) is not null
+            || _board.FindPath(unit.Cell, c => c.DistanceTo(target.Cell) <= range) is not null
+            || Targeting.NearestInReach(unit, _units) is not { } next)
+        {
+            return target;
+        }
+
+        unit.Target = next;
+        unit.Positioned = false;
+        unit.CircleSteps = 0;
+        return next;
     }
 
     /// <summary>The living, visible enemy that taunted this unit most recently.</summary>

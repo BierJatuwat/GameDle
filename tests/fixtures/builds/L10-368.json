@@ -1,0 +1,197 @@
+{
+  "name": "L10-368",
+  "classHistory": [
+    "Bard",
+    "Bard",
+    "Bard",
+    "Bard",
+    "Bard",
+    "Bard",
+    "Bard",
+    "Bard",
+    "Bard",
+    "Bard"
+  ],
+  "currentJobLevel": 20,
+  "spentPoints": [
+    {
+      "skill": "thunderwave",
+      "from": "Bard",
+      "points": 6
+    },
+    {
+      "skill": "faerie-fire",
+      "from": "Bard",
+      "points": 12
+    },
+    {
+      "skill": "cure-wounds",
+      "from": "Bard",
+      "points": 5
+    },
+    {
+      "skill": "incendiary-cloud",
+      "from": "Bard",
+      "points": 7
+    },
+    {
+      "skill": "heroism",
+      "from": "Bard",
+      "points": 5
+    },
+    {
+      "skill": "bardic-inspiration",
+      "from": "Bard",
+      "points": 5
+    },
+    {
+      "skill": "greater-invisibility",
+      "from": "Bard",
+      "points": 10
+    },
+    {
+      "skill": "sleep",
+      "from": "Bard",
+      "points": 4
+    },
+    {
+      "skill": "cure-wounds",
+      "from": "Bard",
+      "points": 12
+    },
+    {
+      "skill": "jack-of-all-trades",
+      "from": "Bard",
+      "points": 5
+    },
+    {
+      "skill": "encore",
+      "from": "Bard",
+      "points": 5
+    },
+    {
+      "skill": "thunderwave",
+      "from": "Bard",
+      "points": 3
+    },
+    {
+      "skill": "sleep",
+      "from": "Bard",
+      "points": 5
+    },
+    {
+      "skill": "power-strike",
+      "from": "Bard",
+      "points": 10
+    },
+    {
+      "skill": "thunderwave",
+      "from": "Bard",
+      "points": 5
+    },
+    {
+      "skill": "incendiary-cloud",
+      "from": "Bard",
+      "points": 3
+    },
+    {
+      "skill": "regenerate",
+      "from": "Bard",
+      "points": 5
+    },
+    {
+      "skill": "cure-wounds",
+      "from": "Bard",
+      "points": 3
+    },
+    {
+      "skill": "regenerate",
+      "from": "Bard",
+      "points": 11
+    },
+    {
+      "skill": "hold-person",
+      "from": "Bard",
+      "points": 12
+    },
+    {
+      "skill": "bestow-curse",
+      "from": "Bard",
+      "points": 12
+    },
+    {
+      "skill": "greater-invisibility",
+      "from": "Bard",
+      "points": 4
+    },
+    {
+      "skill": "greater-invisibility",
+      "from": "Bard",
+      "points": 6
+    },
+    {
+      "skill": "phantasmal-killer",
+      "from": "Bard",
+      "points": 5
+    },
+    {
+      "skill": "glibness",
+      "from": "Bard",
+      "points": 10
+    },
+    {
+      "skill": "heroism",
+      "from": "Bard",
+      "points": 10
+    },
+    {
+      "skill": "heroism",
+      "from": "Bard",
+      "points": 5
+    },
+    {
+      "skill": "blade-flourish",
+      "from": "Bard",
+      "points": 3
+    },
+    {
+      "skill": "regenerate",
+      "from": "Bard",
+      "points": 4
+    },
+    {
+      "skill": "hypnotic-pattern",
+      "from": "Bard",
+      "points": 8
+    }
+  ],
+  "awakeChoices": {
+    "cure-wounds": 1,
+    "faerie-fire": 1,
+    "heroism": 0,
+    "thunderwave": 0
+  },
+  "subclasses": {
+    "Bard": [
+      "valor",
+      "lore"
+    ]
+  },
+  "magicalSecrets": [
+    "incendiary-cloud",
+    "power-strike"
+  ],
+  "loadout": [
+    "heroism",
+    "faerie-fire",
+    "regenerate",
+    "hold-person",
+    "greater-invisibility",
+    "cure-wounds"
+  ],
+  "conditions": {},
+  "startCell": {
+    "col": 3,
+    "row": 0
+  }
+}
