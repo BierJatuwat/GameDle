@@ -422,7 +422,8 @@ internal sealed partial class Battle
             }
         }
 
-        var held = target.HasStatus(StatusId.Hold) && unit.Cell.DistanceTo(target.Cell) == 1;
+        // Attacks and skills crit a held target from any range; areas and triggers only from beside it.
+        var held = target.HasStatus(StatusId.Hold) && (direct || unit.Cell.DistanceTo(target.Cell) == 1);
         var bonusCrit = skill != null && _action?.Unit == unit ? _action.CritBonusBp : 0;
         var crit = held || sure || _rng.Roll(unit.Stats.CritChanceBp + unit.Sum(Stat.CritChance) + bonusCrit + target.Sum(Stat.CritTaken));
         var variance = _rng.NextInt(_config.VarianceMinBp, _config.VarianceMaxBp);
