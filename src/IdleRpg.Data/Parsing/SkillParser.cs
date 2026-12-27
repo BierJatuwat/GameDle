@@ -61,10 +61,18 @@ internal static class SkillParser
         var effects = o.Objects("effects", EffectParser.Parse);
         IReadOnlyList<SkillTag> tags = o.Has("tags") ? o.EnumList<SkillTag>("tags") : Array.Empty<SkillTag>();
 
+        var capacity = o.Int("capacity");
+        var capacityPerRank = o.Int("capacityPerRank");
+
         if (kind == SkillKind.Passive)
         {
             return new SkillDef(
-                id, name, kind, classes, maxLevel, null, null, tags, 0, 0, 0, false, null, effects);
+                id, name, kind, classes, maxLevel, null, null, tags, 0, 0, 0, false, null, effects)
+            {
+                Capacity = capacity,
+                CapacityPerRank = capacityPerRank,
+                CapacityDiscountBp = o.Has("capacityDiscount") ? Child(o) : null,
+            };
         }
 
         if (tags.Count(t => t == SkillTag.Spell || t == SkillTag.Physical) != 1)
@@ -93,11 +101,26 @@ internal static class SkillParser
             Targeting(o),
             effects)
         {
+            Capacity = capacity,
+            CapacityPerRank = capacityPerRank,
             Awakes = awakes,
             Traits = o.Has("traits") ? o.Objects("traits", Trait) : (IReadOnlyList<SkillTrait>)Array.Empty<SkillTrait>(),
             CooldownStepEvery = o.OptionalInt("cooldownStepEvery"),
             CooldownStepMs = o.OptionalMs("cooldownStepMs"),
         };
+    }
+
+    private static ScaledValue? Child(JsonObject owner)
+    {
+        var o = owner.Object("capacityDiscount");
+        if (o == null)
+        {
+            return null;
+        }
+
+        var value = new ScaledValue(o.Int("base"), o.Int("perLevel"));
+        o.Finish();
+        return value;
     }
 
     private static AwakeDef Awake(JsonObject o)

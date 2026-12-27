@@ -35,6 +35,18 @@ public sealed record SkillDef(
     TargetingDef? Targeting,
     IReadOnlyList<EffectDef> Effects)
 {
+    /// <summary>What equipping it costs at rank 0; 0 for passives.</summary>
+    public int Capacity { get; init; }
+
+    /// <summary>What each upcast rank adds to the cost.</summary>
+    public int CapacityPerRank { get; init; }
+
+    /// <summary>
+    /// A passive that makes every skill outside its own classes' trees cheaper, by this share at its
+    /// level. Null for every other skill.
+    /// </summary>
+    public ScaledValue? CapacityDiscountBp { get; init; }
+
     public IReadOnlyList<AwakeDef> Awakes { get; init; } = Array.Empty<AwakeDef>();
 
     /// <summary>Added by awakes: applied once to the caster on each cast.</summary>

@@ -15,8 +15,9 @@ public sealed class GameData
     private GameData(
         IReadOnlyList<SkillDef> skills, IReadOnlyList<EnemyDef> enemies,
         StageConfig stage, CombatConfig combat, ClassBaseStats classStats, ClassTiers classTiers,
-        CompanionRules companions, StatConfig stats)
+        CompanionRules companions, StatConfig stats, CapacityConfig capacity)
     {
+        Capacity = capacity;
         Companions = companions;
         Stats = stats;
         Skills = skills;
@@ -45,12 +46,14 @@ public sealed class GameData
 
     public StatConfig Stats { get; }
 
+    public CapacityConfig Capacity { get; }
+
     private const string Definitions = "definitions";
 
     private const string Balance = "balance";
 
     // Every other CSV under balance/character holds skill numbers.
-    private static readonly string[] CharacterTables = { "class-stats.csv", "class-tiers.csv", "companions.csv", "stats.csv" };
+    private static readonly string[] CharacterTables = { "class-stats.csv", "class-tiers.csv", "companions.csv", "stats.csv", "capacity.csv" };
 
     /// <summary>
     /// Loads the data directory: definitions/ says what things do, balance/ holds their numbers.
@@ -124,6 +127,10 @@ public sealed class GameData
             "stats.json", ConfigParser.ParseStats, Table("balance/character/stats.csv"),
             () => Json("character/stats.json"));
 
+        var capacity = Parse(
+            "capacity.json", ConfigParser.ParseCapacity, Table("balance/character/capacity.csv"),
+            () => Json("character/capacity.json"));
+
         foreach (var stray in CsvFiles(path, Balance).Where(f => !read.Contains(f)))
         {
             errors.Add(new DataError(stray, "", "", "nothing reads this balance file"));
@@ -137,7 +144,7 @@ public sealed class GameData
             throw new GameDataException(errors);
         }
 
-        return new GameData(skills!, enemies!, stage!, combat!, classStats!, classTiers!, companions!, stats!);
+        return new GameData(skills!, enemies!, stage!, combat!, classStats!, classTiers!, companions!, stats!, capacity!);
     }
 
     private static string[] CsvFiles(string root, string directory)
