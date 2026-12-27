@@ -15,9 +15,8 @@ public sealed class GameData
     private GameData(
         IReadOnlyList<SkillDef> skills, IReadOnlyList<EnemyDef> enemies,
         StageConfig stage, CombatConfig combat, ClassBaseStats classStats, ClassTiers classTiers,
-        CompanionRules companions, StatConfig stats, CapacityConfig capacity)
+        CompanionRules companions, StatConfig stats)
     {
-        Capacity = capacity;
         Companions = companions;
         Stats = stats;
         Skills = skills;
@@ -46,7 +45,7 @@ public sealed class GameData
 
     public StatConfig Stats { get; }
 
-    public CapacityConfig Capacity { get; }
+    public CapacityConfig Capacity => Combat.Capacity;
 
     private const string Definitions = "definitions";
 
@@ -144,7 +143,8 @@ public sealed class GameData
             throw new GameDataException(errors);
         }
 
-        return new GameData(skills!, enemies!, stage!, combat!, classStats!, classTiers!, companions!, stats!, capacity!);
+        combat = combat! with { Capacity = capacity! };
+        return new GameData(skills!, enemies!, stage!, combat!, classStats!, classTiers!, companions!, stats!);
     }
 
     private static string[] CsvFiles(string root, string directory)
