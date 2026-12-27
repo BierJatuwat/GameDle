@@ -16,7 +16,7 @@ Fighter,armor,30,,flat
 Fighter,magicResist,15,,flat
 Rogue,maxHp,780,65,flat
 Rogue,maxMp,60,5,flat
-Rogue,pAtk,60,6,flat
+Rogue,pAtk,66,8,flat
 Rogue,mAtk,20,1,flat
 Rogue,evasionBp,1000,,bp
 Rogue,armor,15,,flat
