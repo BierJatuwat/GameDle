@@ -69,4 +69,26 @@ public class MobilitySkillTests
             Assert.Equal(cells.Count, cells.Values.Distinct().Count());
         }
     }
+
+    [Fact]
+    public void Rescue_at_its_first_rank_takes_a_debuff_off_the_friend()
+    {
+        var slow = TierSetup.Stand(
+            "chill", ClassId.Sorcerer, category: SkillCategory.Control, cooldownMs: 60_000, range: 1,
+            effects: new StatusEffect(StatusId.Slow, 20_000, 3000, new ScaledValue(10000, 0)));
+        var units = Scene("rescue", ClassId.Cleric, 6, 0);
+        // The hero waits out the first hit, and the enemy beside the friend slows it.
+        units[0] = units[0] with { Skills = new[] { units[0].Skills[0] with { InitialCooldownMs = 2000 } } };
+        units[1] = units[1] with { StartHp = 900 };
+        units[5] = units[5] with { Skills = new[] { new EquippedSkill(slow, 1) } };
+
+        var result = BattleEngine.Run(Input(units) with { Config = Exact });
+
+        var cast = result.Events.OfType<CastEvent>().First(c => c.SkillId == "rescue");
+        Assert.Equal(2, cast.TargetId);
+        Assert.Contains(result.Events.OfType<StatusApplyEvent>(), a => a.T < cast.T && a.TargetId == 2);
+        Assert.Contains(
+            result.Events.OfType<StatusExpireEvent>(),
+            x => x.T == cast.T && x.UnitId == 2 && x.Status == StatusId.Slow);
+    }
 }
