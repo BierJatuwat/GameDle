@@ -5,23 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ดู replay การต่อสู้</title>
   <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&family=Noto+Sans+Thai:wght@400;600&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <form id="setup">
+  <form id="setup" class="topbar">
+    <span class="brand"><b>HX</b> HEXBOUND</span>
+    <nav class="modes"><a href="editor.html">จัด Build</a><a href="index.html" aria-current="page">ดู Replay</a></nav>
+    <span class="spacer"></span>
+    <span id="error" role="alert"></span>
     <label>ตัวละคร <select id="build"></select></label>
     <label>ด่าน <input id="stage" type="number" min="1" max="100" value="5"></label>
     <label>ศัตรู <select id="preset"></select></label>
-    <label>seed <input id="seed" type="number" min="0" value="1"></label>
-    <button type="submit">เริ่มไฟต์</button>
-    <a href="editor.html">จัด build</a>
-    <span id="error" role="alert"></span>
+    <label>SEED <input id="seed" type="number" min="0" value="1"></label>
+    <button type="submit" class="primary">เริ่มไฟต์</button>
   </form>
-  <main>
-    <section>
-      <canvas id="board"></canvas>
+  <main class="replay">
+    <section class="stage">
+      <div class="legend">
+        <span id="caption" class="mono">สนามหกเหลี่ยม 7×8</span>
+        <span class="spacer"></span>
+        <span class="dot" style="--dot: #4c6ef5"><i></i>ฉัน</span>
+        <span class="dot" style="--dot: #12b886"><i></i>คู่หู</span>
+        <span class="dot" style="--dot: #e8590c"><i></i>ศัตรู</span>
+        <span class="dot" style="--dot: #ae3ec9"><i></i>Boss</span>
+      </div>
+      <div class="arena reticle"><canvas id="board"></canvas></div>
       <div id="controls">
-        <button id="play" type="button" disabled>เล่น</button>
+        <button id="play" type="button" class="primary" disabled>เล่น</button>
         <span id="speeds">
           <button type="button" data-speed="1" class="on">1x</button>
           <button type="button" data-speed="2">2x</button>
@@ -32,9 +45,17 @@
       </div>
     </section>
     <aside>
-      <h2>เหตุการณ์ล่าสุด</h2>
-      <ul id="log"></ul>
-      <div id="summary" hidden></div>
+      <div id="result" hidden></div>
+      <div id="panels">
+        <button type="button" data-panel="log" class="on">เหตุการณ์ล่าสุด</button>
+        <button type="button" data-panel="dealt" disabled>ดาเมจที่ทำ</button>
+        <button type="button" data-panel="taken" disabled>ดาเมจรับ &amp; ตาย</button>
+        <button type="button" data-panel="unused" disabled>สกิลไม่ได้ใช้</button>
+      </div>
+      <ul id="log" class="panel"></ul>
+      <div id="dealt" class="panel" hidden></div>
+      <div id="taken" class="panel" hidden></div>
+      <div id="unused" class="panel" hidden></div>
     </aside>
   </main>
   <script type="module" src="app.js"></script>

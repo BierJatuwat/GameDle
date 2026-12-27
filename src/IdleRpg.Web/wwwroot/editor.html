@@ -5,38 +5,54 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>จัด build</title>
   <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&family=Noto+Sans+Thai:wght@400;600&display=swap">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="editor.css">
 </head>
 <body>
-  <header>
-    <label>ชื่อ <input id="name" maxlength="30"></label>
-    <button type="button" id="save">บันทึกเป็นไฟล์</button>
-    <label class="file">โหลดไฟล์ <input type="file" id="load" accept=".json,application/json"></label>
-    <button type="button" id="reset">เริ่มใหม่</button>
-    <a href="index.html">หน้า replay</a>
+  <header class="topbar">
+    <span class="brand"><b>HX</b> HEXBOUND</span>
+    <nav class="modes"><a href="editor.html" aria-current="page">จัด Build</a><a href="index.html">ดู Replay</a></nav>
+    <span class="spacer"></span>
     <span id="error" role="alert"></span>
+    <label>BUILD <input id="name" maxlength="30"></label>
+    <button type="button" id="save">บันทึกไฟล์</button>
+    <label class="file">โหลดไฟล์ <input type="file" id="load" accept=".json,application/json"></label>
+    <button type="button" id="reset" class="danger">เริ่มใหม่</button>
   </header>
   <div id="problems" aria-live="polite"></div>
   <div class="columns">
-    <div>
-      <section id="classes"></section>
-      <section id="options"></section>
-      <section id="companion"></section>
-      <section id="place"></section>
+    <div class="rail">
+      <div class="scroll">
+        <section id="classes"></section>
+        <section id="options"></section>
+        <section id="companion"></section>
+        <section id="place"></section>
+      </div>
       <section id="fight">
-        <h2>สู้</h2>
-        <label>ด่าน <input id="stage" type="number" min="1" max="100" value="5"></label>
-        <label>ศัตรู <select id="preset"></select></label>
-        <label>seed <input id="seed" type="number" min="0" value="1"></label>
-        <button type="button" id="go">กดสู้</button>
+        <div class="fields">
+          <label>ด่าน <input id="stage" type="number" min="1" max="100" value="5"></label>
+          <label>ศัตรู <select id="preset"></select></label>
+          <label>SEED <input id="seed" type="number" min="0" value="1"></label>
+        </div>
+        <button type="button" id="go" class="primary">กดสู้ → ดู Replay</button>
       </section>
     </div>
-    <div>
-      <nav id="tabs"></nav>
+    <div class="canvas">
+      <div class="toolbar">
+        <nav id="tabs"></nav>
+        <div class="legend">
+          <span class="dot" style="--dot: var(--success)"><i></i>เรียนแล้ว</span>
+          <span class="dot" style="--dot: var(--cobalt)"><i></i>กำลังดู</span>
+          <span class="dot" style="--dot: var(--error)"><i></i>มีปัญหา</span>
+          <span class="dot" style="--dot: var(--outline)"><i></i>ยังล็อก</span>
+        </div>
+      </div>
       <section id="tree"><svg id="lines"></svg><div id="rows"></div></section>
     </div>
-    <div>
+    <div class="inspector">
       <section id="detail"><h2>รายละเอียดสกิล</h2><p class="muted">กดชื่อสกิลเพื่อดู</p></section>
       <section id="loadout"></section>
       <section id="gauges"></section>

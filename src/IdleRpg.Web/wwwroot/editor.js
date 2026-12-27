@@ -117,16 +117,18 @@ function forget(id) {
 // ---- panels ----
 
 function renderProblems() {
-  $('problems').replaceChildren(...report.errors.map((e) => el('div', { className: 'row' },
+  const count = report.errors.length;
+  $('problems').replaceChildren(...(count ? [el('div', { className: 'row' }, el('b', { textContent: `พบ ${count} ปัญหา` }))] : []),
+    ...report.errors.map((e) => el('div', { className: 'row' },
     el('b', { textContent: CODES[e.code] ?? e.code }),
     el('span', { textContent: e.message }),
-    e.skillId && button('ดู', () => show(e.skillId)),
-    e.skillId && button('ลบสกิลนี้', () => forget(e.skillId)))));
+    e.skillId && button('ดูจุดที่มีปัญหา', () => show(e.skillId)),
+    e.skillId && button('ลบสกิลนี้', () => forget(e.skillId), { className: 'danger' }))));
 }
 
 function renderClasses() {
   const history = build.classHistory.map((c, i) => el('div', { className: 'row' },
-    el('span', { textContent: `${i + 1}.` }),
+    el('span', { className: 'index', textContent: String(i + 1).padStart(2, '0') }),
     select(data.classes, c, (v) => change(() => { build.classHistory[i] = v; })),
     button('✕', () => change(() => build.classHistory.splice(i, 1)), { title: 'ลบ class level นี้' })));
   const next = select(data.classes, tab, () => {});
@@ -142,8 +144,9 @@ function renderClasses() {
       change(() => build.classHistory.push(next.value));
     }, { id: 'addClass', disabled: build.classHistory.length >= data.maxClassLevel })),
     el('label', {}, 'job level ของ class level สุดท้าย ', job),
-    ...report.classes.map((c) => el('div', { className: 'muted' },
-      `${c.id} level ${c.level} · ขั้น ${['-', 'I', 'II', 'III', 'IV', 'V'][c.tier]} · แต้ม ${c.spent}/${c.points}`)));
+    ...report.classes.map((c) => el('div', { className: 'summary' },
+      el('span', { textContent: `${c.id} Lv ${c.level} · ขั้น ${['-', 'I', 'II', 'III', 'IV', 'V'][c.tier]}` }),
+      el('span', { textContent: `${c.spent}/${c.points} แต้ม` }))));
 }
 
 function renderOptions() {
@@ -218,16 +221,23 @@ function card(entry, treeClass, unlock) {
   const mine = points(entry.id, treeClass);
   const others = points(entry.id) - mine;
   const blocked = option?.blocked;
-  const node = el('div', { className: `card${entry.level ? ' learned' : ''}${blocked && !entry.level ? ' locked' : ''}${errors.length ? ' bad' : ''}` },
-    el('button', { type: 'button', className: 'name', textContent: s.name + (s.passive ? ' (passive)' : ''), onclick: () => show(entry.id) }),
+  // Sitting at the cap is normal, not something to warn about.
+  const full = entry.level > 0 && entry.level >= entry.cap;
+  const locked = blocked && !entry.level;
+  const badge = errors.length ? 'มีปัญหา' : detail === entry.id ? 'กำลังดู'
+    : full ? 'เต็ม' : entry.level ? 'เรียนแล้ว' : locked ? 'ล็อก' : '';
+  const node = el('div', { className: `card${entry.level ? ' learned' : ''}${locked ? ' locked' : ''}${errors.length ? ' bad' : ''}${detail === entry.id ? ' viewing reticle' : ''}` },
+    el('div', { className: 'head' },
+      el('button', { type: 'button', className: 'name', textContent: s.name + (s.passive ? ' (passive)' : ''), onclick: () => show(entry.id) }),
+      badge ? el('span', { className: 'badge', textContent: badge }) : null),
     el('div', { className: 'row' },
-      button('−', () => remove(entry.id, treeClass), { disabled: !mine, title: mine ? 'ลด' : 'ไม่มีแต้มจากคลาสนี้' }),
+      button('−1', () => remove(entry.id, treeClass), { disabled: !mine, title: mine ? 'ลด' : 'ไม่มีแต้มจากคลาสนี้' }),
       el('span', { textContent: `Lv ${entry.level}/${entry.cap}` }),
-      button('+', () => add(entry.id, treeClass, 1), { disabled: !option || !!blocked, title: blocked ?? 'เพิ่ม 1' }),
+      button('+1', () => add(entry.id, treeClass, 1), { disabled: !option || !!blocked, title: blocked ?? 'เพิ่ม 1' }),
       button('+5', () => add(entry.id, treeClass, 5), { disabled: !option || !!blocked, title: blocked ?? 'เพิ่มสูงสุด 5' })),
     others ? el('div', { className: 'muted', textContent: `${others} แต้มมาจากคลาสอื่น` }) : null,
     errors.length ? el('div', { className: 'warn', textContent: `⚠ ${errors.map((e) => CODES[e.code] ?? e.code).join(', ')}` })
-      : blocked ? el('div', { className: 'why', title: blocked, textContent: CODES[option.code] ?? blocked }) : null,
+      : blocked && !full ? el('div', { className: 'why', title: blocked, textContent: CODES[option.code] ?? blocked }) : null,
     ...s.trees.filter((t) => t.classId === treeClass).flatMap((t) => t.requires).filter((r) => r.anyOfUnlock)
       .map((r) => el('div', { className: 'muted', textContent: `ต้องมีสกิลคลาส level ${r.anyOfUnlock} สักตัว Lv${r.level}` })));
   node.dataset.id = entry.id;
@@ -238,16 +248,17 @@ function card(entry, treeClass, unlock) {
 function renderTree() {
   const classes = report.classes.map((c) => c.id);
   if (!classes.includes(tab)) tab = classes[0] ?? data.classes[0];
-  $('tabs').replaceChildren(...classes.map((c) => button(c, () => { tab = c; renderTree(); }, { className: c === tab ? 'on' : '' })));
+  $('tabs').replaceChildren(...report.classes.map((c) => button(`${c.id} (${c.level})`,
+    () => { tab = c.id; renderTree(); }, { className: c.id === tab ? 'on' : '' })));
 
   const own = data.skills.map((s) => ({ s, tree: s.trees.find((t) => t.classId === tab) })).filter((x) => x.tree && info(x.s.id));
   const unlocks = [...new Set(own.map((x) => x.tree.unlock))].sort((a, b) => a - b);
   const rows = unlocks.map((u) => el('div', { className: 'tier' },
-    el('div', { className: 'label', textContent: `${tab} level ${u}` }),
+    el('div', { className: 'label' }, el('span', { textContent: `${tab} level ${u}` })),
     ...own.filter((x) => x.tree.unlock === u).map((x) => card(info(x.s.id), tab, u))));
   const secrets = tab === 'Bard' ? (build.magicalSecrets ?? []).map(info).filter(Boolean) : [];
   if (secrets.length) {
-    rows.push(el('div', { className: 'tier' }, el('div', { className: 'label', textContent: 'Magical Secrets' }),
+    rows.push(el('div', { className: 'tier' }, el('div', { className: 'label' }, el('span', { textContent: 'Magical Secrets' })),
       ...secrets.map((e) => card(e, 'Bard', 0))));
   }
   $('rows').replaceChildren(...rows);
@@ -294,14 +305,19 @@ function renderDetail() {
     rows.push(el('p', { className: 'muted', textContent: 'กดชื่อสกิลเพื่อดู' }));
   } else {
     rows.push(el('b', { textContent: `${nameOf(entry.id)} · Lv ${entry.level}/${entry.cap}` }));
-    if (entry.now) rows.push(el('p', {}, el('b', { textContent: `ตอนนี้ (Lv${entry.level}): ` }), entry.now));
-    if (entry.next) rows.push(el('p', {}, el('b', { textContent: `ถัดไป (Lv${entry.level + 1}): ` }), entry.next));
+    // The server sends one sentence per level; its parts are shown line by line, changed ones marked.
+    const now = entry.now?.split(' · ') ?? [];
+    const box = (title, lines, name, known) => el('div', { className: name }, el('h3', { textContent: title }),
+      ...lines.map((line) => el('p', { textContent: line, className: known && !known.includes(line) ? 'diff' : '' })));
+    rows.push(el('div', { className: 'compare' },
+      entry.now ? box(`ตอนนี้ (Lv ${entry.level})`, now, 'now') : null,
+      entry.next ? box(`ถัดไป (Lv ${entry.level + 1})`, entry.next.split(' · '), 'next', entry.now ? now : null) : null));
     if (entry.awakeChoices.length) {
       rows.push(el('div', { className: 'muted', textContent: `awake ที่ต้องเลือก${entry.awakeOpen ? '' : ' (ยังไม่เปิด)'}` }));
-      entry.awakeChoices.forEach((text, i) => rows.push(el('div', { className: 'entry' },
+      rows.push(el('div', { className: 'awakes' }, ...entry.awakeChoices.map((text, i) => el('div', { className: 'entry' },
         button(`ทางที่ ${i + 1}`, () => change(() => { build.awakeChoices[entry.id] = i; }),
           { className: build.awakeChoices[entry.id] === i ? 'on' : '' }),
-        el('div', { className: 'muted', textContent: text }))));
+        el('div', { className: 'muted', textContent: text })))));
     }
   }
   $('detail').replaceChildren(...rows);
@@ -333,9 +349,12 @@ function conditions(id) {
     }
     return el('label', {}, label, input);
   });
-  const count = Object.keys(current).length;
+  const summary = CONDITIONS.filter(([field]) => current[field] !== undefined).map(([field, label, kind]) =>
+    kind === 'check' ? label : `${label} ${kind === 'percent' ? current[field] / 100 : current[field]}`);
   const node = el('details', { open: openConditions.has(id) },
-    el('summary', { textContent: count ? `เงื่อนไข (${count})` : 'เงื่อนไข: ค่าปริยาย' }), ...rows);
+    el('summary', {
+      textContent: summary.length ? `เงื่อนไข (${summary.length}/${CONDITIONS.length}): ${summary.join(', ')}` : 'เงื่อนไข: ค่าปริยาย',
+    }), ...rows);
   node.addEventListener('toggle', () => (node.open ? openConditions.add(id) : openConditions.delete(id)));
   return node;
 }
@@ -480,7 +499,18 @@ async function init() {
   }
   $('name').addEventListener('change', () => change(() => { build.name = $('name').value; }));
   $('save').addEventListener('click', save);
-  $('reset').addEventListener('click', () => change(() => { build = FIRST(); detail = null; }));
+  // Starting over throws the build away, so it takes a second click.
+  let armed = 0;
+  $('reset').addEventListener('click', () => {
+    const disarm = () => { clearTimeout(armed); armed = 0; $('reset').textContent = 'เริ่มใหม่'; };
+    if (!armed) {
+      $('reset').textContent = 'กดอีกครั้งเพื่อล้าง build';
+      armed = setTimeout(disarm, 4000);
+      return;
+    }
+    disarm();
+    change(() => { build = FIRST(); detail = null; });
+  });
   $('load').addEventListener('change', async () => {
     const file = $('load').files[0];
     if (file) await load(await file.text());

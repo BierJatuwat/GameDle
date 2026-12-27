@@ -7,6 +7,7 @@ const ctx = canvas.getContext('2d');
 const HEX = 38; // centre to corner
 const W = Math.sqrt(3) * HEX;
 const FLASH_MS = 600;
+const SHARPNESS = 2; // canvas pixels per drawn unit, so the scaled-up board stays crisp
 
 const STATUS = {
   stun: 'มึน', knockdown: 'ล้ม', hold: 'ตรึง', sleep: 'หลับ', daze: 'เหม่อ', dance: 'เต้น', blind: 'บอด',
@@ -124,13 +125,16 @@ function drawUnit(unit) {
 }
 
 function draw() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.clearRect(0, 0, canvas.width / SHARPNESS, canvas.height / SHARPNESS);
   for (let row = 0; row < board.rows; row++) {
     for (let col = 0; col < board.cols; col++) {
       const { x, y } = centre({ col, row });
       hexPath(x, y, HEX - 1);
-      ctx.fillStyle = row < board.playerRows ? '#222a3d' : '#33262a';
+      ctx.fillStyle = row < board.playerRows ? '#131d2e' : '#2a161d';
       ctx.fill();
+      ctx.strokeStyle = '#2d303d';
+      ctx.lineWidth = 1;
+      ctx.stroke();
     }
   }
   if (!fight) return;
@@ -206,9 +210,13 @@ function showLog() {
   for (let i = state.index - 1; i >= 0 && lines.length < 8; i--) {
     const e = fight.events[i];
     const line = describe(e);
-    if (line) lines.push(`${seconds(e.t)}  ${line}`);
+    if (line) lines.push({ t: e.t, type: e.type, line });
   }
-  $('log').replaceChildren(...lines.map((line) => Object.assign(document.createElement('li'), { textContent: line })));
+  $('log').replaceChildren(...lines.map(({ t, type, line }) => {
+    const item = Object.assign(document.createElement('li'), { className: type });
+    item.append(Object.assign(document.createElement('time'), { textContent: `${seconds(t)}s` }), line);
+    return item;
+  }));
 }
 
 function table(title, head, rows) {
@@ -233,18 +241,35 @@ function showSummary() {
   const s = fight.summary;
   const outcome = fight.outcome === 'victory' ? 'ชนะ' : fight.reason === 'timeout' ? 'แพ้ (หมดเวลา)' : 'แพ้';
   const total = s.dealt.reduce((sum, d) => sum + d.damage, 0);
-  $('summary').replaceChildren(
-    Object.assign(document.createElement('h2'), { textContent: `ผล: ${outcome} ใน ${seconds(fight.durationMs)} วิ` }),
-    table('ดาเมจที่ทำ', ['ที่มา', 'ใช้', 'โดน', 'ดาเมจ', '%'], s.dealt.map((d) =>
-      // A gauge use such as Empowered hits nothing by itself.
-      d.hits ? [skillName(d.source), d.uses, d.hits, d.damage, total ? Math.round((d.damage * 100) / total) : 0]
-        : [skillName(d.source), d.uses, '-', '-', '-'])),
+
+  const end = stateAt(fight.events, fight.durationMs);
+  const all = [...end.units.values()];
+  const hero = all.find((u) => u.side === 'player' && !companions.includes(u.name));
+  const enemies = all.filter((u) => u.side !== 'player');
+  const left = hero ? Math.round((Math.max(0, hero.dead ? 0 : hero.hp) * 100) / hero.maxHp) : 0;
+  $('result').className = fight.outcome === 'victory' ? '' : 'lost';
+  $('result').replaceChildren(
+    Object.assign(document.createElement('b'), { textContent: `ผล: ${outcome} ใน ${seconds(fight.durationMs)} วิ` }),
+    Object.assign(document.createElement('div'), {
+      textContent: `HP เหลือ ${left}% · กำจัดศัตรู ${enemies.filter((u) => u.dead).length}/${enemies.length} ตัว`,
+    }));
+
+  $('dealt').replaceChildren(table('ดาเมจที่ทำ', ['ที่มา', 'ใช้', 'โดน', 'ดาเมจ', '%'], s.dealt.map((d) =>
+    // A gauge use such as Empowered hits nothing by itself.
+    d.hits ? [skillName(d.source), d.uses, d.hits, d.damage, total ? Math.round((d.damage * 100) / total) : 0]
+      : [skillName(d.source), d.uses, '-', '-', '-'])));
+  $('taken').replaceChildren(
     table('ดาเมจที่รับ', ['ต้นเหตุ', 'โดน', 'ดาเมจ', 'โล่รับ'], s.taken.map((d) =>
       [`${d.attacker}: ${skillName(d.source)}`, d.hits, d.damage, d.absorbed])),
     table('สาเหตุที่ตาย', ['ตัวละคร', 'เวลา', 'โดนอะไร', 'ดาเมจ'], s.deaths.map((d) =>
-      [d.name, seconds(d.t), d.attacker ? `${d.attacker}: ${skillName(d.source)}` : '-', d.amount])),
-    table('สกิลที่ไม่เคยใช้', ['สกิล', 'เหตุผล'], s.unused.map((u) => [skillName(u.skill), REASON[u.reason]])),
-  );
+      [d.name, seconds(d.t), d.attacker ? `${d.attacker}: ${skillName(d.source)}` : '-', d.amount])));
+  $('unused').replaceChildren(
+    table('สกิลที่ไม่เคยใช้', ['สกิล', 'เหตุผล'], s.unused.map((u) => [skillName(u.skill), REASON[u.reason]])));
+}
+
+function openPanel(name) {
+  for (const b of $('panels').children) b.classList.toggle('on', b.dataset.panel === name);
+  for (const p of document.querySelectorAll('.panel')) p.hidden = p.id !== name;
 }
 
 function refresh() {
@@ -254,7 +279,11 @@ function refresh() {
   $('clock').textContent = `${seconds(time)} / ${seconds(fight.durationMs)} วิ`;
   $('play').textContent = playing ? 'หยุด' : 'เล่น';
   showLog();
-  $('summary').hidden = time < fight.durationMs;
+  // The result and its tables stay closed until the replay reaches the end.
+  const done = time >= fight.durationMs;
+  $('result').hidden = !done;
+  for (const b of $('panels').children) b.disabled = !done && b.dataset.panel !== 'log';
+  if (!done) openPanel('log');
 }
 
 function seek(t) {
@@ -298,6 +327,8 @@ async function start(event) {
     return;
   }
   board = fight.board;
+  $('caption').textContent = `ด่าน ${$('stage').value} · seed ${$('seed').value} · สนาม ${board.cols}×${board.rows}`;
+  openPanel('log');
   $('seek').max = fight.durationMs;
   $('seek').disabled = $('play').disabled = false;
   showSummary();
@@ -313,10 +344,14 @@ async function init() {
   $('build').replaceChildren(...builds.map((b) => new Option(
     `${b.id}: ${b.skills.map((s) => `${skillName(s.id)} Lv${s.level}`).join(', ')}${b.companion ? ` + ${b.companion}` : ''}`, b.id)));
 
-  canvas.width = Math.ceil(W * (board.cols + 0.5)) + 16;
-  canvas.height = Math.ceil(HEX * (1.5 * board.rows + 0.5)) + 16;
+  canvas.width = (Math.ceil(W * (board.cols + 0.5)) + 16) * SHARPNESS;
+  canvas.height = (Math.ceil(HEX * (1.5 * board.rows + 0.5)) + 16) * SHARPNESS;
+  ctx.scale(SHARPNESS, SHARPNESS);
 
   $('setup').addEventListener('submit', start);
+  $('panels').addEventListener('click', (e) => {
+    if (e.target.dataset.panel) openPanel(e.target.dataset.panel);
+  });
   $('play').addEventListener('click', () => {
     if (!playing && time >= fight.durationMs) seek(0);
     playing = !playing;
