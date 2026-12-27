@@ -253,6 +253,12 @@ internal sealed class BattleUnit : IUnitView
 
     public bool NextHitCrit { get; set; }
 
+    /// <summary>The next spell cast is stronger by this much.</summary>
+    public int NextSpellBp { get; set; }
+
+    /// <summary>The skill whose cooldown resets if the next direct hit kills.</summary>
+    public string? ResetOnKill { get; set; }
+
     /// <summary>A direct hit has landed on this unit.</summary>
     public bool Struck { get; set; }
 

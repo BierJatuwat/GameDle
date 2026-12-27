@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -10,7 +11,13 @@ internal sealed class ConditionEvaluator
 {
     private readonly CombatConfig _config;
 
-    public ConditionEvaluator(CombatConfig config) => _config = config;
+    private readonly Func<BattleUnit, bool> _inDanger;
+
+    public ConditionEvaluator(CombatConfig config, Func<BattleUnit, bool> inDanger)
+    {
+        _config = config;
+        _inDanger = inDanger;
+    }
 
     /// <summary>Conditions about the caster and the field, checked before aiming.</summary>
     public bool CasterAllows(BattleUnit caster, EquippedSkill skill, IReadOnlyList<BattleUnit> units)
@@ -46,6 +53,17 @@ internal sealed class ConditionEvaluator
         }
 
         if (c.MpAboveBp is { } mp && (long)caster.Mp * Bp.One <= (long)caster.MaxMp * mp)
+        {
+            return false;
+        }
+
+        if (c.AdjacentEnemiesAtLeast is { } adjacent && units.Count(
+                u => u.Alive && u.Side != caster.Side && u.Cell.DistanceTo(caster.Cell) == 1) < adjacent)
+        {
+            return false;
+        }
+
+        if (c.InDangerArea && !_inDanger(caster))
         {
             return false;
         }

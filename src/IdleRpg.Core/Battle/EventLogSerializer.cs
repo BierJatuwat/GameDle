@@ -138,6 +138,15 @@ public static class EventLogSerializer
                 Field(text, "to", j.To);
                 Field(text, "facing", j.Facing);
                 break;
+            case MobilityEvent m:
+                Type(text, "mobility");
+                Field(text, "unit", m.UnitId);
+                Field(text, "source", Quote(m.SkillId));
+                Field(text, "style", Quote(m.Style.ToString().ToLowerInvariant()));
+                Field(text, "from", m.From);
+                Field(text, "to", m.To);
+                Field(text, "facing", m.Facing);
+                break;
             case DeathEvent death:
                 Type(text, "death");
                 Field(text, "unit", death.UnitId);

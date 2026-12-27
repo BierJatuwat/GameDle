@@ -3,7 +3,11 @@ using System.Collections.Generic;
 namespace IdleRpg.Core;
 
 /// <summary>What a skill is aimed at. Primary is null for area skills.</summary>
-internal sealed record CastAim(BattleUnit? Primary, IReadOnlyList<BattleUnit> Targets, IReadOnlyList<HexCell> Cells, int Facing);
+internal sealed record CastAim(BattleUnit? Primary, IReadOnlyList<BattleUnit> Targets, IReadOnlyList<HexCell> Cells, int Facing)
+{
+    /// <summary>Where a mobility skill moves to, or brings an ally to.</summary>
+    public HexCell? Destination { get; init; }
+}
 
 internal sealed record PendingCast(int SkillIndex, EquippedSkill Skill, CastAim Aim, int ResolveAt);
 
