@@ -17,7 +17,7 @@ public sealed class BuildGenerator
     {
         _data = data;
         _progression = new Progression(data.Skills, data.Combat.Progression, data.ClassTiers);
-        _validator = new BuildValidator(data.Skills, data.ClassTiers, data.Combat, data.Companions);
+        _validator = new BuildValidator(data.Skills, data.ClassTiers, data.Combat, data.Companions, data.Stats);
     }
 
     public static IReadOnlyList<ClassId> Classes { get; } = Enum.GetValues<ClassId>();
@@ -68,6 +68,38 @@ public sealed class BuildGenerator
             ? build
             : throw new InvalidOperationException(
                 $"Generated an illegal build {name}: {string.Join("; ", errors.Select(e => e.Message))}");
+    }
+
+    /// <summary>
+    /// The build at this character level with every point it can pay for spread evenly over these
+    /// stats, cheapest first.
+    /// </summary>
+    public CharacterBuild WithStats(CharacterBuild build, int characterLevel, IReadOnlyList<StatId> focus)
+    {
+        var rules = _data.Stats;
+        var stats = StatAllocation.None;
+        var left = StatRules.Budget(rules, characterLevel);
+        while (true)
+        {
+            var open = focus
+                .Where(id => StatRules.NextCost(rules, stats.Of(id)) is { } cost && cost <= left)
+                .OrderBy(stats.Of)
+                .ToList();
+            if (open.Count == 0)
+            {
+                return build with { CharacterLevel = characterLevel, Stats = stats };
+            }
+
+            left -= StatRules.NextCost(rules, stats.Of(open[0]))!.Value;
+            stats = stats.With(open[0], stats.Of(open[0]) + 1);
+        }
+    }
+
+    /// <summary>A build focused on one to three stats picked at random.</summary>
+    public CharacterBuild WithRandomStats(Pcg32 rng, CharacterBuild build, int characterLevel)
+    {
+        var count = rng.NextInt(1, 3);
+        return WithStats(build, characterLevel, Shuffle(rng, Enum.GetValues<StatId>().ToList()).Take(count).ToList());
     }
 
     /// <summary>

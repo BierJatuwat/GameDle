@@ -41,7 +41,7 @@ public sealed class Simulator
         _data = data;
         _units = new UnitFactory(
             data.Skills, data.ClassStats, data.ClassTiers, data.Combat, new BaseStatCalculator(data.ClassStats),
-            data.Companions);
+            data.Companions, data.Stats);
         _stages = new StageFactory(data.Stage, data.Enemies, data.ClassStats.Common, data.Combat);
     }
 
