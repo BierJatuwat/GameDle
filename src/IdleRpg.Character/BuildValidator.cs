@@ -36,6 +36,10 @@ public static class BuildErrorCodes
     public const string SubclassNotAvailable = "SUBCLASS_NOT_AVAILABLE";
     public const string TooManyGaugeUses = "TOO_MANY_GAUGE_USES";
     public const string GaugeUseNotAvailable = "GAUGE_USE_NOT_AVAILABLE";
+    public const string StatPointsExceeded = "STAT_POINTS_EXCEEDED";
+    public const string StatAboveCap = "STAT_ABOVE_CAP";
+    public const string StatNegative = "STAT_NEGATIVE";
+    public const string CharacterLevelInvalid = "CHARACTER_LEVEL_INVALID";
 }
 
 /// <summary>The one set of build rules, for the UI and the server alike. Returns every problem.</summary>
@@ -53,9 +57,14 @@ public sealed class BuildValidator
     private readonly Progression _progression;
     private readonly CompanionRules _companions;
 
+    private readonly StatConfig? _statRules;
+
+    /// <param name="statRules">Needed for any build that has a character level above 1 or stat points.</param>
     public BuildValidator(
-        IReadOnlyList<SkillDef> skills, ClassTiers tiers, CombatConfig config, CompanionRules? companions = null)
+        IReadOnlyList<SkillDef> skills, ClassTiers tiers, CombatConfig config, CompanionRules? companions = null,
+        StatConfig? statRules = null)
     {
+        _statRules = statRules;
         _companions = companions ?? CompanionRules.None;
         _skills = skills;
         _tiers = tiers;
@@ -98,6 +107,7 @@ public sealed class BuildValidator
             Add(BuildErrorCodes.InvalidJobLevel, $"job level must be from 1 to {rules.JobLevelsPerClassLevel}");
         }
 
+        Stats(build, Add);
         Points(build, Add);
         Secrets(build, Add);
         Skills(build, Add);
@@ -111,6 +121,42 @@ public sealed class BuildValidator
         }
 
         return errors;
+    }
+
+    private void Stats(CharacterBuild build, Action<string, string, string?> add)
+    {
+        if (build.CharacterLevel == 1 && build.Stats == StatAllocation.None)
+        {
+            return;
+        }
+
+        var rules = _statRules
+            ?? throw new InvalidOperationException("This build has stats, and no stat rules were given.");
+        if (build.CharacterLevel < 1 || build.CharacterLevel > rules.MaxCharacterLevel)
+        {
+            add(BuildErrorCodes.CharacterLevelInvalid,
+                $"character level must be from 1 to {rules.MaxCharacterLevel}", null);
+        }
+
+        foreach (StatId stat in Enum.GetValues(typeof(StatId)))
+        {
+            var value = build.Stats.Of(stat);
+            if (value < 0)
+            {
+                add(BuildErrorCodes.StatNegative, $"{stat} is below 0", null);
+            }
+            else if (value > rules.StatCap)
+            {
+                add(BuildErrorCodes.StatAboveCap, $"{stat} is {value}, the most is {rules.StatCap}", null);
+            }
+        }
+
+        var spent = StatRules.Spent(rules, build.Stats);
+        var budget = StatRules.Budget(rules, build.CharacterLevel);
+        if (spent > budget)
+        {
+            add(BuildErrorCodes.StatPointsExceeded, $"{spent} stat points spent, the level gives {budget}", null);
+        }
     }
 
     private void Points(CharacterBuild build, Action<string, string, string?> add)
