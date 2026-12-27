@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -6,6 +7,15 @@ namespace IdleRpg.Core;
 /// <summary>Turns a skill at a level into the skill with its awakes applied, lowest tier first.</summary>
 public static class Awakening
 {
+    /// <summary>The highest upcast rank a learned level has opened: one per awake level reached.</summary>
+    public static int UnlockedRank(int level, IReadOnlyList<int> awakeLevels) => awakeLevels.Count(at => level >= at);
+
+    /// <summary>
+    /// The level a skill fights at when equipped at a rank: no higher than the last level of that rank.
+    /// </summary>
+    public static int LevelAtRank(int level, int rank, IReadOnlyList<int> awakeLevels) =>
+        rank < awakeLevels.Count ? Math.Min(level, awakeLevels[rank] - 1) : level;
+
     public static SkillDef Apply(SkillDef skill, int level, int? choice, IReadOnlyList<int> awakeLevels)
     {
         foreach (var awake in skill.Awakes.OrderBy(a => a.Tier))

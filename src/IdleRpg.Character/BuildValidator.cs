@@ -22,6 +22,7 @@ public static class BuildErrorCodes
     public const string PrereqNotMet = "PREREQ_NOT_MET";
     public const string AboveCap = "ABOVE_CAP";
     public const string TooManyActive = "TOO_MANY_ACTIVE";
+    public const string RankNotUnlocked = "RANK_NOT_UNLOCKED";
     public const string NotEquippable = "NOT_EQUIPPABLE";
     public const string ElementMissing = "ELEMENT_MISSING";
     public const string AwakeChoiceMissing = "AWAKE_CHOICE_MISSING";
@@ -266,8 +267,9 @@ public sealed class BuildValidator
                 add(BuildErrorCodes.ElementMissing, $"'{id}' needs an element", id);
             }
 
+            // Only a skill equipped high enough to use the choice needs it made.
             var choice = skill.Awakes.FirstOrDefault(a => a.Choices.Count > 0);
-            if (choice is not null && level >= rules(choice.Tier) && !build.AwakeChoices.ContainsKey(id))
+            if (choice is not null && EquippedRank(build, id, level) >= choice.Tier && !build.AwakeChoices.ContainsKey(id))
             {
                 add(BuildErrorCodes.AwakeChoiceMissing, $"'{id}' needs its tier {choice.Tier} awake chosen", id);
             }
@@ -282,8 +284,13 @@ public sealed class BuildValidator
                     $"'{chosen.Key}' has no awake choice {chosen.Value}", chosen.Key);
             }
         }
+    }
 
-        int rules(int tier) => _config.Progression.AwakeLevels[tier - 1];
+    // -1 when the skill is not equipped.
+    private int EquippedRank(CharacterBuild build, string id, int level)
+    {
+        var entry = build.Loadout.FirstOrDefault(l => l.SkillId == id);
+        return entry is null ? -1 : entry.Rank ?? Awakening.UnlockedRank(level, _config.Progression.AwakeLevels);
     }
 
     private void Secrets(CharacterBuild build, Action<string, string, string?> add)
@@ -337,6 +344,12 @@ public sealed class BuildValidator
             else if (skill.Kind != SkillKind.Active || build.LevelOf(skill.Id) < 1)
             {
                 add(BuildErrorCodes.NotEquippable, $"'{skill.Id}' is not a learned active skill", skill.Id);
+            }
+            else if (entry.Rank is { } rank
+                && (rank < 0 || rank > Awakening.UnlockedRank(
+                    build.LevelOf(skill.Id), _config.Progression.AwakeLevels)))
+            {
+                add(BuildErrorCodes.RankNotUnlocked, $"'{skill.Id}' has not opened rank {rank}", skill.Id);
             }
         }
     }
