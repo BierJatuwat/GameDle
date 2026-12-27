@@ -279,6 +279,22 @@ internal sealed class ShieldPerHitHandler : IEffectHandler
     }
 }
 
+/// <summary>The caster gains a share of its own max HP as shield for every target the skill reaches.</summary>
+internal sealed class HpShieldPerHitHandler : IEffectHandler
+{
+    public const string Name = "hpShieldPerHit";
+
+    public bool PerCast(EffectDef effect) => false;
+
+    public bool CanUse(EffectContext context, EffectDef effect) => true;
+
+    public void Apply(EffectContext context, EffectDef effect)
+    {
+        var rule = (CustomEffect)effect;
+        context.HpShieldPerHit(context.Param(rule, "bp"), context.Param(rule, "durationMs"));
+    }
+}
+
 /// <summary>Spends every Inspiration charge on one blow.</summary>
 internal sealed class GrandFinaleHandler : IEffectHandler
 {
