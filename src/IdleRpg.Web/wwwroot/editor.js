@@ -26,6 +26,7 @@ const CONDITIONS = [
   ['minTargets', 'โดนอย่างน้อย (เป้า)', 'number'], ['targetHasStatus', 'เป้าติดสถานะ', 'status'],
   ['targetLacksStatus', 'เป้าไม่ติดสถานะ', 'status'], ['enemyCastingBig', 'ศัตรูกำลังร่ายท่าใหญ่', 'check'],
   ['bossOnly', 'ใช้กับบอสเท่านั้น', 'check'],
+  ['adjacentEnemiesAtLeast', 'ศัตรูติดตัวอย่างน้อย (ตัว)', 'number'], ['inDangerArea', 'ยืนในพื้นที่อันตราย', 'check'],
 ];
 
 let data;

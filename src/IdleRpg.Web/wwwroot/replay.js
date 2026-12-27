@@ -1,6 +1,8 @@
 // Turns the event log into what is on screen at a moment. No game rules live here: every value
 // comes from an event.
 
+export const MOVE_SHOW_MS = 350;
+
 export function emptyState() {
   return { index: 0, units: new Map(), areas: new Map(), casts: new Map() };
 }
@@ -17,6 +19,11 @@ export function apply(state, e) {
       break;
     case 'move':
       u.move = { from: e.from, start: e.t, ms: e.durationMs };
+      u.cell = e.to;
+      break;
+    case 'mobility':
+      // How long the move is drawn is only for the eye; the rules moved the unit at once.
+      u.move = { from: e.from, start: e.t, ms: MOVE_SHOW_MS, style: e.style };
       u.cell = e.to;
       break;
     case 'jump':

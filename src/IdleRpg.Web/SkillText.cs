@@ -30,10 +30,33 @@ public static class SkillText
             parts.Add(string.Join(", ", use));
         }
 
+        if (skill.Mobility is { } mobility)
+        {
+            parts.Add(Mobility(mobility));
+        }
+
         parts.AddRange(skill.Effects.Select(e => Effect(e, level)));
         parts.AddRange(skill.SelfEffects.Select(e => "ตัวเอง: " + Effect(e, level)));
         parts.AddRange(skill.Traits.Select(Trait));
         return string.Join(" · ", parts);
+    }
+
+    private static string Mobility(MobilityDef m)
+    {
+        var how = m.Mode switch
+        {
+            MobilityMode.SafeCell => (m.Style == MobilityStyle.Roll ? "กลิ้ง" : "วาร์ป") + "ไปช่องที่ปลอดภัย",
+            MobilityMode.DashLine => "พุ่งเป็นเส้นตรงผ่านศัตรู",
+            MobilityMode.LeapToCluster => "กระโดดไปจุดที่ศัตรูรอบมากสุด",
+            _ => "ดึงเพื่อนมาข้างตัว ถ้าไม่มีใครใช้กับตัวเอง",
+        };
+        var when = m.Purpose switch
+        {
+            MobilityPurpose.Escape => "ใช้หนี",
+            MobilityPurpose.Engage => "ใช้เข้าหา",
+            _ => "ใช้ช่วยเพื่อน",
+        };
+        return $"{when}: {how}" + (m.Carry > 0 ? $" พาเพื่อนที่ติดตัวไป {m.Carry} คน" : "");
     }
 
     private static string Percent(long bp) => (bp / 100m).ToString("0.##", CultureInfo.InvariantCulture) + "%";
@@ -160,6 +183,7 @@ public static class SkillText
             "massHeal" => "ฮีลเต็มหลอดให้พวกเดียวกัน",
             "resetCooldowns" => "รีเซ็ต cooldown",
             "shieldPerHit" => $"ได้โล่ {Percent(P("bp"))} ต่อเป้าที่โดน นาน {Seconds(P("durationMs"))}",
+            "hpShieldPerHit" => $"ได้โล่ {Percent(P("bp"))} ของ HP ต่อเป้าที่โดน นาน {Seconds(P("durationMs"))}",
             "grandFinale" => $"ใช้ชาร์จทั้งหมด ดาเมจ {Percent(Scaled("base", "perLevel"))} +{Percent(P("perCharge"))} ต่อชาร์จ",
             "randomStatus" => "ติดสถานะสุ่ม: ช้า บอด หรือมึน",
             "powerStun" => $"มึน {Seconds(P("durationMs"))} แน่นอนถ้า HP ต่ำกว่า {Percent(P("thresholdBp"))} ไม่งั้นโอกาส {Percent(P("chanceBp"))}",
@@ -219,6 +243,15 @@ public static class SkillText
         "glowNote" => "ตีเป้าที่เรืองแสงได้โน้ต",
         "shieldToHeal" => "โล่ที่เหลือกลายเป็นฮีล",
         "castBeforeBigHit" => "ใช้ดักก่อนโดนท่าใหญ่",
+        "carryAllies" => $"พาเพื่อนได้ {t.Value} คน",
+        "resetOnNextHitKill" => "โจมตีครั้งถัดไปฆ่าได้ ใช้ซ้ำได้ทันที",
+        "cooldownOnKillBp" => $"ฆ่าได้ cooldown เหลือ {Percent(t.Value)}",
+        "refundMpOnDodge" => "หลบท่าใหญ่สำเร็จได้ MP คืน",
+        "pushAtOrigin" => $"ผลักศัตรูรอบจุดเดิม {t.Value} ช่อง",
+        "selfShareBp" => $"ตัวเองได้โล่ {Percent(t.Value)} ของที่ให้เพื่อน",
+        "gainCharge" => $"ได้ Inspiration {t.Value} ประจุ",
+        "dazeAtOrigin" => $"ศัตรูรอบจุดเดิมมึนงง {Seconds(t.Value)}",
+        "nextSpellBp" => $"เวทถัดไปแรงขึ้น {Percent(t.Value)}",
         _ => t.Name,
     };
 
