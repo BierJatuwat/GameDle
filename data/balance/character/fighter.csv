@@ -80,7 +80,7 @@ improved-critical,capacityPerRank,0,,flat
 whirlwind,cooldown,8000,,ms
 whirlwind,mp,8,,flat
 whirlwind,castTime,0,,ms
-whirlwind,damage,18000,2000,bp
+whirlwind,damage,25200,2800,bp
 whirlwind,damage.hits,1,,flat
 whirlwind,capacity,18,,flat
 whirlwind,capacityPerRank,2,,flat
@@ -92,7 +92,7 @@ execute,cooldown,10000,,ms
 execute,mp,9,,flat
 execute,castTime,0,,ms
 execute,doubleBelowHp,3000,,bp
-execute,damage,30000,3000,bp
+execute,damage,48000,4800,bp
 execute,damage.hits,1,,flat
 execute,capacity,22,,flat
 execute,capacityPerRank,2,,flat
@@ -102,7 +102,7 @@ extra-attack,capacityPerRank,0,,flat
 sunder-armor,cooldown,10000,,ms
 sunder-armor,mp,11,,flat
 sunder-armor,castTime,0,,ms
-sunder-armor,damage,25000,2500,bp
+sunder-armor,damage,47500,4750,bp
 sunder-armor,damage.hits,1,,flat
 sunder-armor,armor,-2500,0,bp
 sunder-armor,armor.duration,6000,,ms
@@ -131,7 +131,7 @@ bulwark,capacityPerRank,2,,flat
 earthshaker,cooldown,12000,,ms
 earthshaker,mp,14,,flat
 earthshaker,castTime,0,,ms
-earthshaker,damage,45000,4500,bp
+earthshaker,damage,81000,8100,bp
 earthshaker,damage.hits,1,,flat
 earthshaker,knockdown.duration,1500,,ms
 earthshaker,knockdown.value,0,,bp
@@ -145,7 +145,7 @@ survivor,capacityPerRank,0,,flat
 thousand-cuts,cooldown,14000,,ms
 thousand-cuts,mp,15,,flat
 thousand-cuts,castTime,0,,ms
-thousand-cuts,damage,11000,1100,bp
+thousand-cuts,damage,19800,2000,bp
 thousand-cuts,damage.hits,8,,flat
 thousand-cuts,capacity,36,,flat
 thousand-cuts,capacityPerRank,2,,flat
@@ -190,7 +190,7 @@ crashing-leap,capacity,22,,flat
 crashing-leap,capacityPerRank,2,,flat
 crashing-leap,range,4,,flat
 crashing-leap,radius,1,,flat
-crashing-leap,damage,24000,2600,bp
+crashing-leap,damage,33600,3650,bp
 crashing-leap,damage.hits,1,,flat
 crashing-leap,slow.duration,2000,,ms
 crashing-leap,slow.value,3000,,bp
@@ -208,12 +208,12 @@ piercing-shot,mp,5,,flat
 piercing-shot,castTime,0,,ms
 piercing-shot,capacity,12,,flat
 piercing-shot,capacityPerRank,2,,flat
-piercing-shot,damage,11000,1300,bp
+piercing-shot,damage,19800,2350,bp
 piercing-shot,damage.hits,1,,flat
 arrow-rain,cooldown,8000,,ms
 arrow-rain,mp,8,,flat
 arrow-rain,castTime,0,,ms
 arrow-rain,capacity,18,,flat
 arrow-rain,capacityPerRank,2,,flat
-arrow-rain,damage,18000,2000,bp
+arrow-rain,damage,32400,3600,bp
 arrow-rain,damage.hits,1,,flat

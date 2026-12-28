@@ -1,11 +1,11 @@
 id,param,base,perLevel,unit
-backstab,cooldown,4000,,ms
-backstab,mp,3,,flat
+backstab,cooldown,2500,,ms
+backstab,mp,2,,flat
 backstab,castTime,0,,ms
 backstab,awake2.choice1.hits,2,,flat
 backstab,awake2.choice1.damageScale,5000,,bp
 backstab,awake2.choice2.armorPierceBp,5000,,bp
-backstab,damage,13000,1600,bp
+backstab,damage,9500,1150,bp
 backstab,damage.hits,1,,flat
 backstab,capacity,6,,flat
 backstab,capacityPerRank,2,,flat
@@ -80,7 +80,7 @@ rupture,capacityPerRank,2,,flat
 shadow-step,cooldown,10000,,ms
 shadow-step,mp,8,,flat
 shadow-step,castTime,0,,ms
-shadow-step,damage,20000,2200,bp
+shadow-step,damage,28000,3100,bp
 shadow-step,damage.hits,1,,flat
 shadow-step,capacity,14,,flat
 shadow-step,capacityPerRank,2,,flat
@@ -91,7 +91,7 @@ assassinate,cooldown,12000,,ms
 assassinate,mp,9,,flat
 assassinate,castTime,0,,ms
 assassinate,critBeforeMs,5000,,ms
-assassinate,damage,33000,3300,bp
+assassinate,damage,52800,5300,bp
 assassinate,damage.hits,1,,flat
 assassinate,capacity,16,,flat
 assassinate,capacityPerRank,2,,flat
@@ -104,7 +104,7 @@ toxic-cloud,castTime,0,,ms
 toxic-cloud,area.duration,6000,,ms
 toxic-cloud,area.interval,1000,,ms
 toxic-cloud,area.poison.duration,8000,,ms
-toxic-cloud,area.poison.value,0,500,bp
+toxic-cloud,area.poison.value,0,650,bp
 toxic-cloud,area.poison.chance,10000,0,bp
 toxic-cloud,capacity,19,,flat
 toxic-cloud,capacityPerRank,2,,flat
@@ -137,7 +137,7 @@ death-strike,cooldown,16000,,ms
 death-strike,mp,15,,flat
 death-strike,castTime,0,,ms
 death-strike,stealthOnKillMs,2000,,ms
-death-strike,damage,90000,9000,bp
+death-strike,damage,144000,14400,bp
 death-strike,damage.hits,1,,flat
 death-strike,capacity,27,,flat
 death-strike,capacityPerRank,2,,flat

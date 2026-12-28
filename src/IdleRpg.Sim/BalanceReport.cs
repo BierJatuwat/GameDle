@@ -93,6 +93,7 @@ public static class BalanceReport
         Weapons(text, data);
         Stats(text, data);
         Styles(text, data);
+        Planned(text, data);
         DamagePerCapacity(text, data);
         Skills(text, data, percentiles);
         Ranking(text, data, levels);
@@ -175,7 +176,7 @@ public static class BalanceReport
         }
 
         text.Append("## อาวุธ (weapon)\n\n");
-        text.Append("build คลาสเดียวชุดเดียวกัน: อาวุธเดิมลง STR หมด เทียบกับธนูลง DEX หมด · ด่านสูงสุดเฉลี่ยต่อ preset\n\n");
+        text.Append("build คลาสเดียว ลงแต้มตามอาวุธที่ถือ: อาวุธเดิมลง STR หมด เทียบกับธนูลง DEX หมด · ด่านสูงสุดเฉลี่ยต่อ preset\n\n");
         var presets = rows.Select(r => r.Group.Split(':')[2]).Distinct().ToList();
         foreach (var level in rows.GroupBy(r => r.Study))
         {
@@ -189,6 +190,33 @@ public static class BalanceReport
                     row.AddRange(group.Select(r => N(r.Value)));
                     return (IReadOnlyList<string>)row;
                 }));
+        }
+    }
+
+    private static void Planned(StringBuilder text, BalanceData data)
+    {
+        var rows = data.Studies.Where(s => s.Study.StartsWith(Balance.PlannedStudy + "-", StringComparison.Ordinal))
+            .ToList();
+        if (rows.Count == 0)
+        {
+            return;
+        }
+
+        text.Append("## แบบการลงแต้ม (plannedStyle)\n\n");
+        text.Append("คลาสเดียว ไม่ใช้ธนู เลือกเป้าหมายก่อนแล้วลงแต้มตาม: heavy สกิลดาเมจท้ายต้น 3 ตัว, ");
+        text.Append("light สกิลต้นต้น 8 ตัว · คะแนน, ด่านสูงสุดเฉลี่ยต่อ preset และจำนวนสกิลที่ใส่\n\n");
+        var measures = rows.Select(r => r.Group.Split(':')[2]).Distinct().ToList();
+        foreach (var level in rows.GroupBy(r => r.Study))
+        {
+            text.Append($"### class level {level.Key.Split('L')[1]} (build: {N(level.First().Builds)})\n\n");
+            var head = new List<string> { "คลาส", "สาย" };
+            head.AddRange(measures.Select(m => m == "score" ? "คะแนน" : m == "skills" ? "จำนวนสกิล" : m));
+            Table(text, head, level.GroupBy(r => string.Join(':', r.Group.Split(':').Take(2))).Select(group =>
+            {
+                var row = group.Key.Split(':').ToList();
+                row.AddRange(group.Select(r => N(r.Value)));
+                return (IReadOnlyList<string>)row;
+            }));
         }
     }
 

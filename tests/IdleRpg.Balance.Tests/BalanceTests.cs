@@ -20,8 +20,10 @@ public class BalanceTests
     [Fact]
     public void The_same_seed_gives_the_same_report_whatever_the_thread_count()
     {
-        var first = new Balance(Data).Run(Small);
-        var second = new Balance(Data).Run(Small with { Threads = 1 });
+        // Only sameness is checked, so the stages may stop low.
+        var options = Small with { MaxStage = 5 };
+        var first = new Balance(Data).Run(options);
+        var second = new Balance(Data).Run(options with { Threads = 1 });
 
         Assert.Equal(BalanceReport.Save(first), BalanceReport.Save(second));
         Assert.Equal(BalanceReport.Markdown(first, "notes"), BalanceReport.Markdown(second, "notes"));
@@ -102,8 +104,8 @@ public class BalanceTests
     [Fact]
     public void Roles_are_measured_apart_for_total_and_effective_healing_and_hard_and_other_control()
     {
-        var data = new Balance(Data).Run(Small);
-        List<StudyRow> Of(string study) => data.Studies.Where(s => s.Study == study).ToList();
+        var rows = new Balance(Data).Roles(Small).ToList();
+        List<StudyRow> Of(string study) => rows.Where(s => s.Study == study).ToList();
 
         Assert.All(Of(Balance.RoleStageStudy), r => Assert.True(r.Value >= 1));
         foreach (var level in new[] { "L5", "L10" })

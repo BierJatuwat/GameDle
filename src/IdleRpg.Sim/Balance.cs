@@ -133,6 +133,8 @@ public sealed partial class Balance
         studies.AddRange(StatEffects(options));
         progress?.Invoke("loadout styles");
         studies.AddRange(Styles(options));
+        progress?.Invoke("planned styles");
+        studies.AddRange(PlannedStyles(options));
         progress?.Invoke("damage per capacity");
         studies.AddRange(DamagePerCapacity(options));
         return new BalanceData(options.Seed, options.BuildsPerLevel, options.Fights, Presets, results, studies)
@@ -145,8 +147,8 @@ public sealed partial class Balance
     private CharacterBuild Statted(BalanceOptions options, Pcg32 rng, int level, CharacterBuild build) =>
         options.RandomStats ? _generator.WithRandomStats(rng, build, options.CharacterLevels[level]) : build;
 
-    // The same single-class builds with no stats, then with every point in one stat at a time.
-    private IEnumerable<StudyRow> StatEffects(BalanceOptions options)
+    /// <summary>The same single-class builds with no stats, then with every point in one stat at a time.</summary>
+    public IEnumerable<StudyRow> StatEffects(BalanceOptions options)
     {
         var classes = BuildGenerator.Classes;
         foreach (var level in new[] { 5, 10 })
@@ -433,8 +435,8 @@ public sealed partial class Balance
     private static readonly string[] Measures =
         { "damage", "healTotal", "healEffective", "controlHard", "controlOther", "defense", "defenseCapped" };
 
-    // A pure class built toward one role, measured by what that role does in a squad fight.
-    private IEnumerable<StudyRow> Roles(BalanceOptions options)
+    /// <summary>A pure class built toward one role, measured by what that role does in a squad fight.</summary>
+    public IEnumerable<StudyRow> Roles(BalanceOptions options)
     {
         foreach (var level in new[] { 5, 10 })
         {

@@ -43,10 +43,11 @@ public class BalanceStatTests
     [Fact]
     public void The_stat_study_covers_every_class_and_stat()
     {
-        var data = new Balance(Data).Run(Options with
-        {
-            BuildsPerLevel = 10, Fights = 2, Levels = new[] { 1, 5 }, StudyBuilds = 2,
-        });
+        var options = Options with { Fights = 2, StudyBuilds = 2 };
+        var rows = new Balance(Data).StatEffects(options).ToList();
+        var data = new BalanceData(
+            options.Seed, options.BuildsPerLevel, options.Fights, new[] { "squad" },
+            Array.Empty<BuildResult>(), rows);
 
         foreach (var level in new[] { "stat-L5", "stat-L10" })
         {

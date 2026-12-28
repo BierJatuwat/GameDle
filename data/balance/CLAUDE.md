@@ -16,4 +16,4 @@ dotnet run -c Release --project src/IdleRpg.Sim -- gate
 dotnet run -c Release --project src/IdleRpg.Sim -- balance --out ../after
 dotnet run -c Release --project src/IdleRpg.Sim -- compare --before ../before/balance.json --after ../after/balance.json
 ```
-แนบผล compare ใน PR `gate` มี 1 ข้อที่ไม่ผ่านอยู่แล้ว (single, Sorcerer) ดู `docs/shared/07-decisions.md`
+แนบผล compare ใน PR `gate` ต้องผ่านครบ 4 ข้อ

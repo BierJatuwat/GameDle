@@ -9,6 +9,31 @@ namespace IdleRpg.Core;
 /// </summary>
 internal sealed partial class Battle
 {
+    /// <summary>
+    /// What a path for the unit must keep out of, or null when nothing on the board is dangerous to
+    /// it now, so the search does not ask cell by cell.
+    /// </summary>
+    private Func<HexCell, bool>? DangerousGround(BattleUnit unit)
+    {
+        foreach (var other in _units)
+        {
+            if (other.Alive && other.Side != unit.Side && other.Casting is { } cast && cast.Skill.Def.IsBig)
+            {
+                return c => Barred(unit, c);
+            }
+        }
+
+        foreach (var area in _areas)
+        {
+            if (Hazardous(area, unit))
+            {
+                return c => Barred(unit, c);
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>Whether moving to the cell would take the unit into ground it is not yet in.</summary>
     private bool Barred(BattleUnit unit, HexCell cell) =>
         BigCastBars(unit, cell) || (!unit.PushingThrough && HazardBars(unit, cell));
