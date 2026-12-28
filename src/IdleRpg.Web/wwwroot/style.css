@@ -125,6 +125,9 @@ aside { display: flex; flex-direction: column; gap: 16px; background: var(--low)
 #log .mend { color: var(--success); }
 #log .whiff { color: var(--ink-soft); }
 #log li.castStart { color: var(--warning); }
+#log li.tagged { cursor: pointer; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.tag { font-size: 11px; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; color: var(--ink-soft); }
 #log li.end { color: var(--success); font-weight: 600; }
 .panel h2 { font: 500 12px var(--mono); color: var(--ink-soft); }
 table { border-collapse: collapse; width: 100%; margin-bottom: 16px; font-size: 12px; background: var(--container); border: 1px solid var(--line); }

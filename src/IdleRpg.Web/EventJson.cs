@@ -13,9 +13,18 @@ public static class EventJson
         Converters = { new CellConverter(), new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
     };
 
-    public static JsonObject Write(BattleEvent e)
+    public static JsonObject Write(BattleEvent e) => Write(e, null);
+
+    /// <summary>With a registry, a hit also carries the names of its tags.</summary>
+    public static JsonObject Write(BattleEvent e, TagRegistry? registry)
     {
         var node = JsonSerializer.SerializeToNode(e, e.GetType(), Options)!.AsObject();
+        node.Remove("tags");
+        if (registry != null && e is DamageEvent hit)
+        {
+            node["tags"] = JsonSerializer.SerializeToNode(TagText.Of(registry, hit.Tags), Options);
+        }
+
         var name = e.GetType().Name;
         node["type"] = char.ToLowerInvariant(name[0]) + name[1..^"Event".Length];
         return node;

@@ -63,6 +63,7 @@ public sealed class Editor
             id = s.Id,
             name = s.Name,
             passive = s.Kind == SkillKind.Passive,
+            tags = TagText.Card(_data.Combat.Tags, s),
             trees = s.Classes.Select(c => new
             {
                 classId = c.Class.ToString(),
