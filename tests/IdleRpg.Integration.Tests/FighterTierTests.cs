@@ -77,7 +77,7 @@ public class FighterTierTests
     [InlineData(2, SkillTag.Spell, 0)]
     [InlineData(3, SkillTag.Physical, 1)]
     [InlineData(5, SkillTag.Spell, 2)]
-    public void Spellblade_adds_hits_to_the_attack_after_a_skill(int tier, SkillTag kind, int extra)
+    public void Spellblade_adds_hits_to_the_attack_after_a_skill(int tier, string kind, int extra)
     {
         var skill = Stand("cast", Fighter, kind: kind, cooldownMs: 60_000, effects: Damage());
 

@@ -180,9 +180,11 @@ internal sealed partial class Battle
     {
         // A body gets Shepherd through its tag; a bodiless one through its owner's side here.
         var bonus = attacker == state.Owner ? SummonBonusBp(state.Owner) : 0;
+        _summonStrike = true;
         Strike(
             attacker, target, state.Effect.StatsFrom == "casterMax" ? AtkType.Max : AtkType.M, state.StrikeBp, state.Skill.Def.Id,
             damageDealtBp: bonus + state.Skill.SynergyBp);
+        _summonStrike = false;
     }
 
     private int SummonBonusBp(BattleUnit owner)
@@ -285,9 +287,19 @@ internal sealed partial class Battle
                 fallen.Statuses.Clear();
                 fallen.OverTimes.Clear();
                 fallen.Hp = (int)Math.Max(1, Bp.Mul(fallen.MaxHp, bp));
+                var tags = EffectTags(healer, skill.Def.Id, "skill");
                 _events.Add(new CastEvent(
-                    _now, healer.Id, skill.Def.Id, fallen.Id, healer.Facing, new[] { fallen.Cell }));
-                _events.Add(new HealEvent(_now, healer.Id, fallen.Id, skill.Def.Id, fallen.Hp, fallen.Hp) { Offered = fallen.Hp });
+                    _now, healer.Id, skill.Def.Id, fallen.Id, healer.Facing, new[] { fallen.Cell }) { Tags = tags });
+                _events.Add(new HealEvent(_now, healer.Id, fallen.Id, skill.Def.Id, fallen.Hp, fallen.Hp)
+                {
+                    Offered = fallen.Hp,
+                    Tags = tags,
+                });
+                if (Listening(healer, fallen))
+                {
+                    Raise(healer, fallen, OnCast, tags);
+                    Raise(healer, fallen, OnHealed, tags);
+                }
                 return true;
             }
         }
@@ -370,6 +382,10 @@ internal sealed partial class Battle
 
         unit.Hp -= cost;
         action.DamageBonusBp += trade.Value;
+        if (Listening(unit, unit))
+        {
+            Raise(unit, null, OnHpPaid, EffectTags(unit, skill.Id, "skill"));
+        }
     }
 
     private void CastStartingSkills()

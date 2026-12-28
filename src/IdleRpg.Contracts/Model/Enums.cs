@@ -8,11 +8,6 @@ public enum SkillCategory { AoeDamage, SingleDamage, Finisher, Heal, Control, Bu
 
 public enum NoteType { Attack, Heal, Control, Buff }
 
-public enum SkillTag
-{
-    Spell, Physical, Fire, Cold, Lightning, Radiant, Necrotic, Thunder, Force, Psychic, Poison,
-}
-
 public enum Affects { Enemies, Allies, Self, Summons, Owner }
 
 public enum ShapeType { Single, Circle, Cone, Line, Wall, Chain }

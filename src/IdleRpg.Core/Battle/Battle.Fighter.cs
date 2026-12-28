@@ -42,7 +42,7 @@ internal sealed partial class Battle
     {
         if (unit.Passive("spellblade") is not null)
         {
-            unit.Spellblade = skill.Tags.Contains(SkillTag.Spell);
+            unit.Spellblade = skill.Tags.Contains("spell");
         }
     }
 

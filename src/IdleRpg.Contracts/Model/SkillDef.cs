@@ -40,7 +40,7 @@ public sealed record SkillDef(
     int MaxLevel,
     SkillCategory? Category,
     NoteType? NoteType,
-    IReadOnlyList<SkillTag> Tags,
+    IReadOnlyList<string> Tags,
     int CooldownMs,
     int CastTimeMs,
     bool IsBig,

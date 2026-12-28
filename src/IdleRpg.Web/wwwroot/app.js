@@ -335,17 +335,33 @@ function describe(e) {
   }
 }
 
+// Hits whose tags are open, by their place in the event list.
+const opened = new Set();
+
+// The list is redrawn as the fight plays, so the press is heard by the list and taken as it goes down.
+$('log').addEventListener('pointerdown', (e) => {
+  const line = e.target.closest('li.tagged');
+  if (!line) return;
+  const index = Number(line.dataset.index);
+  if (!opened.delete(index)) opened.add(index);
+  showLog();
+});
+
 function showLog() {
   const lines = [];
   for (let i = state.index - 1; i >= 0 && lines.length < 8; i--) {
     const e = fight.events[i];
     const parts = describe(e);
-    if (parts) lines.push({ t: e.t, type: e.type, parts });
+    if (parts) lines.push({ i, t: e.t, type: e.type, parts, tags: e.tags });
   }
-  $('log').replaceChildren(...lines.map(({ t, type, parts }) => el('li', { className: type },
+  $('log').replaceChildren(...lines.map(({ i, t, type, parts, tags }) => el('li',
+    { className: tags ? `${type} tagged` : type, title: tags ? 'กดเพื่อดู tag' : '' },
     el('time', { textContent: `${seconds(t)}s` }),
     el('p', {}, ...parts.map((part) => (typeof part === 'string' ? part
-      : el('span', { className: part[1], textContent: part[0] })))))));
+      : el('span', { className: part[1], textContent: part[0] }))),
+    ...(tags && opened.has(i) ? [el('span', { className: 'tags' },
+      ...tags.map((tag) => el('span', { className: 'tag', title: tag.axisName, textContent: tag.name })))] : [])))));
+  [...$('log').children].forEach((node, n) => { node.dataset.index = lines[n].i; });
   tabLabel('log', `เหตุการณ์ล่าสุด (${lines.length})`);
 }
 
@@ -459,6 +475,7 @@ async function start(event) {
   event.preventDefault();
   $('error').textContent = '';
   try {
+    opened.clear();
     fight = await json('/api/battle', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

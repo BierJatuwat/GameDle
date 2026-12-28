@@ -42,6 +42,7 @@ internal static class EnemyParser
         {
             Category = o.Has("category") ? o.Enum<SkillCategory>("category") : (SkillCategory?)null,
             AllyHpBelowBp = o.Has("allyHpBelowBp") ? o.Int("allyHpBelowBp") : (int?)null,
+            Tags = o.Has("tags") ? o.StringList("tags") : new[] { "physical" },
         };
     }
 }

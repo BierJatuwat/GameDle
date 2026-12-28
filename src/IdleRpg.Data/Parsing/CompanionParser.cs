@@ -48,6 +48,9 @@ internal static class CompanionParser
             o.Has("category") ? o.Enum<SkillCategory>("category") : (SkillCategory?)null,
             o.Ms("cooldownMs"),
             SkillParser.Targeting(o)!,
-            o.Objects("effects", EffectParser.Parse));
+            o.Objects("effects", EffectParser.Parse))
+        {
+            Tags = o.Has("tags") ? o.StringList("tags") : new[] { "physical" },
+        };
     }
 }

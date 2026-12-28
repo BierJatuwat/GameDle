@@ -40,7 +40,7 @@ public sealed record EquippedSkill(
     public int SynergyBp { get; init; }
 
     /// <summary>The player's element for a passive that asks for one.</summary>
-    public SkillTag? Element { get; init; }
+    public string? Element { get; init; }
 }
 
 /// <summary>
@@ -63,11 +63,18 @@ public sealed record UnitSpec(
     /// <summary>How much weaker its direct P hits are while an enemy stands beside it.</summary>
     public int CrowdedPenaltyBp { get; init; }
 
+    /// <summary>The group of the weapon held, for tags; null to go by the attack range.</summary>
+    public string? WeaponGroup { get; init; }
+
     /// <summary>Set for a companion; the fight works its stats out from the owner's.</summary>
     public CompanionLink? Companion { get; init; }
 
     public IReadOnlyList<EquippedGauge> Gauges { get; init; } = Array.Empty<EquippedGauge>();
 }
+
+/// <summary>One thing that happened, under every event name it goes by.</summary>
+public sealed record Occurrence(
+    int T, int? DoerId, int? ReceiverId, IReadOnlyList<string> Events, TagSet Tags);
 
 /// <summary>
 /// Units are on the board from the start. Reserves are enemies that enter, in order, whenever
@@ -81,6 +88,9 @@ public sealed record BattleInput(
     int MaxEnemiesOnBoard,
     ulong Seed)
 {
+    /// <summary>Told of every occurrence a trigger could hear. For tests and tools; changes nothing.</summary>
+    public Action<Occurrence>? Observer { get; init; }
+
     /// <summary>Effect handlers; null means the built-in set.</summary>
     public IEffectRegistry? Effects { get; init; }
 

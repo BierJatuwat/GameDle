@@ -90,7 +90,7 @@ public sealed class BattleService
             result.Outcome == BattleOutcome.Victory ? "victory" : "defeat",
             result.Reason == EndReason.Timeout ? "timeout" : "elimination",
             result.DurationMs, _data.Combat.Board,
-            result.Events.Select(EventJson.Write).ToList(), BattleSummary.From(result))
+            result.Events.Select(e => EventJson.Write(e, _data.Combat.Tags)).ToList(), BattleSummary.From(result))
         {
             Weapon = build.Build.Weapon,
             FormNames = FormNames(build.Build),

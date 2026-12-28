@@ -38,7 +38,7 @@ internal sealed partial class Battle
         int.Parse(effect.Params[name], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
 
     // A share of a hit goes back to the attacker; what comes back is never reflected again.
-    private void ReflectDamage(BattleUnit attacker, BattleUnit target, int amount, AtkType type)
+    private void ReflectDamage(BattleUnit attacker, BattleUnit target, int amount, AtkType type, TagSet tags, bool crit)
     {
         var share = target.Sum(Stat.Reflect);
         if (share <= 0 || attacker == target || attacker.Hp <= 0)
@@ -49,7 +49,7 @@ internal sealed partial class Battle
         var back = (int)Bp.Mul(amount, share);
         if (back > 0)
         {
-            var broken = ApplyDamage(target, attacker, ReflectSource, back, false, type);
+            var broken = ApplyDamage(target, attacker, ReflectSource, back, false, type, Reflected(target, Flagged(tags, crit, false, false)));
             AfterDamage(target, attacker, broken, attacker.Hp <= 0);
         }
     }

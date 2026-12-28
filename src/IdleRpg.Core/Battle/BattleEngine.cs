@@ -36,6 +36,7 @@ internal sealed partial class Battle
     public Battle(BattleInput input)
     {
         _input = input;
+        _observer = input.Observer;
         _config = input.Config;
         _board = new Board(_config.Board.Cols, _config.Board.Rows);
         _rng = new Pcg32(input.Seed);
@@ -402,7 +403,7 @@ internal sealed partial class Battle
     /// <summary>One hit on one target. Roll order: hit, crit, variance.</summary>
     internal bool Strike(
         BattleUnit unit, BattleUnit target, AtkType atkType, int skillBp, string sourceId,
-        bool neverMiss = false, int damageDealtBp = 0, SkillDef? skill = null, int hit = 0)
+        bool neverMiss = false, int damageDealtBp = 0, SkillDef? skill = null, int hit = 0, string? element = null)
     {
         var sure = unit.Sum(Stat.SureStrike) > 0
             || (skill?.Trait(SkillTrait.CritBeforeMs) is { } early && _now < early.Value);
@@ -430,7 +431,7 @@ internal sealed partial class Battle
 
         // Guiding Bolt helps this many direct attacks, hit or miss.
         var guided = direct && target.GuidedHits > 0;
-        var radiantBp = guided && skill?.Tags.Contains(SkillTag.Radiant) == true ? target.GuidedRadiantBp : 0;
+        var radiantBp = guided && skill?.Tags.Contains("radiant") == true ? target.GuidedRadiantBp : 0;
         if (!neverMiss && !target.Statuses.Any(s => StatusRules.AlwaysHit(s.Status) || s.Status == StatusId.Exposed))
         {
             var accuracy = unit.Stats.AccuracyBp + unit.Sum(Stat.Accuracy) - unit.StatusValue(StatusId.Blind);
@@ -450,12 +451,11 @@ internal sealed partial class Battle
             if (!_rng.Roll(hitBp))
             {
                 _events.Add(new MissEvent(_now, unit.Id, target.Id, sourceId));
-                Fire("miss", unit, target);
-                Fire("evade", target, unit);
                 // An enemy next to you that misses with its own attack, while you can act.
-                if (direct && !target.Immobilized && unit.Cell.DistanceTo(target.Cell) == 1)
+                if (Listening(unit, target))
                 {
-                    Fire("meleeEvade", target, unit);
+                    var melee = direct && !target.Immobilized && unit.Cell.DistanceTo(target.Cell) == 1;
+                    Raise(unit, target, melee ? OnMeleeMiss : OnMiss, StrikeTags(unit, skill, sourceId, atkType, element));
                 }
 
                 FireAttacked(direct, target, unit);
@@ -511,8 +511,9 @@ internal sealed partial class Battle
 
         // Hits of one number count once, unless an awake counts each target.
         CountPAtkHit(unit, type, skill?.Trait(SkillTrait.GaugePerTarget) is null ? hit : target.Id * 1000 + hit);
+        var tags = StrikeTags(unit, skill, sourceId, type, element);
         var broken = ApplyDamage(
-            unit, target, sourceId, amount, crit, type, skill?.Trait(SkillTrait.PiercesShields) is not null);
+            unit, target, sourceId, amount, crit, type, tags, skill?.Trait(SkillTrait.PiercesShields) is not null);
         if (crit && skill?.Trait(SkillTrait.ResetCooldownOnCrit) is not null)
         {
             ResetCooldown(unit, skill.Id);
@@ -530,7 +531,7 @@ internal sealed partial class Battle
             Heal(unit, unit, skill.Id, (int)Bp.Mul(amount, drain.Value));
         }
 
-        ReflectDamage(unit, target, amount, type);
+        ReflectDamage(unit, target, amount, type, tags, crit);
         var killed = target.Hp <= 0;
         if (killed && resetOnKill is not null)
         {
@@ -547,10 +548,10 @@ internal sealed partial class Battle
             _action!.SneakTarget ??= target;
         }
 
-        Fire("hit", unit, target);
+        RaiseDamage(unit, target, broken, true);
         FireAttacked(direct, target, unit);
         GlowNote(unit, target);
-        AfterDamage(unit, target, broken, killed);
+        AfterDamage(unit, target, broken, killed, struck: true);
 
         return true;
     }
@@ -560,7 +561,7 @@ internal sealed partial class Battle
     {
         if (direct)
         {
-            Fire("attacked", target, attacker);
+            Raise(attacker, target, OnAttacked, TagSet.Empty);
         }
     }
 
@@ -621,6 +622,7 @@ internal sealed partial class Battle
                     _events.Add(new DeathEvent(_now, unit.Id));
                     ExplodeIfBurning(unit);
                     SpreadPlague(unit);
+                    RaiseDeath(unit);
                 }
             }
         }

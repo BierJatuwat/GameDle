@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <Compile Include="..\Shared\TestPaths.cs" Link="TestPaths.cs" />
+    <Compile Include="..\Shared\TagIds.cs" Link="TagIds.cs" />
     <Compile Include="..\Shared\BattleSetup.cs" Link="BattleSetup.cs" />
   </ItemGroup>
 

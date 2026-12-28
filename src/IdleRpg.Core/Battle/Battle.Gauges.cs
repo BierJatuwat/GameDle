@@ -39,7 +39,7 @@ internal sealed partial class Battle
         for (var i = 0; i < unit.Spec.Gauges.Count; i++)
         {
             var gauge = unit.Spec.Gauges[i];
-            if (gauge.Def.CountsOn != GaugeCount.SpellCast || !skill.Tags.Contains(SkillTag.Spell))
+            if (gauge.Def.CountsOn != GaugeCount.SpellCast || !skill.Tags.Contains("spell"))
             {
                 continue;
             }
@@ -66,7 +66,7 @@ internal sealed partial class Battle
 
     private void CountSpell(BattleUnit unit, SkillDef skill)
     {
-        if (!skill.Tags.Contains(SkillTag.Spell))
+        if (!skill.Tags.Contains("spell"))
         {
             return;
         }

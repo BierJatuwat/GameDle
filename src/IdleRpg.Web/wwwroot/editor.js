@@ -369,6 +369,8 @@ function card(entry, treeClass, unlock) {
     el('button', { type: 'button', className: 'name', textContent: nameOf(entry.id) + (s.passive ? ' (Passive)' : ''), onclick: () => show(entry.id) }),
     span('badge', badge)),
   line,
+  s.tags.length ? el('div', { className: 'tags' },
+    ...s.tags.map((t) => el('span', { className: 'tag', title: t.axisName, textContent: t.name }))) : null,
   room,
   others ? el('div', { className: 'muted', textContent: `${others} แต้มมาจากคลาสอื่น` }) : null,
   foot);

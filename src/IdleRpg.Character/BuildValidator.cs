@@ -48,12 +48,6 @@ public static class BuildErrorCodes
 /// <summary>The one set of build rules, for the UI and the server alike. Returns every problem.</summary>
 public sealed class BuildValidator
 {
-    private static readonly SkillTag[] Elements =
-    {
-        SkillTag.Fire, SkillTag.Cold, SkillTag.Lightning, SkillTag.Radiant, SkillTag.Necrotic,
-        SkillTag.Thunder, SkillTag.Force, SkillTag.Psychic, SkillTag.Poison,
-    };
-
     private readonly IReadOnlyList<SkillDef> _skills;
     private readonly ClassTiers _tiers;
     private readonly CombatConfig _config;
@@ -271,7 +265,8 @@ public sealed class BuildValidator
             }
 
             if (skill.Effects.Any(e => e is ModifierEffect { Choice: "element" })
-                && !(build.Element is { } element && Elements.Contains(element)))
+                && !(build.Element is { } element
+                    && _config.Tags.Tags.Any(t => t.Axis == "element" && t.Selectable && t.Id == element)))
             {
                 add(BuildErrorCodes.ElementMissing, $"'{id}' needs an element", id);
             }

@@ -59,7 +59,7 @@ internal static class SkillParser
 
         var maxLevel = o.Int("maxLevel");
         var effects = o.Objects("effects", EffectParser.Parse);
-        IReadOnlyList<SkillTag> tags = o.Has("tags") ? o.EnumList<SkillTag>("tags") : Array.Empty<SkillTag>();
+        var tags = o.Has("tags") ? o.StringList("tags") : Array.Empty<string>();
 
         var capacity = o.Int("capacity");
         var capacityPerRank = o.Int("capacityPerRank");
@@ -76,7 +76,7 @@ internal static class SkillParser
             };
         }
 
-        if (tags.Count(t => t == SkillTag.Spell || t == SkillTag.Physical) != 1)
+        if (tags.Count(t => t is "spell" or "physical") != 1)
         {
             o.Error("tags", "an active skill needs exactly one of spell or physical");
         }

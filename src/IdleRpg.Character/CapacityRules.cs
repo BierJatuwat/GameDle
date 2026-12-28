@@ -49,7 +49,7 @@ public static class CapacityRules
         }
 
         if (skill.Classes.Count > 0 && skill.Classes.Min(c => c.UnlockLevel) >= rules.StatDiscountFromUnlock
-            && skill.Tags.Contains(SkillTag.Physical))
+            && skill.Tags.Contains("physical"))
         {
             discount += (long)Math.Max(0, build.Stats.Str) * rules.StrDiscountBp;
         }

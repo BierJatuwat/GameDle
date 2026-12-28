@@ -138,6 +138,22 @@ public sealed class GameData
             "weapons.json", WeaponParser.Parse, Table("balance/character/weapons.csv"),
             () => Json("character/weapons.json"));
 
+        T? Shared<T>(string file, Func<JsonContext, JsonElement, T?> parse)
+            where T : class
+        {
+            var node = Json("shared/" + file);
+            if (node == null)
+            {
+                return null;
+            }
+
+            using var document = JsonDocument.Parse(node.ToJsonString());
+            return parse(new JsonContext(file, errors), document.RootElement);
+        }
+
+        var tags = Shared("tags.json", TagParser.ParseTags);
+        var events = Shared("events.json", TagParser.ParseEvents);
+
         foreach (var stray in CsvFiles(path, Balance).Where(f => !read.Contains(f)))
         {
             errors.Add(new DataError(stray, "", "", "nothing reads this balance file"));
@@ -147,15 +163,55 @@ public sealed class GameData
         Validator.ValidateTiers(classTiers, errors);
         Validator.ValidateWeapons(weapons, errors);
         Validator.ValidateForms(skills, weapons, errors);
+        Validator.ValidateTags(tags, skills, weapons, errors, enemies, companions, events);
 
         if (errors.Count > 0)
         {
             throw new GameDataException(errors);
         }
 
-        combat = combat! with { Capacity = capacity! };
-        return new GameData(skills!, enemies!, stage!, combat!, classStats!, classTiers!, companions!, stats!, weapons!);
+        combat = combat! with { Capacity = capacity!, Tags = tags!, Events = events! };
+        // The one place that says a damaging skill of no element is untyped.
+        skills = skills!.Select(s => s with { Tags = Typed(s.Tags, s.Category, s.Effects, tags!) }).ToList().AsReadOnly();
+        enemies = enemies!
+            .Select(e => e with
+            {
+                Skills = e.Skills.Select(k => k with { Tags = Typed(k.Tags, k.Category, k.Effects, tags!) })
+                    .ToList().AsReadOnly(),
+            })
+            .ToList().AsReadOnly();
+        companions = companions! with
+        {
+            Types = companions.Types
+                .Select(c => c with
+                {
+                    Skills = c.Skills.Select(k => k with { Tags = Typed(k.Tags, k.Category, k.Effects, tags!) })
+                        .ToList().AsReadOnly(),
+                })
+                .ToList().AsReadOnly(),
+        };
+
+        return new GameData(skills, enemies, stage!, combat!, classStats!, classTiers!, companions, stats!, weapons!);
     }
+
+    private static IReadOnlyList<string> Typed(
+        IReadOnlyList<string> written, SkillCategory? category, IReadOnlyList<EffectDef> effects, TagRegistry tags)
+    {
+        var damaging = category is SkillCategory.SingleDamage or SkillCategory.AoeDamage or SkillCategory.Finisher
+            || Damages(effects);
+        return !damaging || written.Any(t => tags.Written(t) is var i && i >= 0 && tags.Tags[i].Axis == "element")
+            ? written
+            : written.Append("untyped").ToList().AsReadOnly();
+    }
+
+    private static bool Damages(IReadOnlyList<EffectDef> effects) => effects.Any(e => e switch
+    {
+        DamageEffect => true,
+        OverTimeEffect o => o.Kind == OverTimeKind.Damage,
+        AreaEffect a => Damages(a.Effects),
+        TriggerEffect t => Damages(t.Effects),
+        _ => false,
+    });
 
     private static string[] CsvFiles(string root, string directory)
     {

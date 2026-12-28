@@ -89,7 +89,7 @@ public sealed record CharacterBuild(
     /// <summary>A weapon id; null is the class's own weapon.</summary>
     public string? Weapon { get; init; }
 
-    public SkillTag? Element { get; init; }
+    public string? Element { get; init; }
 
     /// <summary>In priority order; null opens each class's base mechanic.</summary>
     public IReadOnlyList<GaugeUseChoice>? GaugeUses { get; init; }
