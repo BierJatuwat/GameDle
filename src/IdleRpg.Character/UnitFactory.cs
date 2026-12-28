@@ -106,7 +106,7 @@ public sealed class UnitFactory
         new EquippedSkill(
             new SkillDef(
                 skill.Id, skill.Name, SkillKind.Active, Array.Empty<SkillClassDef>(), 1, skill.Category, null,
-                new[] { "physical" }, skill.CooldownMs, 0, false, skill.Targeting, skill.Effects),
+                skill.Tags, skill.CooldownMs, 0, false, skill.Targeting, skill.Effects),
             1);
 
     // A tank steps in front where the player's rows allow; a helper stands at the side.
