@@ -23,39 +23,39 @@ build สุ่มไม่มี stat (ยกเว้นการทดลอ�
 | คลาส | คลาสเดียว: n | ต่ำสุด | กลาง | สูงสุด | เฉลี่ย | swarm | pack | squad | duo | single | ผสมที่มีคลาสนี้: เฉลี่ย |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Fighter | 40 | 104 | 129.5 | 165 | 129.8 | 26.3 | 25.8 | 25 | 26.2 | 26.5 | 117.3 |
-| Rogue | 40 | 92 | 125.5 | 148 | 122.4 | 21.8 | 22.9 | 24.9 | 25.3 | 27.5 | 114.2 |
-| Sorcerer | 40 | 95 | 133 | 167 | 133 | 27.7 | 26.7 | 26.3 | 24.5 | 27.7 | 114.2 |
-| Cleric | 40 | 89 | 122.5 | 145 | 120.2 | 23.4 | 22.6 | 22.8 | 25.2 | 26.3 | 109.6 |
+| Rogue | 40 | 93 | 125.5 | 151 | 124 | 21.8 | 22.9 | 24.9 | 25.3 | 29.2 | 114.4 |
+| Sorcerer | 40 | 95 | 133 | 167 | 133 | 27.7 | 26.7 | 26.3 | 24.5 | 27.7 | 114.3 |
+| Cleric | 40 | 89 | 122.5 | 145 | 120.2 | 23.4 | 22.6 | 22.8 | 25.2 | 26.3 | 109.7 |
 | Bard | 40 | 48 | 117.5 | 151 | 110.5 | 22 | 22.4 | 22.8 | 22.3 | 21 | 119.8 |
 
 ### Level 5
 
 | คลาส | คลาสเดียว: n | ต่ำสุด | กลาง | สูงสุด | เฉลี่ย | swarm | pack | squad | duo | single | ผสมที่มีคลาสนี้: เฉลี่ย |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Fighter | 40 | 137 | 159 | 195 | 160 | 33.6 | 32.6 | 31.4 | 31.3 | 31.3 | 150.2 |
-| Rogue | 40 | 122 | 151 | 184 | 150.9 | 27.4 | 28.7 | 30.7 | 31.1 | 32.9 | 149 |
+| Fighter | 40 | 137 | 159 | 195 | 160 | 33.6 | 32.6 | 31.4 | 31.3 | 31.3 | 150.5 |
+| Rogue | 40 | 125 | 153.5 | 187 | 153.3 | 27.4 | 28.7 | 30.7 | 31.1 | 35.3 | 149.4 |
 | Sorcerer | 40 | 76 | 155 | 189 | 151.4 | 30.6 | 30.3 | 30.3 | 28.7 | 31.5 | 144.3 |
 | Cleric | 40 | 100 | 157 | 187 | 153.5 | 31 | 29.9 | 29.5 | 31 | 32 | 143.7 |
-| Bard | 40 | 106 | 151 | 216 | 154.2 | 31.5 | 31.6 | 31.7 | 30.6 | 28.8 | 157.6 |
+| Bard | 40 | 106 | 151 | 216 | 154.2 | 31.5 | 31.6 | 31.7 | 30.6 | 28.8 | 157.7 |
 
 ### Level 10
 
 | คลาส | คลาสเดียว: n | ต่ำสุด | กลาง | สูงสุด | เฉลี่ย | swarm | pack | squad | duo | single | ผสมที่มีคลาสนี้: เฉลี่ย |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Fighter | 40 | 176 | 205.5 | 237 | 204.6 | 42.5 | 41.2 | 40 | 39.9 | 41.1 | 201.2 |
-| Rogue | 40 | 160 | 199.5 | 222 | 197.8 | 36.4 | 37.9 | 40.3 | 40.2 | 43 | 205.9 |
+| Fighter | 40 | 176 | 205.5 | 237 | 204.6 | 42.5 | 41.2 | 40 | 39.9 | 41.1 | 201.5 |
+| Rogue | 40 | 165 | 200 | 226 | 199.4 | 36.4 | 37.9 | 40.3 | 40.2 | 44.7 | 206.5 |
 | Sorcerer | 40 | 97 | 198 | 234 | 194.4 | 38 | 38 | 39.2 | 38.7 | 40.5 | 198.9 |
-| Cleric | 40 | 129 | 211 | 237 | 209.6 | 44.5 | 42.5 | 40.7 | 41 | 41 | 206 |
-| Bard | 40 | 76 | 195.5 | 268 | 194.7 | 39.8 | 39.8 | 39.4 | 38.4 | 37.3 | 217 |
+| Cleric | 40 | 129 | 211 | 237 | 209.6 | 44.5 | 42.5 | 40.7 | 41 | 41 | 206.3 |
+| Bard | 40 | 76 | 195.5 | 268 | 194.7 | 39.8 | 39.8 | 39.4 | 38.4 | 37.3 | 217.1 |
 
 ## คลาสเดียวเทียบผสม
 
 | level | เดี่ยว: n | เฉลี่ย | สูงสุด | ผสม: n | เฉลี่ย | สูงสุด |
 |---|---|---|---|---|---|---|
 | 1 | 400 | 67 | 94 | 0 | - | - |
-| 3 | 200 | 123.2 | 167 | 200 | 115 | 155 |
-| 5 | 200 | 154 | 216 | 200 | 149.2 | 193 |
-| 10 | 200 | 200.2 | 268 | 200 | 206.4 | 295 |
+| 3 | 200 | 123.5 | 167 | 200 | 115.1 | 155 |
+| 5 | 200 | 154.5 | 216 | 200 | 149.4 | 193 |
+| 10 | 200 | 200.6 | 268 | 200 | 206.6 | 295 |
 
 ## จุดเสี่ยง
 
@@ -67,20 +67,20 @@ build สุ่มไม่มี stat (ยกเว้นการทดลอ�
 |---|---|---|---|
 | Cleric+Bard | max+M | 230.3 | 114 |
 | Fighter+Bard | max+P | 229.1 | 112 |
-| Rogue+Bard | max+P | 228.3 | 114 |
-| Fighter+Rogue | P+P | 220.6 | 108 |
+| Rogue+Bard | max+P | 229 | 114 |
+| Fighter+Rogue | P+P | 222 | 108 |
 | Sorcerer+Bard | max+M | 216.9 | 108 |
 | Sorcerer+Cleric | M+M | 209.7 | 103 |
-| Rogue+Cleric | P+M | 200.6 | 99 |
+| Rogue+Cleric | P+M | 201.6 | 99 |
 | Fighter+Cleric | P+M | 196.1 | 95 |
-| Fighter+Sorcerer | P+M | 185.8 | 91 |
-| Rogue+Sorcerer | P+M | 185.1 | 92 |
+| Fighter+Sorcerer | P+M | 186 | 91 |
+| Rogue+Sorcerer | P+M | 185.5 | 92 |
 
 | คลาสเดียว 10 | คะแนน |
 |---|---|
 | Fighter | 207.7 |
 | Cleric | 205.7 |
-| Rogue | 201.4 |
+| Rogue | 202.9 |
 | Sorcerer | 201 |
 | Bard | 199.9 |
 
@@ -123,16 +123,16 @@ build ชุดเดียวกัน ต่างกันแค่วิธ�
 
 ### สกิล mobility
 
-build ในชุดสุ่มที่ใส่สกิลนั้น สู้ที่ด่านสูงสุดที่ผ่านได้ของแต่ละชุดศัตรู · หลบท่าใหญ่ = ออกจากพื้นที่ที่ศัตรูล็อกไว้ด้วยสกิลเคลื่อนที่ และยังอยู่นอกพื้นที่ตอนท่าลง
+build ในชุดสุ่มที่ใส่สกิลนั้น สู้ที่ด่านสูงสุดที่ผ่านได้ของแต่ละชุดศัตรู · หลบท่าใหญ่ = ออกจากพื้นที่ที่ศัตรูล็อกไว้ด้วยสกิลเคลื่อนที่ และยังอยู่นอกพื้นที่ตอนท่าลง · เดินกลับไปโดน = หลบออกแล้วเดินกลับเข้าพื้นที่จนยืนอยู่ตอนท่าลง (นับเป็นครั้งรวมทุกไฟต์)
 
-| สกิล | n | ใช้ต่อไฟต์ | % ไฟต์ที่ได้ใช้ | หลบท่าใหญ่ต่อไฟต์ |
-|---|---|---|---|---|
-| charge | 112 | 1.66 | 72.26 | 0.01 |
-| crashing-leap | 10 | 1.88 | 98 | 0 |
-| tumble | 119 | 3.86 | 98.37 | 0.16 |
-| misty-step | 109 | 2.22 | 98.99 | 0.52 |
-| rescue | 63 | 1.57 | 91.83 | 0 |
-| dimension-door | 3 | 2.44 | 100 | 0.24 |
+| สกิล | n | ใช้ต่อไฟต์ | % ไฟต์ที่ได้ใช้ | หลบท่าใหญ่ต่อไฟต์ | เดินกลับไปโดน | เฉพาะ single |
+|---|---|---|---|---|---|---|
+| charge | 112 | 1.66 | 72.27 | 0.02 | 0 | 0 |
+| crashing-leap | 10 | 1.88 | 98 | 0 | 0 | 0 |
+| tumble | 119 | 3.94 | 98.38 | 0.38 | 0 | 0 |
+| misty-step | 109 | 2.22 | 98.99 | 0.52 | 0 | 0 |
+| rescue | 63 | 1.57 | 91.83 | 0 | 0 | 0 |
+| dimension-door | 3 | 2.44 | 100 | 0.24 | 0 | 0 |
 
 ### สลับทีละสกิล (build เดิม ต่างแค่สกิลนั้น)
 
@@ -140,17 +140,28 @@ build ในชุดสุ่มที่ใส่สกิลนั้น ส�
 
 | สกิล | n | มี | สลับออก | มี - สลับออก | % build ที่ดีขึ้นเมื่อสลับออก |
 |---|---|---|---|---|---|
-| sleep | 120 | 89.6 | 104.9 | -15.3 | 90.8 |
+| sleep | 120 | 89.7 | 104.9 | -15.2 | 91.7 |
 | hold-person | 120 | 122.9 | 135 | -12.1 | 95.8 |
 | font-of-magic | 120 | 90.6 | 89.3 | 1.3 | 14.2 |
 | elemental-affinity | 120 | 95.1 | 95.3 | -0.2 | 25.8 |
 | thunderwave | 120 | 124.5 | 103.1 | 21.4 | 4.2 |
-| charge | 104 | 164.5 | 168.7 | -4.2 | 62.5 |
+| charge | 104 | 164.6 | 168.9 | -4.3 | 63.5 |
 | crashing-leap | 10 | 206.8 | 206.3 | 0.5 | 40 |
-| tumble | 107 | 159.6 | 166.1 | -6.5 | 72 |
+| tumble | 107 | 162.5 | 166.1 | -3.6 | 61.7 |
 | misty-step | 103 | 172 | 160.3 | 11.7 | 14.6 |
 | rescue | 61 | 170.6 | 179.4 | -8.8 | 77 |
 | dimension-door | 3 | 179.7 | 172 | 7.7 | 0 |
+
+## preset hazard (ไม่นับในคะแนน)
+
+ด่านสูงสุดเฉลี่ยของ build ในชุดสุ่มเมื่อเจอ scorcher (จำนวน build ในวงเล็บ)
+
+| level | Fighter | Rogue | Sorcerer | Cleric | Bard | mixed |
+|---|---|---|---|---|---|---|
+| 1 | 20.2 (80) | 17.8 (80) | 16.5 (80) | 19.7 (80) | 15.4 (80) | - |
+| 3 | 30.4 (40) | 30.5 (40) | 29 (40) | 31.4 (40) | 24.3 (40) | 27.7 (200) |
+| 5 | 35.1 (40) | 36.5 (40) | 33 (40) | 37 (40) | 31.8 (40) | 34.1 (200) |
+| 10 | 45 (40) | 45.7 (40) | 41.4 (40) | 46.1 (40) | 40.7 (40) | 45.3 (200) |
 
 ## ผลของ stat
 
@@ -161,7 +172,7 @@ build คลาสเดียวชุดเดียวกัน ใส่แ�
 | คลาส | ไม่ใส่ | STR | AGI | VIT | INT | DEX | LUK |
 |---|---|---|---|---|---|---|---|
 | Fighter | 158.6 | 171.9 (+8%) | 171.8 (+8%) | 177.9 (+12%) | 159.8 (+1%) | 161.8 (+2%) | 163.2 (+3%) |
-| Rogue | 153.8 | 168.4 (+9%) | 168.2 (+9%) | 172.4 (+12%) | 155.7 (+1%) | 157 (+2%) | 157.7 (+3%) |
+| Rogue | 156.3 | 170.7 (+9%) | 170.4 (+9%) | 174.3 (+12%) | 158.2 (+1%) | 159.5 (+2%) | 160.1 (+2%) |
 | Sorcerer | 146.9 | 149.9 (+2%) | 157.3 (+7%) | 162.4 (+11%) | 160.1 (+9%) | 149.5 (+2%) | 151.3 (+3%) |
 | Cleric | 146.4 | 147.8 (+1%) | 158.9 (+9%) | 156.2 (+7%) | 166.6 (+14%) | 148.7 (+2%) | 151 (+3%) |
 | Bard | 150.3 | 167 (+11%) | 161.7 (+8%) | 160.9 (+7%) | 171.9 (+14%) | 152.9 (+2%) | 154.5 (+3%) |
@@ -171,7 +182,7 @@ build คลาสเดียวชุดเดียวกัน ใส่แ�
 | คลาส | ไม่ใส่ | STR | AGI | VIT | INT | DEX | LUK |
 |---|---|---|---|---|---|---|---|
 | Fighter | 202.5 | 221.1 (+9%) | 222.2 (+10%) | 232.3 (+15%) | 203.3 (+0%) | 206 (+2%) | 209 (+3%) |
-| Rogue | 200.6 | 220.4 (+10%) | 223.6 (+11%) | 228 (+14%) | 202.2 (+1%) | 205.3 (+2%) | 207.1 (+3%) |
+| Rogue | 202.1 | 221.6 (+10%) | 224.8 (+11%) | 229.5 (+14%) | 203.7 (+1%) | 206.9 (+2%) | 208.5 (+3%) |
 | Sorcerer | 200.2 | 204.7 (+2%) | 218.3 (+9%) | 223.2 (+11%) | 217.3 (+9%) | 203.8 (+2%) | 206.7 (+3%) |
 | Cleric | 202.1 | 204 (+1%) | 221.3 (+10%) | 216.9 (+7%) | 227.8 (+13%) | 205.2 (+2%) | 209.2 (+4%) |
 | Bard | 197.2 | 220.4 (+12%) | 215.7 (+9%) | 215.1 (+9%) | 221.9 (+13%) | 199.7 (+1%) | 204 (+3%) |
@@ -188,17 +199,17 @@ build ชุดเดียวกัน แต้มเท่ากัน ต่
 | 1 | Cleric | 62.3 | 62.3 | 62.3 |
 | 1 | Bard | 61.6 | 61.6 | 61.6 |
 | 3 | Fighter | 125.5 | 136.4 | 135.9 |
-| 3 | Rogue | 125.3 | 133.6 | 136.7 |
+| 3 | Rogue | 127.2 | 135.6 | 138.7 |
 | 3 | Sorcerer | 133.8 | 139.6 | 140.2 |
 | 3 | Cleric | 124.6 | 133.6 | 130.4 |
 | 3 | Bard | 120.5 | 132.1 | 136.5 |
 | 5 | Fighter | 157.9 | 164.9 | 154.6 |
-| 5 | Rogue | 155.9 | 154.2 | 157.1 |
+| 5 | Rogue | 157.4 | 156.7 | 158.1 |
 | 5 | Sorcerer | 159.9 | 168.5 | 145.6 |
 | 5 | Cleric | 148.3 | 151.3 | 127.7 |
 | 5 | Bard | 151 | 147.8 | 140.2 |
 | 10 | Fighter | 201.7 | 211.5 | 168.8 |
-| 10 | Rogue | 197.8 | 199.4 | 164.6 |
+| 10 | Rogue | 199.6 | 203.9 | 164.6 |
 | 10 | Sorcerer | 200.5 | 200.9 | 128.3 |
 | 10 | Cleric | 210.7 | 202 | 201.5 |
 | 10 | Bard | 188.2 | 204.7 | 132.4 |
@@ -263,41 +274,41 @@ build ชุดเดียวกัน แต้มเท่ากัน ต่
 
 | สกิล | อยู่ใน build | บน 5% | ล่าง 5% | percentile เฉลี่ย |
 |---|---|---|---|---|
-| spirit-guardians | 25 | 2 | 0 | 70 |
-| thunderwave | 225 | 42 | 2 | 69 |
-| shatter | 70 | 15 | 0 | 68.8 |
-| fireball | 37 | 3 | 0 | 66 |
-| misty-step | 109 | 13 | 5 | 61 |
-| cleave | 303 | 23 | 4 | 60.7 |
-| lore | 102 | 16 | 9 | 60.5 |
-| second-wind | 320 | 24 | 4 | 60.2 |
-| whirlwind | 33 | 1 | 0 | 59.8 |
-| light | 92 | 4 | 1 | 58.5 |
-| power-strike | 296 | 23 | 7 | 58.2 |
-| revivify | 59 | 5 | 3 | 58.2 |
-| burning-hands | 327 | 14 | 1 | 57.6 |
+| spirit-guardians | 25 | 2 | 0 | 69.7 |
+| thunderwave | 225 | 42 | 2 | 68.7 |
+| shatter | 70 | 15 | 0 | 68.5 |
+| fireball | 37 | 3 | 0 | 65.6 |
+| cleave | 303 | 23 | 4 | 60.6 |
+| misty-step | 109 | 13 | 5 | 60.6 |
+| lore | 102 | 16 | 9 | 60.3 |
+| second-wind | 320 | 24 | 4 | 60 |
+| whirlwind | 33 | 1 | 0 | 59.3 |
+| light | 92 | 4 | 1 | 58.1 |
+| power-strike | 296 | 23 | 7 | 58.1 |
+| revivify | 59 | 5 | 3 | 57.8 |
+| burning-hands | 327 | 14 | 1 | 57.3 |
 | shield-bash | 315 | 19 | 7 | 56.1 |
-| heavy-armor | 375 | 18 | 7 | 55.9 |
+| heavy-armor | 375 | 18 | 7 | 55.8 |
 
 ### สกิลที่มากับ build อ่อน
 
 | สกิล | อยู่ใน build | บน 5% | ล่าง 5% | percentile เฉลี่ย |
 |---|---|---|---|---|
-| hypnotic-pattern | 56 | 2 | 13 | 35.3 |
-| bestow-curse | 45 | 1 | 8 | 38.4 |
-| blinding-powder | 123 | 1 | 4 | 38.5 |
-| hold-person | 294 | 9 | 29 | 39.1 |
-| bless | 319 | 5 | 17 | 39.6 |
-| shadow-step | 44 | 0 | 0 | 40 |
-| tumble | 119 | 2 | 3 | 40 |
-| execute | 21 | 0 | 0 | 41.2 |
-| death-ward | 30 | 1 | 2 | 41.4 |
-| vanish | 336 | 9 | 16 | 42.6 |
-| greater-invisibility | 72 | 8 | 14 | 42.7 |
-| disciple-of-life | 375 | 10 | 17 | 43.9 |
-| sacred-armor | 388 | 12 | 15 | 44.3 |
-| sleep | 552 | 28 | 54 | 44.3 |
-| cripple | 95 | 0 | 1 | 44.4 |
+| hypnotic-pattern | 56 | 2 | 13 | 34.9 |
+| bestow-curse | 45 | 1 | 8 | 38.1 |
+| hold-person | 294 | 9 | 29 | 38.7 |
+| bless | 319 | 5 | 17 | 39.3 |
+| blinding-powder | 123 | 1 | 4 | 39.7 |
+| execute | 21 | 0 | 0 | 40.6 |
+| death-ward | 30 | 1 | 2 | 41 |
+| shadow-step | 44 | 0 | 0 | 41.9 |
+| greater-invisibility | 72 | 8 | 14 | 42.4 |
+| vanish | 336 | 9 | 16 | 43.4 |
+| tumble | 119 | 2 | 3 | 43.5 |
+| disciple-of-life | 375 | 10 | 17 | 43.6 |
+| sacred-armor | 388 | 12 | 15 | 44.1 |
+| sleep | 552 | 28 | 54 | 44.1 |
+| challenge | 106 | 2 | 7 | 44.4 |
 
 ## อันดับ build
 
@@ -364,16 +375,16 @@ build ชุดเดียวกัน แต้มเท่ากัน ต่
 | 5 | L3-031 | Fighter 1 / Rogue 1 / Bard 1 | 155 | 30 | 30 | 33 | 31 | 31 | squad | bardic-inspiration, cleave, cure-wounds, cut-throat, jack-of-all-trades, light-feet, poison-blade, power-strike, second-wind, sneak-training, thunderwave, vanish, weapon-training |
 | 6 | L3-054 | Sorcerer 3 | 152 | 33 | 32 | 30 | 25 | 32 | swarm | burning-hands, elemental-affinity, fireball, font-of-magic, misty-step, shield, sleep, heightened |
 | 7 | L3-388 | Bard 3 | 151 | 33 | 32 | 31 | 30 | 25 | swarm | bardic-inspiration, blade-flourish, cure-wounds, heroism, jack-of-all-trades, sleep, thunderwave, swords |
-| 8 | L3-047 | Cleric 1 / Bard 2 | 150 | 29 | 31 | 33 | 31 | 26 | squad | bardic-inspiration, blade-flourish, bless, cure-wounds, disciple-of-life, sacred-armor, shatter, sleep, thunderwave |
-| 9 | L3-235 | Fighter 1 / Bard 2 | 150 | 31 | 31 | 31 | 30 | 27 | swarm | bardic-inspiration, cure-wounds, faerie-fire, heavy-armor, jack-of-all-trades, power-strike, second-wind, shatter, thunderwave, weapon-training |
-| 10 | L3-274 | Sorcerer 3 | 150 | 32 | 31 | 29 | 24 | 34 | swarm | burning-hands, elemental-affinity, font-of-magic, magic-missile, misty-step, shield, sleep, heightened |
-| 11 | L3-237 | Fighter 1 / Rogue 1 / Bard 1 | 149 | 27 | 28 | 31 | 31 | 32 | squad | backstab, bardic-inspiration, blade-flourish, cut-throat, heroism, light-feet, power-strike, second-wind, shield-bash, sneak-training, thunderwave, weapon-training |
-| 12 | L3-270 | Fighter 3 | 149 | 33 | 32 | 27 | 28 | 29 | swarm | charge, cleave, heavy-armor, improved-critical, second-wind, shield-bash, weapon-training, breaker |
-| 13 | L3-304 | Sorcerer 3 | 149 | 32 | 31 | 30 | 25 | 31 | swarm | burning-hands, elemental-affinity, font-of-magic, misty-step, scorching-ray, shield, quickened |
-| 14 | L3-319 | Fighter 1 / Bard 2 | 149 | 32 | 31 | 30 | 28 | 28 | swarm | blade-flourish, heavy-armor, heroism, jack-of-all-trades, power-strike, second-wind, shatter, thunderwave, weapon-training |
-| 15 | L3-132 | Rogue 3 | 148 | 27 | 27 | 28 | 30 | 36 | single | backstab, cut-throat, light-feet, poison-blade, riposte, rupture, sneak-training, throwing-knives, phantom |
-| 16 | L3-351 | Fighter 1 / Bard 2 | 148 | 30 | 31 | 31 | 30 | 26 | pack | bardic-inspiration, blade-flourish, cleave, cure-wounds, heavy-armor, heroism, jack-of-all-trades, power-strike, shatter, thunderwave, weapon-training |
-| 17 | L3-392 | Rogue 3 | 148 | 27 | 29 | 30 | 29 | 33 | single | backstab, light-feet, poison-blade, riposte, sneak-training, throwing-knives, tumble, vanish, phantom |
+| 8 | L3-392 | Rogue 3 | 151 | 27 | 29 | 30 | 29 | 36 | single | backstab, light-feet, poison-blade, riposte, sneak-training, throwing-knives, tumble, vanish, phantom |
+| 9 | L3-047 | Cleric 1 / Bard 2 | 150 | 29 | 31 | 33 | 31 | 26 | squad | bardic-inspiration, blade-flourish, bless, cure-wounds, disciple-of-life, sacred-armor, shatter, sleep, thunderwave |
+| 10 | L3-235 | Fighter 1 / Bard 2 | 150 | 31 | 31 | 31 | 30 | 27 | swarm | bardic-inspiration, cure-wounds, faerie-fire, heavy-armor, jack-of-all-trades, power-strike, second-wind, shatter, thunderwave, weapon-training |
+| 11 | L3-274 | Sorcerer 3 | 150 | 32 | 31 | 29 | 24 | 34 | swarm | burning-hands, elemental-affinity, font-of-magic, magic-missile, misty-step, shield, sleep, heightened |
+| 12 | L3-237 | Fighter 1 / Rogue 1 / Bard 1 | 149 | 27 | 28 | 31 | 31 | 32 | squad | backstab, bardic-inspiration, blade-flourish, cut-throat, heroism, light-feet, power-strike, second-wind, shield-bash, sneak-training, thunderwave, weapon-training |
+| 13 | L3-270 | Fighter 3 | 149 | 33 | 32 | 27 | 28 | 29 | swarm | charge, cleave, heavy-armor, improved-critical, second-wind, shield-bash, weapon-training, breaker |
+| 14 | L3-304 | Sorcerer 3 | 149 | 32 | 31 | 30 | 25 | 31 | swarm | burning-hands, elemental-affinity, font-of-magic, misty-step, scorching-ray, shield, quickened |
+| 15 | L3-319 | Fighter 1 / Bard 2 | 149 | 32 | 31 | 30 | 28 | 28 | swarm | blade-flourish, heavy-armor, heroism, jack-of-all-trades, power-strike, second-wind, shatter, thunderwave, weapon-training |
+| 16 | L3-132 | Rogue 3 | 148 | 27 | 27 | 28 | 30 | 36 | single | backstab, cut-throat, light-feet, poison-blade, riposte, rupture, sneak-training, throwing-knives, phantom |
+| 17 | L3-351 | Fighter 1 / Bard 2 | 148 | 30 | 31 | 31 | 30 | 26 | pack | bardic-inspiration, blade-flourish, cleave, cure-wounds, heavy-armor, heroism, jack-of-all-trades, power-strike, shatter, thunderwave, weapon-training |
 | 18 | L3-011 | Fighter 2 / Rogue 1 | 147 | 27 | 29 | 28 | 28 | 35 | single | backstab, cleave, cut-throat, heavy-armor, poison-blade, second-wind, shield-bash, sneak-training, weapon-training |
 | 19 | L3-211 | Fighter 2 / Rogue 1 | 147 | 25 | 28 | 29 | 31 | 34 | single | backstab, cleave, heavy-armor, light-feet, poison-blade, power-strike, second-wind, shield-bash, sneak-training, vanish, weapon-training |
 | 20 | L3-264 | Sorcerer 3 | 147 | 33 | 31 | 29 | 28 | 26 | swarm | burning-hands, elemental-affinity, fireball, font-of-magic, magic-missile, scorching-ray, shield, quickened |
@@ -384,10 +395,10 @@ build ชุดเดียวกัน แต้มเท่ากัน ต่
 |---|---|---|---|---|---|---|---|---|---|---|
 | 381 | L3-368 | Bard 3 | 87 | 14 | 16 | 17 | 19 | 21 | single | bardic-inspiration, bestow-curse, cure-wounds, faerie-fire, heroism, jack-of-all-trades, magic-missile, valor |
 | 382 | L3-308 | Bard 3 | 86 | 17 | 16 | 17 | 17 | 19 | swarm | bardic-inspiration, blade-flourish, faerie-fire, heroism, hold-person, shield, sleep, valor |
-| 383 | L3-258 | Bard 3 | 84 | 16 | 16 | 16 | 18 | 18 | duo | bardic-inspiration, blade-flourish, heroism, hold-person, sleep, vanish, swords |
-| 384 | L3-317 | Fighter 1 / Cleric 1 / Bard 1 | 82 | 14 | 14 | 16 | 18 | 20 | single | bless, cure-wounds, disciple-of-life, faerie-fire, guiding-bolt, heavy-armor, inflict-wounds, power-strike, sacred-armor, sleep, weapon-training |
-| 385 | L3-198 | Bard 3 | 81 | 17 | 16 | 17 | 17 | 14 | swarm | bardic-inspiration, bestow-curse, faerie-fire, hold-person, sleep, thunderwave, swords |
-| 386 | L3-085 | Rogue 2 / Cleric 1 | 80 | 12 | 12 | 16 | 20 | 20 | duo | bless, blinding-powder, cut-throat, disciple-of-life, guiding-bolt, inflict-wounds, light-feet, poison-blade, sneak-training, tumble, vanish |
+| 383 | L3-085 | Rogue 2 / Cleric 1 | 85 | 12 | 12 | 16 | 20 | 25 | single | bless, blinding-powder, cut-throat, disciple-of-life, guiding-bolt, inflict-wounds, light-feet, poison-blade, sneak-training, tumble, vanish |
+| 384 | L3-258 | Bard 3 | 84 | 16 | 16 | 16 | 18 | 18 | duo | bardic-inspiration, blade-flourish, heroism, hold-person, sleep, vanish, swords |
+| 385 | L3-317 | Fighter 1 / Cleric 1 / Bard 1 | 82 | 14 | 14 | 16 | 18 | 20 | single | bless, cure-wounds, disciple-of-life, faerie-fire, guiding-bolt, heavy-armor, inflict-wounds, power-strike, sacred-armor, sleep, weapon-training |
+| 386 | L3-198 | Bard 3 | 81 | 17 | 16 | 17 | 17 | 14 | swarm | bardic-inspiration, bestow-curse, faerie-fire, hold-person, sleep, thunderwave, swords |
 | 387 | L3-195 | Cleric 1 / Bard 2 | 80 | 13 | 13 | 16 | 18 | 20 | single | bardic-inspiration, cure-wounds, disciple-of-life, faerie-fire, guiding-bolt, heroism, hold-person, sleep |
 | 388 | L3-378 | Bard 3 | 80 | 14 | 15 | 15 | 16 | 20 | single | bardic-inspiration, bestow-curse, cure-wounds, faerie-fire, heroism, inflict-wounds, jack-of-all-trades, lore |
 | 389 | L3-331 | Fighter 2 / Cleric 1 | 79 | 15 | 14 | 15 | 16 | 19 | single | bless, challenge, charge, guiding-bolt, heavy-armor, power-strike, sacred-armor, second-wind |
@@ -396,10 +407,10 @@ build ชุดเดียวกัน แต้มเท่ากัน ต่
 | 392 | L3-275 | Fighter 1 / Sorcerer 2 | 76 | 14 | 14 | 14 | 17 | 17 | duo | cleave, elemental-affinity, font-of-magic, hold-person, magic-missile, power-strike, second-wind, shield-bash, sleep, weapon-training |
 | 393 | L3-098 | Bard 3 | 73 | 9 | 12 | 16 | 18 | 18 | duo | bardic-inspiration, bestow-curse, cure-wounds, faerie-fire, hold-person, jack-of-all-trades, sleep, valor |
 | 394 | L3-183 | Sorcerer 1 / Bard 2 | 73 | 13 | 13 | 14 | 16 | 17 | duo | bardic-inspiration, blade-flourish, cure-wounds, faerie-fire, font-of-magic, heroism, hold-person, jack-of-all-trades, shield, sleep |
-| 395 | L3-238 | Bard 3 | 70 | 9 | 12 | 16 | 17 | 16 | duo | bardic-inspiration, cure-wounds, faerie-fire, heroism, shield, sleep, lore |
-| 396 | L3-061 | Rogue 1 / Sorcerer 1 / Cleric 1 | 68 | 11 | 11 | 12 | 16 | 18 | single | bless, cure-wounds, cut-throat, disciple-of-life, font-of-magic, inflict-wounds, light-feet, magic-missile, shield, sleep, sneak-training, vanish |
-| 397 | L3-398 | Bard 3 | 68 | 13 | 13 | 13 | 16 | 13 | duo | bardic-inspiration, faerie-fire, heroism, hold-person, jack-of-all-trades, shield-bash, sleep, swords |
-| 398 | L3-191 | Rogue 2 / Cleric 1 | 64 | 10 | 11 | 12 | 15 | 16 | duo | blinding-powder, cure-wounds, disciple-of-life, guiding-bolt, light-feet, poison-blade, sacred-armor, sneak-training, tumble, vanish |
+| 395 | L3-191 | Rogue 2 / Cleric 1 | 70 | 10 | 11 | 12 | 15 | 22 | single | blinding-powder, cure-wounds, disciple-of-life, guiding-bolt, light-feet, poison-blade, sacred-armor, sneak-training, tumble, vanish |
+| 396 | L3-238 | Bard 3 | 70 | 9 | 12 | 16 | 17 | 16 | duo | bardic-inspiration, cure-wounds, faerie-fire, heroism, shield, sleep, lore |
+| 397 | L3-061 | Rogue 1 / Sorcerer 1 / Cleric 1 | 68 | 11 | 11 | 12 | 16 | 18 | single | bless, cure-wounds, cut-throat, disciple-of-life, font-of-magic, inflict-wounds, light-feet, magic-missile, shield, sleep, sneak-training, vanish |
+| 398 | L3-398 | Bard 3 | 68 | 13 | 13 | 13 | 16 | 13 | duo | bardic-inspiration, faerie-fire, heroism, hold-person, jack-of-all-trades, shield-bash, sleep, swords |
 | 399 | L3-138 | Bard 3 | 56 | 11 | 10 | 9 | 12 | 14 | single | bestow-curse, blade-flourish, faerie-fire, hold-person, sleep, swords |
 | 400 | L3-318 | Bard 3 | 48 | 9 | 9 | 9 | 11 | 10 | duo | bardic-inspiration, bestow-curse, faerie-fire, heroism, hold-person, jack-of-all-trades, sleep, valor |
 
@@ -419,11 +430,11 @@ build ชุดเดียวกัน แต้มเท่ากัน ต่
 | 10 | L5-263 | Cleric 3 / Bard 2 | 189 | 37 | 38 | 38 | 39 | 37 | duo | bardic-inspiration, cure-wounds, disciple-of-life, guiding-bolt, inflict-wounds, revivify, sacred-armor, sleep, thunderwave, life |
 | 11 | L5-324 | Sorcerer 5 | 188 | 40 | 39 | 38 | 32 | 39 | swarm | burning-hands, elemental-affinity, font-of-magic, greater-invisibility, magic-missile, misty-step, shield, twinned |
 | 12 | L5-136 | Cleric 5 | 187 | 40 | 37 | 36 | 38 | 36 | swarm | cure-wounds, disciple-of-life, guiding-bolt, rescue, revivify, sacred-armor, protection |
-| 13 | L5-141 | Sorcerer 3 / Cleric 2 | 186 | 39 | 36 | 36 | 34 | 41 | single | bless, burning-hands, elemental-affinity, font-of-magic, inflict-wounds, magic-missile, misty-step, sacred-armor, scorching-ray, twinned |
-| 14 | L5-278 | Bard 5 | 186 | 41 | 40 | 38 | 37 | 30 | swarm | bardic-inspiration, blade-flourish, hold-person, shatter, sleep, thunderwave, swords |
-| 15 | L5-057 | Rogue 3 / Bard 2 | 185 | 38 | 39 | 39 | 37 | 32 | pack | backstab, bardic-inspiration, cure-wounds, cut-throat, heroism, poison-blade, shatter, sneak-training, thunderwave, vanish, phantom |
-| 16 | L5-164 | Sorcerer 5 | 184 | 38 | 37 | 36 | 32 | 41 | single | burning-hands, elemental-affinity, magic-missile, misty-step, shield, sleep, quickened |
-| 17 | L5-222 | Rogue 5 | 184 | 36 | 36 | 37 | 37 | 38 | squad | backstab, cut-throat, evasion, light-feet, poison-blade, rupture, sneak-training, throwing-knives, tumble, uncanny-dodge, vanish, phantom |
+| 13 | L5-222 | Rogue 5 | 187 | 36 | 36 | 37 | 37 | 41 | single | backstab, cut-throat, evasion, light-feet, poison-blade, rupture, sneak-training, throwing-knives, tumble, uncanny-dodge, vanish, phantom |
+| 14 | L5-141 | Sorcerer 3 / Cleric 2 | 186 | 39 | 36 | 36 | 34 | 41 | single | bless, burning-hands, elemental-affinity, font-of-magic, inflict-wounds, magic-missile, misty-step, sacred-armor, scorching-ray, twinned |
+| 15 | L5-278 | Bard 5 | 186 | 41 | 40 | 38 | 37 | 30 | swarm | bardic-inspiration, blade-flourish, hold-person, shatter, sleep, thunderwave, swords |
+| 16 | L5-057 | Rogue 3 / Bard 2 | 185 | 38 | 39 | 39 | 37 | 32 | pack | backstab, bardic-inspiration, cure-wounds, cut-throat, heroism, poison-blade, shatter, sneak-training, thunderwave, vanish, phantom |
+| 17 | L5-164 | Sorcerer 5 | 184 | 38 | 37 | 36 | 32 | 41 | single | burning-hands, elemental-affinity, magic-missile, misty-step, shield, sleep, quickened |
 | 18 | L5-016 | Cleric 5 | 182 | 39 | 38 | 35 | 36 | 34 | swarm | bless, cure-wounds, disciple-of-life, flame-strike, guiding-bolt, inflict-wounds, sacred-armor, light |
 | 19 | L5-088 | Bard 5 | 182 | 41 | 39 | 38 | 35 | 29 | swarm | bardic-inspiration, greater-invisibility, riposte, shatter, sleep, thunderwave, valor |
 | 20 | L5-358 | Bard 5 | 182 | 39 | 37 | 36 | 36 | 34 | swarm | bardic-inspiration, cure-wounds, jack-of-all-trades, phantasmal-killer, sleep, spirit-guardians, thunderwave, lore |
@@ -442,12 +453,12 @@ build ชุดเดียวกัน แต้มเท่ากัน ต่
 | 388 | L5-205 | Fighter 1 / Rogue 1 / Cleric 3 | 108 | 17 | 18 | 21 | 25 | 27 | single | bless, cure-wounds, guiding-bolt, heavy-armor, inflict-wounds, poison-blade, shield-bash, spiritual-weapon, vanish, weapon-training, protection |
 | 389 | L5-028 | Bard 5 | 107 | 13 | 16 | 25 | 28 | 25 | duo | bestow-curse, cure-wounds, hypnotic-pattern, rupture, sleep, lore |
 | 390 | L5-168 | Bard 5 | 107 | 19 | 19 | 21 | 23 | 25 | single | action-surge, bardic-inspiration, bestow-curse, blade-flourish, cure-wounds, faerie-fire, heroism, jack-of-all-trades, swords |
-| 391 | L5-265 | Rogue 2 / Sorcerer 1 / Cleric 2 | 106 | 17 | 17 | 21 | 25 | 26 | single | bless, cut-throat, disciple-of-life, elemental-affinity, font-of-magic, guiding-bolt, inflict-wounds, magic-missile, poison-blade, sleep, throwing-knives, vanish |
+| 391 | L5-265 | Rogue 2 / Sorcerer 1 / Cleric 2 | 106 | 17 | 17 | 21 | 25 | 26 | duo | bless, cut-throat, disciple-of-life, elemental-affinity, font-of-magic, guiding-bolt, inflict-wounds, magic-missile, poison-blade, sleep, throwing-knives, vanish |
 | 392 | L5-308 | Bard 5 | 106 | 18 | 18 | 22 | 22 | 26 | single | bardic-inspiration, blade-flourish, cure-wounds, faerie-fire, greater-invisibility, heroism, jack-of-all-trades, sleep, valor |
-| 393 | L5-067 | Cleric 2 / Bard 3 | 102 | 17 | 19 | 21 | 22 | 23 | single | bardic-inspiration, bless, disciple-of-life, faerie-fire, guiding-bolt, heroism, hold-person, sacred-armor, sleep, swords |
+| 393 | L5-067 | Cleric 2 / Bard 3 | 102 | 17 | 19 | 21 | 22 | 23 | duo | bardic-inspiration, bless, disciple-of-life, faerie-fire, guiding-bolt, heroism, hold-person, sacred-armor, sleep, swords |
 | 394 | L5-114 | Sorcerer 5 | 102 | 18 | 19 | 20 | 21 | 24 | single | elemental-affinity, font-of-magic, greater-invisibility, hold-monster, magic-missile, shield, sleep, twinned |
 | 395 | L5-366 | Cleric 5 | 100 | 16 | 18 | 20 | 22 | 24 | single | bless, death-ward, disciple-of-life, guiding-bolt, hold-person, revivify, sacred-armor, protection |
-| 396 | L5-149 | Fighter 1 / Sorcerer 3 / Cleric 1 | 98 | 19 | 19 | 19 | 20 | 21 | single | cleave, elemental-affinity, guiding-bolt, hypnotic-pattern, misty-step, scorching-ray, sleep, weapon-training, twinned |
+| 396 | L5-149 | Fighter 1 / Sorcerer 3 / Cleric 1 | 98 | 19 | 19 | 19 | 20 | 21 | duo | cleave, elemental-affinity, guiding-bolt, hypnotic-pattern, misty-step, scorching-ray, sleep, weapon-training, twinned |
 | 397 | L5-394 | Sorcerer 5 | 96 | 18 | 16 | 18 | 21 | 23 | single | elemental-affinity, font-of-magic, greater-invisibility, hold-person, scorching-ray, shield, sleep, twinned |
 | 398 | L5-029 | Fighter 3 / Sorcerer 1 / Cleric 1 | 93 | 17 | 17 | 17 | 20 | 22 | single | action-surge, bless, challenge, cure-wounds, elemental-affinity, heavy-armor, power-strike, sacred-armor, shield-bash, sleep, guardian |
 | 399 | L5-267 | Fighter 2 / Sorcerer 3 | 84 | 14 | 14 | 16 | 21 | 19 | duo | challenge, font-of-magic, heavy-armor, hold-person, power-strike, scorching-ray, shield-bash, sleep, weapon-training, quickened |
