@@ -298,7 +298,15 @@ public sealed class TagRegistry
 }
 
 /// <summary>Something that happens in a fight, and the wider events it is part of.</summary>
-public sealed record EventDef(string Id, string Name, string Description, IReadOnlyList<string> In);
+public sealed record EventDef(string Id, string Name, string Description, IReadOnlyList<string> In)
+{
+    public const string Doer = "doer";
+    public const string Receiver = "receiver";
+    public const string Any = "any";
+
+    /// <summary>Who hears it: the one who does it, the one it is done to, or either.</summary>
+    public string View { get; init; } = Any;
+}
 
 /// <summary>Every event a trigger can listen for. Immutable.</summary>
 public sealed class EventRegistry
@@ -341,6 +349,8 @@ public sealed class EventRegistry
     public IReadOnlyList<EventDef> Events { get; }
 
     public bool Has(string id) => _byId.ContainsKey(id);
+
+    public string View(string id) => _byId.TryGetValue(id, out var found) ? found.View : EventDef.Any;
 
     /// <summary>The event itself first, then every wider one.</summary>
     public IReadOnlyList<string> Including(string id) =>

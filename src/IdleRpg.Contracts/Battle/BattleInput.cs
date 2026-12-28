@@ -72,6 +72,10 @@ public sealed record UnitSpec(
     public IReadOnlyList<EquippedGauge> Gauges { get; init; } = Array.Empty<EquippedGauge>();
 }
 
+/// <summary>One thing that happened, under every event name it goes by.</summary>
+public sealed record Occurrence(
+    int T, int? DoerId, int? ReceiverId, IReadOnlyList<string> Events, TagSet Tags);
+
 /// <summary>
 /// Units are on the board from the start. Reserves are enemies that enter, in order, whenever
 /// fewer than MaxEnemiesOnBoard are alive and a spawn row has a free cell.
@@ -84,6 +88,9 @@ public sealed record BattleInput(
     int MaxEnemiesOnBoard,
     ulong Seed)
 {
+    /// <summary>Told of every occurrence a trigger could hear. For tests and tools; changes nothing.</summary>
+    public Action<Occurrence>? Observer { get; init; }
+
     /// <summary>Effect handlers; null means the built-in set.</summary>
     public IEffectRegistry? Effects { get; init; }
 

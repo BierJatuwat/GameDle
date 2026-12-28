@@ -71,7 +71,7 @@ internal static class Validator
     /// <summary>Every tag a skill writes down exists, and the registry covers weapons and statuses.</summary>
     public static void ValidateTags(
         TagRegistry? tags, IReadOnlyList<SkillDef>? skills, IReadOnlyList<WeaponDef>? weapons, List<DataError> errors,
-        IReadOnlyList<EnemyDef>? enemies = null, CompanionRules? companions = null)
+        IReadOnlyList<EnemyDef>? enemies = null, CompanionRules? companions = null, EventRegistry? events = null)
     {
         if (tags == null)
         {
@@ -94,14 +94,30 @@ internal static class Validator
             }
         }
 
-        foreach (var skill in skills ?? Array.Empty<SkillDef>())
+        var effects = (skills ?? Array.Empty<SkillDef>())
+            .Select(s => (File: "skills.json", s.Id, All: s.Effects.Concat(AwakeEffects(s))))
+            .Concat((enemies ?? Array.Empty<EnemyDef>())
+                .SelectMany(e => e.Skills.Select(k =>
+                    (File: "enemies.json", Id: e.Id + "/" + k.Id, All: k.Effects.AsEnumerable()))))
+            .Concat((companions?.Types ?? Array.Empty<CompanionDef>())
+                .SelectMany(c => c.Skills.Select(k =>
+                    (File: "companions.json", Id: c.Id + "/" + k.Id, All: k.Effects.AsEnumerable()))));
+        foreach (var (file, id, all) in effects)
         {
-            foreach (var element in Parts(skill.Effects).Select(d => d.Element).Where(e => e != null))
+            foreach (var effect in Deep(all))
             {
-                var index = tags.Written(element!);
-                if (index < 0 || tags.Tags[index].Axis != "element")
+                if (effect is DamageEffect { Element: { } element })
                 {
-                    errors.Add(new DataError("skills.json", skill.Id, "element", $"unknown element '{element}'"));
+                    var index = tags.Written(element);
+                    if (index < 0 || tags.Tags[index].Axis != "element")
+                    {
+                        errors.Add(new DataError(file, id, "element", $"unknown element '{element}'"));
+                    }
+                }
+
+                if (effect is TriggerEffect trigger)
+                {
+                    CheckTrigger(tags, events ?? EventRegistry.None, file, id, trigger, errors);
                 }
             }
         }
@@ -126,14 +142,44 @@ internal static class Validator
         }
     }
 
-    // Every damage effect, however deep it sits.
-    private static IEnumerable<DamageEffect> Parts(IEnumerable<EffectDef> effects) => effects.SelectMany(e => e switch
+    private static IEnumerable<EffectDef> AwakeEffects(SkillDef skill) =>
+        skill.Awakes
+            .SelectMany(a => new[] { a.Patch }.Concat(a.Choices))
+            .SelectMany(p => p is null ? Enumerable.Empty<EffectDef>() : p.Effects.Concat(p.SelfEffects));
+
+    // Every effect, however deep it sits.
+    private static IEnumerable<EffectDef> Deep(IEnumerable<EffectDef> effects) => effects.SelectMany(e => e switch
     {
-        DamageEffect d => new[] { d },
-        AreaEffect a => Parts(a.Effects),
-        TriggerEffect t => Parts(t.Effects),
-        _ => Enumerable.Empty<DamageEffect>(),
+        AreaEffect a => Deep(a.Effects).Prepend(e),
+        TriggerEffect t => Deep(t.Effects).Prepend(e),
+        _ => new[] { e },
     });
+
+    private static void CheckTrigger(
+        TagRegistry tags, EventRegistry events, string file, string id, TriggerEffect trigger, List<DataError> errors)
+    {
+        if (!events.Has(trigger.On))
+        {
+            errors.Add(new DataError(file, id, "on", $"unknown event '{trigger.On}'"));
+        }
+
+        if (trigger.View is { } view && view is not (EventDef.Doer or EventDef.Receiver or EventDef.Any))
+        {
+            errors.Add(new DataError(file, id, "view", "must be doer, receiver or any"));
+        }
+
+        if (trigger.Filter is { } filter)
+        {
+            try
+            {
+                tags.Compile(filter);
+            }
+            catch (ArgumentException e)
+            {
+                errors.Add(new DataError(file, id, "filter", e.Message));
+            }
+        }
+    }
 
     public static void ValidateTiers(ClassTiers? tiers, List<DataError> errors)
     {

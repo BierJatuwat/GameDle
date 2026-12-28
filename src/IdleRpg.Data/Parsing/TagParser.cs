@@ -98,7 +98,15 @@ internal static class TagParser
         {
             var found = new EventDef(
                 e.String("id"), e.String("name"), e.String("description"),
-                e.Has("in") ? e.StringList("in") : Array.Empty<string>());
+                e.Has("in") ? e.StringList("in") : Array.Empty<string>())
+            {
+                View = e.Has("view") ? e.String("view") : EventDef.Any,
+            };
+            if (found.View is not (EventDef.Doer or EventDef.Receiver or EventDef.Any))
+            {
+                e.Error("view", "must be doer, receiver or any");
+            }
+
             e.Finish();
             return found;
         });

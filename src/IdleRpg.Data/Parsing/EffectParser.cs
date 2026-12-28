@@ -80,7 +80,11 @@ internal static class EffectParser
                     o.String("on"),
                     o.Objects("effects", Parse),
                     o.Has("durationMs") ? o.NullableMs("durationMs") : null,
-                    o.OptionalMs("internalCooldownMs"));
+                    o.OptionalMs("internalCooldownMs"))
+                {
+                    Filter = o.Has("filter") ? Filter(o.Object("filter")!) : null,
+                    View = o.Has("view") ? o.String("view") : null,
+                };
             case "custom":
                 return new CustomEffect(o.String("handler"), Params(o));
             default:
@@ -134,6 +138,16 @@ internal static class EffectParser
         var result = new BonusVsDef(bonus.Enum<UnitTag>("tag"), bonus.Int("bonusBp"));
         bonus.Finish();
         return result;
+    }
+
+    private static TagFilterDef Filter(JsonObject o)
+    {
+        var found = new TagFilterDef(
+            o.Has("all") ? o.StringList("all") : Array.Empty<string>(),
+            o.Has("any") ? o.StringList("any") : Array.Empty<string>(),
+            o.Has("none") ? o.StringList("none") : Array.Empty<string>());
+        o.Finish();
+        return found;
     }
 
     private static IReadOnlyDictionary<string, string> Params(JsonObject o)

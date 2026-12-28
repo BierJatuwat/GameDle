@@ -163,7 +163,7 @@ public sealed class GameData
         Validator.ValidateTiers(classTiers, errors);
         Validator.ValidateWeapons(weapons, errors);
         Validator.ValidateForms(skills, weapons, errors);
-        Validator.ValidateTags(tags, skills, weapons, errors, enemies, companions);
+        Validator.ValidateTags(tags, skills, weapons, errors, enemies, companions, events);
 
         if (errors.Count > 0)
         {

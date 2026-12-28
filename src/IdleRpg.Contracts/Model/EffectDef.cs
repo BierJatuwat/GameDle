@@ -72,7 +72,14 @@ public sealed record SummonEffect(string UnitId, int Count, int DurationMs, stri
 }
 
 public sealed record TriggerEffect(
-    string On, IReadOnlyList<EffectDef> Effects, int? DurationMs, int InternalCooldownMs) : EffectDef;
+    string On, IReadOnlyList<EffectDef> Effects, int? DurationMs, int InternalCooldownMs) : EffectDef
+{
+    /// <summary>Only occurrences with these tags set the trigger off; null is every one.</summary>
+    public TagFilterDef? Filter { get; init; }
+
+    /// <summary>"doer" or "receiver" to hear the event from that end; null takes the event's own.</summary>
+    public string? View { get; init; }
+}
 
 /// <summary>Parameter values are kept as their source text for the handler to interpret.</summary>
 public sealed record CustomEffect(
