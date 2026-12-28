@@ -33,7 +33,7 @@ let speed = 1;
 let previous = 0;
 
 const skillName = (id) =>
-  ({ basic: 'โจมตีปกติ', freeAttack: 'Free Attack', empowered: 'Empowered' })[id] ?? skillNames[id] ?? id;
+  ({ basic: 'โจมตีปกติ', freeAttack: 'Free Attack', empowered: 'Empowered' })[id] ?? fight?.formNames?.[id] ?? skillNames[id] ?? id;
 const seconds = (ms) => (ms / 1000).toFixed(1);
 const MONO = '"IBM Plex Mono", ui-monospace, monospace';
 const THAI = '"Noto Sans Thai", system-ui, sans-serif';
@@ -145,18 +145,19 @@ function drawUnit(unit) {
 
 const isArcher = (unit) => unit?.side === 'player' && !companions.includes(unit.name);
 
-// An arrow for each attack from range: a plain attack, or a hit that lands as its skill is used.
+// An arrow for each attack of an archer: a plain attack, a hit that lands as its skill is used,
+// or a shot fired back.
 function drawArrows(recent) {
   const used = new Set(recent.filter((e) => e.type === 'cast').map((e) => `${e.unitId}@${e.t}`));
   for (const e of recent) {
-    if (e.type !== 'basicAttack' && !(e.type === 'damage' && used.has(`${e.unitId}@${e.t}`))) continue;
+    if (e.type !== 'basicAttack'
+      && !(e.type === 'damage' && (used.has(`${e.unitId}@${e.t}`) || fight.counters?.includes(e.sourceId)))) continue;
     const from = state.units.get(e.unitId);
     const to = state.units.get(e.targetId);
     const k = (time - e.t) / ARROW_MS;
     if (!isArcher(from) || !to || k > 1) continue;
     const a = position(from, e.t);
     const b = position(to, e.t);
-    if (Math.hypot(b.x - a.x, b.y - a.y) < W * 1.5) continue; // beside the target
     const angle = Math.atan2(b.y - a.y, b.x - a.x);
     const tip = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
     ctx.save();

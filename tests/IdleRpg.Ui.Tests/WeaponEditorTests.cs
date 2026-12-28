@@ -23,11 +23,16 @@ public class WeaponEditorTests
     [Theory]
     [InlineData(null)]
     [InlineData("bow")]
-    public void The_editor_says_no_skill_is_out_of_reach_of_a_weapon(string? weapon)
+    public void The_editor_shows_a_skill_in_the_form_of_the_weapon_and_both_side_by_side(string? weapon)
     {
         var report = new BuildAdvisor(Game).Check(Fighter(weapon));
 
-        Assert.All(report.Skills, s => Assert.Null(s.Unusable));
+        var cleave = report.Skills.Single(s => s.Id == "cleave");
+        Assert.Equal(weapon is null ? "Cleave" : "Fan Shot", cleave.Name);
+        Assert.Equal(new[] { "Cleave", "Fan Shot" }, cleave.Forms.Select(f => f.Name));
+        Assert.Equal(cleave.Name, cleave.Forms.Single(f => f.Held).Name);
+        Assert.True(cleave.Forms[1].Cells.Count > cleave.Forms[0].Cells.Count);
+        Assert.Empty(report.Skills.Single(s => s.Id == "power-strike").Forms);
         Assert.Equal(weapon is null ? 1 : 4, report.Stats.Final!.AttackRange);
     }
 

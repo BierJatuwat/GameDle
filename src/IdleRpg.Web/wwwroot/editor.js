@@ -19,7 +19,7 @@ const CODES = {
   STAT_POINTS_EXCEEDED: 'ใช้แต้ม stat เกิน', STAT_ABOVE_CAP: 'stat เกินเพดาน', STAT_NEGATIVE: 'stat ติดลบ',
   CHARACTER_LEVEL_INVALID: 'character level ผิด',
   CAPACITY_EXCEEDED: 'ความจุเกิน', RANK_NOT_UNLOCKED: 'ขั้นยังไม่เปิด',
-  WEAPON_MISMATCH: 'ใช้กับอาวุธนี้ไม่ได้', UNKNOWN_WEAPON: 'ไม่รู้จักอาวุธ',
+  UNKNOWN_WEAPON: 'ไม่รู้จักอาวุธ',
 };
 const CONDITIONS = [
   ['selfHpBelowBp', 'HP ตัวเองต่ำกว่า %', 'percent'], ['allyHpBelowBp', 'HP เพื่อนต่ำกว่า %', 'percent'],
@@ -41,7 +41,8 @@ let asked = 0;
 let valuesOpen = false;
 
 const skill = (id) => data.skills.find((s) => s.id === id);
-const nameOf = (id) => skill(id)?.name ?? id;
+// The server gives the name a skill goes by with the weapon held.
+const nameOf = (id) => info(id)?.name ?? skill(id)?.name ?? id;
 const info = (id) => report.skills.find((s) => s.id === id);
 const errorsOf = (id) => report.errors.filter((e) => e.skillId === id);
 const points = (id, from) => build.spentPoints
@@ -346,7 +347,6 @@ function card(entry, treeClass, unlock) {
   const badge = errors.length ? 'มีปัญหา' : viewing ? 'กำลังดู'
     : full ? 'เต็ม' : entry.level ? 'เรียนแล้ว' : locked ? 'ล็อก' : `0/${entry.cap}`;
   const line = errors.length ? span('line warn', errors.map((e) => CODES[e.code] ?? e.code).join(', '))
-    : entry.unusable ? span('line warn', `⚠ ${entry.unusable}`)
     : locked ? span('line', lockReason(s, tree, option)) : span('line', brief(entry));
   line.title = brief(entry);
   const foot = locked ? el('footer', {}, span('lv', `0/${entry.cap}`)) : el('footer', {},
@@ -360,11 +360,11 @@ function card(entry, treeClass, unlock) {
     `ความจุ ${cost.cost}${entry.capacity.discountBp ? ` (ลด ${entry.capacity.discountBp / 100}%)` : ''}`,
     entry.level && cost.level < entry.level ? ` · ใช้ Lv ${cost.level}` : '');
   const node = el('article', {
-    className: `card${entry.level ? ' learned' : ''}${locked ? ' locked' : ''}${errors.length ? ' bad' : ''}${entry.unusable ? ' unfit' : ''}${viewing ? ' viewing reticle' : ''}`,
+    className: `card${entry.level ? ' learned' : ''}${locked ? ' locked' : ''}${errors.length ? ' bad' : ''}${viewing ? ' viewing reticle' : ''}`,
     onclick: (e) => { if (!e.target.closest('button')) show(entry.id); },
   },
   el('header', {},
-    el('button', { type: 'button', className: 'name', textContent: s.name + (s.passive ? ' (Passive)' : ''), onclick: () => show(entry.id) }),
+    el('button', { type: 'button', className: 'name', textContent: nameOf(entry.id) + (s.passive ? ' (Passive)' : ''), onclick: () => show(entry.id) }),
     span('badge', badge)),
   line,
   room,
@@ -433,6 +433,34 @@ function show(id) {
   render();
 }
 
+const GROUPS = { melee: 'อาวุธประชิด', ranged: 'ธนู' };
+
+// The aim seen from above: the dot is the one using it, facing right.
+function aimPicture(cells) {
+  if (!cells.length) return null;
+  const all = [{ q: 0, r: 0 }, ...cells].map((c) => ({ x: (c.q + c.r / 2) * 14, y: c.r * 12 }));
+  const xs = all.map((p) => p.x);
+  const ys = all.map((p) => p.y);
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const width = Math.max(...xs) - Math.min(...xs) + 16;
+  const height = Math.max(...ys) - Math.min(...ys) + 16;
+  svg.setAttribute('viewBox', `${Math.min(...xs) - 8} ${Math.min(...ys) - 8} ${width} ${height}`);
+  svg.setAttribute('width', width);
+  svg.setAttribute('height', height);
+  svg.setAttribute('class', 'aim');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', `โดน ${cells.length} ช่อง`);
+  all.forEach((p, i) => {
+    const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    dot.setAttribute('cx', p.x);
+    dot.setAttribute('cy', p.y);
+    dot.setAttribute('r', i ? 6 : 4);
+    dot.setAttribute('class', i ? 'hit' : 'self');
+    svg.append(dot);
+  });
+  return svg;
+}
+
 function renderDetail() {
   const entry = detail && info(detail);
   const head = el('header', {}, el('div', {}, span('eyebrow', 'รายละเอียดสกิล'),
@@ -442,7 +470,6 @@ function renderDetail() {
   if (!entry) {
     rows.push(el('p', { className: 'muted', textContent: 'กดการ์ดสกิลเพื่อดู' }));
   } else {
-    if (entry.unusable) rows.push(el('p', { className: 'unfit-note', textContent: `⚠ ใส่ไม่ได้: ${entry.unusable}` }));
     // The server sends one sentence per level; its parts are shown line by line, changed ones marked.
     const now = entry.now?.split(' · ') ?? [];
     const box = (title, lines, name, known) => el('div', { className: name }, el('h4', { textContent: title }),
@@ -450,6 +477,13 @@ function renderDetail() {
     rows.push(el('div', { className: 'compare' },
       entry.now ? box(`ตอนนี้ (Lv ${entry.level})`, now, 'now') : null,
       entry.next ? box(`ถัดไป (Lv ${entry.level + 1})`, entry.next.split(' · '), 'next', entry.now ? now : null) : null));
+    if (entry.forms.length) {
+      rows.push(span('eyebrow plain', 'ท่าตามอาวุธ'));
+      rows.push(el('div', { className: 'forms' }, ...entry.forms.map((f) => el('div', { className: f.held ? 'held' : '' },
+        el('h4', { textContent: `${GROUPS[f.group] ?? f.group}: ${f.name}${f.held ? ' (ถืออยู่)' : ''}` }),
+        aimPicture(f.cells),
+        ...f.text.split(' · ').map((line) => el('p', { textContent: line }))))));
+    }
     if (!skill(entry.id).passive || entry.capacity.ranks[0].cost) {
       const off = entry.capacity.discountBp;
       rows.push(span('eyebrow plain', `ความจุต่อขั้น${off ? ` (ลดแล้ว ${off / 100}%)` : ''}`));
@@ -573,10 +607,9 @@ function renderLoadout() {
       el('progress', { max: pool, value: Math.min(used, pool), ariaLabel: `ใช้ความจุ ${used} จาก ${pool}` })),
     ...ordered(build.loadout, 'loadout', nameOf, (id) => errorsOf(id).map((e) => CODES[e.code] ?? e.code).join(', '),
       renderLoadout, true),
-    ...learned.map((s) => button(s.unusable ? `${nameOf(s.id)}: ${s.unusable}`
-      : `+ เพิ่ม ${nameOf(s.id)} เข้าคิว (ความจุ ${s.capacity.ranks[s.capacity.chosen].cost})`,
+    ...learned.map((s) => button(`+ เพิ่ม ${nameOf(s.id)} เข้าคิว (ความจุ ${s.capacity.ranks[s.capacity.chosen].cost})`,
     () => change(() => build.loadout.push(s.id)),
-    { className: 'dashed', disabled: !!s.unusable || build.loadout.length >= data.maxActive })));
+    { className: 'dashed', disabled: build.loadout.length >= data.maxActive })));
 }
 
 // A null list means the game opens each class's base mechanic and the chosen subclasses.
