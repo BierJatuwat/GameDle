@@ -7,6 +7,8 @@ const ctx = canvas.getContext('2d');
 const HEX = 38; // centre to corner
 const W = Math.sqrt(3) * HEX;
 const FLASH_MS = 600;
+const ARROW_MS = 250;
+const BOSSES = ['brute', 'scorcher'];
 const SHARPNESS = 2; // canvas pixels per drawn unit, so the scaled-up board stays crisp
 
 const STATUS = {
@@ -106,7 +108,7 @@ function bar(x, y, width, part, color, height) {
 
 function drawUnit(unit) {
   const { x, y } = position(unit, time);
-  const boss = unit.name === 'brute';
+  const boss = BOSSES.includes(unit.name);
   const r = boss ? 22 : 16;
   const companion = unit.side === 'player' && companions.includes(unit.name);
   const [fill, stroke] = companion ? ['#2b8a3e', '#b2f2bb'] : unit.side === 'player' ? ['#3b5bdb', '#b8c3ff']
@@ -138,6 +140,38 @@ function drawUnit(unit) {
   for (const [status, stacks] of unit.statuses) {
     const label = (STATUS[status] ?? status) + (stacks > 1 ? stacks : '');
     text(label, x, y + r + 8 + i++ * 12, 11, '#ffd43b', THAI);
+  }
+}
+
+const isArcher = (unit) => unit?.side === 'player' && !companions.includes(unit.name);
+
+// An arrow for each attack from range: a plain attack, or a hit that lands as its skill is used.
+function drawArrows(recent) {
+  const used = new Set(recent.filter((e) => e.type === 'cast').map((e) => `${e.unitId}@${e.t}`));
+  for (const e of recent) {
+    if (e.type !== 'basicAttack' && !(e.type === 'damage' && used.has(`${e.unitId}@${e.t}`))) continue;
+    const from = state.units.get(e.unitId);
+    const to = state.units.get(e.targetId);
+    const k = (time - e.t) / ARROW_MS;
+    if (!isArcher(from) || !to || k > 1) continue;
+    const a = position(from, e.t);
+    const b = position(to, e.t);
+    if (Math.hypot(b.x - a.x, b.y - a.y) < W * 1.5) continue; // beside the target
+    const angle = Math.atan2(b.y - a.y, b.x - a.x);
+    const tip = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+    ctx.save();
+    ctx.translate(tip.x, tip.y);
+    ctx.rotate(angle);
+    ctx.strokeStyle = '#ffe8a3';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-18, 0);
+    ctx.lineTo(0, 0);
+    ctx.moveTo(-6, -4);
+    ctx.lineTo(0, 0);
+    ctx.lineTo(-6, 4);
+    ctx.stroke();
+    ctx.restore();
   }
 }
 
@@ -181,7 +215,11 @@ function draw() {
   }
   if (!fight) return;
 
-  for (const area of state.areas.values()) paintCells(area.cells, '#4d2612', '#ffa94d');
+  for (const area of state.areas.values()) {
+    // An enemy's area hurts: red, dashed. The player's own is blue.
+    if (area.side === 'player') paintCells(area.cells, '#17324d', '#74c0fc');
+    else paintCells(area.cells, '#5c1a1a', '#ff6b6b', true);
+  }
 
   // Skill areas that just went off, then warnings for casts still in progress (e.g. Slam).
   const recent = fight.events.filter((e) => e.t <= time && e.t > time - FLASH_MS);
@@ -199,6 +237,14 @@ function draw() {
 
   const living = [...state.units.values()].filter((u) => !u.dead);
   living.forEach(drawUnit);
+  if (fight.weapon === 'bow') drawArrows(recent);
+
+  // How long each enemy area has left, over the units so it stays readable.
+  for (const area of state.areas.values()) {
+    if (area.side === 'player' || !area.cells.length || area.end <= time) continue;
+    const { x, y } = centre(area.cells[0]);
+    text(`⚠ ${seconds(area.end - time)}`, x, y + HEX * 0.55, 12, '#ff8787');
+  }
 
   for (const cast of state.casts.values()) {
     if (cast.cells.length) {

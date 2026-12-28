@@ -86,6 +86,7 @@ public sealed class Editor
             }),
         }),
         maxCompanionSkills = _data.Companions.MaxSkills,
+        weapons = _data.Weapons.Select(w => new { id = w.Id, name = w.Name, text = SkillText.Weapon(w) }),
         behaviors = new[] { "frontline", "keepDistance", "flanker", "guardBack" },
         elements = new[] { "fire", "cold", "lightning", "radiant", "necrotic", "thunder", "force", "psychic", "poison" },
         statuses = Enum.GetValues<StatusId>().Select(s =>

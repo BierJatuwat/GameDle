@@ -174,3 +174,5 @@ dialog form > div { display: flex; justify-content: flex-end; gap: 8px; }
 .ranks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
 .ranks button { min-width: 32px; }
 .card .room { font-size: 12px; }
+.card.unfit { opacity: .6; border-style: dashed; }
+.unfit-note { color: var(--error); font-size: 12px; }

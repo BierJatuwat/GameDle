@@ -61,7 +61,9 @@ export function apply(state, e) {
       state.casts.delete(e.unitId);
       break;
     case 'areaCreate':
-      state.areas.set(e.areaId, { cells: e.cells });
+      state.areas.set(e.areaId, {
+        cells: e.cells, end: e.t + e.durationMs, side: state.units.get(e.unitId)?.side,
+      });
       break;
     case 'areaExpire':
       state.areas.delete(e.areaId);

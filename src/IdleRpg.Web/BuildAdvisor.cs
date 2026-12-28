@@ -20,6 +20,9 @@ public sealed record SkillReport(
     IReadOnlyList<string> AwakeChoices, bool AwakeOpen)
 {
     public required SkillCapacity Capacity { get; init; }
+
+    /// <summary>Why it cannot be equipped with the weapon held, null when it can.</summary>
+    public string? Unusable { get; init; }
 }
 
 public sealed record ClassReport(
@@ -57,7 +60,7 @@ public sealed class BuildAdvisor
     public BuildAdvisor(GameData data)
     {
         _data = data;
-        _validator = new BuildValidator(data.Skills, data.ClassTiers, data.Combat, data.Companions, data.Stats);
+        _validator = new BuildValidator(data.Skills, data.ClassTiers, data.Combat, data.Companions, data.Stats, data.Weapons);
         _progression = new Progression(data.Skills, data.Combat.Progression, data.ClassTiers);
     }
 
@@ -138,7 +141,16 @@ public sealed class BuildAdvisor
             StatRules.Spent(rules, build.Stats),
             lines,
             plain,
-            plain is null ? null : StatRules.Apply(rules, plain, build.Stats));
+            plain is null ? null : Held(build, plain));
+    }
+
+    // What the weapon and the stats together make of the class values.
+    private UnitStats Held(CharacterBuild build, UnitStats plain)
+    {
+        var weapon = WeaponRules.Held(_data.Weapons, build);
+        return StatRules.Apply(
+            _data.Stats, weapon is null ? plain : plain with { AttackRange = weapon.AttackRange }, build.Stats,
+            weapon?.PAtkStat ?? StatId.Str);
     }
 
     private ClassReport Class(CharacterBuild build, ClassId id)
@@ -172,8 +184,9 @@ public sealed class BuildAdvisor
         var choiceAwake = skill.Awakes.FirstOrDefault(a => a.Choices.Count > 0);
         var valid = choiceAwake is null || choice is null || (choice >= 0 && choice < choiceAwake.Choices.Count);
 
-        string Text(int at) =>
-            SkillText.Describe(Awakening.Apply(skill, at, valid ? choice : null, awakeLevels), at);
+        var weapon = WeaponRules.Held(_data.Weapons, build);
+        string Text(int at) => SkillText.Describe(
+            WeaponRules.Reach(Awakening.Apply(skill, at, valid ? choice : null, awakeLevels), weapon), at);
 
         // Each choice as it would read at the level that opens it, or the current one if higher.
         var choices = choiceAwake is null
@@ -203,6 +216,8 @@ public sealed class BuildAdvisor
             choiceAwake is not null && level >= awakeLevels[choiceAwake.Tier - 1])
         {
             Capacity = Cost(build, skill),
+            Unusable = WeaponRules.Fits(skill, weapon) ? null
+                : skill.Weapon == SkillWeapon.Ranged ? "ต้องถือธนู" : "ใช้กับธนูไม่ได้ (สกิลประชิด)",
         };
     }
 
