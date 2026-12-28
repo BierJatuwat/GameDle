@@ -518,6 +518,13 @@ internal sealed partial class Battle
                 .ThenBy(u => u.Hp).ThenBy(u => u.Id).FirstOrDefault();
         }
 
+        // An ambush goes for whoever stands furthest back, not for whoever the category would pick.
+        if (skill.Def.Effects.Any(e => e is DisplaceEffect { Mode: DisplaceMode.JumpToRearmost }))
+        {
+            preferred = candidates.OrderByDescending(Targeting.Rearness)
+                .ThenBy(u => u.Hp).ThenBy(u => u.Id).FirstOrDefault();
+        }
+
         BattleUnit? best = preferred is { Alive: true } && candidates.Contains(preferred) ? preferred : null;
         if (best is null)
         {
@@ -740,13 +747,18 @@ internal sealed partial class Battle
             target = farthest;
             wanted = caster.Cell;
         }
+        else if (mode == DisplaceMode.JumpToRearmost)
+        {
+            // Any free cell beside the target; the nearest to where the jumper started.
+            wanted = caster.Cell;
+        }
         else
         {
             wanted = target.Cell.Offset(target.Facing + HexCell.DirectionCount / 2);
         }
 
         // Someone already beside the target may simply stay.
-        var stay = mode == DisplaceMode.JumpBehind;
+        var stay = mode is DisplaceMode.JumpBehind or DisplaceMode.JumpToRearmost;
         HexCell? best = null;
         for (var direction = 0; direction < HexCell.DirectionCount; direction++)
         {
@@ -796,6 +808,7 @@ internal sealed partial class Battle
         var from = caster.Cell;
         if (destination.Cell == from)
         {
+            Ambushed(caster, destination.Target, jump);
             caster.Facing = from.DirectionTo(destination.Target.Cell);
             return;
         }
@@ -813,6 +826,16 @@ internal sealed partial class Battle
         Relocate(caster, destination.Cell);
         caster.Facing = destination.Cell.DirectionTo(destination.Target.Cell);
         _events.Add(new JumpEvent(_now, caster.Id, from, destination.Cell, caster.Facing));
+        Ambushed(caster, destination.Target, jump);
+    }
+
+    // Who an ambush lands on stays the target, by the usual rules for keeping one.
+    private static void Ambushed(BattleUnit caster, BattleUnit target, DisplaceEffect jump)
+    {
+        if (jump.Mode == DisplaceMode.JumpToRearmost)
+        {
+            caster.Target = target;
+        }
     }
 
     private void Relocate(BattleUnit unit, HexCell to)

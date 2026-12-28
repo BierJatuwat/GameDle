@@ -43,7 +43,7 @@ internal static class Targeting
     }
 
     // Higher is further back: low rows for the player side, high rows for the enemy side.
-    private static int Rearness(BattleUnit unit) => unit.Side == Side.Player ? -unit.Cell.Row : unit.Cell.Row;
+    internal static int Rearness(BattleUnit unit) => unit.Side == Side.Player ? -unit.Cell.Row : unit.Cell.Row;
 
     private static BattleUnit? Nearest(BattleUnit self, IReadOnlyList<BattleUnit> units, HexCell from) =>
         Best(self, units, _ => true, e => -e.Cell.DistanceTo(from));
