@@ -458,6 +458,13 @@ internal sealed partial class Battle
         var lowest = Math.Min(_config.VarianceMinBp + unit.Stats.VarianceMinBonusBp, _config.VarianceMaxBp);
         var variance = _rng.NextInt(lowest, _config.VarianceMaxBp);
         var type = DamageFormula.SelectAtk(atkType, unit.Atk(AtkType.P), unit.Atk(AtkType.M)).Type;
+        // A bow is awkward with an enemy beside its holder.
+        if (direct && type == AtkType.P && unit.Spec.CrowdedPenaltyBp > 0
+            && Enemies(unit).Any(x => x.Cell.DistanceTo(unit.Cell) == 1))
+        {
+            damageDealtBp -= unit.Spec.CrowdedPenaltyBp;
+        }
+
         var asleep = target.HasStatus(StatusId.Sleep);
         var wake = 0;
         if (asleep)
