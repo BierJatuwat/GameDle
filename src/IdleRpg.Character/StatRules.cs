@@ -34,7 +34,8 @@ public static class StatRules
     /// The class stats with the allocation on top. Percentages multiply the class value; the rest adds.
     /// Every stat's share is summed before the one rounding down.
     /// </summary>
-    public static UnitStats Apply(StatConfig rules, UnitStats unit, StatAllocation stats)
+    public static UnitStats Apply(
+        StatConfig rules, UnitStats unit, StatAllocation stats, StatId pAtkStat = StatId.Str)
     {
         if (stats == StatAllocation.None)
         {
@@ -47,7 +48,8 @@ public static class StatRules
         return unit with
         {
             MaxHp = Raised(unit.MaxHp, str * rules.Str.HpBp + vit * rules.Vit.HpBp),
-            PAtk = Raised(unit.PAtk, str * rules.Str.PAtkBp),
+            // A weapon may take its P.atk from another stat, at the rate STR gives.
+            PAtk = Raised(unit.PAtk, stats.Of(pAtkStat) * rules.Str.PAtkBp),
             MAtk = Raised(unit.MAtk, inte * rules.Int.MAtkBp),
             MaxMp = Raised(unit.MaxMp, inte * rules.Int.MaxMpBp),
             MpRegenBpPerSec = Raised(unit.MpRegenBpPerSec, inte * rules.Int.MpRegenBp),

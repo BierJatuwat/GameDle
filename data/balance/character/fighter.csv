@@ -203,3 +203,17 @@ crashing-leap,awake2.choice2.taunt.chance,10000,0,bp
 crashing-leap,awake3.stun.duration,1000,,ms
 crashing-leap,awake3.stun.value,0,,bp
 crashing-leap,awake3.stun.chance,10000,0,bp
+piercing-shot,cooldown,6000,,ms
+piercing-shot,mp,5,,flat
+piercing-shot,castTime,0,,ms
+piercing-shot,capacity,12,,flat
+piercing-shot,capacityPerRank,2,,flat
+piercing-shot,damage,11000,1300,bp
+piercing-shot,damage.hits,1,,flat
+arrow-rain,cooldown,8000,,ms
+arrow-rain,mp,8,,flat
+arrow-rain,castTime,0,,ms
+arrow-rain,capacity,18,,flat
+arrow-rain,capacityPerRank,2,,flat
+arrow-rain,damage,18000,2000,bp
+arrow-rain,damage.hits,1,,flat

@@ -32,4 +32,16 @@ public class MobilityStudyTests
         Assert.Equal(0, Balance.CountDodges(Fight(Step(In, Out), Step(Out, In), Resolve()), 1));
         Assert.Equal(0, Balance.CountDodges(Fight(Step(In, Out), new CastInterruptedEvent(600, 2, "slam", default)), 1));
     }
+
+    [Fact]
+    public void Walking_back_into_a_dodged_cast_is_counted()
+    {
+        MoveEvent Walk(int ms) => new(600, 1, Out, In, ms, 0);
+
+        Assert.Equal(1, Balance.CountWalkedBack(Fight(Step(In, Out), Walk(500), Resolve()), 1));
+        // Never left, moved back by a skill, or pushed back: none of these is walking back.
+        Assert.Equal(0, Balance.CountWalkedBack(Fight(Resolve()), 1));
+        Assert.Equal(0, Balance.CountWalkedBack(Fight(Step(In, Out), Step(Out, In), Resolve()), 1));
+        Assert.Equal(0, Balance.CountWalkedBack(Fight(Step(In, Out), Walk(0), Resolve()), 1));
+    }
 }

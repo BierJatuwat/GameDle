@@ -54,5 +54,56 @@
         ]
       }
     ]
+  },
+  {
+    "id": "scorcher",
+    "name": "Scorcher",
+    "tags": ["boss"],
+    "hpScaleBp": { "$bal": "hpScale" },
+    "atkScaleBp": { "$bal": "atkScale" },
+    "attackRange": 1,
+    "armor": { "$bal": "armor" },
+    "magicResist": { "$bal": "magicResist" },
+    "evasionBp": { "$bal": "evasion" },
+    "behavior": "frontline",
+    "skills": [
+      {
+        "id": "scorched-ground",
+        "cooldownMs": { "$bal": "cooldown" },
+        "initialCooldownMs": { "$bal": "initialCooldown" },
+        "castTimeMs": { "$bal": "castTime" },
+        "isBig": true,
+        "targeting": {
+          "range": 4,
+          "shape": { "type": "circle", "radius": 1 },
+          "affects": "enemies",
+          "lockCellAtCastStart": true
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "atk": "P",
+            "base": { "$bal": "damage" },
+            "perLevel": { "$perLevel": "damage" },
+            "hits": { "$bal": "damage.hits" }
+          },
+          {
+            "type": "area",
+            "durationMs": { "$bal": "area.duration" },
+            "intervalMs": { "$bal": "area.interval" },
+            "effects": [
+              {
+                "type": "damage",
+                "atk": "P",
+                "base": { "$bal": "area.damage" },
+                "perLevel": { "$perLevel": "area.damage" },
+                "hits": { "$bal": "area.damage.hits" },
+                "neverMiss": true
+              }
+            ]
+          }
+        ]
+      }
+    ]
   }
 ]

@@ -86,6 +86,9 @@ public sealed record CharacterBuild(
     /// <summary>Null takes the first class's default.</summary>
     public Behavior? Behavior { get; init; }
 
+    /// <summary>A weapon id; null is the class's own weapon.</summary>
+    public string? Weapon { get; init; }
+
     public SkillTag? Element { get; init; }
 
     /// <summary>In priority order; null opens each class's base mechanic.</summary>

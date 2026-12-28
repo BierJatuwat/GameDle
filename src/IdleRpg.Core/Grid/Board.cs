@@ -69,7 +69,8 @@ public sealed class Board
     /// directions 0-5 in order. The path excludes the start, is empty when the start
     /// already satisfies the goal, and is null when no goal is reachable.
     /// </summary>
-    public IReadOnlyList<HexCell>? FindPath(HexCell start, Func<HexCell, bool> isGoal)
+    public IReadOnlyList<HexCell>? FindPath(
+        HexCell start, Func<HexCell, bool> isGoal, Func<HexCell, bool>? isBarred = null)
     {
         if (!Contains(start))
         {
@@ -91,7 +92,7 @@ public sealed class Board
             for (var direction = 0; direction < HexCell.DirectionCount; direction++)
             {
                 var next = current.Neighbor(direction);
-                if (next == start || !IsFree(next) || previous[IndexOf(next)] is not null)
+                if (next == start || !IsFree(next) || previous[IndexOf(next)] is not null || isBarred?.Invoke(next) == true)
                 {
                     continue;
                 }

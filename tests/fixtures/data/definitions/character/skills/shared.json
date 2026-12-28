@@ -45,6 +45,7 @@
     "order": 150,
     "name": "Riposte",
     "kind": "active",
+    "weapon": "melee",
     "classes": [
       { "class": "Fighter", "unlockLevel": 3, "requires": [{"skill": "challenge", "level": 3}] },
       { "class": "Rogue", "unlockLevel": 3, "requires": [{"skill": "light-feet", "level": 3}] }
@@ -90,6 +91,7 @@
     "order": 230,
     "name": "Rampage",
     "kind": "active",
+    "usesWeaponRange": true,
     "classes": [
       { "class": "Fighter", "unlockLevel": 7, "requires": [{"skill": "whirlwind", "level": 3}] },
       { "class": "Rogue", "unlockLevel": 7, "requires": [{"skill": "throwing-knives", "level": 3}] }

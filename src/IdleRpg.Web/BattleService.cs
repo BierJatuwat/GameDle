@@ -11,7 +11,11 @@ public sealed record BattleRequest(
 
 public sealed record BattleResponse(
     string Outcome, string Reason, int DurationMs, BoardConfig Board,
-    IReadOnlyList<JsonObject> Events, BattleSummary Summary);
+    IReadOnlyList<JsonObject> Events, BattleSummary Summary)
+{
+    /// <summary>The character's weapon id, null for its class's own.</summary>
+    public string? Weapon { get; init; }
+}
 
 /// <summary>Runs one fight for the page. The page only ever draws what the events say.</summary>
 public sealed class BattleService
@@ -28,7 +32,7 @@ public sealed class BattleService
         Builds = builds;
         _units = new UnitFactory(
             data.Skills, data.ClassStats, data.ClassTiers, data.Combat, new BaseStatCalculator(data.ClassStats),
-            data.Companions, data.Stats);
+            data.Companions, data.Stats, data.Weapons);
         _stages = new StageFactory(data.Stage, data.Enemies, data.ClassStats.Common, data.Combat);
     }
 
@@ -71,7 +75,10 @@ public sealed class BattleService
             result.Outcome == BattleOutcome.Victory ? "victory" : "defeat",
             result.Reason == EndReason.Timeout ? "timeout" : "elimination",
             result.DurationMs, _data.Combat.Board,
-            result.Events.Select(EventJson.Write).ToList(), BattleSummary.From(result));
+            result.Events.Select(EventJson.Write).ToList(), BattleSummary.From(result))
+        {
+            Weapon = build.Build.Weapon,
+        };
     }
 
     private NamedBuild? Named(string? id, out string? problem)
@@ -95,7 +102,7 @@ public sealed class BattleService
         }
 
         var errors = new BuildValidator(
-                _data.Skills, _data.ClassTiers, _data.Combat, _data.Companions, _data.Stats)
+                _data.Skills, _data.ClassTiers, _data.Combat, _data.Companions, _data.Stats, _data.Weapons)
             .Validate(build);
         if (errors.Count > 0)
         {

@@ -255,6 +255,14 @@ public static class SkillText
         _ => t.Name,
     };
 
+    /// <summary>What changes for a build that holds this weapon.</summary>
+    public static string Weapon(WeaponDef weapon)
+    {
+        var penalty = weapon.CrowdedPenaltyBp / 100;
+        return $"ระยะตี {weapon.AttackRange} · {weapon.PAtkStat.ToString().ToUpperInvariant()} ให้ P.atk แทน STR"
+            + (penalty > 0 ? $" · มีศัตรูติดตัว ตีตรงแบบ P แรงลง {penalty}%" : string.Empty);
+    }
+
     /// <summary>What one point of a stat gives, from the numbers in the data.</summary>
     public static string Stat(StatConfig rules, StatId stat)
     {

@@ -178,3 +178,9 @@ build (ไม่ใส่ก็ได้): `characterLevel` (ค่าปริ�
 - `style`: `dash` / `leap` / `roll` / `blink` / `pull` ใช้แสดงผลอย่างเดียว
 - ระยะเคลื่อนที่คือ `targeting.range` · `carry` คือจำนวนเพื่อนติดตัวที่พาไปด้วย (ไม่ใส่ = 0)
 - เงื่อนไขใหม่ใน build: `adjacentEnemiesAtLeast` (ตัวเลข), `inDangerArea` (true)
+
+## อาวุธ
+`definitions/character/weapons.json` + `balance/character/weapons.csv`: `id`, `name`, `twoHanded`, `attackRange`, `basicAttackAtk`, `behavior` (นิสัยปริยาย), `pAtkStat` (stat ที่ให้ P.atk แทน STR), `crowdedPenaltyBp` (ตีตรงแบบ `P` แรงลงเมื่อมีศัตรูติดตัว)
+
+- build มี `weapon` (ไม่ใส่หรือว่าง = อาวุธเดิมของคลาส)
+- สกิล active มี `weapon`: `any` (ค่าปริยาย), `melee`, `ranged` และ `usesWeaponRange` (ระยะตามอาวุธเมื่อไกลกว่าระยะของสกิล)

@@ -142,6 +142,11 @@ internal sealed partial class Battle
             return;
         }
 
+        if (state.Effect.Moves && TryLeaveHazard(unit, target))
+        {
+            return;
+        }
+
         if (target is null)
         {
             return;

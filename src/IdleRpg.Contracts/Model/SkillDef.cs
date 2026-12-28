@@ -41,6 +41,11 @@ public sealed record SkillDef(
     TargetingDef? Targeting,
     IReadOnlyList<EffectDef> Effects)
 {
+    public SkillWeapon Weapon { get; init; }
+
+    /// <summary>The range is the held weapon's when that reaches farther than the targeting range.</summary>
+    public bool UsesWeaponRange { get; init; }
+
     /// <summary>Set for skills of the mobility category.</summary>
     public MobilityDef? Mobility { get; init; }
 

@@ -171,6 +171,11 @@ public static class BuildJson
                 json.WriteString("behavior", Camel(behavior.ToString()));
             }
 
+            if (build.Weapon is { } weapon)
+            {
+                json.WriteString("weapon", weapon);
+            }
+
             if (build.Element is { } element)
             {
                 json.WriteString("element", Camel(element.ToString()));
@@ -284,6 +289,8 @@ public static class BuildJson
                 : null,
             Behavior = o.Has("behavior") ? o.Enum<Behavior>("behavior") : (Behavior?)null,
             Element = o.Has("element") ? o.Enum<SkillTag>("element") : (SkillTag?)null,
+            // Empty means the same as leaving it out.
+            Weapon = o.OptionalString("weapon") is { Length: > 0 } weapon ? weapon : null,
             StartCell = start,
             Companion = Companion(o),
             MagicalSecrets = o.Has("magicalSecrets") ? o.StringList("magicalSecrets") : Array.Empty<string>(),

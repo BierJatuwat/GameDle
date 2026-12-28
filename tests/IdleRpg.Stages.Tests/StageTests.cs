@@ -145,4 +145,32 @@ public class StageTests
 
         Assert.Equal(Log(), Log());
     }
+
+    [Fact]
+    public void The_scorcher_leaves_fire_behind_its_big_cast()
+    {
+        // The boss is part of the shipped data, not of the frozen test copy.
+        var data = GameData.Load(TestPaths.GameData);
+        var factory = new StageFactory(data.Stage, data.Enemies, data.ClassStats.Common, data.Combat);
+        // So slow that its first step out of the fire never ends.
+        var statue = Player(At(3, 3), Stats(hp: 100000, range: 0, moveMs: 1_000_000));
+        var input = factory.Create(1, "hazard", new[] { statue }, seed: 1);
+
+        var boss = Assert.Single(input.Units, u => u.Side == Side.Enemy);
+        Assert.Contains(UnitTag.Boss, boss.Tags);
+        Assert.Equal(At(3, 6), boss.StartCell);
+        var events = BattleEngine.Run(input).Events;
+
+        var cast = events.OfType<CastStartEvent>().First(e => e.SkillId == "scorched-ground");
+        Assert.Equal(3000, cast.T);
+        var area = events.OfType<AreaCreateEvent>().First(e => e.SourceId == "scorched-ground");
+        Assert.Equal(cast.T + 1000, area.T);
+        Assert.Equal(5000, area.DurationMs);
+        // The landing hit, then a pulse every second.
+        var hits = events.OfType<DamageEvent>()
+            .Where(d => d.SourceId == "scorched-ground" && d.T <= area.T + area.DurationMs)
+            .Select(d => d.T - area.T)
+            .ToList();
+        Assert.Equal(new[] { 0, 1000, 2000, 3000, 4000, 5000 }, hits);
+    }
 }

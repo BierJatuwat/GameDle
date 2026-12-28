@@ -40,6 +40,15 @@
       "startCol": 3,
       "startRow": 6,
       "composition": [{"enemy": "brute", "weight": {"$bal": "brute.weight"}}]
+    },
+    {
+      "id": "hazard",
+      "count": { "$bal": "count" },
+      "hp": { "$bal": "hp" },
+      "atk": { "$bal": "atk" },
+      "startCol": 3,
+      "startRow": 6,
+      "composition": [{"enemy": "scorcher", "weight": {"$bal": "scorcher.weight"}}]
     }
   ],
   "betweenStages": {

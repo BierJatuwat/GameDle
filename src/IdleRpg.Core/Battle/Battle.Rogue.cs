@@ -68,7 +68,7 @@ internal sealed partial class Battle
         for (var direction = 0; direction < HexCell.DirectionCount; direction++)
         {
             var cell = unit.Cell.Neighbor(direction);
-            if (!_board.IsFree(cell))
+            if (!_board.IsFree(cell) || Barred(unit, cell))
             {
                 continue;
             }

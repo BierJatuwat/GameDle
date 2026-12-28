@@ -42,6 +42,8 @@ public static class BuildErrorCodes
     public const string StatAboveCap = "STAT_ABOVE_CAP";
     public const string StatNegative = "STAT_NEGATIVE";
     public const string CharacterLevelInvalid = "CHARACTER_LEVEL_INVALID";
+    public const string UnknownWeapon = "UNKNOWN_WEAPON";
+    public const string WeaponMismatch = "WEAPON_MISMATCH";
 }
 
 /// <summary>The one set of build rules, for the UI and the server alike. Returns every problem.</summary>
@@ -60,12 +62,14 @@ public sealed class BuildValidator
     private readonly CompanionRules _companions;
 
     private readonly StatConfig? _statRules;
+    private readonly IReadOnlyList<WeaponDef> _weapons;
 
     /// <param name="statRules">Needed for any build that has a character level above 1 or stat points.</param>
     public BuildValidator(
         IReadOnlyList<SkillDef> skills, ClassTiers tiers, CombatConfig config, CompanionRules? companions = null,
-        StatConfig? statRules = null)
+        StatConfig? statRules = null, IReadOnlyList<WeaponDef>? weapons = null)
     {
+        _weapons = weapons ?? Array.Empty<WeaponDef>();
         _statRules = statRules;
         _companions = companions ?? CompanionRules.None;
         _skills = skills;
@@ -114,6 +118,7 @@ public sealed class BuildValidator
         Secrets(build, Add);
         Skills(build, Add);
         Loadout(build, Add);
+        Weapon(build, Add);
         Capacity(build, Add);
         Subclasses(build, Add);
         Gauges(build, Add);
@@ -364,6 +369,26 @@ public sealed class BuildValidator
                     build.LevelOf(skill.Id), _config.Progression.AwakeLevels)))
             {
                 add(BuildErrorCodes.RankNotUnlocked, $"'{skill.Id}' has not opened rank {rank}", skill.Id);
+            }
+        }
+    }
+
+    private void Weapon(CharacterBuild build, Action<string, string, string?> add)
+    {
+        var weapon = WeaponRules.Held(_weapons, build);
+        if (build.Weapon is { } id && weapon is null)
+        {
+            add(BuildErrorCodes.UnknownWeapon, $"there is no weapon '{id}'", null);
+            return;
+        }
+
+        // Such a skill can be learned; it cannot be equipped.
+        foreach (var skill in build.Loadout.Select(l => Find(l.SkillId)).Where(s => s is not null).Distinct())
+        {
+            if (!WeaponRules.Fits(skill!, weapon))
+            {
+                add(BuildErrorCodes.WeaponMismatch,
+                    $"'{skill!.Id}' cannot be used with {weapon?.Id ?? "the class weapon"}", skill.Id);
             }
         }
     }

@@ -5,7 +5,11 @@ public sealed record BoardConfig(int Cols, int Rows, int PlayerRows);
 public sealed record PoisonConfig(int TotalBp, int DurationMs, int MaxStacks);
 
 public sealed record BehaviorConfig(
-    int RetargetRangeMultiplier, int FlankerSearchRange, int GuardBackMaxDistance, int RetreatCooldownMs);
+    int RetargetRangeMultiplier, int FlankerSearchRange, int GuardBackMaxDistance, int RetreatCooldownMs)
+{
+    /// <summary>How long a unit waits outside a lingering area before it walks through.</summary>
+    public int HazardWaitMs { get; init; }
+}
 
 /// <summary>Thresholds of the default per-category skill conditions.</summary>
 public sealed record SkillConditionConfig(int FinisherHpBelowBp, int HealHpBelowBp, int BuffEnemyRange)

@@ -135,7 +135,7 @@ internal sealed partial class Battle
             .Select((p, order) => (
                 p.To, p.Cells, Order: order,
                 Hits: Enemies(caster).Where(e => p.Cells.Contains(e.Cell)).ToArray()))
-            .Where(p => p.Hits.Length > 0
+            .Where(p => p.Hits.Length > 0 && !Barred(caster, p.To)
                 && (!byDefault || p.Hits.Length >= _config.SkillConditions.EngageMinHits
                     || (outOfReach && p.To.DistanceTo(target!.Cell) < caster.Cell.DistanceTo(target.Cell))))
             .OrderByDescending(p => p.Hits.Length)

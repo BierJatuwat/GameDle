@@ -1,0 +1,12 @@
+[
+  {
+    "id": "bow",
+    "name": "Bow",
+    "twoHanded": true,
+    "attackRange": { "$bal": "range" },
+    "basicAttackAtk": "P",
+    "behavior": "keepDistance",
+    "pAtkStat": "dex",
+    "crowdedPenaltyBp": { "$bal": "crowdedPenalty" }
+  }
+]

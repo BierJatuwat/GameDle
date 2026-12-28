@@ -9,6 +9,11 @@ brute,atkScale,10000,,bp
 brute,armor,0,,flat
 brute,magicResist,0,,flat
 brute,evasion,0,,bp
+scorcher,hpScale,10000,,bp
+scorcher,atkScale,10000,,bp
+scorcher,armor,0,,flat
+scorcher,magicResist,0,,flat
+scorcher,evasion,0,,bp
 slam,cooldown,8000,,ms
 slam,initialCooldown,4000,,ms
 slam,castTime,1200,,ms
@@ -16,3 +21,12 @@ slam,damage,25000,0,bp
 slam,damage.hits,1,,flat
 slam,knockdown.duration,1000,,ms
 slam,knockdown.chance,10000,0,bp
+scorched-ground,cooldown,10000,,ms
+scorched-ground,initialCooldown,3000,,ms
+scorched-ground,castTime,1000,,ms
+scorched-ground,damage,10000,0,bp
+scorched-ground,damage.hits,1,,flat
+scorched-ground,area.duration,5000,,ms
+scorched-ground,area.interval,1000,,ms
+scorched-ground,area.damage,4000,0,bp
+scorched-ground,area.damage.hits,1,,flat

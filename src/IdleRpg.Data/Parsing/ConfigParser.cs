@@ -96,7 +96,10 @@ internal static class ConfigParser
             o.Int("damageModifierMinBp"),
             Child(o, "behavior", b => new BehaviorConfig(
                 b.Int("retargetRangeMultiplier"), b.Int("flankerSearchRange"),
-                b.Int("guardBackMaxDistance"), b.Ms("retreatCooldownMs")))!,
+                b.Int("guardBackMaxDistance"), b.Ms("retreatCooldownMs"))
+            {
+                HazardWaitMs = b.Ms("hazardWaitMs"),
+            })!,
             o.Int("chainHopRange"),
             Child(o, "skillConditions", s => new SkillConditionConfig(
                 s.Int("finisherHpBelowBp"), s.Int("healHpBelowBp"), s.Int("buffEnemyRange"))

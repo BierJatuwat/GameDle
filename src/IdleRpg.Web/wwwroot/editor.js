@@ -19,6 +19,7 @@ const CODES = {
   STAT_POINTS_EXCEEDED: 'ใช้แต้ม stat เกิน', STAT_ABOVE_CAP: 'stat เกินเพดาน', STAT_NEGATIVE: 'stat ติดลบ',
   CHARACTER_LEVEL_INVALID: 'character level ผิด',
   CAPACITY_EXCEEDED: 'ความจุเกิน', RANK_NOT_UNLOCKED: 'ขั้นยังไม่เปิด',
+  WEAPON_MISMATCH: 'ใช้กับอาวุธนี้ไม่ได้', UNKNOWN_WEAPON: 'ไม่รู้จักอาวุธ',
 };
 const CONDITIONS = [
   ['selfHpBelowBp', 'HP ตัวเองต่ำกว่า %', 'percent'], ['allyHpBelowBp', 'HP เพื่อนต่ำกว่า %', 'percent'],
@@ -241,9 +242,14 @@ function renderStats() {
 }
 
 function renderOptions() {
-  const rows = [heading('นิสัยและสายย่อย')];
+  const rows = [heading('อาวุธ นิสัย และสายย่อย')];
+  const weapon = data.weapons.find((w) => w.id === build.weapon);
+  rows.push(field('อาวุธ', select(['', ...data.weapons.map((w) => w.id)], build.weapon ?? '',
+    (v) => change(() => { if (v) build.weapon = v; else delete build.weapon; }),
+    (v) => data.weapons.find((w) => w.id === v)?.name ?? 'อาวุธเดิมของคลาส')));
+  if (weapon) rows.push(el('p', { className: 'muted', textContent: weapon.text }));
   rows.push(field('นิสัยการเดิน', select(['', ...data.behaviors], build.behavior ?? '',
-    (v) => change(() => { if (v) build.behavior = v; else delete build.behavior; }), (v) => v || 'ตามคลาสแรก')));
+    (v) => change(() => { if (v) build.behavior = v; else delete build.behavior; }), (v) => v || (weapon ? 'ตามอาวุธ' : 'ตามคลาสแรก'))));
   if (report.needsElement || build.element) {
     rows.push(field('ธาตุประจำตัว', select(['', ...data.elements], build.element ?? '',
       (v) => change(() => { if (v) build.element = v; else delete build.element; }), (v) => v || 'ยังไม่เลือก')));
@@ -340,6 +346,7 @@ function card(entry, treeClass, unlock) {
   const badge = errors.length ? 'มีปัญหา' : viewing ? 'กำลังดู'
     : full ? 'เต็ม' : entry.level ? 'เรียนแล้ว' : locked ? 'ล็อก' : `0/${entry.cap}`;
   const line = errors.length ? span('line warn', errors.map((e) => CODES[e.code] ?? e.code).join(', '))
+    : entry.unusable ? span('line warn', `⚠ ${entry.unusable}`)
     : locked ? span('line', lockReason(s, tree, option)) : span('line', brief(entry));
   line.title = brief(entry);
   const foot = locked ? el('footer', {}, span('lv', `0/${entry.cap}`)) : el('footer', {},
@@ -353,7 +360,7 @@ function card(entry, treeClass, unlock) {
     `ความจุ ${cost.cost}${entry.capacity.discountBp ? ` (ลด ${entry.capacity.discountBp / 100}%)` : ''}`,
     entry.level && cost.level < entry.level ? ` · ใช้ Lv ${cost.level}` : '');
   const node = el('article', {
-    className: `card${entry.level ? ' learned' : ''}${locked ? ' locked' : ''}${errors.length ? ' bad' : ''}${viewing ? ' viewing reticle' : ''}`,
+    className: `card${entry.level ? ' learned' : ''}${locked ? ' locked' : ''}${errors.length ? ' bad' : ''}${entry.unusable ? ' unfit' : ''}${viewing ? ' viewing reticle' : ''}`,
     onclick: (e) => { if (!e.target.closest('button')) show(entry.id); },
   },
   el('header', {},
@@ -435,6 +442,7 @@ function renderDetail() {
   if (!entry) {
     rows.push(el('p', { className: 'muted', textContent: 'กดการ์ดสกิลเพื่อดู' }));
   } else {
+    if (entry.unusable) rows.push(el('p', { className: 'unfit-note', textContent: `⚠ ใส่ไม่ได้: ${entry.unusable}` }));
     // The server sends one sentence per level; its parts are shown line by line, changed ones marked.
     const now = entry.now?.split(' · ') ?? [];
     const box = (title, lines, name, known) => el('div', { className: name }, el('h4', { textContent: title }),
@@ -565,8 +573,10 @@ function renderLoadout() {
       el('progress', { max: pool, value: Math.min(used, pool), ariaLabel: `ใช้ความจุ ${used} จาก ${pool}` })),
     ...ordered(build.loadout, 'loadout', nameOf, (id) => errorsOf(id).map((e) => CODES[e.code] ?? e.code).join(', '),
       renderLoadout, true),
-    ...learned.map((s) => button(`+ เพิ่ม ${nameOf(s.id)} เข้าคิว (ความจุ ${s.capacity.ranks[s.capacity.chosen].cost})`,
-      () => change(() => build.loadout.push(s.id)), { className: 'dashed', disabled: build.loadout.length >= data.maxActive })));
+    ...learned.map((s) => button(s.unusable ? `${nameOf(s.id)}: ${s.unusable}`
+      : `+ เพิ่ม ${nameOf(s.id)} เข้าคิว (ความจุ ${s.capacity.ranks[s.capacity.chosen].cost})`,
+    () => change(() => build.loadout.push(s.id)),
+    { className: 'dashed', disabled: !!s.unusable || build.loadout.length >= data.maxActive })));
 }
 
 // A null list means the game opens each class's base mechanic and the chosen subclasses.

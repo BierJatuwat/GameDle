@@ -4,6 +4,7 @@
     "order": 300,
     "name": "Backstab",
     "kind": "active",
+    "weapon": "melee",
     "classes": [{"class": "Rogue", "unlockLevel": 1, "requires": []}],
     "maxLevel": 20,
     "capacity": { "$bal": "capacity" },
@@ -43,6 +44,7 @@
     "order": 310,
     "name": "Cut Throat",
     "kind": "active",
+    "usesWeaponRange": true,
     "classes": [{"class": "Rogue", "unlockLevel": 1, "requires": []}],
     "maxLevel": 20,
     "capacity": { "$bal": "capacity" },
@@ -364,6 +366,7 @@
     "order": 390,
     "name": "Shadow Step",
     "kind": "active",
+    "weapon": "melee",
     "classes": [{"class": "Rogue", "unlockLevel": 4, "requires": [{"skill": "vanish", "level": 3}]}],
     "maxLevel": 20,
     "capacity": { "$bal": "capacity" },
@@ -414,6 +417,7 @@
     "order": 410,
     "name": "Assassinate",
     "kind": "active",
+    "usesWeaponRange": true,
     "classes": [{"class": "Rogue", "unlockLevel": 5, "requires": [{"skill": "backstab", "level": 3}]}],
     "maxLevel": 20,
     "capacity": { "$bal": "capacity" },
@@ -520,6 +524,7 @@
     "order": 450,
     "name": "Knock Out",
     "kind": "active",
+    "weapon": "melee",
     "classes": [{"class": "Rogue", "unlockLevel": 7, "requires": [{"skill": "blinding-powder", "level": 3}]}],
     "maxLevel": 20,
     "capacity": { "$bal": "capacity" },
@@ -603,6 +608,7 @@
     "order": 480,
     "name": "Death Strike",
     "kind": "active",
+    "usesWeaponRange": true,
     "classes": [{"class": "Rogue", "unlockLevel": 9, "requires": [{"skill": "death-mark", "level": 3}]}],
     "maxLevel": 20,
     "capacity": { "$bal": "capacity" },
@@ -696,5 +702,7 @@
       }
     ]
   },
-  {"id": "tumble", "order": 1120, "name": "Tumble", "kind": "active", "classes": [{"class": "Rogue", "unlockLevel": 2, "requires": [{"skill": "vanish", "level": 3}]}], "maxLevel": 20, "capacity": {"$bal": "capacity"}, "capacityPerRank": {"$bal": "capacityPerRank"}, "category": "mobility", "noteType": "buff", "tags": ["physical"], "cooldownMs": {"$bal": "cooldown"}, "mpCost": {"$bal": "mp"}, "castTimeMs": {"$bal": "castTime"}, "isBig": false, "mobility": {"purpose": "escape", "mode": "safeCell", "style": "roll"}, "targeting": {"range": {"$bal": "range"}, "shape": {"type": "single"}, "affects": "self"}, "awakes": [{"tier": 1, "effects": [{"type": "modifier", "stat": "evasionBp", "base": {"$bal": "awake1.evasion"}, "perLevel": {"$perLevel": "awake1.evasion"}, "durationMs": {"$bal": "awake1.evasion.duration"}, "target": "self"}]}, {"tier": 2, "choices": [{"effects": [{"type": "nextHit", "base": {"$bal": "awake2.choice1.nextHit"}, "perLevel": {"$perLevel": "awake2.choice1.nextHit"}, "crit": true}]}, {"targeting": {"range": {"$bal": "awake2.choice2.range"}, "shape": {"type": "single"}, "affects": "self"}}]}, {"tier": 3, "traits": [{"name": "resetOnNextHitKill"}]}], "effects": [{"type": "nextHit", "base": {"$bal": "nextHit"}, "perLevel": {"$perLevel": "nextHit"}, "crit": false}]}
+  {"id": "tumble", "order": 1120, "name": "Tumble", "kind": "active", "classes": [{"class": "Rogue", "unlockLevel": 2, "requires": [{"skill": "vanish", "level": 3}]}], "maxLevel": 20, "capacity": {"$bal": "capacity"}, "capacityPerRank": {"$bal": "capacityPerRank"}, "category": "mobility", "noteType": "buff", "tags": ["physical"], "cooldownMs": {"$bal": "cooldown"}, "mpCost": {"$bal": "mp"}, "castTimeMs": {"$bal": "castTime"}, "isBig": false, "mobility": {"purpose": "escape", "mode": "safeCell", "style": "roll"}, "targeting": {"range": {"$bal": "range"}, "shape": {"type": "single"}, "affects": "self"}, "awakes": [{"tier": 1, "effects": [{"type": "modifier", "stat": "evasionBp", "base": {"$bal": "awake1.evasion"}, "perLevel": {"$perLevel": "awake1.evasion"}, "durationMs": {"$bal": "awake1.evasion.duration"}, "target": "self"}]}, {"tier": 2, "choices": [{"effects": [{"type": "nextHit", "base": {"$bal": "awake2.choice1.nextHit"}, "perLevel": {"$perLevel": "awake2.choice1.nextHit"}, "crit": true}]}, {"targeting": {"range": {"$bal": "awake2.choice2.range"}, "shape": {"type": "single"}, "affects": "self"}}]}, {"tier": 3, "traits": [{"name": "resetOnNextHitKill"}]}], "effects": [{"type": "nextHit", "base": {"$bal": "nextHit"}, "perLevel": {"$perLevel": "nextHit"}, "crit": false}]},
+  {"id": "quick-shot", "order": 1220, "name": "Quick Shot", "kind": "active", "weapon": "ranged", "classes": [{"class": "Rogue", "unlockLevel": 2, "requires": [{"skill": "cut-throat", "level": 3}]}], "maxLevel": 20, "capacity": {"$bal": "capacity"}, "capacityPerRank": {"$bal": "capacityPerRank"}, "category": "singleDamage", "noteType": "attack", "tags": ["physical"], "cooldownMs": {"$bal": "cooldown"}, "mpCost": {"$bal": "mp"}, "castTimeMs": {"$bal": "castTime"}, "isBig": false, "targeting": {"range": 4, "shape": {"type": "single"}, "affects": "enemies"}, "effects": [{"type": "damage", "atk": "P", "base": {"$bal": "damage"}, "perLevel": {"$perLevel": "damage"}, "hits": {"$bal": "damage.hits"}}]},
+  {"id": "pinning-shot", "order": 1230, "name": "Pinning Shot", "kind": "active", "weapon": "ranged", "classes": [{"class": "Rogue", "unlockLevel": 4, "requires": [{"skill": "quick-shot", "level": 3}]}], "maxLevel": 20, "capacity": {"$bal": "capacity"}, "capacityPerRank": {"$bal": "capacityPerRank"}, "category": "singleDamage", "noteType": "attack", "tags": ["physical"], "cooldownMs": {"$bal": "cooldown"}, "mpCost": {"$bal": "mp"}, "castTimeMs": {"$bal": "castTime"}, "isBig": false, "targeting": {"range": 4, "shape": {"type": "single"}, "affects": "enemies"}, "effects": [{"type": "damage", "atk": "P", "base": {"$bal": "damage"}, "perLevel": {"$perLevel": "damage"}, "hits": {"$bal": "damage.hits"}}, {"type": "status", "statusId": "slow", "durationMs": {"$bal": "slow.duration"}, "valueBp": {"$bal": "slow.value"}, "chanceBase": {"$bal": "slow.chance"}, "chancePerLevel": {"$perLevel": "slow.chance"}}]}
 ]

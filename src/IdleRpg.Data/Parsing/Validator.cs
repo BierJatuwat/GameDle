@@ -8,6 +8,14 @@ namespace IdleRpg.Data.Parsing;
 /// <summary>Checks that need more than one object: duplicates, references and tree cycles.</summary>
 internal static class Validator
 {
+    public static void ValidateWeapons(IReadOnlyList<WeaponDef>? weapons, List<DataError> errors)
+    {
+        if (weapons != null)
+        {
+            Duplicates("weapons.json", weapons.Select(w => w.Id), errors);
+        }
+    }
+
     public static void ValidateTiers(ClassTiers? tiers, List<DataError> errors)
     {
         if (tiers == null)

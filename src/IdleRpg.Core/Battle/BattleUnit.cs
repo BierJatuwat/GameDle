@@ -189,6 +189,15 @@ internal sealed class BattleUnit : IUnitView
 
     public int CircleSteps { get; set; }
 
+    /// <summary>When the unit began waiting at a lingering area it cannot walk round.</summary>
+    public int? HazardWaitSince { get; set; }
+
+    /// <summary>It waited long enough and walks through lingering areas until in reach.</summary>
+    public bool PushingThrough { get; set; }
+
+    /// <summary>It walked into a lingering area to fight, so it does not walk back out.</summary>
+    public bool HoldsInHazard { get; set; }
+
     /// <summary>The unit's class passive with this id, with its tier, if reached.</summary>
     public (TierPassiveDef Def, int Tier)? Passive(string id)
     {

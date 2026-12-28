@@ -119,7 +119,7 @@ internal sealed partial class Battle
         for (var direction = 0; direction < HexCell.DirectionCount; direction++)
         {
             var cell = next.Cell.Neighbor(direction);
-            if (_board.IsFree(cell)
+            if (_board.IsFree(cell) && !Barred(unit, cell)
                 && (best is null || cell.DistanceTo(unit.Cell) < best.Value.DistanceTo(unit.Cell)))
             {
                 best = cell;

@@ -105,7 +105,8 @@ internal sealed partial class Battle
             return;
         }
 
-        if (TryUseSkill(unit))
+        // A dodge skill first, then out of a lingering area, then the rest of the queue.
+        if (TryEscapeFirst(unit) || TryLeaveHazard(unit, target) || TryUseSkill(unit))
         {
             return;
         }
@@ -135,6 +136,7 @@ internal sealed partial class Battle
 
         if (unit.Cell.DistanceTo(target.Cell) <= unit.Stats.AttackRange)
         {
+            Arrived(unit);
             if (unit.NextAttackAt <= _now)
             {
                 BasicAttack(unit, target);
@@ -228,7 +230,7 @@ internal sealed partial class Battle
         for (var direction = 0; direction < HexCell.DirectionCount; direction++)
         {
             var cell = unit.Cell.Neighbor(direction);
-            if (!_board.IsFree(cell) || Enemies(unit).Any(e => e.Cell.DistanceTo(cell) < 2))
+            if (!_board.IsFree(cell) || Barred(unit, cell) || Enemies(unit).Any(e => e.Cell.DistanceTo(cell) < 2))
             {
                 continue;
             }
@@ -267,7 +269,14 @@ internal sealed partial class Battle
             return false;
         }
 
-        var path = _board.FindPath(unit.Cell, c => c.IsBehind(target.Cell, target.Facing));
+        bool Behind(HexCell c) => c.IsBehind(target.Cell, target.Facing);
+        var path = _board.FindPath(unit.Cell, Behind, c => Barred(unit, c));
+        // Kept off by dangerous ground: try again once it is gone.
+        if (path is null && unit.CircleSteps < MaxCircleSteps && _board.FindPath(unit.Cell, Behind) is not null)
+        {
+            return false;
+        }
+
         if (path is null || path.Count == 0 || unit.CircleSteps >= MaxCircleSteps)
         {
             unit.Positioned = true;
@@ -281,39 +290,50 @@ internal sealed partial class Battle
 
     private void Approach(BattleUnit unit, BattleUnit target)
     {
+        if (unit.Cell.DistanceTo(target.Cell) <= unit.Stats.AttackRange)
+        {
+            Arrived(unit);
+        }
+
+        var path = Route(unit, target, c => Barred(unit, c));
+        if (path is null && Route(unit, target, null) is not null)
+        {
+            // Only dangerous ground is in the way.
+            Wait(unit, heldByHazard: Route(unit, target, c => BigCastBars(unit, c)) is not null);
+            return;
+        }
+
+        unit.HazardWaitSince = null;
+        if (path is null)
+        {
+            if (unit.Spec.Behavior == Behavior.GuardBack)
+            {
+                TryReturnToWard(unit, target);
+            }
+
+            return;
+        }
+
+        if (path.Count > 0)
+        {
+            Move(unit, path[0], target);
+        }
+    }
+
+    // The way to where the unit's habit wants to fight this target from.
+    private IReadOnlyList<HexCell>? Route(BattleUnit unit, BattleUnit target, Func<HexCell, bool>? barred)
+    {
         bool InRange(HexCell c) => c.DistanceTo(target.Cell) <= unit.Stats.AttackRange;
 
-        IReadOnlyList<HexCell>? path = null;
         switch (unit.Spec.Behavior)
         {
             case Behavior.Flanker:
-                path = _board.FindPath(unit.Cell, c => c.IsBehind(target.Cell, target.Facing))
-                    ?? _board.FindPath(unit.Cell, InRange);
-                break;
-            case Behavior.GuardBack:
-                var ward = Targeting.Ward(unit, _units);
-                if (ward is null)
-                {
-                    path = _board.FindPath(unit.Cell, InRange);
-                    break;
-                }
-
-                path = _board.FindPath(unit.Cell, c => InRange(c) && NearWard(c, ward));
-                if (path is null)
-                {
-                    TryReturnToWard(unit, target);
-                    return;
-                }
-
-                break;
+                return _board.FindPath(unit.Cell, c => c.IsBehind(target.Cell, target.Facing), barred)
+                    ?? _board.FindPath(unit.Cell, InRange, barred);
+            case Behavior.GuardBack when Targeting.Ward(unit, _units) is { } ward:
+                return _board.FindPath(unit.Cell, c => InRange(c) && NearWard(c, ward), barred);
             default:
-                path = _board.FindPath(unit.Cell, InRange);
-                break;
-        }
-
-        if (path is { Count: > 0 })
-        {
-            Move(unit, path[0], target);
+                return _board.FindPath(unit.Cell, InRange, barred);
         }
     }
 
@@ -328,18 +348,18 @@ internal sealed partial class Battle
             return;
         }
 
-        var path = _board.FindPath(unit.Cell, c => NearWard(c, ward));
+        var path = _board.FindPath(unit.Cell, c => NearWard(c, ward), c => Barred(unit, c));
         if (path is { Count: > 0 })
         {
             Move(unit, path[0], target);
         }
     }
 
-    private void Move(BattleUnit unit, HexCell to, BattleUnit target)
+    private void Move(BattleUnit unit, HexCell to, BattleUnit? target)
     {
         var from = unit.Cell;
         Relocate(unit, to);
-        unit.Facing = to.DirectionTo(target.Cell);
+        unit.Facing = target is null ? unit.Facing : to.DirectionTo(target.Cell);
         // Whole ticks, rounded up.
         var ms = (unit.Slowed(unit.Stats.MoveMsPerHex) + _config.TickMs - 1) / _config.TickMs * _config.TickMs;
         unit.BusyUntil = _now + ms;
@@ -438,6 +458,13 @@ internal sealed partial class Battle
         var lowest = Math.Min(_config.VarianceMinBp + unit.Stats.VarianceMinBonusBp, _config.VarianceMaxBp);
         var variance = _rng.NextInt(lowest, _config.VarianceMaxBp);
         var type = DamageFormula.SelectAtk(atkType, unit.Atk(AtkType.P), unit.Atk(AtkType.M)).Type;
+        // A bow is awkward with an enemy beside its holder.
+        if (direct && type == AtkType.P && unit.Spec.CrowdedPenaltyBp > 0
+            && Enemies(unit).Any(x => x.Cell.DistanceTo(unit.Cell) == 1))
+        {
+            damageDealtBp -= unit.Spec.CrowdedPenaltyBp;
+        }
+
         var asleep = target.HasStatus(StatusId.Sleep);
         var wake = 0;
         if (asleep)
