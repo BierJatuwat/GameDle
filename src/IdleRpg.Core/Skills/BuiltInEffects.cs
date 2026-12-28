@@ -236,18 +236,17 @@ internal sealed class TakeHitHandler : IEffectHandler
     }
 }
 
-/// <summary>Gives back a share of the target's max MP, when that much is missing.</summary>
-internal sealed class RestoreMpHandler : IEffectHandler
+/// <summary>Takes time off every cooldown the target is waiting on.</summary>
+internal sealed class CutCooldownsHandler : IEffectHandler
 {
-    public const string Name = "restoreMp";
+    public const string Name = "cutCooldowns";
 
     public bool PerCast(EffectDef effect) => false;
 
-    public bool CanUse(EffectContext context, EffectDef effect) =>
-        context.TargetMissesMp(context.Param((CustomEffect)effect, "bp"));
+    public bool CanUse(EffectContext context, EffectDef effect) => context.TargetWaitsOnCooldown;
 
     public void Apply(EffectContext context, EffectDef effect) =>
-        context.RestoreMp(context.Param((CustomEffect)effect, "bp"));
+        context.CutCooldowns(context.Param((CustomEffect)effect, "ms"));
 }
 
 /// <summary>Takes statuses off the target, when it has any.</summary>

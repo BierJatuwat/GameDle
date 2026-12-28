@@ -24,7 +24,8 @@ shield,mp,6,,flat
 shield,castTime,0,,ms
 shield,shield,8000,1000,bp
 shield,shield.duration,4000,,ms
-shield,awake1.mpOnShieldBreak,4,,flat
+shield,awake1.nextSpell,2000,,bp
+shield,awake1.nextSpell.duration,5000,,ms
 shield,awake2.choice1.shieldScale,15000,,bp
 shield,awake2.choice2.explodeOnShieldBreak,10000,,bp
 shield,capacity,8,,flat
@@ -147,6 +148,7 @@ arcane-apotheosis,mAtk.duration,8000,,ms
 arcane-apotheosis,capacity,40,,flat
 arcane-apotheosis,capacityPerRank,2,,flat
 misty-step,cooldown,8000,,ms
+misty-step,awake3.cooldownLeft,5000,,bp
 misty-step,mp,9,,flat
 misty-step,castTime,0,,ms
 misty-step,capacity,12,,flat

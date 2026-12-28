@@ -9,6 +9,15 @@ public sealed record SkillTrait(string Name, int Value = 0, int Radius = 0)
     /// <summary>How many of something the trait asks for before it pays.</summary>
     public int Count { get; init; }
 
+    /// <summary>How long what the trait grants lasts; 0 when it grants nothing that lasts.</summary>
+    public int DurationMs { get; init; }
+
+    /// <summary>The share of max HP the trait asks for, for the ones bought with HP.</summary>
+    public int CostBp { get; init; }
+
+    /// <summary>Below this share of max HP the trait neither asks nor pays.</summary>
+    public int FloorBp { get; init; }
+
     public const string ResetCooldownOnCrit = "resetCooldownOnCrit";
     public const string GaugePerTarget = "gaugePerTarget";
     public const string InterruptsBig = "interruptsBig";
@@ -19,12 +28,12 @@ public sealed record SkillTrait(string Name, int Value = 0, int Radius = 0)
     public const string SpellCount = "spellCount";
     public const string SleepWakeBonus = "sleepWakeBonusBp";
     public const string SleepDrain = "sleepDrainBp";
-    public const string MpOnShieldBreak = "mpOnShieldBreak";
+    public const string NextSpellOnShieldBreak = "nextSpellOnShieldBreakBp";
     public const string ExplodeOnShieldBreak = "explodeOnShieldBreak";
     public const string ExplodeOnBurningDeath = "explodeOnBurningDeath";
     public const string DoubleBelowHp = "doubleBelowHp";
     public const string ResetAndDashOnKill = "resetAndDashOnKill";
-    public const string RefundMpOnSneak = "refundMpOnSneak";
+    public const string CooldownCutOnSneak = "cooldownCutOnSneak";
     public const string ArmorPierce = "armorPierceBp";
     public const string StrikeNextOnKill = "strikeNextOnKill";
     public const string OverTimeCanCrit = "overTimeCanCrit";
@@ -42,7 +51,7 @@ public sealed record SkillTrait(string Name, int Value = 0, int Radius = 0)
     public const string GuideHits = "guideHits";
     public const string GuideRadiant = "guideRadiantBp";
     public const string Lifesteal = "lifestealBp";
-    public const string HpForMp = "hpForMpBp";
+    public const string HpForDamage = "hpForDamageBp";
     public const string CleanseTarget = "cleanseTarget";
     public const string OverhealScale = "overhealScaleBp";
     public const string SmiteAfterHeal = "smiteAfterHealBp";
@@ -57,7 +66,7 @@ public sealed record SkillTrait(string Name, int Value = 0, int Radius = 0)
 
     // Awakes of the skills with two forms.
     public const string FirstHitBonus = "firstHitBonusBp";
-    public const string RefundMpOnHits = "refundMpOnHits";
+    public const string CooldownCutOnHits = "cooldownCutOnHits";
     public const string BonusVsStatused = "bonusVsStatusedBp";
     public const string CooldownCutOnCrit = "cooldownCutOnCritMs";
     public const string ResetCooldownOnKill = "resetCooldownOnKill";
@@ -66,7 +75,7 @@ public sealed record SkillTrait(string Name, int Value = 0, int Radius = 0)
     public const string CarryAllies = "carryAllies";
     public const string ResetOnNextHitKill = "resetOnNextHitKill";
     public const string CooldownOnKill = "cooldownOnKillBp";
-    public const string RefundMpOnDodge = "refundMpOnDodge";
+    public const string CooldownLeftOnDodge = "cooldownLeftOnDodgeBp";
     public const string PushAtOrigin = "pushAtOrigin";
     public const string SelfShare = "selfShareBp";
     public const string GainCharge = "gainCharge";
@@ -76,16 +85,16 @@ public sealed record SkillTrait(string Name, int Value = 0, int Radius = 0)
     public static readonly IReadOnlyList<string> Known = new[]
     {
         ResetCooldownOnCrit, GaugePerTarget, InterruptsBig, Cleanse, SplashHeal, PiercesShields, SpreadHits,
-        SpellCount, SleepWakeBonus, SleepDrain, MpOnShieldBreak, ExplodeOnShieldBreak, ExplodeOnBurningDeath,
+        SpellCount, SleepWakeBonus, SleepDrain, NextSpellOnShieldBreak, ExplodeOnShieldBreak, ExplodeOnBurningDeath,
         DoubleBelowHp, ResetAndDashOnKill, CastBeforeBigHit,
-        RefundMpOnSneak, ArmorPierce, StrikeNextOnKill, OverTimeCanCrit, PoisonMaxStacks, PoisonPersists,
+        CooldownCutOnSneak, ArmorPierce, StrikeNextOnKill, OverTimeCanCrit, PoisonMaxStacks, PoisonPersists,
         PoisonAroundSelf, StartHidden, CritBeforeMs, StealthOnKill, TargetsFarthest,
         RaiseOnKill, Centers, DriftsForward, StrikesOnEntry,
-        GuideHits, GuideRadiant, Lifesteal, HpForMp, CleanseTarget, OverhealScale, SmiteAfterHeal, CastAtStart, FollowsCaster,
+        GuideHits, GuideRadiant, Lifesteal, HpForDamage, CleanseTarget, OverhealScale, SmiteAfterHeal, CastAtStart, FollowsCaster,
         PullInstead, FreeOnCharge, FreeOnEvade, GlowNote, ShieldToHeal,
-        CarryAllies, ResetOnNextHitKill, CooldownOnKill, RefundMpOnDodge, PushAtOrigin, SelfShare, GainCharge,
+        CarryAllies, ResetOnNextHitKill, CooldownOnKill, CooldownLeftOnDodge, PushAtOrigin, SelfShare, GainCharge,
         DazeAtOrigin, NextSpell,
-        FirstHitBonus, RefundMpOnHits, BonusVsStatused, CooldownCutOnCrit, ResetCooldownOnKill,
+        FirstHitBonus, CooldownCutOnHits, BonusVsStatused, CooldownCutOnCrit, ResetCooldownOnKill,
     };
 }
 

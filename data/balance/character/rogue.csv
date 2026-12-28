@@ -1,5 +1,6 @@
 id,param,base,perLevel,unit
 backstab,cooldown,2500,,ms
+backstab,awake1.cooldownCut,500,,ms
 backstab,mp,2,,flat
 backstab,castTime,0,,ms
 backstab,awake2.choice1.hits,2,,flat

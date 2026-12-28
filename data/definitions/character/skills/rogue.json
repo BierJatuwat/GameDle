@@ -20,7 +20,7 @@
     ],
     "targeting": { "range": 1, "shape": {"type": "single"}, "affects": "enemies" },
     "awakes": [
-      { "tier": 1, "traits": [{"name": "refundMpOnSneak"}] },
+      { "tier": 1, "traits": [{"name": "cooldownCutOnSneak", "value": {"$bal": "awake1.cooldownCut"}}] },
       {
         "tier": 2,
         "choices": [

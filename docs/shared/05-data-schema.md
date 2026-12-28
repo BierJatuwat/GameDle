@@ -117,7 +117,7 @@ passive ใช้ `modifier` แบบ `durationMs: null` หรือ `trigger`
 - awake: `overTimeScaleBp` คูณดาเมจต่อเนื่อง
 - stat ใหม่: `healTakenBp`, `sneakBonusBp`, `firstHitTakenBp`, `areaTakenBp`, `hitFloorBp`, `sureStrikeBp`, `cloneBp`
 - custom: `randomHits` {base, perLevel, hits}, `rupture` {base, perLevel}, `plague` {radius, base, perLevel}
-- trait: `refundMpOnSneak`, `armorPierceBp`, `strikeNextOnKill`, `overTimeCanCrit`, `poisonMaxStacks`, `poisonPersists`, `poisonAroundSelf` {value = ชั้น, radius}, `startHidden`, `critBeforeMs`, `stealthOnKillMs`, `targetsFarthest`
+- trait: `cooldownCutOnSneak`, `armorPierceBp`, `strikeNextOnKill`, `overTimeCanCrit`, `poisonMaxStacks`, `poisonPersists`, `poisonAroundSelf` {value = ชั้น, radius}, `startHidden`, `critBeforeMs`, `stealthOnKillMs`, `targetsFarthest`
 
 ## ฟิลด์ที่เพิ่มในงาน 14
 
@@ -133,7 +133,7 @@ passive ใช้ `modifier` แบบ `durationMs: null` หรือ `trigger`
 - `summon` ฟิลด์เสริม: `totalBase`, `totalPerLevel`, `intervalMs`, `range`, `hpShareBp` (0 = ไม่กินช่อง โดนตีไม่ได้), `oncePerEnemy`, `moves`
 - trigger `attacked`: ผู้ถือถูกโจมตีโดยตรง ผลไปที่ผู้โจมตี
 - awake `modifierScaleBp`
-- traits: `guideHits`, `guideRadiantBp`, `lifestealBp`, `hpForMpBp`, `cleanseTarget`, `overhealScaleBp`, `smiteAfterHealBp`, `castAtStart`, `followsCaster`
+- traits: `guideHits`, `guideRadiantBp`, `lifestealBp`, `hpForDamageBp` (`costBp`, `floorBp`), `cleanseTarget`, `overhealScaleBp`, `smiteAfterHealBp`, `castAtStart`, `followsCaster`
 - stats: `deathWardBp`, `overhealCapBp`
 - custom: `guide` (bp, hits), `cutMaxHp` (bp), `revivify` (hpBp, perLevelBp), `massHeal`, `resetCooldowns`
 ## ฟิลด์ที่เพิ่มในงาน 16
@@ -147,7 +147,7 @@ passive ใช้ `modifier` แบบ `durationMs: null` หรือ `trigger`
 ## ฟิลด์ที่เพิ่มในงาน 17
 - `data/definitions/character/companions.json`: `returnMs`, `maxSkills`, `types[]` แต่ละสายมี `id`, `name`, `behavior`, `hpBp`, `atkBp`, `armorBp`, `magicResistBp`, `attackRange`, `skills[]` (`id`, `name`, `category` ไม่ใส่ก็ได้, `cooldownMs`, `targeting`, `effects`)
 - `targeting.affects` เพิ่ม `owner` (เจ้าของของคู่หู) และ `behavior` เพิ่ม `stayByOwner`
-- custom handler ใหม่: `guardOwner`, `takeHit` (`shareBp`, `durationMs`), `restoreMp` (`bp`), `cleanseStatus` (`count`)
+- custom handler ใหม่: `guardOwner`, `takeHit` (`shareBp`, `durationMs`), `cutCooldowns` (`ms`), `cleanseStatus` (`count`)
 - build: `"companion": { "type": "guardian", "skills": ["roar", "take-hit"], "startCell": { "col": 3, "row": 2 } }` โดย `startCell` ไม่ใส่ก็ได้
 ## ฟิลด์ที่เพิ่มในงาน 18
 - `POST /api/battle` รับ `custom` (build JSON ตาม `BuildJson`) แทน `build` ได้
@@ -192,7 +192,8 @@ build (ไม่ใส่ก็ได้): `characterLevel` (ค่าปริ�
 - awake ที่เปลี่ยนการเล็งต้องมี `forms: [{ group, targeting }]` ให้ทุกท่าที่เล็งต่างจากท่าหลัก (ตัวตรวจข้อมูลบังคับ)
 - mobility `mode` เพิ่ม `shootThenRetreat`, `retreatThenShoot` และ `retreat` (ถอยได้ไกลสุดกี่ช่อง)
 - awake ขั้นที่มีตัวเลือกใส่ `defaultsToFirst: true` ได้ build ที่ไม่ระบุจะได้ตัวเลือกแรก
-- trait มี `count` (เช่น `refundMpOnHits`: โดนกี่ตัวจึงคืน)
+- trait มี `count` (เช่น `cooldownCutOnHits`: โดนกี่ตัวจึงลด)
+- trait ของงาน 28: `nextSpellOnShieldBreakBp` (`durationMs`), `cooldownLeftOnDodgeBp`, `cooldownCutOnHits`
 - สถานะ `root`: เดินและใช้ท่าเคลื่อนที่ไม่ได้ แต่ยังตีและร่ายได้
 
 ## อาวุธ

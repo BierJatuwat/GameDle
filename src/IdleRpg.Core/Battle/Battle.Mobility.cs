@@ -55,7 +55,7 @@ internal sealed partial class Battle
     }
 
     private bool Affordable(BattleUnit unit, int index, SkillDef def) =>
-        unit.Mp >= def.MpCost || unit.FreeCast[index] || HpInstead(unit, def) > 0;
+        unit.Mp >= def.MpCost || unit.FreeCast[index];
 
     private CastAim? MobilityAim(BattleUnit caster, EquippedSkill skill, bool checkConditions)
     {
@@ -290,9 +290,9 @@ internal sealed partial class Battle
                     moved.Add(friend);
                 }
 
-                if (dodged && skill.Def.Trait(SkillTrait.RefundMpOnDodge) is not null)
+                if (dodged && skill.Def.Trait(SkillTrait.CooldownLeftOnDodge) is { } sooner)
                 {
-                    ChangeMp(caster, Math.Min(caster.MaxMp, caster.Mp + skill.Def.MpCost));
+                    KeepCooldown(caster, id, sooner.Value);
                 }
 
                 return aim with { Targets = moved, Cells = HexShapes.Circle(_board, origin, 1) };

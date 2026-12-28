@@ -579,6 +579,18 @@ internal sealed partial class Battle
         }
     }
 
+    /// <summary>Leaves this share of what is still to wait.</summary>
+    private void KeepCooldown(BattleUnit unit, string skillId, int shareBp)
+    {
+        for (var i = 0; i < unit.Spec.Skills.Count; i++)
+        {
+            if (unit.Spec.Skills[i].Def.Id == skillId)
+            {
+                unit.SkillReadyAt[i] = _now + (int)Bp.Mul(Math.Max(0, unit.SkillReadyAt[i] - _now), shareBp);
+            }
+        }
+    }
+
     private void CutCooldown(BattleUnit unit, string skillId, int ms)
     {
         for (var i = 0; i < unit.Spec.Skills.Count; i++)

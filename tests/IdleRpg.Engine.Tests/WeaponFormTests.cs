@@ -141,18 +141,18 @@ public class WeaponFormTests
     }
 
     [Theory]
-    [InlineData(2, 10 * 5000 / 10000)]
-    [InlineData(3, 0)]
-    public void Enough_targets_give_part_of_the_mp_back(int needed, int back)
+    [InlineData(2, 3000)]
+    [InlineData(3, 4000)]
+    public void Hitting_enough_targets_brings_the_skill_back_sooner(int needed, int secondAt)
     {
         var at = At(3, 3);
         var burst = Skill(
-            "burst", 0, new ShapeDef(ShapeType.Circle, Radius: 1), new[] { Damage() }, mp: 10,
-            traits: new SkillTrait(SkillTrait.RefundMpOnHits, 5000) { Count = needed });
+            "burst", 0, new ShapeDef(ShapeType.Circle, Radius: 1), new[] { Damage() }, cooldownMs: 4000,
+            traits: new SkillTrait(SkillTrait.CooldownCutOnHits, 1000) { Count = needed });
         var result = Run(Hero(at, Archer(), burst), Dummy(at.Neighbor(0)), Dummy(at.Neighbor(3)));
 
-        var gained = result.Events.OfType<MpChangeEvent>().Where(e => e.UnitId == 1).ToList();
-        Assert.Equal(back > 0 ? 90 + back : 90, gained[back > 0 ? 1 : 0].Mp);
+        var casts = result.Events.OfType<CastEvent>().Where(e => e.UnitId == 1).ToList();
+        Assert.Equal(secondAt, casts[1].T - casts[0].T);
     }
 
     [Fact]

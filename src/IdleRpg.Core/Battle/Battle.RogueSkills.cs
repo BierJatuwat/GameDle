@@ -72,9 +72,9 @@ internal sealed partial class Battle
             }
         }
 
-        if (skill.Def.Trait(SkillTrait.RefundMpOnSneak) is not null && action.SneakTarget is not null)
+        if (skill.Def.Trait(SkillTrait.CooldownCutOnSneak) is { } quicker && action.SneakTarget is not null)
         {
-            ChangeMp(unit, Math.Min(unit.MaxMp, unit.Mp + skill.Def.MpCost));
+            CutCooldown(unit, skill.Def.Id, quicker.Value);
         }
 
         if (killed && skill.Def.Trait(SkillTrait.StealthOnKill) is { } hide)

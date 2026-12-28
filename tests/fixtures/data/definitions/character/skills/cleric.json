@@ -113,7 +113,7 @@
           }
         ]
       },
-      { "tier": 3, "traits": [{"name": "hpForMpBp", "value": {"$bal": "awake3.hpForMpBp"}}] }
+      { "tier": 3, "traits": [{"name": "hpForDamageBp", "value": {"$bal": "awake3.damage"}, "costBp": {"$bal": "awake3.hpCost"}, "floorBp": {"$bal": "awake3.hpFloor"}}] }
     ]
   },
   {

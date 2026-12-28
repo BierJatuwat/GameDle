@@ -746,7 +746,7 @@
     "awakes": [
       {"tier": 1, "traits": [{"name": "armorPierceBp", "value": { "$bal": "awake1.armorPierceBp" }}]},
       {"tier": 2, "defaultsToFirst": true, "choices": [{"targeting": {"range": 6, "shape": {"type": "line", "length": 6}, "affects": "enemies" }, "forms": [{"group": "melee", "targeting": {"range": 3, "shape": {"type": "line", "length": 3}, "affects": "enemies" }}]}, {"traits": [{"name": "firstHitBonusBp", "value": { "$bal": "awake2.choice2.firstHit" }}]}]},
-      {"tier": 3, "traits": [{"name": "refundMpOnHits", "value": { "$bal": "awake3.refund" }, "count": { "$bal": "awake3.targets" }}]}
+      {"tier": 3, "traits": [{"name": "cooldownCutOnHits", "value": { "$bal": "awake3.cooldownCut" }, "count": { "$bal": "awake3.targets" }}]}
     ], "targeting": {"range": 5, "shape": {"type": "line", "length": 5}, "affects": "enemies"}, "effects": [{"type": "damage", "atk": "P", "base": {"$bal": "damage"}, "perLevel": {"$perLevel": "damage"}, "hits": {"$bal": "damage.hits"}}]},
   {"id": "arrow-rain", "order": 1210, "name": "Arrow Rain", "kind": "active", "classes": [{"class": "Fighter", "unlockLevel": 4, "requires": [{"skill": "piercing-shot", "level": 3}]}], "maxLevel": 20, "capacity": {"$bal": "capacity"}, "capacityPerRank": {"$bal": "capacityPerRank"}, "category": "aoeDamage", "noteType": "attack", "tags": ["physical"], "cooldownMs": {"$bal": "cooldown"}, "mpCost": {"$bal": "mp"}, "castTimeMs": {"$bal": "castTime"}, "isBig": false,
     "forms": [

@@ -62,7 +62,7 @@ public sealed class EffectRegistry : IEffectRegistry
         registry.RegisterCustom(HpShieldPerHitHandler.Name, new HpShieldPerHitHandler());
         registry.RegisterCustom(GuardOwnerHandler.Name, new GuardOwnerHandler());
         registry.RegisterCustom(TakeHitHandler.Name, new TakeHitHandler());
-        registry.RegisterCustom(RestoreMpHandler.Name, new RestoreMpHandler());
+        registry.RegisterCustom(CutCooldownsHandler.Name, new CutCooldownsHandler());
         registry.RegisterCustom(CleanseStatusHandler.Name, new CleanseStatusHandler());
         registry.RegisterCustom(GrandFinaleHandler.Name, new GrandFinaleHandler());
         registry.RegisterCustom(RandomStatusHandler.Name, new RandomStatusHandler());

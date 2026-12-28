@@ -214,6 +214,9 @@ internal static class SkillParser
         return new SkillTrait(name, o.OptionalInt("value"), o.OptionalInt("radius"))
         {
             Count = o.OptionalInt("count"),
+            DurationMs = o.OptionalMs("durationMs"),
+            CostBp = o.OptionalInt("costBp"),
+            FloorBp = o.OptionalInt("floorBp"),
         };
     }
 

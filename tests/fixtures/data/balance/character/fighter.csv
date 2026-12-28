@@ -215,7 +215,7 @@ piercing-shot,damage,11000,1300,bp
 piercing-shot,damage.hits,1,,flat
 piercing-shot,awake1.armorPierceBp,2500,,bp
 piercing-shot,awake2.choice2.firstHit,5000,,bp
-piercing-shot,awake3.refund,5000,,bp
+piercing-shot,awake3.cooldownCut,2000,,ms
 piercing-shot,awake3.targets,3,,flat
 arrow-rain,cooldown,8000,,ms
 arrow-rain,mp,8,,flat

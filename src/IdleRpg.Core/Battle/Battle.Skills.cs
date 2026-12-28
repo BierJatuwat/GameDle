@@ -133,7 +133,7 @@ internal sealed partial class Battle
                 continue;
             }
 
-            if (unit.Mp < skill.Def.MpCost && !unit.FreeCast[i] && HpInstead(unit, skill.Def) <= 0)
+            if (unit.Mp < skill.Def.MpCost && !unit.FreeCast[i])
             {
                 unit.Blocked[i, 1]++;
                 continue;
@@ -163,10 +163,6 @@ internal sealed partial class Battle
         if (unit.FreeCast[index])
         {
             unit.FreeCast[index] = false;
-        }
-        else if (unit.Mp < def.MpCost)
-        {
-            unit.Hp -= HpInstead(unit, def);
         }
         else
         {
@@ -226,6 +222,9 @@ internal sealed partial class Battle
         return cast.Aim with { Cells = new[] { primary.Cell }, Facing = facing };
     }
 
+    private static bool DealsDamage(SkillDef skill) =>
+        skill.Effects.Any(x => x is DamageEffect or OverTimeEffect { Kind: OverTimeKind.Damage } or AreaEffect);
+
     private void Release(BattleUnit unit, EquippedSkill skill, CastAim aim)
     {
         unit.Facing = aim.Facing;
@@ -235,7 +234,7 @@ internal sealed partial class Battle
             _now, unit.Id, skill.Def.Id, aim.Primary?.Id ?? 0, aim.Facing, aim.Cells, unit.Mp));
 
         var fromStealth = unit.HasStatus(StatusId.Stealth);
-        if (skill.Def.Effects.Any(x => x is DamageEffect or OverTimeEffect { Kind: OverTimeKind.Damage } or AreaEffect))
+        if (DealsDamage(skill.Def))
         {
             RemoveStatus(unit, StatusId.Stealth);
         }
@@ -259,6 +258,15 @@ internal sealed partial class Battle
             unit.NextSpellBp = 0;
         }
 
+        // A spell that deals damage takes the surge of a broken shield, once, while it lasts.
+        if (skill.Def.Tags.Contains(SkillTag.Spell) && unit.SurgeUntil >= _now && unit.SurgeBp > 0
+            && DealsDamage(skill.Def))
+        {
+            action.DamageBonusBp += unit.SurgeBp;
+            unit.SurgeBp = 0;
+        }
+
+        PayHpForDamage(unit, skill.Def, action);
         _action = action;
         var spent = SpendOnSpell(
             unit, skill.Def, aim.Primary ?? (aim.Targets.Count > 0 ? aim.Targets[0] : null));
@@ -343,9 +351,9 @@ internal sealed partial class Battle
             Cleanse(unit, cleanse.Value);
         }
 
-        if (skill.Def.Trait(SkillTrait.RefundMpOnHits) is { } refund && struck >= refund.Count)
+        if (skill.Def.Trait(SkillTrait.CooldownCutOnHits) is { } quicker && struck >= quicker.Count)
         {
-            ChangeMp(unit, Math.Min(unit.MaxMp, unit.Mp + (int)Bp.Mul(skill.Def.MpCost, refund.Value)));
+            CutCooldown(unit, skill.Def.Id, quicker.Value);
         }
 
         if (skill.Def.Trait(SkillTrait.ResetCooldownOnKill) is not null
@@ -615,9 +623,10 @@ internal sealed partial class Battle
         var caster = _units.First(u => u.Id == shield.CasterId);
         foreach (var trait in shield.Traits)
         {
-            if (trait.Name == SkillTrait.MpOnShieldBreak && caster.Alive)
+            if (trait.Name == SkillTrait.NextSpellOnShieldBreak && caster.Alive)
             {
-                ChangeMp(caster, Math.Min(caster.MaxMp, caster.Mp + trait.Value));
+                caster.SurgeBp = trait.Value;
+                caster.SurgeUntil = _now + trait.DurationMs;
             }
             else if (trait.Name == SkillTrait.ExplodeOnShieldBreak)
             {

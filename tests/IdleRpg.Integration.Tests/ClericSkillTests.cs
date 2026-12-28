@@ -355,10 +355,8 @@ public class ClericSkillTests
         var weaker = Fight(Once(Hero(Awake("inflict-wounds", 11, 1))), Dummy(Front()));
         Assert.Contains(Modifiers(weaker, "inflict-wounds", "damageDealtBp"), m => m.ValueBp == -2500);
 
-        var hero = Hero(Awake("inflict-wounds", 16, 1));
-        var dry = Fight(hero with { Stats = hero.Stats with { MaxMp = 0 } }, Dummy(Front()));
-        var cast = dry.OfType<CastEvent>().First(c => c.SkillId == "inflict-wounds");
-        Assert.Equal((0, 0), (cast.T, cast.Mp));
+        var bought = Awake("inflict-wounds", 16, 1).Def.Traits.Single(t => t.Name == SkillTrait.HpForDamage);
+        Assert.Equal((4000, 500, 3000), (bought.Value, bought.CostBp, bought.FloorBp));
     }
 
     [Fact]

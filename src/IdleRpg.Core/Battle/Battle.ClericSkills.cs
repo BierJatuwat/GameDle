@@ -354,16 +354,23 @@ internal sealed partial class Battle
         }
     }
 
-    /// <summary>The HP paid when MP runs short, or 0 when that is not possible.</summary>
-    private int HpInstead(BattleUnit unit, SkillDef skill)
+    /// <summary>A cast bought with HP hits harder; a caster low on HP keeps it and hits as usual.</summary>
+    private void PayHpForDamage(BattleUnit unit, SkillDef skill, GaugeAction action)
     {
-        if (skill.Trait(SkillTrait.HpForMp) is not { } trade)
+        if (skill.Trait(SkillTrait.HpForDamage) is not { } trade
+            || (long)unit.Hp * Bp.One < (long)unit.MaxHp * trade.FloorBp)
         {
-            return 0;
+            return;
         }
 
-        var cost = (int)Math.Max(1, Bp.Mul(unit.MaxHp, trade.Value));
-        return unit.Hp > cost ? cost : 0;
+        var cost = (int)Math.Max(1, Bp.Mul(unit.MaxHp, trade.CostBp));
+        if (unit.Hp <= cost)
+        {
+            return;
+        }
+
+        unit.Hp -= cost;
+        action.DamageBonusBp += trade.Value;
     }
 
     private void CastStartingSkills()

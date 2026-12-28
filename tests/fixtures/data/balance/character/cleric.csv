@@ -24,7 +24,9 @@ inflict-wounds,awake2.choice1.overTime.damage.total,6000,0,bp
 inflict-wounds,awake2.choice1.overTime.damage.duration,6000,,ms
 inflict-wounds,awake2.choice2.damageDealt,-2500,0,bp
 inflict-wounds,awake2.choice2.damageDealt.duration,4000,,ms
-inflict-wounds,awake3.hpForMpBp,500,,bp
+inflict-wounds,awake3.damage,4000,,bp
+inflict-wounds,awake3.hpCost,500,,bp
+inflict-wounds,awake3.hpFloor,3000,,bp
 inflict-wounds,capacity,8,,flat
 inflict-wounds,capacityPerRank,2,,flat
 bless,cooldown,12000,,ms

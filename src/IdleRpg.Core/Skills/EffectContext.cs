@@ -140,9 +140,9 @@ public sealed class EffectContext
 
     internal void TakeHits(int shareBp, int durationMs) => _battle.TakeHits(_caster, _target, shareBp, durationMs);
 
-    internal bool TargetMissesMp(int bp) => _target.MaxMp - _target.Mp >= Bp.Mul(_target.MaxMp, bp) && _target.MaxMp > 0;
+    internal bool TargetWaitsOnCooldown => _battle.WaitsOnCooldown(_target);
 
-    internal void RestoreMp(int bp) => _battle.RestoreMp(_target, bp);
+    internal void CutCooldowns(int ms) => _battle.CutCooldowns(_target, ms);
 
     internal bool CanCleanse => _battle.HasHarm(_target);
 

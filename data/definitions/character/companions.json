@@ -89,10 +89,10 @@
         },
         {
           "id": "gather-mana",
-          "name": "Gather Mana",
+          "name": "กระตุ้นสมาธิ",
           "cooldownMs": { "$bal": "cooldown" },
           "targeting": { "range": 12, "shape": {"type": "single"}, "affects": "owner" },
-          "effects": [{"type": "custom", "handler": "restoreMp", "params": {"bp": {"$bal": "restoreMp"}}}]
+          "effects": [{"type": "custom", "handler": "cutCooldowns", "params": {"ms": {"$bal": "cooldownCut"}}}]
         },
         {
           "id": "cheer",

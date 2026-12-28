@@ -268,6 +268,11 @@ internal sealed class BattleUnit : IUnitView
     /// <summary>The next spell cast is stronger by this much.</summary>
     public int NextSpellBp { get; set; }
 
+    /// <summary>Extra damage for the next damaging spell, until SurgeUntil.</summary>
+    public int SurgeBp { get; set; }
+
+    public int SurgeUntil { get; set; }
+
     /// <summary>The skill whose cooldown resets if the next direct hit kills.</summary>
     public string? ResetOnKill { get; set; }
 

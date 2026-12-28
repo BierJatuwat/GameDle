@@ -275,13 +275,14 @@ public class RogueSkillTests
     // ---- Awakes ----
 
     [Fact]
-    public void Backstab_1_refunds_MP_on_a_Sneak_Attack()
+    public void Backstab_1_comes_back_half_a_second_sooner_after_a_Sneak_Attack()
     {
-        var hero = TierSetup.Hero(ClassId.Rogue, 1) with { Skills = new[] { Awakened("backstab", 6) } };
+        var skill = Awakened("backstab", 6);
+        var hero = TierSetup.Hero(ClassId.Rogue, 1) with { Skills = new[] { skill } };
 
-        var events = Fight(Once(hero), Dummy(Front()));
+        var casts = Fight(hero, Dummy(Front())).OfType<CastEvent>().Where(c => c.SkillId == "backstab").ToList();
 
-        Assert.Equal(new[] { 0, 3 }, events.OfType<MpChangeEvent>().Where(m => m.T == 0).Select(m => m.Mp));
+        Assert.Equal(skill.Def.CooldownAt(6) - 500, casts[1].T - casts[0].T);
     }
 
     [Fact]
