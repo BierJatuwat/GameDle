@@ -45,8 +45,6 @@ public sealed record SkillDef(
     TargetingDef? Targeting,
     IReadOnlyList<EffectDef> Effects)
 {
-    public SkillWeapon Weapon { get; init; }
-
     /// <summary>What the skill becomes with a weapon of another group than the one it is written for.</summary>
     public IReadOnlyList<SkillForm> Forms { get; init; } = Array.Empty<SkillForm>();
 

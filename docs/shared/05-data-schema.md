@@ -199,4 +199,4 @@ build (ไม่ใส่ก็ได้): `characterLevel` (ค่าปริ�
 `definitions/character/weapons.json` + `balance/character/weapons.csv`: `id`, `name`, `group`, `twoHanded`, `attackRange`, `basicAttackAtk`, `behavior` (นิสัยปริยาย), `pAtkStat` (stat ที่ให้ P.atk แทน STR), `crowdedPenaltyBp` (ตีตรงแบบ `P` แรงลงเมื่อมีศัตรูติดตัว)
 
 - build มี `weapon` (ไม่ใส่หรือว่าง = อาวุธเดิมของคลาส)
-- สกิล active มี `weapon`: `any` (ค่าปริยาย), `melee`, `ranged` และ `usesWeaponRange` (ระยะตามอาวุธเมื่อไกลกว่าระยะของสกิล)
+- สกิลทุกตัวใส่กับอาวุธไหนก็ได้ สกิล active มี `usesWeaponRange` (ระยะตามอาวุธเมื่อไกลกว่าระยะของสกิล)

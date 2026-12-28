@@ -43,7 +43,6 @@ public static class BuildErrorCodes
     public const string StatNegative = "STAT_NEGATIVE";
     public const string CharacterLevelInvalid = "CHARACTER_LEVEL_INVALID";
     public const string UnknownWeapon = "UNKNOWN_WEAPON";
-    public const string WeaponMismatch = "WEAPON_MISMATCH";
 }
 
 /// <summary>The one set of build rules, for the UI and the server alike. Returns every problem.</summary>

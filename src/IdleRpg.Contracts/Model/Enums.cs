@@ -4,9 +4,6 @@ public enum ClassId { Fighter, Rogue, Sorcerer, Cleric, Bard }
 
 public enum SkillKind { Active, Passive }
 
-/// <summary>Which weapons an active skill can be used with.</summary>
-public enum SkillWeapon { Any, Melee, Ranged }
-
 public enum SkillCategory { AoeDamage, SingleDamage, Finisher, Heal, Control, Buff, Defense, Summon, Mobility }
 
 public enum NoteType { Attack, Heal, Control, Buff }

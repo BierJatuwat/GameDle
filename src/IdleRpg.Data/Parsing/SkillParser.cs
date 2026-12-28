@@ -111,7 +111,6 @@ internal static class SkillParser
             Capacity = capacity,
             CapacityPerRank = capacityPerRank,
             Mobility = mobility,
-            Weapon = o.Has("weapon") ? o.Enum<SkillWeapon>("weapon") : SkillWeapon.Any,
             UsesWeaponRange = o.OptionalBool("usesWeaponRange"),
             Awakes = awakes,
             Forms = o.Has("forms") ? o.Objects("forms", Form) : (IReadOnlyList<SkillForm>)Array.Empty<SkillForm>(),

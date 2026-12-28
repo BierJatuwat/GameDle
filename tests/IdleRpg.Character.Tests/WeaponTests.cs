@@ -42,7 +42,7 @@ public class WeaponTests
     {
         var codes = Codes(Build(ClassId.Fighter, weapon, skill));
 
-        Assert.DoesNotContain(BuildErrorCodes.WeaponMismatch, codes);
+        Assert.DoesNotContain("WEAPON_MISMATCH", codes);
     }
 
     [Fact]
