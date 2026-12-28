@@ -270,9 +270,11 @@ internal sealed partial class Battle
         }
 
         bool Behind(HexCell c) => c.IsBehind(target.Cell, target.Facing);
-        var path = _board.FindPath(unit.Cell, Behind, c => Barred(unit, c));
+        var ground = DangerousGround(unit);
+        var path = _board.FindPath(unit.Cell, Behind, ground);
         // Kept off by dangerous ground: try again once it is gone.
-        if (path is null && unit.CircleSteps < MaxCircleSteps && _board.FindPath(unit.Cell, Behind) is not null)
+        if (path is null && ground is not null && unit.CircleSteps < MaxCircleSteps
+            && _board.FindPath(unit.Cell, Behind) is not null)
         {
             return false;
         }
@@ -295,8 +297,9 @@ internal sealed partial class Battle
             Arrived(unit);
         }
 
-        var path = Route(unit, target, c => Barred(unit, c));
-        if (path is null && Route(unit, target, null) is not null)
+        var ground = DangerousGround(unit);
+        var path = Route(unit, target, ground);
+        if (path is null && ground is not null && Route(unit, target, null) is not null)
         {
             // Only dangerous ground is in the way.
             Wait(unit, heldByHazard: Route(unit, target, c => BigCastBars(unit, c)) is not null);
@@ -348,7 +351,7 @@ internal sealed partial class Battle
             return;
         }
 
-        var path = _board.FindPath(unit.Cell, c => NearWard(c, ward), c => Barred(unit, c));
+        var path = _board.FindPath(unit.Cell, c => NearWard(c, ward), DangerousGround(unit));
         if (path is { Count: > 0 })
         {
             Move(unit, path[0], target);
