@@ -16,11 +16,14 @@ public sealed class UnitFactory
     private readonly Progression _progression;
     private readonly CompanionRules _companions;
     private readonly StatConfig? _statRules;
+    private readonly IReadOnlyList<WeaponDef> _weapons;
 
     public UnitFactory(
         IReadOnlyList<SkillDef> skills, ClassBaseStats classes, ClassTiers tiers, CombatConfig config,
-        IUnitStatCalculator stats, CompanionRules? companions = null, StatConfig? statRules = null)
+        IUnitStatCalculator stats, CompanionRules? companions = null, StatConfig? statRules = null,
+        IReadOnlyList<WeaponDef>? weapons = null)
     {
+        _weapons = weapons ?? Array.Empty<WeaponDef>();
         _statRules = statRules;
         _companions = companions ?? CompanionRules.None;
         _skills = skills;
@@ -28,7 +31,7 @@ public sealed class UnitFactory
         _tiers = tiers;
         _config = config;
         _stats = stats;
-        _validator = new BuildValidator(skills, tiers, config, companions, statRules);
+        _validator = new BuildValidator(skills, tiers, config, companions, statRules, _weapons);
         _progression = new Progression(skills, config.Progression, tiers);
     }
 
@@ -42,16 +45,22 @@ public sealed class UnitFactory
         }
 
         var stats = _stats.Calculate(build.ClassLevels);
+        var weapon = WeaponRules.Held(_weapons, build);
+        if (weapon is not null)
+        {
+            stats = stats with { AttackRange = weapon.AttackRange };
+        }
         if (build.Stats != StatAllocation.None)
         {
             // The validator above has refused a build with stats when there are no rules for them.
-            stats = StatRules.Apply(_statRules!, stats, build.Stats);
+            stats = StatRules.Apply(_statRules!, stats, build.Stats, weapon?.PAtkStat ?? StatId.Str);
         }
         var first = _classes.Classes[build.ClassLevels[0]];
         return new UnitSpec(
-            Side.Player, build.Name, stats, build.Behavior ?? first.DefaultBehavior, first.BasicAttackAtk,
-            Array.Empty<UnitTag>(), startCell)
+            Side.Player, build.Name, stats, build.Behavior ?? weapon?.DefaultBehavior ?? first.DefaultBehavior,
+            weapon?.BasicAttackAtk ?? first.BasicAttackAtk, Array.Empty<UnitTag>(), startCell)
         {
+            CrowdedPenaltyBp = weapon?.CrowdedPenaltyBp ?? 0,
             Skills = Skills(build),
             Gauges = Gauges(build),
         };
@@ -124,6 +133,8 @@ public sealed class UnitFactory
             {
                 awake = awake with { Effects = awake.Effects.Select(HigherAttack).ToList() };
             }
+
+            awake = WeaponRules.Reach(awake, WeaponRules.Held(_weapons, build));
             equipped.Add(new EquippedSkill(awake, level, entry.Conditions) { SynergyBp = Synergy(build, skill) });
         }
 

@@ -495,3 +495,27 @@ Sleep และ Cure Wounds ใช้ awake ชุดเดียวกับข
 | Support | เก็บมานา | คืน MP ให้เจ้าของ 8% | 14 |
 | Support | ส่งเสียงเชียร์ | เจ้าของตีเร็วขึ้น 15% 5 วิ | 14 |
 | Support | สะบัดขน | ล้างสถานะให้เจ้าของ 1 อย่าง | 16 |
+
+## อาวุธและธนู (งาน 25)
+build ถืออาวุธเดิมของคลาส หรือเลือก `bow` ได้ (ทุกคลาส) ไม่ใช่ระบบไอเทม
+
+| ค่าของธนู | |
+|---|---|
+| ระยะตี | 4 |
+| ตีปกติ | P.atk แรงและเร็วเท่าเดิม |
+| นิสัยปริยาย | `keepDistance` เลือกอย่างอื่นได้ |
+| stat | P.atk ต่อจุดมาจาก DEX แทน STR ในอัตราเดียวกัน |
+| มีศัตรูติดตัว | การตีโดยตรงแบบ `P` แรงลง 20% |
+
+สกิลที่ใช้กับอาวุธที่ถือไม่ได้ เรียนได้แต่ใส่ไม่ได้ (`WEAPON_MISMATCH`)
+
+- `melee` (อาวุธเดิมเท่านั้น): Cleave, Shield Bash, Whirlwind, Charge, Crashing Leap, Earthshaker, Riposte, Backstab, Shadow Step, Knock Out, Blade Flourish, Blade Dance
+- ใช้ระยะของอาวุธ: Power Strike, Execute, Sunder Armor, Thousand Cuts, Rampage, Cut Throat, Assassinate, Death Strike, Grand Finale
+- `ranged` (ธนูเท่านั้น): สกิลในตารางนี้ ยังไม่มี awake ความจุต่อขั้น +2
+
+| คลาส (level) | สกิล | ต้องมี | ผลที่ Lv1 | ต่อเลเวล | cooldown / MP | ความจุ |
+|---|---|---|---|---|---|---|
+| Fighter 2 | Piercing Shot | Power Strike 3 | เส้นตรง 5 ช่อง ทุกตัวโดน 110% P.atk | +13% | 6 / 5 | 12 |
+| Fighter 4 | Arrow Rain | Piercing Shot 3 | วง 1 ระยะ 4 โดน 180% P.atk | +20% | 8 / 8 | 18 |
+| Rogue 2 | Quick Shot | Cut Throat 3 | 1 เป้า 2 ลูก ลูกละ 55% P.atk | +7% ต่อลูก | 3 / 2 | 9 |
+| Rogue 4 | Pinning Shot | Quick Shot 3 | 1 เป้า 130% P.atk และช้าลง 30% 3 วิ | +15% | 8 / 6 | 14 |

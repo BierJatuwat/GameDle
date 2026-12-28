@@ -28,7 +28,7 @@ public sealed class BuildGenerator
     {
         _data = data;
         _progression = new Progression(data.Skills, data.Combat.Progression, data.ClassTiers);
-        _validator = new BuildValidator(data.Skills, data.ClassTiers, data.Combat, data.Companions, data.Stats);
+        _validator = new BuildValidator(data.Skills, data.ClassTiers, data.Combat, data.Companions, data.Stats, data.Weapons);
     }
 
     public static IReadOnlyList<ClassId> Classes { get; } = Enum.GetValues<ClassId>();
@@ -339,7 +339,8 @@ public sealed class BuildGenerator
 
         // Mostly the skills with the most points in them.
         var active = build.LearnedSkillIds()
-            .Where(id => Def(id).Kind == SkillKind.Active)
+            .Where(id => Def(id).Kind == SkillKind.Active
+                && WeaponRules.Fits(Def(id), WeaponRules.Held(_data.Weapons, build)))
             .Select(id => (Id: id, Weight: build.LevelOf(id) + rng.NextInt(0, 10)))
             .ToList()
             .OrderBy(a => Wanted(Def(a.Id), focus) ? 0 : 1)
