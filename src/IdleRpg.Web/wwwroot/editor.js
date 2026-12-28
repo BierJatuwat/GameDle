@@ -1,6 +1,8 @@
 // The build editor. It holds the build exactly as the JSON file spells it and shows what the server
 // says about it; every rule lives in the server.
 
+import { PRESET_HINTS } from './enemies.js';
+
 const $ = (id) => document.getElementById(id);
 const STORE = 'build';
 const FIRST = () => ({
@@ -711,12 +713,15 @@ async function init() {
   const [all, presets] = await Promise.all([json('/api/editor/data'), json('/api/presets')]);
   data = all;
   $('preset').replaceChildren(...presets.presets.map((p) => new Option(`${p.id} (${p.count} ตัว)`, p.id)));
+  const showHint = () => { $('preset-hint').textContent = PRESET_HINTS[$('preset').value] ?? ''; };
+  $('preset').addEventListener('change', showHint);
   const last = JSON.parse(sessionStorage.getItem('fight') ?? 'null');
   if (last) {
     $('stage').value = last.stage;
     $('preset').value = last.preset;
     $('seed').value = last.seed;
   }
+  showHint();
   try {
     adopt(JSON.parse(localStorage.getItem(STORE)) ?? FIRST());
     await ask(build);

@@ -139,3 +139,9 @@ td:first-child { font-family: var(--body); }
   .stage { padding: 8px; }
   canvas { max-height: none; min-height: 0; }
 }
+
+.hint { margin: 0; font-size: 12px; color: var(--primary); }
+.hint:empty { display: none; }
+.roster { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--ink-soft); }
+.roster li { display: flex; gap: 6px; align-items: baseline; }
+.roster strong { color: var(--ink); }

@@ -27,7 +27,8 @@ export function apply(state, e) {
       u.cell = e.to;
       break;
     case 'jump':
-      u.move = null;
+      // Drawn as a leap; the rules moved the unit at once.
+      u.move = { from: e.from, start: e.t, ms: MOVE_SHOW_MS, style: 'leap' };
       u.cell = e.to;
       break;
     case 'damage':
