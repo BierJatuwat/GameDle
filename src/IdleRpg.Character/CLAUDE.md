@@ -31,5 +31,5 @@ dotnet test tests/IdleRpg.Integration.Tests -c Release
 - สกิลร่วมอยู่ใน `shared.json` และ `shared.csv` มีรายการเดียวแต่หลายคลาส
 - สกิลใหม่ต้องมีทั้งนิยาม (พร้อม `order`) และแถว CSV ครบทุกค่า
 - test ของกลไกอ่าน `tests/fixtures/` ไม่ใช่ `data/`: สกิลใหม่ต้องเพิ่มลง fixtures ด้วย และ test ที่นับจำนวนสกิลจะต้องปรับ
-- Sleep และ Hold Person แย่กว่าสกิลที่มาแทน (งาน 19b) ยังไม่ได้ปรับ
+- Sleep และ Hold Person ปรับแล้วในงาน 29 ผลล่าสุดอยู่ใน `docs/balance/enemies-29.md`
 - ห้ามซ่อมหรือลบแต้มของผู้เล่นเงียบๆ เมื่อ build ผิดกฎ ให้รายงาน error

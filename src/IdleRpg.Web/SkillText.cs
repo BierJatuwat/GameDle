@@ -12,6 +12,10 @@ public static class SkillText
         if (skill.Targeting is { } targeting)
         {
             parts.Add(Target(targeting));
+            if (skill.ExtraTargets is { } extra)
+            {
+                parts.Add($"ทุกขั้น upcast เพิ่ม {extra.PerRank} เป้า (ใกล้เป้าหลักสุดในระยะ {extra.Radius})");
+            }
         }
 
         if (skill.Kind == SkillKind.Active)

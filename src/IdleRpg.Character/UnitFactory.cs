@@ -136,6 +136,13 @@ public sealed class UnitFactory
             }
 
             awake = WeaponRules.Reach(awake, held);
+            var rank = Awakening.UnlockedRank(level, awakeLevels);
+            if (skill.ExtraTargets is { } extra && rank > 0)
+            {
+                var trait = new SkillTrait(SkillTrait.ExtraTargets, extra.PerRank * rank, extra.Radius);
+                awake = awake with { Traits = awake.Traits.Append(trait).ToList() };
+            }
+
             equipped.Add(new EquippedSkill(awake, level, entry.Conditions) { SynergyBp = Synergy(build, skill) });
         }
 

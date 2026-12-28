@@ -11,6 +11,7 @@ const string Help = """
       gate [--builds <file>] [--seed N] [--threads N]
       balance [--out <dir>] [--notes <file>] [--builds-per-level N] [--fights N] [--seed N] [--threads N]
               [--stats none|random]
+      enemies [--out <file>] [--study-builds N] [--fights N] [--seed N] [--threads N]
       compare --before <balance.json> --after <balance.json> [--out <file>]
       snapshot [--out <file>]
 
@@ -20,6 +21,7 @@ const string Help = """
     balance looks for builds that are too strong or weak and writes report.md and balance.json
     (defaults: docs/balance, 400 builds per level, 20 fights per stage). --stats random gives the
     random builds stats on one to three of them; the default, none, compares with older reports.
+    enemies measures only the presets with counted enemies and the control skills, as markdown.
     compare shows what changed between two balance.json files.
     snapshot prints a hash of the event log of a fixed set of fights, to prove behaviour did not change.
     """;
@@ -38,6 +40,7 @@ try
         "run" => new[] { "--builds", "--preset", "--stage", "--fights", "--seed", "--out", "--threads" },
         "gate" => new[] { "--builds", "--seed", "--threads" },
         "balance" => new[] { "--out", "--notes", "--builds-per-level", "--fights", "--seed", "--threads", "--stats" },
+        "enemies" => new[] { "--out", "--study-builds", "--fights", "--seed", "--threads" },
         "compare" => new[] { "--before", "--after", "--out" },
         "snapshot" => new[] { "--out" },
         _ => throw new ArgumentException($"Unknown command '{command}'."),
@@ -113,6 +116,30 @@ try
         Console.WriteLine($"Wrote report.md and balance.json to {directory} in {watch.Elapsed.TotalSeconds:0}s.");
         return 0;
     }
+    if (command == "enemies")
+    {
+        var settings = new BalanceOptions(seed, 1, Number("--fights", 20), threads)
+        {
+            StudyBuilds = Number("--study-builds", 30),
+        };
+        var study = new Balance(GameData.Load(dataPath));
+        var rows = study.CountedStudies(settings).ToList();
+        var text = new System.Text.StringBuilder();
+        BalanceReport.Counted(text, new BalanceData(
+            seed, 1, settings.Fights, Array.Empty<string>(), Array.Empty<BuildResult>(), rows));
+        if (options.TryGetValue("--out", out var studyFile))
+        {
+            File.WriteAllText(studyFile, text.ToString());
+            Console.WriteLine($"Wrote {studyFile}.");
+        }
+        else
+        {
+            Console.Write(text);
+        }
+
+        return 0;
+    }
+
     if (command == "snapshot")
     {
         var named = BuildFile.Load(Path.Combine(dataPath, "definitions", "character", "builds", "test-builds.json"))

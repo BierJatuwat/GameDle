@@ -112,6 +112,7 @@ internal static class SkillParser
             CapacityPerRank = capacityPerRank,
             Mobility = mobility,
             UsesWeaponRange = o.OptionalBool("usesWeaponRange"),
+            ExtraTargets = o.Has("extraTargets") ? Extra(o) : null,
             Awakes = awakes,
             Forms = o.Has("forms") ? o.Objects("forms", Form) : (IReadOnlyList<SkillForm>)Array.Empty<SkillForm>(),
             Traits = o.Has("traits") ? o.Objects("traits", Trait) : (IReadOnlyList<SkillTrait>)Array.Empty<SkillTrait>(),
@@ -149,6 +150,19 @@ internal static class SkillParser
         {
             Retreat = o.OptionalInt("retreat"),
         };
+        o.Finish();
+        return value;
+    }
+
+    private static ExtraTargetsDef? Extra(JsonObject owner)
+    {
+        var o = owner.Object("extraTargets");
+        if (o == null)
+        {
+            return null;
+        }
+
+        var value = new ExtraTargetsDef(o.Int("perRank"), o.Int("radius"));
         o.Finish();
         return value;
     }

@@ -25,7 +25,9 @@ rampage,capacity,28,,flat
 rampage,capacityPerRank,2,,flat
 hold-person,cooldown,10000,,ms
 hold-person,castTime,0,,ms
-hold-person,hold.duration,2000,,ms
+hold-person,hold.duration,3500,,ms
+hold-person,extraTargets.perRank,1,,flat
+hold-person,extraTargets.radius,2,,flat
 hold-person,hold.value,0,,bp
 hold-person,hold.chance,7000,200,bp
 hold-person,capacity,12,,flat

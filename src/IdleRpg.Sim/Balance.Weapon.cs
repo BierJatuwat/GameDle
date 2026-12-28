@@ -27,7 +27,7 @@ public sealed partial class Balance
             yield break;
         }
 
-        var presets = _data.Stage.Presets.Select(p => p.Id).ToList();
+        var presets = _data.Stage.Presets.Select(p => p.Id).Where(p => !CountedPresets.Contains(p)).ToList();
         var choices = new[] { (Name: OwnWeapon, Id: (string?)null, Stat: StatId.Str), (Name: Bow, Id: (string?)Bow, Stat: StatId.Dex) };
         foreach (var level in new[] { 5, 10 })
         {

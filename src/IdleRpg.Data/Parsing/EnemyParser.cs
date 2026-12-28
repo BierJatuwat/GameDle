@@ -21,7 +21,10 @@ internal static class EnemyParser
             o.Int("magicResist"),
             o.Int("evasionBp"),
             o.Enum<Behavior>("behavior"),
-            o.Objects("skills", Skill));
+            o.Objects("skills", Skill))
+        {
+            MoveMsScaleBp = o.OptionalInt("moveMsScaleBp", 10000),
+        };
 
     private static EnemySkillDef Skill(JsonObject o)
     {
@@ -35,6 +38,10 @@ internal static class EnemyParser
             o.OptionalMs("castTimeMs"),
             o.Bool("isBig"),
             SkillParser.Targeting(o)!,
-            o.Objects("effects", EffectParser.Parse));
+            o.Objects("effects", EffectParser.Parse))
+        {
+            Category = o.Has("category") ? o.Enum<SkillCategory>("category") : (SkillCategory?)null,
+            AllyHpBelowBp = o.Has("allyHpBelowBp") ? o.Int("allyHpBelowBp") : (int?)null,
+        };
     }
 }

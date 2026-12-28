@@ -30,8 +30,11 @@ public enum StatusId
     Root,
 }
 
-/// <summary>EmergeBehind appears behind the target at a distance, never beside an enemy.</summary>
-public enum DisplaceMode { Push, Pull, JumpBehind, JumpToFarthest, EmergeBehind }
+/// <summary>
+/// EmergeBehind appears behind the target at a distance, never beside an enemy. JumpToRearmost goes
+/// for the enemy furthest to the back of its side and keeps attacking it.
+/// </summary>
+public enum DisplaceMode { Push, Pull, JumpBehind, JumpToFarthest, EmergeBehind, JumpToRearmost }
 
 public enum Behavior { Frontline, KeepDistance, Flanker, GuardBack, StayByOwner }
 

@@ -4,7 +4,14 @@ namespace IdleRpg.Core;
 
 public sealed record EnemySkillDef(
     string Id, int CooldownMs, int InitialCooldownMs, int CastTimeMs, bool IsBig,
-    TargetingDef Targeting, IReadOnlyList<EffectDef> Effects);
+    TargetingDef Targeting, IReadOnlyList<EffectDef> Effects)
+{
+    /// <summary>What the skill is for, and so when it is used; null is used whenever it can be.</summary>
+    public SkillCategory? Category { get; init; }
+
+    /// <summary>Set for a skill that waits until a friend is below this share of max HP.</summary>
+    public int? AllyHpBelowBp { get; init; }
+}
 
 public sealed record EnemyDef(
     string Id,
@@ -17,4 +24,8 @@ public sealed record EnemyDef(
     int MagicResist,
     int EvasionBp,
     Behavior Behavior,
-    IReadOnlyList<EnemySkillDef> Skills);
+    IReadOnlyList<EnemySkillDef> Skills)
+{
+    /// <summary>Time to walk one cell as a share of the common time; above 10000 is slower.</summary>
+    public int MoveMsScaleBp { get; init; } = 10000;
+}

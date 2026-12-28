@@ -58,6 +58,12 @@ public sealed record SkillTrait(string Name, int Value = 0, int Radius = 0)
     public const string CastAtStart = "castAtStart";
     public const string FollowsCaster = "followsCaster";
     public const string PullInstead = "pullInstead";
+
+    /// <summary>
+    /// The skill also takes up to Value more units of the tag it requires, the nearest to the one it
+    /// aimed at within Radius cells, passing over those that already have its status.
+    /// </summary>
+    public const string ExtraTargets = "extraTargets";
     public const string FreeOnCharge = "freeCastOnCharge";
     public const string FreeOnEvade = "freeCastOnEvade";
     public const string GlowNote = "glowNote";

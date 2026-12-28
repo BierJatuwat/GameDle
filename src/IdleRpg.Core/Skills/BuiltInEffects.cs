@@ -422,7 +422,8 @@ internal sealed class TriggerHandler : EffectHandler<TriggerEffect>
 internal sealed class DisplaceHandler : EffectHandler<DisplaceEffect>
 {
     internal static bool IsJump(DisplaceMode mode) =>
-        mode is DisplaceMode.JumpBehind or DisplaceMode.JumpToFarthest or DisplaceMode.EmergeBehind;
+        mode is DisplaceMode.JumpBehind or DisplaceMode.JumpToFarthest or DisplaceMode.EmergeBehind
+            or DisplaceMode.JumpToRearmost;
 
     public override bool PerCast(EffectDef effect) => IsJump(((DisplaceEffect)effect).Mode);
 

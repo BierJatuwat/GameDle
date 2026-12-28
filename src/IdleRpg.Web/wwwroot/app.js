@@ -1,4 +1,5 @@
 import { advance, emptyState, stateAt } from './replay.js';
+import { ENEMIES, FRIENDLY_SKILLS, PRESET_HINTS, enemyPath } from './enemies.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('board');
@@ -8,7 +9,6 @@ const HEX = 38; // centre to corner
 const W = Math.sqrt(3) * HEX;
 const FLASH_MS = 600;
 const ARROW_MS = 250;
-const BOSSES = ['brute', 'scorcher'];
 const SHARPNESS = 2; // canvas pixels per drawn unit, so the scaled-up board stays crisp
 
 const STATUS = {
@@ -108,18 +108,16 @@ function bar(x, y, width, part, color, height) {
 
 function drawUnit(unit) {
   const { x, y } = position(unit, time);
-  const boss = BOSSES.includes(unit.name);
-  const r = boss ? 22 : 16;
+  const enemy = unit.side === 'player' ? null : ENEMIES[unit.name] ?? ENEMIES.grunt;
+  const r = enemy?.boss ? 22 : 16;
   const companion = unit.side === 'player' && companions.includes(unit.name);
-  const [fill, stroke] = companion ? ['#2b8a3e', '#b2f2bb'] : unit.side === 'player' ? ['#3b5bdb', '#b8c3ff']
-    : boss ? ['#6741d9', '#e5dbff'] : ['#e8590c', '#ffd8a8'];
-  ctx.beginPath();
-  if (unit.side === 'player') {
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-  } else if (boss) {
-    hexPath(x, y, r);
+  const [fill, stroke] = enemy ? [enemy.fill, enemy.stroke]
+    : companion ? ['#2b8a3e', '#b2f2bb'] : ['#3b5bdb', '#b8c3ff'];
+  if (enemy) {
+    enemyPath(ctx, enemy.shape, x, y, enemy.boss ? r : r - 2);
   } else {
-    ctx.rect(x - r + 3, y - r + 3, (r - 3) * 2, (r - 3) * 2);
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
   }
   ctx.fillStyle = fill;
   ctx.fill();
@@ -142,7 +140,10 @@ function drawUnit(unit) {
   }
 }
 
-const isArcher = (unit) => unit?.side === 'player' && !companions.includes(unit.name);
+// Who shoots arrows: the player's own character holding a bow, and enemy archers.
+const shoots = (unit) => unit?.side === 'player'
+  ? fight.weapon === 'bow' && !companions.includes(unit.name)
+  : unit?.name === 'archer';
 
 // An arrow for each attack of an archer: a plain attack, a hit that lands as its skill is used,
 // or a shot fired back.
@@ -154,7 +155,7 @@ function drawArrows(recent) {
     const from = state.units.get(e.unitId);
     const to = state.units.get(e.targetId);
     const k = (time - e.t) / ARROW_MS;
-    if (!isArcher(from) || !to || k > 1) continue;
+    if (!shoots(from) || !to || k > 1) continue;
     const a = position(from, e.t);
     const b = position(to, e.t);
     const angle = Math.atan2(b.y - a.y, b.x - a.x);
@@ -181,7 +182,9 @@ function drawMove(e) {
   const age = (time - e.t) / FLASH_MS;
   ctx.save();
   ctx.globalAlpha = Math.max(0, 1 - age);
-  ctx.strokeStyle = e.style === 'blink' ? '#da77f2' : '#66d9e8';
+  // A jump by an enemy is an attack on the back line: drawn in red.
+  ctx.strokeStyle = e.style === 'blink' ? '#da77f2'
+    : state.units.get(e.unitId)?.side === 'enemy' ? '#ff6b6b' : '#66d9e8';
   ctx.lineWidth = e.style === 'dash' ? 8 : 3;
   if (e.style === 'blink') {
     for (const at of [from, to]) {
@@ -198,6 +201,30 @@ function drawMove(e) {
     ctx.stroke();
   }
   ctx.restore();
+}
+
+// A beam from whoever healed to whoever was healed.
+function drawHeals(recent) {
+  for (const e of recent) {
+    if (e.type !== 'heal' || !FRIENDLY_SKILLS.includes(e.sourceId)) continue;
+    const from = state.units.get(e.unitId);
+    const to = state.units.get(e.targetId);
+    if (!from || !to) continue;
+    const a = position(from, time);
+    const b = position(to, time);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - (time - e.t) / FLASH_MS);
+    ctx.strokeStyle = '#8ce99a';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, 22, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
 }
 
 function draw() {
@@ -225,19 +252,22 @@ function draw() {
   const recent = fight.events.filter((e) => e.t <= time && e.t > time - FLASH_MS);
   for (const e of recent.filter((e) => e.type === 'cast')) {
     const side = state.units.get(e.unitId)?.side;
-    paintCells(e.cells, side === 'player' ? '#74c0fc44' : '#ff6b6b55');
+    paintCells(e.cells, side === 'player' ? '#74c0fc44' : FRIENDLY_SKILLS.includes(e.skillId) ? '#8ce99a44' : '#ff6b6b55');
   }
   for (const cast of state.casts.values()) {
     const progress = Math.min(1, (time - cast.start) / cast.ms);
-    paintCells(cast.cells, `rgba(250, 82, 82, ${0.15 + 0.35 * progress})`, '#ffd43b', true);
+    const colour = FRIENDLY_SKILLS.includes(cast.skillId) ? '81, 207, 102' : '250, 82, 82';
+    paintCells(cast.cells, `rgba(${colour}, ${0.15 + 0.35 * progress})`, '#ffd43b', true);
   }
 
-  // Where a mobility skill moved someone: a trail, or two rings for a blink.
+  // Where a mobility skill or a jump moved someone: a trail, or two rings for a blink.
   for (const e of recent.filter((e) => e.type === 'mobility')) drawMove(e);
+  for (const e of recent.filter((e) => e.type === 'jump')) drawMove({ ...e, style: 'leap' });
 
   const living = [...state.units.values()].filter((u) => !u.dead);
   living.forEach(drawUnit);
-  if (fight.weapon === 'bow') drawArrows(recent);
+  drawArrows(recent);
+  drawHeals(recent);
 
   // How long each enemy area has left, over the units so it stays readable.
   for (const area of state.areas.values()) {
@@ -288,6 +318,7 @@ function describe(e) {
   switch (e.type) {
     case 'cast': return [`${who(e.unitId)} ใช้ `, skill(e.skillId)];
     case 'mobility': return [`${who(e.unitId)} ย้ายช่องด้วย `, skill(e.skillId)];
+    case 'jump': return [`${who(e.unitId)} กระโดด`];
     case 'castStart': return [`⚠ ${who(e.unitId)} กำลังร่าย ${skillName(e.skillId)}`];
     case 'castInterrupted': return [skill(e.skillId), ` ของ ${who(e.unitId)} ถูกยกเลิก`];
     case 'gaugeUse': return [`${who(e.unitId)} ใช้ `, skill(e.useId)];
@@ -444,12 +475,28 @@ async function start(event) {
   $('where').textContent = `STAGE ${$('stage').value} // SEED ${$('seed').value}`;
   const preset = presets.find((p) => p.id === $('preset').value);
   $('caption').textContent = `สนามหกเหลี่ยม ${board.cols}×${board.rows}${preset ? ` · ${preset.count} ศัตรู (${preset.id})` : ''}`;
+  showRoster();
   openPanel('log');
   $('seek').max = fight.durationMs;
   $('seek').disabled = $('play').disabled = false;
   showSummary();
   playing = true;
   seek(0);
+}
+
+// The kinds of enemy in this fight, with how each looks and what it does.
+function showRoster() {
+  const names = [...new Set(fight.events.filter((e) => e.type === 'spawn' && e.side === 'enemy').map((e) => e.name))];
+  $('roster').replaceChildren(...names.filter((n) => ENEMIES[n]).map((n) => {
+    const { label, mark, stroke, about } = ENEMIES[n];
+    const shape = el('b', { textContent: mark, ariaHidden: 'true' });
+    shape.style.color = stroke;
+    return el('li', {}, shape, el('span', {}, el('strong', { textContent: label }), ` ${about}`));
+  }));
+}
+
+function showHint() {
+  $('hint').textContent = PRESET_HINTS[$('preset').value] ?? '';
 }
 
 async function init() {
@@ -466,6 +513,8 @@ async function init() {
   ctx.scale(SHARPNESS, SHARPNESS);
 
   $('setup').addEventListener('submit', start);
+  $('preset').addEventListener('change', showHint);
+  showHint();
   $('panels').addEventListener('click', (e) => {
     if (e.target.dataset.panel) openPanel(e.target.dataset.panel);
   });
@@ -497,6 +546,7 @@ async function init() {
     $('stage').value = sent.stage;
     $('preset').value = sent.preset;
     $('seed').value = sent.seed;
+    showHint();
     $('setup').requestSubmit();
   }
 }

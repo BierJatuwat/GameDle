@@ -267,6 +267,8 @@ internal sealed partial class Battle
             targets = new[] { targets[0], twin };
         }
 
+        targets = WithExtraTargets(unit, skill, aim.Primary, targets);
+
         // "The first one hit" of a line is the nearest.
         var lead = skill.Def.Trait(SkillTrait.FirstHitBonus) is null
             ? null
@@ -346,6 +348,30 @@ internal sealed partial class Battle
         }
 
         AfterSkill(unit, skill.Def);
+    }
+
+    // The nearest to the one aimed at, lower id first, passing over those who already have what
+    // the skill would give.
+    private IReadOnlyList<BattleUnit> WithExtraTargets(
+        BattleUnit caster, EquippedSkill skill, BattleUnit? primary, IReadOnlyList<BattleUnit> targets)
+    {
+        if (primary is null || skill.Def.Trait(SkillTrait.ExtraTargets) is not { } extra)
+        {
+            return targets;
+        }
+
+        var targeting = skill.Def.Targeting!;
+        var statuses = skill.Def.Effects.OfType<StatusEffect>().Select(e => e.Status).ToList();
+        var more = _units
+            .Where(u => IsAffected(caster, u, targeting.Affects) && !targets.Contains(u)
+                && (targeting.RequiresTag is not { } tag || u.Spec.Tags.Contains(tag))
+                && (u.Side == caster.Side || !u.HasStatus(StatusId.Stealth))
+                && !statuses.Any(u.HasStatus)
+                && u.Cell.DistanceTo(primary.Cell) <= extra.Radius)
+            .OrderBy(u => u.Cell.DistanceTo(primary.Cell))
+            .ThenBy(u => u.Id)
+            .Take(extra.Value);
+        return targets.Concat(more).ToList();
     }
 
     private static int BonusAgainst(SkillDef skill, BattleUnit target, BattleUnit? lead)
@@ -515,6 +541,13 @@ internal sealed partial class Battle
         if (skill.Def.Trait(SkillTrait.TargetsFarthest) is not null)
         {
             preferred = candidates.OrderByDescending(u => u.Cell.DistanceTo(caster.Cell))
+                .ThenBy(u => u.Hp).ThenBy(u => u.Id).FirstOrDefault();
+        }
+
+        // An ambush goes for whoever stands furthest back, not for whoever the category would pick.
+        if (skill.Def.Effects.Any(e => e is DisplaceEffect { Mode: DisplaceMode.JumpToRearmost }))
+        {
+            preferred = candidates.OrderByDescending(Targeting.Rearness)
                 .ThenBy(u => u.Hp).ThenBy(u => u.Id).FirstOrDefault();
         }
 
@@ -740,13 +773,18 @@ internal sealed partial class Battle
             target = farthest;
             wanted = caster.Cell;
         }
+        else if (mode == DisplaceMode.JumpToRearmost)
+        {
+            // Any free cell beside the target; the nearest to where the jumper started.
+            wanted = caster.Cell;
+        }
         else
         {
             wanted = target.Cell.Offset(target.Facing + HexCell.DirectionCount / 2);
         }
 
         // Someone already beside the target may simply stay.
-        var stay = mode == DisplaceMode.JumpBehind;
+        var stay = mode is DisplaceMode.JumpBehind or DisplaceMode.JumpToRearmost;
         HexCell? best = null;
         for (var direction = 0; direction < HexCell.DirectionCount; direction++)
         {
@@ -796,6 +834,7 @@ internal sealed partial class Battle
         var from = caster.Cell;
         if (destination.Cell == from)
         {
+            Ambushed(caster, destination.Target, jump);
             caster.Facing = from.DirectionTo(destination.Target.Cell);
             return;
         }
@@ -813,6 +852,16 @@ internal sealed partial class Battle
         Relocate(caster, destination.Cell);
         caster.Facing = destination.Cell.DirectionTo(destination.Target.Cell);
         _events.Add(new JumpEvent(_now, caster.Id, from, destination.Cell, caster.Facing));
+        Ambushed(caster, destination.Target, jump);
+    }
+
+    // Who an ambush lands on stays the target, by the usual rules for keeping one.
+    private static void Ambushed(BattleUnit caster, BattleUnit target, DisplaceEffect jump)
+    {
+        if (jump.Mode == DisplaceMode.JumpToRearmost)
+        {
+            caster.Target = target;
+        }
     }
 
     private void Relocate(BattleUnit unit, HexCell to)
