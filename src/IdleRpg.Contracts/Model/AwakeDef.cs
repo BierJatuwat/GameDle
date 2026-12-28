@@ -6,6 +6,9 @@ namespace IdleRpg.Core;
 /// <summary>A behavior the engine knows by name, for what a plain effect cannot express.</summary>
 public sealed record SkillTrait(string Name, int Value = 0, int Radius = 0)
 {
+    /// <summary>How many of something the trait asks for before it pays.</summary>
+    public int Count { get; init; }
+
     public const string ResetCooldownOnCrit = "resetCooldownOnCrit";
     public const string GaugePerTarget = "gaugePerTarget";
     public const string InterruptsBig = "interruptsBig";

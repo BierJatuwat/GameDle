@@ -208,7 +208,10 @@ internal static class SkillParser
             o.Error("name", $"unknown trait '{name}'");
         }
 
-        return new SkillTrait(name, o.OptionalInt("value"), o.OptionalInt("radius"));
+        return new SkillTrait(name, o.OptionalInt("value"), o.OptionalInt("radius"))
+        {
+            Count = o.OptionalInt("count"),
+        };
     }
 
     private static SkillClassDef Class(JsonObject o) =>
