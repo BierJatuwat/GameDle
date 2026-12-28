@@ -38,13 +38,11 @@ internal sealed partial class Battle
             : summoned && skill is null ? "skill"
             : skill is null ? "proc"
             : _origin ?? "skill";
-        var shape = skill?.Targeting?.Shape.Type;
-        var spread = _blast || source == "area" || skill?.ExtraTargets is not null
-            || (shape is not null && shape != ShapeType.Single);
+        var spread = _blast || source == "area" || TagRules.IsSpread(skill);
         var range = skill?.Targeting is { } targeting
             ? (skill.UsesWeaponRange ? System.Math.Max(targeting.Range, unit.Stats.AttackRange) : targeting.Range)
             : unit.Stats.AttackRange;
-        return DamageTags(unit, skill, sourceId, source, type, element, spread, range <= 1, summoned);
+        return DamageTags(unit, skill, sourceId, source, type, element, spread, TagRules.IsMelee(range), summoned);
     }
 
     private TagSet DamageTags(
@@ -95,12 +93,11 @@ internal sealed partial class Battle
             StatusId.Phantasm => "psychic",
             _ => null,
         };
-        var shape = def?.Targeting?.Shape.Type;
-        var spread = def?.ExtraTargets is not null || (shape is not null && shape != ShapeType.Single);
         var range = def?.Targeting?.Range ?? unit.Stats.AttackRange;
         var chosen = DamageFormula.SelectAtk(type, unit.Atk(AtkType.P), unit.Atk(AtkType.M)).Type;
         return DamageTags(
-            unit, def, sourceId, "overTime", chosen, element, spread, range <= 1, unit.Summon is not null);
+            unit, def, sourceId, "overTime", chosen, element, TagRules.IsSpread(def), TagRules.IsMelee(range),
+            unit.Summon is not null);
     }
 
     /// <summary>For a heal, a shield or a cast: who did it, how, and what the skill is.</summary>
