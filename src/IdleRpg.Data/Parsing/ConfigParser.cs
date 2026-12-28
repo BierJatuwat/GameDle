@@ -248,7 +248,9 @@ internal static class ConfigParser
         var placed = o.Has("startCol") || o.Has("startRow");
         return new StagePreset(
             o.String("id"), o.Int("count"), o.Int("hp"), o.Int("atk"),
-            o.Objects("composition", c => new CompositionEntry(c.String("enemy"), c.Int("weight"))),
+            o.Objects("composition", c => c.Has("count")
+                ? new CompositionEntry(c.String("enemy"), 0) { Count = c.Int("count") }
+                : new CompositionEntry(c.String("enemy"), c.Int("weight"))),
             placed ? o.Int("startCol") : (int?)null,
             placed ? o.Int("startRow") : (int?)null);
     }

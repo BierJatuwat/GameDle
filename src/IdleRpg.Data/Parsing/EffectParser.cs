@@ -53,7 +53,8 @@ internal static class EffectParser
                     o.OptionalString("choice"));
             case "displace":
                 var mode = o.Enum<DisplaceMode>("mode");
-                var needsDistance = mode != DisplaceMode.JumpBehind && mode != DisplaceMode.JumpToFarthest;
+                var needsDistance = mode != DisplaceMode.JumpBehind && mode != DisplaceMode.JumpToFarthest
+                    && mode != DisplaceMode.JumpToRearmost;
                 return new DisplaceEffect(mode, needsDistance ? o.Int("distance") : o.OptionalInt("distance"))
                 {
                     MinDistance = mode == DisplaceMode.EmergeBehind ? o.Int("minDistance") : 0,

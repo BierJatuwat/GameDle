@@ -131,6 +131,15 @@ internal static class Validator
         if (stage != null)
         {
             Duplicates("stage-config.json", stage.Presets.Select(p => p.Id), errors);
+            foreach (var preset in stage.Presets.Where(p => p.Composition.Any(c => c.Count != 0)))
+            {
+                if (preset.Composition.Any(c => c.Count < 1) || preset.Composition.Sum(c => c.Count) != preset.Count)
+                {
+                    errors.Add(new DataError(
+                        "stage-config.json", preset.Id, "composition.count",
+                        $"every entry needs a count and they must add up to {preset.Count}"));
+                }
+            }
             if (enemies != null)
             {
                 var known = new HashSet<string>(enemies.Select(e => e.Id), StringComparer.Ordinal);
