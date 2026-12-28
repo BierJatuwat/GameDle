@@ -31,7 +31,7 @@ public class RogueSkillTests
         };
     }
 
-    // Enough MP for exactly one cast.
+    // Each skill is cast exactly once.
     private static UnitSpec Once(UnitSpec hero) =>
         hero with { Skills = hero.Skills.Select(s => s with { Def = s.Def with { CooldownMs = 600_000 } }).ToArray() };
 
