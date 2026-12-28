@@ -72,7 +72,6 @@ public class SkillSourceTests
                 if (row.GetProperty("cooldownMs").ValueKind != JsonValueKind.Null)
                 {
                     Assert.Equal(Number(row, "cooldownMs"), skill.CooldownMs);
-                    Assert.Equal(Number(row, "mpCost"), skill.MpCost);
                 }
             }
         }

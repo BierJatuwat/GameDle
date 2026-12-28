@@ -158,16 +158,22 @@ public class CompanionTests
         Assert.Equal((1, 100), (heal.TargetId, heal.Amount));
     }
 
-    [Fact]
-    public void Gather_Mana_gives_the_owner_8_percent()
+    [Theory]
+    [InlineData(6000, 4500)]
+    [InlineData(1000, 1000)]
+    public void Gather_Mana_takes_a_second_and_a_half_off_the_owners_cooldowns(int cooldownMs, int soonest)
     {
-        var owner = Owner() with { StartMp = 0 };
-        owner = owner with { Stats = owner.Stats with { MaxMp = 100, MpRegenBpPerSec = 0 } };
+        var strike = TierSetup.Stand("jab", ClassId.Fighter, cooldownMs: cooldownMs, range: 1);
+        var owner = Owner() with { Skills = new[] { new EquippedSkill(strike, 1) } };
 
-        var events = Fight(owner, Pet("helper", At(2, 3), "gather-mana"), Dummy(Front()));
+        int Second(UnitSpec pet) => Fight(owner, pet, Dummy(Front()))
+            .OfType<CastEvent>().Where(c => c.UnitId == 1).ElementAt(1).T;
 
-        var change = events.OfType<MpChangeEvent>().First(m => m.UnitId == 1);
-        Assert.Equal((0, 8), (change.T, change.Mp));
+        var alone = Second(Pet("helper", At(2, 3)));
+        var quickened = Second(Pet("helper", At(2, 3), "gather-mana"));
+
+        Assert.Equal(cooldownMs, alone);
+        Assert.InRange(quickened, 1, soonest);
     }
 
     [Fact]

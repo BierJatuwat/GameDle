@@ -23,7 +23,7 @@ const CODES = {
 };
 const CONDITIONS = [
   ['selfHpBelowBp', 'HP ตัวเองต่ำกว่า %', 'percent'], ['allyHpBelowBp', 'HP เพื่อนต่ำกว่า %', 'percent'],
-  ['targetHpBelowBp', 'HP เป้าต่ำกว่า %', 'percent'], ['mpAboveBp', 'MP ตัวเองมากกว่า %', 'percent'],
+  ['targetHpBelowBp', 'HP เป้าต่ำกว่า %', 'percent'],
   ['minTargets', 'โดนอย่างน้อย (เป้า)', 'number'], ['targetHasStatus', 'เป้าติดสถานะ', 'status'],
   ['targetLacksStatus', 'เป้าไม่ติดสถานะ', 'status'], ['enemyCastingBig', 'ศัตรูกำลังร่ายท่าใหญ่', 'check'],
   ['bossOnly', 'ใช้กับบอสเท่านั้น', 'check'],
@@ -190,13 +190,13 @@ function renderClasses() {
 // The values a fight starts from: label, field of the unit, and how to write it.
 const percent = (bp) => `${bp / 100}%`;
 const UNIT_VALUES = [
-  ['HP', 'maxHp'], ['MP', 'maxMp'], ['P.atk', 'pAtk'], ['M.atk', 'mAtk'],
+  ['HP', 'maxHp'], ['P.atk', 'pAtk'], ['M.atk', 'mAtk'],
   ['ตีทุก', 'attackIntervalMs', (v) => `${v / 1000} วิ`], ['โดน', 'accuracyBp', percent],
   ['หลบ', 'evasionBp', (v) => (v > data.evasionCapBp ? `${percent(v)} (ใช้ได้ ${percent(data.evasionCapBp)})` : percent(v))],
   ['คริ', 'critChanceBp', percent], ['ดาเมจคริ', 'critDamageBp', percent], ['armor', 'armor'],
   ['magicResist', 'magicResist'], ['ติดสถานะ', 'statusPowerBp', percent], ['ต้านสถานะ', 'statusResistBp', percent],
   ['ความเร็ว cooldown', 'cooldownSpeedBp', percent], ['ดาเมจต่ำสุด +', 'varianceMinBonusBp', percent],
-  ['ฟื้น MP/วิ', 'mpRegenBpPerSec', percent], ['โอกาสดรอป +', 'dropChanceBp', percent],
+  ['โอกาสดรอป +', 'dropChanceBp', percent],
 ];
 
 function setStat(id, value) {
@@ -597,6 +597,10 @@ function ordered(list, key, label, problem, redraw, withConditions) {
   });
 }
 
+function capacitySources({ base, fromLevel, fromInt, fromPassives }) {
+  return `พื้นฐาน ${base} + เลเวล ${fromLevel} + INT ${fromInt} + passive ${fromPassives}`;
+}
+
 function renderLoadout() {
   const learned = report.skills.filter((s) => s.level > 0 && !skill(s.id).passive && !build.loadout.includes(s.id));
   const { used, pool } = report.capacity;
@@ -605,6 +609,7 @@ function renderLoadout() {
     el('div', { className: `capacity${used > pool ? ' over' : ''}` },
       span('', `ความจุ ${used}/${pool}`),
       el('progress', { max: pool, value: Math.min(used, pool), ariaLabel: `ใช้ความจุ ${used} จาก ${pool}` })),
+    el('p', { className: 'muted', textContent: capacitySources(report.capacity.sources) }),
     ...ordered(build.loadout, 'loadout', nameOf, (id) => errorsOf(id).map((e) => CODES[e.code] ?? e.code).join(', '),
       renderLoadout, true),
     ...learned.map((s) => button(`+ เพิ่ม ${nameOf(s.id)} เข้าคิว (ความจุ ${s.capacity.ranks[s.capacity.chosen].cost})`,

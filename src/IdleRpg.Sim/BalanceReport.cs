@@ -91,7 +91,10 @@ public static class BalanceReport
         Studies(text, data);
         Hazard(text, data, levels);
         Weapons(text, data);
-        Stats(text, data);
+        Stats(text, data, Balance.StatStudy, "## ผลของ stat\n\n",
+            "build คลาสเดียวชุดเดียวกัน ใส่แต้มทั้งหมดลง stat เดียวเทียบกับไม่ใส่ · ");
+        Stats(text, data, Balance.StatRefitStudy, "## ผลของ stat เมื่อจัดสกิลใหม่ตามความจุ\n\n",
+            "คลาสเดียวและผสมคลาส (multi = ทั้งหมด, multiSpell = สายเวทล้วน, multiBlend = เวทผสมกายภาพ) จัดสกิลใหม่หลังใส่ stat · ");
         Styles(text, data);
         Planned(text, data);
         DamagePerCapacity(text, data);
@@ -335,16 +338,16 @@ public static class BalanceReport
     }
 
     // One table per level: the score with no stats, then with every point in each stat alone.
-    private static void Stats(StringBuilder text, BalanceData data)
+    private static void Stats(StringBuilder text, BalanceData data, string study, string title, string about)
     {
-        var rows = data.Studies.Where(s => s.Study.StartsWith(Balance.StatStudy + "-", StringComparison.Ordinal)).ToList();
+        var rows = data.Studies.Where(s => s.Study.StartsWith(study + "-", StringComparison.Ordinal)).ToList();
         if (rows.Count == 0)
         {
             return;
         }
 
-        text.Append("## ผลของ stat\n\n");
-        text.Append("build คลาสเดียวชุดเดียวกัน ใส่แต้มทั้งหมดลง stat เดียวเทียบกับไม่ใส่ · ");
+        text.Append(title);
+        text.Append(about);
         text.Append("ตัวเลขคือคะแนนเฉลี่ย ในวงเล็บคือ % ที่เปลี่ยนจากไม่ใส่\n\n");
         foreach (var level in rows.GroupBy(r => r.Study))
         {

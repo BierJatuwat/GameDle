@@ -14,7 +14,7 @@ public class DangerTests
     private const int WallRow = 4;
 
     private static UnitStats Body(int range = 1, int hp = 100000) =>
-        Stats(hp: hp, atk: 100, range: range, accuracyBp: 10000) with { CritChanceBp = 0, MaxMp = 100 };
+        Stats(hp: hp, atk: 100, range: range, accuracyBp: 10000) with { CritChanceBp = 0 };
 
     private static EffectDef Damage(int bp = 10000) =>
         new DamageEffect(AtkType.P, new ScaledValue(bp, 0), 1, 0, false, null, false);
@@ -25,7 +25,7 @@ public class DangerTests
         new(
             new SkillDef(
                 id, id, SkillKind.Active, Array.Empty<SkillClassDef>(), 1, SkillCategory.SingleDamage,
-                NoteType.Attack, new[] { SkillTag.Physical }, 60000, 0, castMs, isBig, targeting, effects),
+                NoteType.Attack, new[] { SkillTag.Physical }, 60000, castMs, isBig, targeting, effects),
             1);
 
     // A row of cells centred on the target: ground that burns, or a big cast about to land.

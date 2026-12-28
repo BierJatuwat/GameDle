@@ -12,7 +12,6 @@
     "noteType": "attack",
     "tags": ["physical"],
     "cooldownMs": { "$bal": "cooldown" },
-    "mpCost": { "$bal": "mp" },
     "castTimeMs": { "$bal": "castTime" },
     "isBig": false,
     "forms": [
@@ -20,7 +19,7 @@
     ],
     "targeting": { "range": 1, "shape": {"type": "single"}, "affects": "enemies" },
     "awakes": [
-      { "tier": 1, "traits": [{"name": "refundMpOnSneak"}] },
+      { "tier": 1, "traits": [{"name": "cooldownCutOnSneak", "value": {"$bal": "awake1.cooldownCut"}}] },
       {
         "tier": 2,
         "choices": [
@@ -55,7 +54,6 @@
     "noteType": "attack",
     "tags": ["physical"],
     "cooldownMs": { "$bal": "cooldown" },
-    "mpCost": { "$bal": "mp" },
     "castTimeMs": { "$bal": "castTime" },
     "isBig": false,
     "targeting": { "range": 1, "shape": {"type": "single"}, "affects": "enemies" },
@@ -114,7 +112,6 @@
     "noteType": "buff",
     "tags": ["physical"],
     "cooldownMs": { "$bal": "cooldown" },
-    "mpCost": { "$bal": "mp" },
     "castTimeMs": { "$bal": "castTime" },
     "isBig": false,
     "targeting": { "range": 0, "shape": {"type": "single"}, "affects": "self" },
@@ -199,7 +196,6 @@
     "noteType": "buff",
     "tags": ["physical"],
     "cooldownMs": { "$bal": "cooldown" },
-    "mpCost": { "$bal": "mp" },
     "castTimeMs": { "$bal": "castTime" },
     "isBig": false,
     "targeting": { "range": 0, "shape": {"type": "single"}, "affects": "self" },
@@ -293,7 +289,6 @@
     "noteType": "attack",
     "tags": ["physical"],
     "cooldownMs": { "$bal": "cooldown" },
-    "mpCost": { "$bal": "mp" },
     "castTimeMs": { "$bal": "castTime" },
     "isBig": false,
     "targeting": { "range": 3, "shape": {"type": "single"}, "affects": "enemies" },
@@ -322,7 +317,6 @@
     "noteType": "control",
     "tags": ["physical"],
     "cooldownMs": { "$bal": "cooldown" },
-    "mpCost": { "$bal": "mp" },
     "castTimeMs": { "$bal": "castTime" },
     "isBig": false,
     "targeting": { "range": 3, "shape": {"type": "circle", "radius": 1}, "affects": "enemies" },
@@ -351,7 +345,6 @@
     "noteType": "attack",
     "tags": ["physical"],
     "cooldownMs": { "$bal": "cooldown" },
-    "mpCost": { "$bal": "mp" },
     "castTimeMs": { "$bal": "castTime" },
     "isBig": false,
     "targeting": { "range": 0, "shape": {"type": "circle", "radius": 2}, "affects": "enemies" },
@@ -376,7 +369,6 @@
     "noteType": "attack",
     "tags": ["physical"],
     "cooldownMs": { "$bal": "cooldown" },
-    "mpCost": { "$bal": "mp" },
     "castTimeMs": { "$bal": "castTime" },
     "isBig": false,
     "forms": [
@@ -430,7 +422,6 @@
     "noteType": "attack",
     "tags": ["physical"],
     "cooldownMs": { "$bal": "cooldown" },
-    "mpCost": { "$bal": "mp" },
     "castTimeMs": { "$bal": "castTime" },
     "isBig": false,
     "targeting": { "range": 1, "shape": {"type": "single"}, "affects": "enemies" },
@@ -479,7 +470,6 @@
     "noteType": "attack",
     "tags": ["physical"],
     "cooldownMs": { "$bal": "cooldown" },
-    "mpCost": { "$bal": "mp" },
     "castTimeMs": { "$bal": "castTime" },
     "isBig": false,
     "targeting": { "range": 4, "shape": {"type": "circle", "radius": 2}, "affects": "enemies" },
@@ -536,7 +526,6 @@
     "noteType": "control",
     "tags": ["physical"],
     "cooldownMs": { "$bal": "cooldown" },
-    "mpCost": { "$bal": "mp" },
     "castTimeMs": { "$bal": "castTime" },
     "isBig": false,
     "forms": [
@@ -568,7 +557,6 @@
     "noteType": "control",
     "tags": ["physical"],
     "cooldownMs": { "$bal": "cooldown" },
-    "mpCost": { "$bal": "mp" },
     "castTimeMs": { "$bal": "castTime" },
     "isBig": false,
     "targeting": { "range": 4, "shape": {"type": "single"}, "affects": "enemies" },
@@ -623,7 +611,6 @@
     "noteType": "attack",
     "tags": ["physical"],
     "cooldownMs": { "$bal": "cooldown" },
-    "mpCost": { "$bal": "mp" },
     "castTimeMs": { "$bal": "castTime" },
     "isBig": false,
     "targeting": { "range": 1, "shape": {"type": "single"}, "affects": "enemies" },
@@ -651,7 +638,6 @@
     "noteType": "buff",
     "tags": ["physical"],
     "cooldownMs": { "$bal": "cooldown" },
-    "mpCost": { "$bal": "mp" },
     "castTimeMs": { "$bal": "castTime" },
     "isBig": false,
     "targeting": { "range": 0, "shape": {"type": "single"}, "affects": "self" },
@@ -685,7 +671,6 @@
     "noteType": "buff",
     "tags": ["physical"],
     "cooldownMs": { "$bal": "cooldown" },
-    "mpCost": { "$bal": "mp" },
     "castTimeMs": { "$bal": "castTime" },
     "isBig": false,
     "targeting": { "range": 0, "shape": {"type": "single"}, "affects": "self" },
@@ -708,8 +693,8 @@
       }
     ]
   },
-  {"id": "tumble", "order": 1120, "name": "Tumble", "kind": "active", "classes": [{"class": "Rogue", "unlockLevel": 2, "requires": [{"skill": "vanish", "level": 3}]}], "maxLevel": 20, "capacity": {"$bal": "capacity"}, "capacityPerRank": {"$bal": "capacityPerRank"}, "category": "mobility", "noteType": "buff", "tags": ["physical"], "cooldownMs": {"$bal": "cooldown"}, "mpCost": {"$bal": "mp"}, "castTimeMs": {"$bal": "castTime"}, "isBig": false, "mobility": {"purpose": "escape", "mode": "safeCell", "style": "roll"}, "targeting": {"range": {"$bal": "range"}, "shape": {"type": "single"}, "affects": "self"}, "awakes": [{"tier": 1, "effects": [{"type": "modifier", "stat": "evasionBp", "base": {"$bal": "awake1.evasion"}, "perLevel": {"$perLevel": "awake1.evasion"}, "durationMs": {"$bal": "awake1.evasion.duration"}, "target": "self"}]}, {"tier": 2, "choices": [{"effects": [{"type": "nextHit", "base": {"$bal": "awake2.choice1.nextHit"}, "perLevel": {"$perLevel": "awake2.choice1.nextHit"}, "crit": true}]}, {"targeting": {"range": {"$bal": "awake2.choice2.range"}, "shape": {"type": "single"}, "affects": "self"}}]}, {"tier": 3, "traits": [{"name": "resetOnNextHitKill"}]}], "effects": [{"type": "nextHit", "base": {"$bal": "nextHit"}, "perLevel": {"$perLevel": "nextHit"}, "crit": false}]},
-  {"id": "quick-shot", "order": 1220, "name": "Quick Shot", "kind": "active", "classes": [{"class": "Rogue", "unlockLevel": 2, "requires": [{"skill": "cut-throat", "level": 3}]}], "maxLevel": 20, "capacity": {"$bal": "capacity"}, "capacityPerRank": {"$bal": "capacityPerRank"}, "category": "singleDamage", "noteType": "attack", "tags": ["physical"], "cooldownMs": {"$bal": "cooldown"}, "mpCost": {"$bal": "mp"}, "castTimeMs": {"$bal": "castTime"}, "isBig": false,
+  {"id": "tumble", "order": 1120, "name": "Tumble", "kind": "active", "classes": [{"class": "Rogue", "unlockLevel": 2, "requires": [{"skill": "vanish", "level": 3}]}], "maxLevel": 20, "capacity": {"$bal": "capacity"}, "capacityPerRank": {"$bal": "capacityPerRank"}, "category": "mobility", "noteType": "buff", "tags": ["physical"], "cooldownMs": {"$bal": "cooldown"}, "castTimeMs": {"$bal": "castTime"}, "isBig": false, "mobility": {"purpose": "escape", "mode": "safeCell", "style": "roll"}, "targeting": {"range": {"$bal": "range"}, "shape": {"type": "single"}, "affects": "self"}, "awakes": [{"tier": 1, "effects": [{"type": "modifier", "stat": "evasionBp", "base": {"$bal": "awake1.evasion"}, "perLevel": {"$perLevel": "awake1.evasion"}, "durationMs": {"$bal": "awake1.evasion.duration"}, "target": "self"}]}, {"tier": 2, "choices": [{"effects": [{"type": "nextHit", "base": {"$bal": "awake2.choice1.nextHit"}, "perLevel": {"$perLevel": "awake2.choice1.nextHit"}, "crit": true}]}, {"targeting": {"range": {"$bal": "awake2.choice2.range"}, "shape": {"type": "single"}, "affects": "self"}}]}, {"tier": 3, "traits": [{"name": "resetOnNextHitKill"}]}], "effects": [{"type": "nextHit", "base": {"$bal": "nextHit"}, "perLevel": {"$perLevel": "nextHit"}, "crit": false}]},
+  {"id": "quick-shot", "order": 1220, "name": "Quick Shot", "kind": "active", "classes": [{"class": "Rogue", "unlockLevel": 2, "requires": [{"skill": "cut-throat", "level": 3}]}], "maxLevel": 20, "capacity": {"$bal": "capacity"}, "capacityPerRank": {"$bal": "capacityPerRank"}, "category": "singleDamage", "noteType": "attack", "tags": ["physical"], "cooldownMs": {"$bal": "cooldown"}, "castTimeMs": {"$bal": "castTime"}, "isBig": false,
     "forms": [
       {"group": "melee", "name": "Quick Stab", "targeting": {"range": 1, "shape": {"type": "single" }, "affects": "enemies" }}
     ],
@@ -718,7 +703,7 @@
       {"tier": 2, "defaultsToFirst": true, "choices": [{"hits": { "$bal": "awake2.choice1.hits" }, "damageScaleBp": { "$bal": "awake2.choice1.damageScale" }}, {"effects": [{"type": "status", "statusId": "poison", "durationMs": { "$bal": "awake2.choice2.poison.duration" }, "chanceBase": { "$bal": "awake2.choice2.poison.chance" }, "chancePerLevel": { "$perLevel": "awake2.choice2.poison.chance" }}]}]},
       {"tier": 3, "traits": [{"name": "resetCooldownOnKill" }]}
     ], "targeting": {"range": 4, "shape": {"type": "single"}, "affects": "enemies"}, "effects": [{"type": "damage", "atk": "P", "base": {"$bal": "damage"}, "perLevel": {"$perLevel": "damage"}, "hits": {"$bal": "damage.hits"}}]},
-  {"id": "pinning-shot", "order": 1230, "name": "Pinning Shot", "kind": "active", "classes": [{"class": "Rogue", "unlockLevel": 4, "requires": [{"skill": "quick-shot", "level": 3}]}], "maxLevel": 20, "capacity": {"$bal": "capacity"}, "capacityPerRank": {"$bal": "capacityPerRank"}, "category": "singleDamage", "noteType": "attack", "tags": ["physical"], "cooldownMs": {"$bal": "cooldown"}, "mpCost": {"$bal": "mp"}, "castTimeMs": {"$bal": "castTime"}, "isBig": false,
+  {"id": "pinning-shot", "order": 1230, "name": "Pinning Shot", "kind": "active", "classes": [{"class": "Rogue", "unlockLevel": 4, "requires": [{"skill": "quick-shot", "level": 3}]}], "maxLevel": 20, "capacity": {"$bal": "capacity"}, "capacityPerRank": {"$bal": "capacityPerRank"}, "category": "singleDamage", "noteType": "attack", "tags": ["physical"], "cooldownMs": {"$bal": "cooldown"}, "castTimeMs": {"$bal": "castTime"}, "isBig": false,
     "forms": [
       {"group": "melee", "name": "Leg Stab", "targeting": {"range": 1, "shape": {"type": "single" }, "affects": "enemies" }}
     ],

@@ -52,11 +52,6 @@ internal sealed class ConditionEvaluator
             return false;
         }
 
-        if (c.MpAboveBp is { } mp && (long)caster.Mp * Bp.One <= (long)caster.MaxMp * mp)
-        {
-            return false;
-        }
-
         if (c.AdjacentEnemiesAtLeast is { } adjacent && units.Count(
                 u => u.Alive && u.Side != caster.Side && u.Cell.DistanceTo(caster.Cell) == 1) < adjacent)
         {

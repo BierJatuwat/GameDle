@@ -11,8 +11,7 @@ public enum EndReason { Elimination, Timeout }
 public abstract record BattleEvent(int T);
 
 public sealed record SpawnEvent(
-    int T, int UnitId, Side Side, string Name, HexCell Cell, int Facing, int Hp, int MaxHp,
-    int Mp = 0, int MaxMp = 0) : BattleEvent(T);
+    int T, int UnitId, Side Side, string Name, HexCell Cell, int Facing, int Hp, int MaxHp) : BattleEvent(T);
 
 public sealed record MoveEvent(
     int T, int UnitId, HexCell From, HexCell To, int DurationMs, int Facing) : BattleEvent(T);
@@ -39,8 +38,7 @@ public sealed record CastInterruptedEvent(
     int T, int UnitId, string SkillId, CastInterruptReason Reason) : BattleEvent(T);
 
 public sealed record CastEvent(
-    int T, int UnitId, string SkillId, int TargetId, int Facing, IReadOnlyList<HexCell> Cells,
-    int Mp) : BattleEvent(T);
+    int T, int UnitId, string SkillId, int TargetId, int Facing, IReadOnlyList<HexCell> Cells) : BattleEvent(T);
 
 public sealed record HealEvent(
     int T, int UnitId, int TargetId, string SourceId, int Amount, int Hp) : BattleEvent(T)
@@ -55,9 +53,6 @@ public sealed record ShieldGainEvent(
 /// <summary>A shield is gone, either used up or (Expired) timed out. UnitId is its holder.</summary>
 public sealed record ShieldBreakEvent(
     int T, int UnitId, string SourceId, bool Expired, int ShieldTotal) : BattleEvent(T);
-
-/// <summary>MP was spent, refunded or regenerated.</summary>
-public sealed record MpChangeEvent(int T, int UnitId, int Mp) : BattleEvent(T);
 
 public sealed record JumpEvent(int T, int UnitId, HexCell From, HexCell To, int Facing) : BattleEvent(T);
 
@@ -101,13 +96,13 @@ public sealed record InterceptEvent(int T, int UnitId, int TargetId, string Sour
 public sealed record EndEvent(int T, BattleOutcome Outcome, EndReason Reason) : BattleEvent(T);
 
 public sealed record UnitBattleStats(
-    int UnitId, long DamageDealt, long DamageTaken, int HpLeft, int MaxHp, int Mp, int MaxMp);
+    int UnitId, long DamageDealt, long DamageTaken, int HpLeft, int MaxHp);
 
 /// <summary>
 /// How often an active skill was passed over when its unit was free to act, by the first reason
 /// that applied. Skills behind the one chosen are not examined.
 /// </summary>
-public sealed record SkillBlockStats(int UnitId, string SkillId, int Cooldown, int NoMp, int Condition);
+public sealed record SkillBlockStats(int UnitId, string SkillId, int Cooldown, int Condition);
 
 public sealed record BattleResult(
     BattleOutcome Outcome,

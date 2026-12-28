@@ -17,8 +17,6 @@ stats,vit.armorCenti,30,,flat
 stats,vit.magicResistCenti,30,,flat
 stats,vit.statusResist,20,,bp
 stats,int.mAtk,60,,bp
-stats,int.maxMp,50,,bp
-stats,int.mpRegen,50,,bp
 stats,dex.accuracy,30,,bp
 stats,dex.statusPower,25,,bp
 stats,dex.varianceMin,12,,bp

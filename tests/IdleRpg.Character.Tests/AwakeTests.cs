@@ -56,7 +56,7 @@ public class AwakeTests
         new(
             new SkillDef(
                 "big", "big", SkillKind.Active, Array.Empty<SkillClassDef>(), 1, SkillCategory.SingleDamage,
-                NoteType.Attack, new[] { SkillTag.Physical }, 60_000, 0, castMs, true,
+                NoteType.Attack, new[] { SkillTag.Physical }, 60_000, castMs, true,
                 new TargetingDef(20, new ShapeDef(ShapeType.Single), affects, false), effects),
             1);
 
@@ -353,15 +353,12 @@ public class AwakeTests
     [Theory]
     [InlineData(5, false)]
     [InlineData(6, true)]
-    public void Shield_1_returns_mp_when_broken(int level, bool returns)
+    public void Shield_1_readies_a_stronger_spell_when_broken(int level, bool has)
     {
-        var hero = Hero(ClassId.Sorcerer, "shield", level);
+        var def = Hero(ClassId.Sorcerer, "shield", level).Skills.Single().Def;
 
-        var events = Run(hero, Dummy(Front(), atk: 400)).ToList();
-
-        var broke = events.FindIndex(e => e is ShieldBreakEvent { Expired: false });
-        var mp = events.Take(broke).OfType<MpChangeEvent>().Last().Mp;
-        Assert.Equal(returns, events[broke + 1] is MpChangeEvent gained && gained.Mp == mp + 4);
+        var trait = def.Traits.SingleOrDefault(t => t.Name == SkillTrait.NextSpellOnShieldBreak);
+        Assert.Equal(has ? (2000, 5000) : (0, 0), (trait?.Value ?? 0, trait?.DurationMs ?? 0));
     }
 
     [Fact]

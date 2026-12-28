@@ -39,7 +39,6 @@ public sealed record SkillDef(
     NoteType? NoteType,
     IReadOnlyList<SkillTag> Tags,
     int CooldownMs,
-    int MpCost,
     int CastTimeMs,
     bool IsBig,
     TargetingDef? Targeting,
@@ -65,6 +64,9 @@ public sealed record SkillDef(
     /// level. Null for every other skill.
     /// </summary>
     public ScaledValue? CapacityDiscountBp { get; init; }
+
+    /// <summary>A passive that adds to the capacity pool at its level. Null for every other skill.</summary>
+    public ScaledValue? CapacityBonus { get; init; }
 
     public IReadOnlyList<AwakeDef> Awakes { get; init; } = Array.Empty<AwakeDef>();
 

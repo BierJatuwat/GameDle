@@ -44,7 +44,6 @@
   ],
   "betweenStages": {
     "winHealBp": { "$bal": "betweenStages.winHeal" },
-    "winMpBp": { "$bal": "betweenStages.winMp" },
     "loseStageBack": { "$bal": "betweenStages.loseStageBack" }
   }
 }

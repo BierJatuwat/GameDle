@@ -14,7 +14,7 @@ export function apply(state, e) {
     case 'spawn':
       state.units.set(e.unitId, {
         id: e.unitId, side: e.side, name: e.name, cell: e.cell, hp: e.hp, maxHp: e.maxHp,
-        mp: e.mp, maxMp: e.maxMp, shield: 0, statuses: new Map(), move: null, dead: false,
+        shield: 0, statuses: new Map(), move: null, dead: false,
       });
       break;
     case 'move':
@@ -36,9 +36,6 @@ export function apply(state, e) {
       break;
     case 'heal':
       target.hp = e.hp;
-      break;
-    case 'mpChange':
-      u.mp = e.mp;
       break;
     case 'shieldGain':
       target.shield = e.shieldTotal;

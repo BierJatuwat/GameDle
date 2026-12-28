@@ -13,7 +13,7 @@ public sealed record RankOption(int Rank, bool Open, int Cost, int Level);
 /// <summary>Chosen is the rank the loadout asks for, or the highest open one when it asks for none.</summary>
 public sealed record SkillCapacity(int DiscountBp, int Chosen, IReadOnlyList<RankOption> Ranks);
 
-public sealed record CapacityReport(int Pool, int Used);
+public sealed record CapacityReport(int Pool, int Used, CapacityPool Sources);
 
 public sealed record SkillReport(
     string Id, int Level, int Cap, string? Now, string? Next, IReadOnlyList<AddOption> Add,
@@ -103,7 +103,7 @@ public sealed class BuildAdvisor
     private CapacityReport Capacity(CharacterBuild build)
     {
         var use = CapacityRules.Use(_data.Capacity, _data.Skills, _data.Combat.Progression.AwakeLevels, build);
-        return new CapacityReport(use.Pool, use.Used);
+        return new CapacityReport(use.Pool, use.Used, use.Sources);
     }
 
     private SkillCapacity Cost(CharacterBuild build, SkillDef skill)

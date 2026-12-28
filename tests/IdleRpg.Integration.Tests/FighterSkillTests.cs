@@ -243,8 +243,7 @@ public class FighterSkillTests
     public void Rampage_dashes_on_and_is_ready_again_after_a_kill_but_stops()
     {
         var victims = new[] { At(3, 4), At(3, 6), At(1, 7) }.Select(c => Dummy(c, hp: 100)).ToArray();
-        var hero = Hero("rampage") with { StartMp = 100 };
-        hero = hero with { Stats = hero.Stats with { MaxMp = 100, MpRegenBpPerSec = 0 } };
+        var hero = Hero("rampage");
 
         var events = Fight(victims.Prepend(hero).ToArray());
 

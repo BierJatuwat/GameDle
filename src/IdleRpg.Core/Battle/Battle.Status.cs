@@ -56,9 +56,7 @@ internal sealed partial class Battle
 
         StartHidden(unit);
         unit.MaxHp = (int)Math.Max(1, Bp.Mul(unit.Stats.MaxHp, Bp.One + unit.Sum(Stat.MaxHp)));
-        unit.MaxMp = (int)Math.Max(0, Bp.Mul(unit.Stats.MaxMp, Bp.One + unit.Sum(Stat.MaxMp)));
         unit.Hp = unit.Spec.StartHp ?? unit.MaxHp;
-        unit.Mp = unit.Spec.StartMp ?? unit.MaxMp;
     }
 
     private static string ElementStat(SkillTag element) => Stat.ElementDamage + "." + (int)element;

@@ -17,11 +17,6 @@ public static class SkillText
         if (skill.Kind == SkillKind.Active)
         {
             var use = new List<string> { $"cooldown {Seconds(skill.CooldownAt(level))}" };
-            if (skill.MpCost > 0)
-            {
-                use.Add($"MP {skill.MpCost}");
-            }
-
             if (skill.CastTimeMs > 0)
             {
                 use.Add($"ร่าย {Seconds(skill.CastTimeMs)}");
@@ -33,6 +28,11 @@ public static class SkillText
         if (skill.Mobility is { } mobility)
         {
             parts.Add(Mobility(mobility));
+        }
+
+        if (skill.CapacityBonus is { } pool)
+        {
+            parts.Add($"ความจุรวม +{pool.At(level)}");
         }
 
         parts.AddRange(skill.Effects.Select(e => Effect(e, level)));
@@ -147,7 +147,7 @@ public static class SkillText
         var name = m.Stat switch
         {
             "armorBp" => "เกราะ", "magicResistBp" => "ต้านเวท", "pAtkBp" => "P.atk", "mAtkBp" => "M.atk",
-            "damageTakenBp" => "ดาเมจที่รับ", "maxMpBp" => "MP สูงสุด", "maxHpBp" => "HP สูงสุด",
+            "damageTakenBp" => "ดาเมจที่รับ", "maxHpBp" => "HP สูงสุด",
             "elementDamageBp" => "ดาเมจธาตุที่เลือก", "attackSpeedBp" => "ความเร็วตี", "skillSpeedBp" => "ความเร็วสกิล",
             "critChanceBp" => "โอกาสคริ", "critDamageBp" => "ดาเมจคริ",
             "statusResistBp" => "ต้านสถานะ", "freeAttackBp" => "โอกาสตีฟรี", "reflectBp" => "สะท้อนดาเมจ",
@@ -193,7 +193,7 @@ public static class SkillText
             "wordKill" => $"ฆ่าถ้า HP ต่ำกว่า {Percent(P("thresholdBp"))} บอสรับ {Percent(Scaled("bossBp", "bossPerLevelBp"))}",
             "guardOwner" => "กระโดดไปขวางศัตรูที่ติดเจ้าของ",
             "takeHit" => $"รับดาเมจแทนเจ้าของ {Percent(P("shareBp"))} นาน {Seconds(P("durationMs"))}",
-            "restoreMp" => $"คืน MP ให้เจ้าของ {Percent(P("bp"))}",
+            "cutCooldowns" => $"cooldown ที่เหลือของทุกสกิลของเจ้าของลด {Seconds(P("ms"))}",
             "cleanseStatus" => $"ล้างสถานะ {P("count")} อย่าง",
             _ => c.Handler,
         };
@@ -211,12 +211,12 @@ public static class SkillText
         "spellCount" => $"นับเป็นเวท {t.Value} ครั้ง",
         "sleepWakeBonusBp" => $"ปลุกด้วยดาเมจ +{Percent(t.Value)}",
         "sleepDrainBp" => $"คนหลับเสีย HP {Percent(t.Value)}",
-        "mpOnShieldBreak" => $"โล่แตกคืน MP {t.Value}",
+        "nextSpellOnShieldBreakBp" => $"โล่แตกแล้วเวทดาเมจครั้งถัดไปภายใน {Seconds(t.DurationMs)} แรงขึ้น {Percent(t.Value)}",
         "explodeOnShieldBreak" => $"โล่แตกแล้วระเบิด {Percent(t.Value)} รัศมี {t.Radius}",
         "explodeOnBurningDeath" => $"ตายขณะไหม้แล้วระเบิด {Percent(t.Value)} รัศมี {t.Radius}",
         "doubleBelowHp" => $"เป้า HP ต่ำกว่า {Percent(t.Value)} ดาเมจสองเท่า",
         "resetAndDashOnKill" => "ฆ่าได้แล้วรีเซ็ตและพุ่งต่อ",
-        "refundMpOnSneak" => "Sneak สำเร็จคืน MP",
+        "cooldownCutOnSneak" => $"ได้ Sneak Attack แล้ว cooldown ลด {Seconds(t.Value)}",
         "armorPierceBp" => $"ทะลุเกราะ {Percent(t.Value)}",
         "strikeNextOnKill" => "ฆ่าได้แล้วแทงเป้าถัดไป",
         "overTimeCanCrit" => "ดาเมจต่อเนื่องติดคริได้",
@@ -234,7 +234,7 @@ public static class SkillText
         "guideHits" => $"ชี้นำ {t.Value} ฮิต",
         "guideRadiantBp" => $"ดาเมจ radiant ต่อเป้าที่ชี้นำ +{Percent(t.Value)}",
         "lifestealBp" => $"ดูด HP {Percent(t.Value)}",
-        "hpForMpBp" => $"MP ไม่พอใช้ HP {Percent(t.Value)} แทน",
+        "hpForDamageBp" => $"เสีย HP {Percent(t.CostBp)} ของสูงสุด แลกดาเมจ +{Percent(t.Value)} (HP ต่ำกว่า {Percent(t.FloorBp)} ไม่เสียและไม่แรงขึ้น)",
         "cleanseTarget" => $"ล้างสถานะเป้า {t.Value}",
         "overhealScaleBp" => $"ฮีลล้นนับ {Percent(t.Value)}",
         "smiteAfterHealBp" => $"หลังฮีลตีแรงขึ้น {Percent(t.Value)}",
@@ -249,14 +249,14 @@ public static class SkillText
         "carryAllies" => $"พาเพื่อนได้ {t.Value} คน",
         "resetOnNextHitKill" => "โจมตีครั้งถัดไปฆ่าได้ ใช้ซ้ำได้ทันที",
         "cooldownOnKillBp" => $"ฆ่าได้ cooldown เหลือ {Percent(t.Value)}",
-        "refundMpOnDodge" => "หลบท่าใหญ่สำเร็จได้ MP คืน",
+        "cooldownLeftOnDodgeBp" => $"หลบท่าใหญ่สำเร็จ cooldown ที่เหลือเป็น {Percent(t.Value)}",
         "pushAtOrigin" => $"ผลักศัตรูรอบจุดเดิม {t.Value} ช่อง",
         "selfShareBp" => $"ตัวเองได้โล่ {Percent(t.Value)} ของที่ให้เพื่อน",
         "gainCharge" => $"ได้ Inspiration {t.Value} ประจุ",
         "dazeAtOrigin" => $"ศัตรูรอบจุดเดิมมึนงง {Seconds(t.Value)}",
         "nextSpellBp" => $"เวทถัดไปแรงขึ้น {Percent(t.Value)}",
         "firstHitBonusBp" => $"ตัวแรกที่โดนแรงขึ้น {Percent(t.Value)}",
-        "refundMpOnHits" => $"โดน {t.Count} ตัวขึ้นไป คืน MP {Percent(t.Value)}",
+        "cooldownCutOnHits" => $"โดน {t.Count} ตัวขึ้นไป cooldown ลด {Seconds(t.Value)}",
         "bonusVsStatusedBp" => $"ศัตรูที่ติดสถานะโดนแรงขึ้น {Percent(t.Value)}",
         "cooldownCutOnCritMs" => $"ติดคริแล้วลด cooldown {Seconds(t.Value)}",
         "resetCooldownOnKill" => "ฆ่าได้แล้วใช้ซ้ำได้ทันที",
@@ -272,7 +272,7 @@ public static class SkillText
     }
 
     /// <summary>What one point of a stat gives, from the numbers in the data.</summary>
-    public static string Stat(StatConfig rules, StatId stat)
+    public static string Stat(StatConfig rules, CapacityConfig capacity, StatId stat)
     {
         static string Pct(int bp) => (bp / 100m).ToString("0.##", CultureInfo.InvariantCulture) + "%";
         static string Flat(int centi) => (centi / 100m).ToString("0.##", CultureInfo.InvariantCulture);
@@ -283,8 +283,8 @@ public static class SkillText
                 + $"ความเร็ว cooldown +{Pct(rules.Agi.CooldownSpeedBp)}",
             StatId.Vit => $"HP +{Pct(rules.Vit.HpBp)}, armor +{Flat(rules.Vit.ArmorCenti)}, "
                 + $"magicResist +{Flat(rules.Vit.MagicResistCenti)}, ต้านสถานะ +{Pct(rules.Vit.StatusResistBp)}",
-            StatId.Int => $"M.atk +{Pct(rules.Int.MAtkBp)}, MP สูงสุด +{Pct(rules.Int.MaxMpBp)}, "
-                + $"ฟื้น MP +{Pct(rules.Int.MpRegenBp)}",
+            StatId.Int => $"M.atk +{Pct(rules.Int.MAtkBp)}, ความจุรวม +{Flat(capacity.IntPoolBp / 100)} "
+                + "(รวมทุกจุดก่อนแล้วปัดลง)",
             StatId.Dex => $"โดน +{Pct(rules.Dex.AccuracyBp)}, ติดสถานะ +{Pct(rules.Dex.StatusPowerBp)}, "
                 + $"ดาเมจต่ำสุด +{Pct(rules.Dex.VarianceMinBp)}",
             _ => $"โอกาสคริ +{Pct(rules.Luk.CritChanceBp)}, ดาเมจคริ +{Pct(rules.Luk.CritDamageBp)}, "

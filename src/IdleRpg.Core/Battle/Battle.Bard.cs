@@ -162,7 +162,7 @@ internal sealed partial class Battle
                 // Grand Finale wants the charges themselves, so it does not call for Inspire.
                 && !x.Skill.Effects.OfType<CustomEffect>().Any(e => e.Handler == GrandFinaleHandler.Name)
                 && (x.Skill.IsBig || x.Skill.CooldownMs >= bigCooldownMs)
-                && unit.SkillReadyAt[x.Index] <= _now && unit.Mp >= x.Skill.MpCost));
+                && unit.SkillReadyAt[x.Index] <= _now));
 
     internal List<BattleUnit> BigCastersOpenToCutting(BattleUnit unit) =>
         Enemies(unit).Where(e => e.Casting?.Skill.Def.IsBig == true && e.CutImmuneUntil <= _now).ToList();

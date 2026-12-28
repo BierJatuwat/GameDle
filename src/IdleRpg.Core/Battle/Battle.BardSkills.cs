@@ -68,11 +68,10 @@ internal sealed partial class Battle
     {
         for (var i = 0; i < unit.Spec.Skills.Count; i++)
         {
-            // Only while it is cooling down, so free casts do not pile up.
+            // Only while it is cooling down, so casts do not pile up.
             if (unit.Spec.Skills[i].Def.Trait(trait) is not null && unit.SkillReadyAt[i] > _now)
             {
                 unit.SkillReadyAt[i] = _now;
-                unit.FreeCast[i] = true;
             }
         }
     }

@@ -8,7 +8,7 @@ namespace IdleRpg.Core;
 public sealed record StageRun(int Stage, BattleInput Input, BattleResult Result, int NextStage);
 
 /// <summary>
-/// Fights stage after stage. A win restores part of HP and MP and moves on; a loss steps back and
+/// Fights stage after stage. A win restores part of HP and moves on; a loss steps back and
 /// restores everything. Cooldowns and gauges start over every fight.
 /// </summary>
 public sealed class StageRunner
@@ -52,7 +52,7 @@ public sealed class StageRunner
         }
         else
         {
-            _players = _players.Select(p => p with { StartHp = null, StartMp = null }).ToList();
+            _players = _players.Select(p => p with { StartHp = null }).ToList();
             Stage = Math.Max(1, stage - _between.LoseStageBack);
         }
 
@@ -63,6 +63,5 @@ public sealed class StageRunner
         player with
         {
             StartHp = (int)Math.Min(end.MaxHp, end.HpLeft + Bp.Mul(end.MaxHp, _between.WinHealBp)),
-            StartMp = (int)Math.Min(end.MaxMp, end.Mp + Bp.Mul(end.MaxMp, _between.WinMpBp)),
         };
 }

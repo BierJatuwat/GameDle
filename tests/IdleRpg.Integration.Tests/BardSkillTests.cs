@@ -25,7 +25,7 @@ public class BardSkillTests
         {
             Skills = skills,
             Gauges = Array.Empty<EquippedGauge>(),
-            Stats = bare.Stats with { StatusPowerBp = 10_000, MaxMp = 200 },
+            Stats = bare.Stats with { StatusPowerBp = 10_000 },
         };
     }
 
@@ -43,11 +43,8 @@ public class BardSkillTests
         return full with { Skills = skills, Gauges = gauges };
     }
 
-    private static UnitSpec Once(UnitSpec hero)
-    {
-        var cost = hero.Skills.Sum(s => s.Def.MpCost);
-        return hero with { Stats = hero.Stats with { MaxMp = cost, MpRegenBpPerSec = 0 } };
-    }
+    private static UnitSpec Once(UnitSpec hero) =>
+        hero with { Skills = hero.Skills.Select(s => s with { Def = s.Def with { CooldownMs = 600_000 } }).ToArray() };
 
     private static List<DamageEvent> From(IReadOnlyList<BattleEvent> events, string source) =>
         events.OfType<DamageEvent>().Where(d => d.SourceId == source).ToList();
@@ -277,7 +274,7 @@ public class BardSkillTests
     {
         var bolt = Equip("blade-flourish");
         var events = Fight(
-            Hero(bolt, Equip("encore", 5)) with { Stats = Hero().Stats with { MaxMp = 10_000 } }, Dummy(Front()));
+            Hero(bolt, Equip("encore", 5)), Dummy(Front()));
 
         var times = events.OfType<CastEvent>().Where(c => c.SkillId == "blade-flourish").Select(c => c.T).ToList();
         var gaps = times.Zip(times.Skip(1)).Select(p => p.Second - p.First).ToList();

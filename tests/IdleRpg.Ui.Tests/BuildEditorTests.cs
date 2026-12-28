@@ -107,7 +107,7 @@ public class BuildEditorTests
         var report = Advisor.Check(build);
         var card = report.Skills.Single(s => s.Id == "burning-hands").Capacity;
 
-        Assert.Equal(new CapacityReport(50, 8), report.Capacity);
+        Assert.Equal(new CapacityReport(50, 8, new CapacityPool(50, 0, 0, 0)), report.Capacity);
         Assert.Equal(0, card.Chosen);
         Assert.Equal(new[] { 8, 10, 12, 14 }, card.Ranks.Select(r => r.Cost));
         Assert.Equal(new[] { true, true, false, false }, card.Ranks.Select(r => r.Open));

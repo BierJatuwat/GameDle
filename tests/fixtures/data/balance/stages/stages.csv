@@ -21,5 +21,4 @@ single,hp,650,,flat
 single,atk,42,,flat
 single,brute.weight,1,,flat
 stage,betweenStages.winHeal,3000,,bp
-stage,betweenStages.winMp,3000,,bp
 stage,betweenStages.loseStageBack,1,,flat

@@ -297,6 +297,17 @@ public sealed class BuildGenerator
         }
     }
 
+    /// <summary>
+    /// The same build with its skills equipped again for the capacity it has now. The same generator
+    /// state picks in the same order, so only the room differs.
+    /// </summary>
+    public CharacterBuild Reequip(Pcg32 rng, CharacterBuild build)
+    {
+        // Unequipped first, or what it carries now would count against the room.
+        var bare = build with { Loadout = Array.Empty<LoadoutEntry>() };
+        return Finished(bare with { Loadout = Loadout(rng, bare, null, LoadoutStyle.Mixed) });
+    }
+
     /// <summary>A build focused on one to three stats picked at random.</summary>
     public CharacterBuild WithRandomStats(Pcg32 rng, CharacterBuild build, int characterLevel)
     {

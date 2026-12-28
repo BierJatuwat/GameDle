@@ -9,7 +9,7 @@ public sealed record StagePreset(
     string Id, int Count, int Hp, int Atk, IReadOnlyList<CompositionEntry> Composition,
     int? StartCol = null, int? StartRow = null);
 
-public sealed record BetweenStages(int WinHealBp, int WinMpBp, int LoseStageBack);
+public sealed record BetweenStages(int WinHealBp, int LoseStageBack);
 
 public sealed record StageConfig(
     int GrowthBpPerStage,

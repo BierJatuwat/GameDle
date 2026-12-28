@@ -29,7 +29,7 @@ public class MobilitySkillTests
             Skills = new[] { new EquippedSkill(def, level) },
             StartCell = At(2, 2),
         };
-        hero = hero with { Stats = hero.Stats with { MaxHp = 3000, MaxMp = 100 } };
+        hero = hero with { Stats = hero.Stats with { MaxHp = 3000 } };
         var friend = Player(At(4, 4), Stats(hp: 2000), Behavior.Frontline, UnitTag.Companion) with { StartHp = 500 };
         var enemy = Stats(hp: 3000, atk: 40);
         return new[]

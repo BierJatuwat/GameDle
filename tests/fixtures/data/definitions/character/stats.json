@@ -18,9 +18,7 @@
     "statusResistBp": { "$bal": "vit.statusResist" }
   },
   "int": {
-    "mAtkBp": { "$bal": "int.mAtk" },
-    "maxMpBp": { "$bal": "int.maxMp" },
-    "mpRegenBp": { "$bal": "int.mpRegen" }
+    "mAtkBp": { "$bal": "int.mAtk" }
   },
   "dex": {
     "accuracyBp": { "$bal": "dex.accuracy" },

@@ -67,12 +67,13 @@ public class ClassFixTests
     private static UnitSpec Jack(params EquippedSkill[] skills)
     {
         var bare = TierSetup.Hero(ClassId.Bard, 1);
-        var cost = skills.Sum(s => s.Def.MpCost);
         return bare with
         {
-            Skills = skills.Prepend(Equip("jack-of-all-trades", 5)).ToArray(),
+            // Each is cast once.
+            Skills = skills.Select(s => s with { Def = s.Def with { CooldownMs = 600_000 } })
+                .Prepend(Equip("jack-of-all-trades", 5)).ToArray(),
             Gauges = Array.Empty<EquippedGauge>(),
-            Stats = bare.Stats with { PAtk = 200, MaxMp = cost, MpRegenBpPerSec = 0 },
+            Stats = bare.Stats with { PAtk = 200 },
             StartHp = 100,
         };
     }
@@ -128,7 +129,7 @@ public class ClassFixTests
                 })
                 .ToList(),
         }).ToArray();
-        return full with { Skills = skills, Gauges = gauges, Stats = full.Stats with { MaxMp = 500 } };
+        return full with { Skills = skills, Gauges = gauges };
     }
 
     [Theory]

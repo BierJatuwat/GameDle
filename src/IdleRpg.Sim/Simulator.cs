@@ -5,7 +5,7 @@ namespace IdleRpg.Sim;
 
 /// <summary>What one fight contributes to the report. Lists are sorted by source id.</summary>
 public sealed record FightSummary(
-    bool Won, int DurationMs, int HpLeftBp, int MpLeftBp, long Damage,
+    bool Won, int DurationMs, int HpLeftBp, long Damage,
     IReadOnlyList<(string Source, long Amount)> DamageBySource,
     IReadOnlyList<(string Skill, int Count)> Uses)
 {
@@ -23,7 +23,7 @@ public sealed record SkillUses(string Skill, long Count);
 /// </summary>
 public sealed record CellReport(
     string Build, string Preset, int Stage, int Fights, int WinRateBp, int? MedianClearMs,
-    int HpLeftBp, int MpLeftBp, long DamagePerSecond,
+    int HpLeftBp, long DamagePerSecond,
     IReadOnlyList<SourceShare> DamageShare, IReadOnlyList<SkillUses> Uses)
 {
     /// <summary>Mean time the character stayed up, wins and losses alike.</summary>
@@ -107,7 +107,7 @@ public sealed class Simulator
         var alive = result.Events.OfType<DeathEvent>().FirstOrDefault(d => d.UnitId == hero)?.T ?? result.DurationMs;
         return new FightSummary(
             result.Outcome == BattleOutcome.Victory, result.DurationMs,
-            Share(end.HpLeft, end.MaxHp), Share(end.Mp, end.MaxMp), total,
+            Share(end.HpLeft, end.MaxHp), total,
             damage.Select(p => (p.Key, p.Value)).ToList(),
             uses.Select(p => (p.Key, p.Value)).ToList())
         {
@@ -141,7 +141,6 @@ public sealed class Simulator
         return new CellReport(
             build, preset, stage, fights.Length, Share(clears.Count, fights.Length), median,
             (int)(fights.Sum(f => (long)f.HpLeftBp) / fights.Length),
-            (int)(fights.Sum(f => (long)f.MpLeftBp) / fights.Length),
             time == 0 ? 0 : damage * 1000 / time, bySource, uses)
         {
             MeanAliveMs = (int)(fights.Sum(f => (long)f.AliveMs) / fights.Length),

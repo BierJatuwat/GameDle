@@ -96,7 +96,7 @@ internal sealed partial class Battle
                 owner.Side, state.Effect.UnitId,
                 owner.Stats with
                 {
-                    MaxHp = hp, MaxMp = 0, AttackRange = state.Effect.Range,
+                    MaxHp = hp, AttackRange = state.Effect.Range,
                     PAtk = owner.Atk(AtkType.P), MAtk = owner.Atk(AtkType.M),
                 },
                 Behavior.Frontline, AtkType.M, new[] { UnitTag.Summon });
@@ -270,7 +270,7 @@ internal sealed partial class Battle
             {
                 var rule = skill.Def.Effects.OfType<CustomEffect>()
                     .FirstOrDefault(e => e.Handler == ReviveHandler.Name);
-                if (rule is null || healer.Mp < skill.Def.MpCost
+                if (rule is null
                     || healer.Cell.DistanceTo(fallen.Cell) > skill.Def.Targeting!.Range)
                 {
                     continue;
@@ -279,7 +279,6 @@ internal sealed partial class Battle
                 var context = new EffectContext(this, healer, fallen, skill, new[] { fallen.Cell });
                 var bp = context.Param(rule, "hpBp") + context.Param(rule, "perLevelBp") * (skill.Level - 1);
                 healer.ReviveUsed = true;
-                ChangeMp(healer, healer.Mp - skill.Def.MpCost);
                 CancelCast(fallen, CastInterruptReason.Death);
 
                 // It gets up free of what was on it.
@@ -287,7 +286,7 @@ internal sealed partial class Battle
                 fallen.OverTimes.Clear();
                 fallen.Hp = (int)Math.Max(1, Bp.Mul(fallen.MaxHp, bp));
                 _events.Add(new CastEvent(
-                    _now, healer.Id, skill.Def.Id, fallen.Id, healer.Facing, new[] { fallen.Cell }, healer.Mp));
+                    _now, healer.Id, skill.Def.Id, fallen.Id, healer.Facing, new[] { fallen.Cell }));
                 _events.Add(new HealEvent(_now, healer.Id, fallen.Id, skill.Def.Id, fallen.Hp, fallen.Hp) { Offered = fallen.Hp });
                 return true;
             }
@@ -354,16 +353,23 @@ internal sealed partial class Battle
         }
     }
 
-    /// <summary>The HP paid when MP runs short, or 0 when that is not possible.</summary>
-    private int HpInstead(BattleUnit unit, SkillDef skill)
+    /// <summary>A cast bought with HP hits harder; a caster low on HP keeps it and hits as usual.</summary>
+    private void PayHpForDamage(BattleUnit unit, SkillDef skill, GaugeAction action)
     {
-        if (skill.Trait(SkillTrait.HpForMp) is not { } trade)
+        if (skill.Trait(SkillTrait.HpForDamage) is not { } trade
+            || (long)unit.Hp * Bp.One < (long)unit.MaxHp * trade.FloorBp)
         {
-            return 0;
+            return;
         }
 
-        var cost = (int)Math.Max(1, Bp.Mul(unit.MaxHp, trade.Value));
-        return unit.Hp > cost ? cost : 0;
+        var cost = (int)Math.Max(1, Bp.Mul(unit.MaxHp, trade.CostBp));
+        if (unit.Hp <= cost)
+        {
+            return;
+        }
+
+        unit.Hp -= cost;
+        action.DamageBonusBp += trade.Value;
     }
 
     private void CastStartingSkills()

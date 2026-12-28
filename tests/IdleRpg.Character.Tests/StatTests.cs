@@ -12,8 +12,7 @@ public class StatTests
     // Round numbers, so that every percentage shows.
     private static readonly UnitStats Base = new(
         MaxHp: 10000, PAtk: 1000, MAtk: 1000, AccuracyBp: 9000, EvasionBp: 1000, Armor: 30, MagicResist: 15,
-        CritChanceBp: 500, CritDamageBp: 15000, AttackRange: 1, AttackIntervalMs: 1500, MoveMsPerHex: 500,
-        MaxMp: 1000, MpRegenBpPerSec: 100);
+        CritChanceBp: 500, CritDamageBp: 15000, AttackRange: 1, AttackIntervalMs: 1500, MoveMsPerHex: 500);
 
     private static BuildValidator Validator() =>
         new(Data.Skills, Data.ClassTiers, Data.Combat, Data.Companions, Rules);
@@ -114,11 +113,11 @@ public class StatTests
             With(StatId.Vit, points));
 
     [Theory]
-    [InlineData(1, 1006, 1005, 100)]
-    [InlineData(20, 1120, 1100, 110)]
-    [InlineData(80, 1480, 1400, 140)]
-    public void Int(int points, int mAtk, int mp, int regen) =>
-        Assert.Equal(Base with { MAtk = mAtk, MaxMp = mp, MpRegenBpPerSec = regen }, With(StatId.Int, points));
+    [InlineData(1, 1006)]
+    [InlineData(20, 1120)]
+    [InlineData(80, 1480)]
+    public void Int(int points, int mAtk) =>
+        Assert.Equal(Base with { MAtk = mAtk }, With(StatId.Int, points));
 
     [Theory]
     [InlineData(1, 9030, 25, 12)]

@@ -22,7 +22,7 @@ helper,magicResist,10000,,bp
 lick-wounds,cooldown,12000,,ms
 lick-wounds,heal,1000,0,bp
 gather-mana,cooldown,14000,,ms
-gather-mana,restoreMp,800,,flat
+gather-mana,cooldownCut,1500,,ms
 cheer,cooldown,14000,,ms
 cheer,attackSpeed,1500,0,bp
 cheer,attackSpeed.duration,5000,,ms

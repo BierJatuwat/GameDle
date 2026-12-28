@@ -11,8 +11,8 @@ public class MobilityTests
         VarianceMinBp = 10000, VarianceMaxBp = 10000, HitMaxBp = 10000,
     };
 
-    private static UnitStats Fighter(int hp = 10000, int mp = 100) =>
-        Stats(hp: hp, atk: 100, range: 1, accuracyBp: 10000) with { CritChanceBp = 0, MaxMp = mp };
+    private static UnitStats Fighter(int hp = 10000) =>
+        Stats(hp: hp, atk: 100, range: 1, accuracyBp: 10000) with { CritChanceBp = 0 };
 
     // Harmless, and stays where it is: it reaches everywhere and attacks once.
     private static UnitSpec Dummy(HexCell cell, int hp = 100000) =>
@@ -21,11 +21,11 @@ public class MobilityTests
     private static EquippedSkill Move(
         string id, MobilityMode mode, MobilityPurpose purpose, int range, IReadOnlyList<EffectDef>? effects = null,
         int carry = 0, ShapeType shape = ShapeType.Single, Affects affects = Affects.Self,
-        SkillConditions? conditions = null, int mp = 5, params SkillTrait[] traits) =>
+        SkillConditions? conditions = null, params SkillTrait[] traits) =>
         new(
             new SkillDef(
                 id, id, SkillKind.Active, Array.Empty<SkillClassDef>(), 20, SkillCategory.Mobility, NoteType.Buff,
-                new[] { SkillTag.Physical }, 60000, mp, 0, false,
+                new[] { SkillTag.Physical }, 60000, 0, false,
                 new TargetingDef(range, new ShapeDef(shape, Radius: 1, Length: range), affects, false),
                 effects ?? Array.Empty<EffectDef>())
             {
@@ -88,13 +88,13 @@ public class MobilityTests
     {
         var slam = new SkillDef(
             "slam", "slam", SkillKind.Active, Array.Empty<SkillClassDef>(), 1, SkillCategory.AoeDamage,
-            NoteType.Attack, new[] { SkillTag.Physical }, 60000, 0, 2000, true,
+            NoteType.Attack, new[] { SkillTag.Physical }, 60000, 2000, true,
             new TargetingDef(10, new ShapeDef(ShapeType.Circle, Radius: 1), Affects.Enemies, true),
             new[] { Damage(100000) });
         var filler = new EquippedSkill(
             new SkillDef(
                 "filler", "filler", SkillKind.Active, Array.Empty<SkillClassDef>(), 1, SkillCategory.SingleDamage,
-                NoteType.Attack, new[] { SkillTag.Physical }, 0, 0, 0, false,
+                NoteType.Attack, new[] { SkillTag.Physical }, 0, 0, false,
                 new TargetingDef(10, new ShapeDef(ShapeType.Single), Affects.Enemies, false), new[] { Damage(100) }),
             1);
         var result = Run(
@@ -119,7 +119,7 @@ public class MobilityTests
     }
 
     [Fact]
-    public void With_no_better_cell_nothing_is_cast_or_spent()
+    public void With_no_better_cell_nothing_is_cast()
     {
         var at = At(3, 3);
         // Range 1 and all six neighbors taken.
@@ -127,7 +127,6 @@ public class MobilityTests
 
         Assert.Empty(Moves(result));
         Assert.DoesNotContain(result.Events.OfType<CastEvent>(), c => c.SkillId == "escape");
-        Assert.Equal(100, result.Stats[0].Mp);
     }
 
     [Fact]

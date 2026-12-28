@@ -22,7 +22,7 @@ public class StageTests
         new(
             new SkillDef(
                 "trick", "trick", SkillKind.Active, Array.Empty<SkillClassDef>(), 20,
-                SkillCategory.SingleDamage, NoteType.Control, new[] { SkillTag.Spell }, 60000, 0, 0, false,
+                SkillCategory.SingleDamage, NoteType.Control, new[] { SkillTag.Spell }, 60000, 0, false,
                 new TargetingDef(4, new ShapeDef(ShapeType.Single), affects, false), new[] { effect }),
             1, InitialCooldownMs: readyAtMs);
 

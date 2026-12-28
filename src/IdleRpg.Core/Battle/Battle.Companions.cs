@@ -175,8 +175,19 @@ internal sealed partial class Battle
         return share;
     }
 
-    internal void RestoreMp(BattleUnit unit, int bp) =>
-        ChangeMp(unit, (int)Math.Min(unit.MaxMp, unit.Mp + Bp.Mul(unit.MaxMp, bp)));
+    internal bool WaitsOnCooldown(BattleUnit unit) =>
+        unit.Spec.Skills.Where((s, i) => s.Def.Kind == SkillKind.Active && unit.SkillReadyAt[i] > _now).Any();
+
+    internal void CutCooldowns(BattleUnit unit, int ms)
+    {
+        for (var i = 0; i < unit.Spec.Skills.Count; i++)
+        {
+            if (unit.Spec.Skills[i].Def.Kind == SkillKind.Active && unit.SkillReadyAt[i] > _now)
+            {
+                unit.SkillReadyAt[i] = Math.Max(_now, unit.SkillReadyAt[i] - ms);
+            }
+        }
+    }
 
     internal bool HasHarm(BattleUnit unit) =>
         unit.Statuses.Any(s => s.Status != StatusId.Stealth)

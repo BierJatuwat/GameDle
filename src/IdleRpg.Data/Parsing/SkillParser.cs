@@ -67,11 +67,12 @@ internal static class SkillParser
         if (kind == SkillKind.Passive)
         {
             return new SkillDef(
-                id, name, kind, classes, maxLevel, null, null, tags, 0, 0, 0, false, null, effects)
+                id, name, kind, classes, maxLevel, null, null, tags, 0, 0, false, null, effects)
             {
                 Capacity = capacity,
                 CapacityPerRank = capacityPerRank,
-                CapacityDiscountBp = o.Has("capacityDiscount") ? Child(o) : null,
+                CapacityDiscountBp = o.Has("capacityDiscount") ? Scaled(o, "capacityDiscount") : null,
+                CapacityBonus = o.Has("capacityBonus") ? Scaled(o, "capacityBonus") : null,
             };
         }
 
@@ -102,7 +103,6 @@ internal static class SkillParser
             o.Enum<NoteType>("noteType"),
             tags,
             o.Ms("cooldownMs"),
-            o.Int("mpCost"),
             o.OptionalMs("castTimeMs"),
             o.Bool("isBig"),
             Targeting(o),
@@ -153,9 +153,9 @@ internal static class SkillParser
         return value;
     }
 
-    private static ScaledValue? Child(JsonObject owner)
+    private static ScaledValue? Scaled(JsonObject owner, string name)
     {
-        var o = owner.Object("capacityDiscount");
+        var o = owner.Object(name);
         if (o == null)
         {
             return null;
@@ -213,6 +213,9 @@ internal static class SkillParser
         return new SkillTrait(name, o.OptionalInt("value"), o.OptionalInt("radius"))
         {
             Count = o.OptionalInt("count"),
+            DurationMs = o.OptionalMs("durationMs"),
+            CostBp = o.OptionalInt("costBp"),
+            FloorBp = o.OptionalInt("floorBp"),
         };
     }
 

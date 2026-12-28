@@ -27,7 +27,7 @@ internal static class TierSetup
         new(
             id, id, SkillKind.Active,
             new[] { new SkillClassDef(classId, 1, Array.Empty<SkillRequirement>()) },
-            20, category, note, new[] { kind }, cooldownMs, 0, 0, big,
+            20, category, note, new[] { kind }, cooldownMs, 0, big,
             new TargetingDef(affects == Affects.Self ? 0 : range, new ShapeDef(ShapeType.Single), affects, false),
             effects);
 

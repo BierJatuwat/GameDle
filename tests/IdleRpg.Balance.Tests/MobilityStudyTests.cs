@@ -11,7 +11,7 @@ public class MobilityStudyTests
     private static readonly HexCell Out = HexCell.FromOffset(0, 1);
 
     private static SpawnEvent Spawn(int id, Side side, HexCell cell) =>
-        new(0, id, side, "u", cell, 100, 100, 0, 0);
+        new(0, id, side, "u", cell, 100, 100, 0);
 
     private static List<BattleEvent> Fight(params BattleEvent[] after) => new BattleEvent[]
     {
@@ -19,7 +19,7 @@ public class MobilityStudyTests
         new CastStartEvent(0, 2, "slam", 1, 0, 2000, new[] { In }),
     }.Concat(after).ToList();
 
-    private static CastEvent Resolve() => new(2000, 2, "slam", 1, 0, new[] { In }, 0);
+    private static CastEvent Resolve() => new(2000, 2, "slam", 1, 0, new[] { In });
 
     private static MobilityEvent Step(HexCell from, HexCell to) =>
         new(500, 1, "tumble", MobilityStyle.Roll, from, to, 0);

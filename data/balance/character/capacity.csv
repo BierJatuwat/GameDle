@@ -4,4 +4,4 @@ capacity,perCharacterLevel,5000,,bp
 capacity,discountCap,4000,,bp
 capacity,statDiscountFromUnlock,5,,flat
 capacity,str.discount,25,,bp
-capacity,int.discount,25,,bp
+capacity,int.pool,2500,,bp

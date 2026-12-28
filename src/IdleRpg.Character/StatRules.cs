@@ -51,8 +51,6 @@ public static class StatRules
             // A weapon may take its P.atk from another stat, at the rate STR gives.
             PAtk = Raised(unit.PAtk, stats.Of(pAtkStat) * rules.Str.PAtkBp),
             MAtk = Raised(unit.MAtk, inte * rules.Int.MAtkBp),
-            MaxMp = Raised(unit.MaxMp, inte * rules.Int.MaxMpBp),
-            MpRegenBpPerSec = Raised(unit.MpRegenBpPerSec, inte * rules.Int.MpRegenBp),
             AttackIntervalMs = (int)((long)unit.AttackIntervalMs * Bp.One / (Bp.One + agi * rules.Agi.AttackSpeedBp)),
             EvasionBp = unit.EvasionBp + agi * rules.Agi.EvasionBp,
             CooldownSpeedBp = unit.CooldownSpeedBp + agi * rules.Agi.CooldownSpeedBp,

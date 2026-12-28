@@ -12,7 +12,7 @@ public sealed record AgiEffect(int AttackSpeedBp, int EvasionBp, int CooldownSpe
 
 public sealed record VitEffect(int HpBp, int ArmorCenti, int MagicResistCenti, int StatusResistBp);
 
-public sealed record IntEffect(int MAtkBp, int MaxMpBp, int MpRegenBp);
+public sealed record IntEffect(int MAtkBp);
 
 public sealed record DexEffect(int AccuracyBp, int StatusPowerBp, int VarianceMinBp);
 

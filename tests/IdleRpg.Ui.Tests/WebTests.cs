@@ -44,18 +44,18 @@ public class WebTests
     {
         var data = GameData.Load(TestPaths.Data);
         var builds = BuildFile.Load(Path.Combine(TestPaths.Data, "definitions", "character", "builds", "test-builds.json"));
-        // With no MP to start on and no time to regenerate enough, Burning Hands cannot be cast.
+        // Still cooling down for the whole fight, so Burning Hands cannot be cast.
         var factory = new IdleRpg.Core.UnitFactory(
             data.Skills, data.ClassStats, data.ClassTiers, data.Combat,
             new IdleRpg.Core.BaseStatCalculator(data.ClassStats));
-        var hero = factory.Create(builds[2].Build, builds[2].StartCell) with { StartMp = 0 };
-        hero = hero with { Stats = hero.Stats with { MpRegenBpPerSec = 0 } };
+        var hero = factory.Create(builds[2].Build, builds[2].StartCell);
+        hero = hero with { Skills = hero.Skills.Select(s => s with { InitialCooldownMs = 600_000 }).ToArray() };
         var stages = new IdleRpg.Core.StageFactory(data.Stage, data.Enemies, data.ClassStats.Common, data.Combat);
 
         var result = IdleRpg.Core.BattleEngine.Run(stages.Create(1, "duo", new[] { hero }, 1));
 
         var unused = Assert.Single(BattleSummary.From(result).Unused);
-        Assert.Equal(("burning-hands", "mp"), (unused.Skill, unused.Reason));
+        Assert.Equal(("burning-hands", "cooldown"), (unused.Skill, unused.Reason));
     }
 
     [Theory]

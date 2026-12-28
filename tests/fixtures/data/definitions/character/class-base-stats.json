@@ -7,15 +7,13 @@
     "statusPowerBp": { "$bal": "statusPowerBp" },
     "statusResistBp": { "$bal": "statusResistBp" },
     "attackIntervalMs": { "$bal": "attackIntervalMs" },
-    "moveMsPerHex": { "$bal": "moveMsPerHex" },
-    "mpRegenBpPerSec": { "$bal": "mpRegenBpPerSec" }
+    "moveMsPerHex": { "$bal": "moveMsPerHex" }
   },
   "classes": {
     "Fighter": {
       "$id": "Fighter",
       "base": {
         "maxHp": { "$bal": "maxHp" },
-        "maxMp": { "$bal": "maxMp" },
         "pAtk": { "$bal": "pAtk" },
         "mAtk": { "$bal": "mAtk" },
         "evasionBp": { "$bal": "evasionBp" },
@@ -25,7 +23,6 @@
       },
       "perLevel": {
         "maxHp": { "$perLevel": "maxHp" },
-        "maxMp": { "$perLevel": "maxMp" },
         "pAtk": { "$perLevel": "pAtk" },
         "mAtk": { "$perLevel": "mAtk" }
       },
@@ -36,7 +33,6 @@
       "$id": "Rogue",
       "base": {
         "maxHp": { "$bal": "maxHp" },
-        "maxMp": { "$bal": "maxMp" },
         "pAtk": { "$bal": "pAtk" },
         "mAtk": { "$bal": "mAtk" },
         "evasionBp": { "$bal": "evasionBp" },
@@ -46,7 +42,6 @@
       },
       "perLevel": {
         "maxHp": { "$perLevel": "maxHp" },
-        "maxMp": { "$perLevel": "maxMp" },
         "pAtk": { "$perLevel": "pAtk" },
         "mAtk": { "$perLevel": "mAtk" }
       },
@@ -57,7 +52,6 @@
       "$id": "Sorcerer",
       "base": {
         "maxHp": { "$bal": "maxHp" },
-        "maxMp": { "$bal": "maxMp" },
         "pAtk": { "$bal": "pAtk" },
         "mAtk": { "$bal": "mAtk" },
         "evasionBp": { "$bal": "evasionBp" },
@@ -67,7 +61,6 @@
       },
       "perLevel": {
         "maxHp": { "$perLevel": "maxHp" },
-        "maxMp": { "$perLevel": "maxMp" },
         "pAtk": { "$perLevel": "pAtk" },
         "mAtk": { "$perLevel": "mAtk" }
       },
@@ -78,7 +71,6 @@
       "$id": "Cleric",
       "base": {
         "maxHp": { "$bal": "maxHp" },
-        "maxMp": { "$bal": "maxMp" },
         "pAtk": { "$bal": "pAtk" },
         "mAtk": { "$bal": "mAtk" },
         "evasionBp": { "$bal": "evasionBp" },
@@ -88,7 +80,6 @@
       },
       "perLevel": {
         "maxHp": { "$perLevel": "maxHp" },
-        "maxMp": { "$perLevel": "maxMp" },
         "pAtk": { "$perLevel": "pAtk" },
         "mAtk": { "$perLevel": "mAtk" }
       },
@@ -99,7 +90,6 @@
       "$id": "Bard",
       "base": {
         "maxHp": { "$bal": "maxHp" },
-        "maxMp": { "$bal": "maxMp" },
         "pAtk": { "$bal": "pAtk" },
         "mAtk": { "$bal": "mAtk" },
         "evasionBp": { "$bal": "evasionBp" },
@@ -109,7 +99,6 @@
       },
       "perLevel": {
         "maxHp": { "$perLevel": "maxHp" },
-        "maxMp": { "$perLevel": "maxMp" },
         "pAtk": { "$perLevel": "pAtk" },
         "mAtk": { "$perLevel": "mAtk" }
       },

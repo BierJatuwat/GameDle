@@ -14,8 +14,6 @@ public sealed record SkillConditions
 
     public int? MinTargets { get; init; }
 
-    public int? MpAboveBp { get; init; }
-
     public bool EnemyCastingBig { get; init; }
 
     public StatusId? TargetHasStatus { get; init; }

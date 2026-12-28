@@ -23,8 +23,8 @@ public class WeaponFormTests
 
         Assert.Equal((1, 3), (sword.Targeting!.Shape.Depth, bow.Targeting!.Shape.Depth));
         Assert.Equal(
-            (sword.CooldownMs, sword.MpCost, sword.Capacity, sword.CapacityPerRank),
-            (bow.CooldownMs, bow.MpCost, bow.Capacity, bow.CapacityPerRank));
+            (sword.CooldownMs, sword.Capacity, sword.CapacityPerRank),
+            (bow.CooldownMs, bow.Capacity, bow.CapacityPerRank));
         Assert.NotEqual(sword.Name, bow.Name);
     }
 

@@ -29,7 +29,7 @@ public class BlockedTargetTests
         new(
             new SkillDef(
                 status.ToString(), status.ToString(), SkillKind.Active, Array.Empty<SkillClassDef>(), 20,
-                SkillCategory.Control, NoteType.Attack, new[] { SkillTag.Spell }, 60000, 0, 0, false,
+                SkillCategory.Control, NoteType.Attack, new[] { SkillTag.Spell }, 60000, 0, false,
                 new TargetingDef(
                     20, new ShapeDef(ShapeType.Single), affects, false, null),
                 new EffectDef[] { new StatusEffect(status, 60000, 0, new ScaledValue(10000, 0)) }),

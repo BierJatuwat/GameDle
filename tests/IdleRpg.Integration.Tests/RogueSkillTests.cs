@@ -31,12 +31,9 @@ public class RogueSkillTests
         };
     }
 
-    // Enough MP for exactly one cast.
-    private static UnitSpec Once(UnitSpec hero)
-    {
-        var cost = hero.Skills.Sum(s => s.Def.MpCost);
-        return hero with { Stats = hero.Stats with { MaxMp = cost, MpRegenBpPerSec = 0 } };
-    }
+    // Each skill is cast exactly once.
+    private static UnitSpec Once(UnitSpec hero) =>
+        hero with { Skills = hero.Skills.Select(s => s with { Def = s.Def with { CooldownMs = 600_000 } }).ToArray() };
 
     private static UnitSpec With(UnitSpec hero, Func<UnitStats, UnitStats> change) =>
         hero with { Stats = change(hero.Stats) };
@@ -275,13 +272,14 @@ public class RogueSkillTests
     // ---- Awakes ----
 
     [Fact]
-    public void Backstab_1_refunds_MP_on_a_Sneak_Attack()
+    public void Backstab_1_comes_back_half_a_second_sooner_after_a_Sneak_Attack()
     {
-        var hero = TierSetup.Hero(ClassId.Rogue, 1) with { Skills = new[] { Awakened("backstab", 6) } };
+        var skill = Awakened("backstab", 6);
+        var hero = TierSetup.Hero(ClassId.Rogue, 1) with { Skills = new[] { skill } };
 
-        var events = Fight(Once(hero), Dummy(Front()));
+        var casts = Fight(hero, Dummy(Front())).OfType<CastEvent>().Where(c => c.SkillId == "backstab").ToList();
 
-        Assert.Equal(new[] { 0, 3 }, events.OfType<MpChangeEvent>().Where(m => m.T == 0).Select(m => m.Mp));
+        Assert.Equal(skill.Def.CooldownAt(6) - 500, casts[1].T - casts[0].T);
     }
 
     [Fact]
