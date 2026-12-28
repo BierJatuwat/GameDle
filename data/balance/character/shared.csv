@@ -1,6 +1,6 @@
 id,param,base,perLevel,unit
 sleep,cooldown,8000,,ms
-sleep,mp,6,,flat
+sleep,mp,0,,flat
 sleep,castTime,0,,ms
 sleep,sleep.duration,3000,,ms
 sleep,sleep.chance,7000,200,bp
@@ -10,7 +10,7 @@ sleep,awake3.sleepDrainBp,150,,bp
 sleep,capacity,8,,flat
 sleep,capacityPerRank,2,,flat
 riposte,cooldown,8000,,ms
-riposte,mp,6,,flat
+riposte,mp,0,,flat
 riposte,castTime,0,,ms
 riposte,evasion,2000,0,bp
 riposte,evasion.duration,4000,,ms
@@ -20,14 +20,14 @@ riposte,trigger.damage.hits,1,,flat
 riposte,capacity,16,,flat
 riposte,capacityPerRank,2,,flat
 rampage,cooldown,12000,,ms
-rampage,mp,12,,flat
+rampage,mp,0,,flat
 rampage,castTime,0,,ms
 rampage,damage,63000,6300,bp
 rampage,damage.hits,1,,flat
 rampage,capacity,28,,flat
 rampage,capacityPerRank,2,,flat
 hold-person,cooldown,10000,,ms
-hold-person,mp,9,,flat
+hold-person,mp,0,,flat
 hold-person,castTime,0,,ms
 hold-person,hold.duration,2000,,ms
 hold-person,hold.value,0,,bp
@@ -35,7 +35,7 @@ hold-person,hold.chance,7000,200,bp
 hold-person,capacity,12,,flat
 hold-person,capacityPerRank,2,,flat
 hypnotic-pattern,cooldown,12000,,ms
-hypnotic-pattern,mp,12,,flat
+hypnotic-pattern,mp,0,,flat
 hypnotic-pattern,castTime,0,,ms
 hypnotic-pattern,daze.duration,2000,,ms
 hypnotic-pattern,daze.value,0,,bp
@@ -43,7 +43,7 @@ hypnotic-pattern,daze.chance,7000,200,bp
 hypnotic-pattern,capacity,16,,flat
 hypnotic-pattern,capacityPerRank,2,,flat
 greater-invisibility,cooldown,14000,,ms
-greater-invisibility,mp,15,,flat
+greater-invisibility,mp,0,,flat
 greater-invisibility,castTime,0,,ms
 greater-invisibility,evasion,2000,100,bp
 greater-invisibility,evasion.duration,6000,,ms
@@ -52,7 +52,7 @@ greater-invisibility,accuracy.duration,6000,,ms
 greater-invisibility,capacity,18,,flat
 greater-invisibility,capacityPerRank,2,,flat
 hold-monster,cooldown,14000,,ms
-hold-monster,mp,18,,flat
+hold-monster,mp,0,,flat
 hold-monster,castTime,0,,ms
 hold-monster,hold.duration,2000,,ms
 hold-monster,hold.value,0,,bp
@@ -60,7 +60,7 @@ hold-monster,hold.chance,7000,200,bp
 hold-monster,capacity,22,,flat
 hold-monster,capacityPerRank,2,,flat
 cure-wounds,cooldown,6000,,ms
-cure-wounds,mp,6,,flat
+cure-wounds,mp,0,,flat
 cure-wounds,castTime,0,,ms
 cure-wounds,heal,12000,3000,bp
 cure-wounds,awake1.cleanseTarget,1,,flat
@@ -71,7 +71,7 @@ cure-wounds,awake3.smiteAfterHealBp,5000,,bp
 cure-wounds,capacity,8,,flat
 cure-wounds,capacityPerRank,2,,flat
 regenerate,cooldown,18000,,ms
-regenerate,mp,24,,flat
+regenerate,mp,0,,flat
 regenerate,castTime,0,,ms
 regenerate,overTime.heal.total,80000,8000,bp
 regenerate,overTime.heal.duration,16000,,ms
