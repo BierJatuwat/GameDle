@@ -341,13 +341,14 @@ public static class BuildJson
     {
         int? Number(string field) => o.Has(field) ? o.Int(field) : (int?)null;
         StatusId? Status(string field) => o.Has(field) ? o.Enum<StatusId>(field) : (StatusId?)null;
+        // Builds saved before task 28 may still carry this; it is read and dropped.
+        Number("mpAboveBp");
         return new SkillConditions
         {
             SelfHpBelowBp = Number("selfHpBelowBp"),
             AllyHpBelowBp = Number("allyHpBelowBp"),
             TargetHpBelowBp = Number("targetHpBelowBp"),
             MinTargets = Number("minTargets"),
-            MpAboveBp = Number("mpAboveBp"),
             EnemyCastingBig = o.OptionalBool("enemyCastingBig"),
             TargetHasStatus = Status("targetHasStatus"),
             TargetLacksStatus = Status("targetLacksStatus"),
@@ -380,7 +381,6 @@ public static class BuildJson
         Number("allyHpBelowBp", c.AllyHpBelowBp);
         Number("targetHpBelowBp", c.TargetHpBelowBp);
         Number("minTargets", c.MinTargets);
-        Number("mpAboveBp", c.MpAboveBp);
         if (c.EnemyCastingBig)
         {
             json.WriteBoolean("enemyCastingBig", true);

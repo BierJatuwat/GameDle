@@ -32,11 +32,8 @@ public class RogueSkillTests
     }
 
     // Enough MP for exactly one cast.
-    private static UnitSpec Once(UnitSpec hero)
-    {
-        var cost = hero.Skills.Sum(s => s.Def.MpCost);
-        return hero with { Stats = hero.Stats with { MaxMp = cost, MpRegenBpPerSec = 0 } };
-    }
+    private static UnitSpec Once(UnitSpec hero) =>
+        hero with { Skills = hero.Skills.Select(s => s with { Def = s.Def with { CooldownMs = 600_000 } }).ToArray() };
 
     private static UnitSpec With(UnitSpec hero, Func<UnitStats, UnitStats> change) =>
         hero with { Stats = change(hero.Stats) };

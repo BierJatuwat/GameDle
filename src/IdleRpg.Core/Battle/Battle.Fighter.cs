@@ -69,8 +69,7 @@ internal sealed partial class Battle
     internal bool SingleSkillReady(BattleUnit unit) =>
         unit.Spec.Skills.Select((s, i) => (Skill: s, Index: i)).Any(x =>
             x.Skill.Def.Category is SkillCategory.SingleDamage or SkillCategory.Finisher
-            && unit.SkillReadyAt[x.Index] <= _now + unit.Slowed(unit.Stats.AttackIntervalMs)
-            && unit.Mp >= x.Skill.Def.MpCost);
+            && unit.SkillReadyAt[x.Index] <= _now + unit.Slowed(unit.Stats.AttackIntervalMs));
 
     /// <summary>The first enemy in attack range that is casting a big skill.</summary>
     internal BattleUnit? BigCasterInReach(BattleUnit unit) =>

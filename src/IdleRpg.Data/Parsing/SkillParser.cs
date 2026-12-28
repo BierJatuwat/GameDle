@@ -67,7 +67,7 @@ internal static class SkillParser
         if (kind == SkillKind.Passive)
         {
             return new SkillDef(
-                id, name, kind, classes, maxLevel, null, null, tags, 0, 0, 0, false, null, effects)
+                id, name, kind, classes, maxLevel, null, null, tags, 0, 0, false, null, effects)
             {
                 Capacity = capacity,
                 CapacityPerRank = capacityPerRank,
@@ -103,7 +103,6 @@ internal static class SkillParser
             o.Enum<NoteType>("noteType"),
             tags,
             o.Ms("cooldownMs"),
-            o.Int("mpCost"),
             o.OptionalMs("castTimeMs"),
             o.Bool("isBig"),
             Targeting(o),

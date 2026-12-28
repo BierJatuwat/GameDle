@@ -1,6 +1,5 @@
 id,param,base,perLevel,unit
 power-strike,cooldown,4000,,ms
-power-strike,mp,0,,flat
 power-strike,castTime,0,,ms
 power-strike,damage,15000,1800,bp
 power-strike,damage.hits,1,,flat
@@ -14,7 +13,6 @@ power-strike,awake2.choice2.damageScale,14000,,bp
 power-strike,capacity,8,,flat
 power-strike,capacityPerRank,2,,flat
 cleave,cooldown,4000,,ms
-cleave,mp,0,,flat
 cleave,castTime,0,,ms
 cleave,damage,9000,1200,bp
 cleave,damage.hits,1,,flat
@@ -24,7 +22,6 @@ cleave,awake2.choice2.damageScale,15000,,bp
 cleave,capacity,8,,flat
 cleave,capacityPerRank,2,,flat
 shield-bash,cooldown,6000,,ms
-shield-bash,mp,0,,flat
 shield-bash,castTime,0,,ms
 shield-bash,damage,6000,800,bp
 shield-bash,damage.hits,1,,flat
@@ -37,7 +34,6 @@ shield-bash,awake2.choice2.displace.distance,2,,flat
 shield-bash,capacity,8,,flat
 shield-bash,capacityPerRank,2,,flat
 second-wind,cooldown,12000,,ms
-second-wind,mp,0,,flat
 second-wind,castTime,0,,ms
 second-wind,heal,1500,100,bp
 second-wind,awake1.cleanse,1,,flat
@@ -54,7 +50,6 @@ heavy-armor,damageTaken,-200,-200,bp
 heavy-armor,capacity,0,,flat
 heavy-armor,capacityPerRank,0,,flat
 action-surge,cooldown,18000,,ms
-action-surge,mp,0,,flat
 action-surge,castTime,0,,ms
 action-surge,cooldownStepEvery,5,,flat
 action-surge,cooldownStep,1000,,ms
@@ -65,7 +60,6 @@ action-surge,skillSpeed.duration,3000,,ms
 action-surge,capacity,12,,flat
 action-surge,capacityPerRank,2,,flat
 challenge,cooldown,10000,,ms
-challenge,mp,0,,flat
 challenge,castTime,0,,ms
 challenge,taunt.duration,2500,,ms
 challenge,taunt.value,0,,bp
@@ -78,7 +72,6 @@ improved-critical,critChance,200,200,bp
 improved-critical,capacity,0,,flat
 improved-critical,capacityPerRank,0,,flat
 whirlwind,cooldown,8000,,ms
-whirlwind,mp,0,,flat
 whirlwind,castTime,0,,ms
 whirlwind,damage,25200,2800,bp
 whirlwind,damage.hits,1,,flat
@@ -90,7 +83,6 @@ interceptor,intercept.cooldown,10000,,ms
 interceptor,capacity,0,,flat
 interceptor,capacityPerRank,0,,flat
 execute,cooldown,10000,,ms
-execute,mp,0,,flat
 execute,castTime,0,,ms
 execute,doubleBelowHp,3000,,bp
 execute,damage,48000,4800,bp
@@ -101,7 +93,6 @@ extra-attack,freeAttack,1000,1000,bp
 extra-attack,capacity,0,,flat
 extra-attack,capacityPerRank,0,,flat
 sunder-armor,cooldown,10000,,ms
-sunder-armor,mp,0,,flat
 sunder-armor,castTime,0,,ms
 sunder-armor,damage,47500,4750,bp
 sunder-armor,damage.hits,1,,flat
@@ -112,7 +103,6 @@ sunder-armor,magicResist.duration,6000,,ms
 sunder-armor,capacity,25,,flat
 sunder-armor,capacityPerRank,2,,flat
 battle-cry,cooldown,14000,,ms
-battle-cry,mp,0,,flat
 battle-cry,castTime,0,,ms
 battle-cry,pAtk,2000,100,bp
 battle-cry,pAtk.duration,8000,,ms
@@ -121,7 +111,6 @@ battle-cry,mAtk.duration,8000,,ms
 battle-cry,capacity,25,,flat
 battle-cry,capacityPerRank,2,,flat
 bulwark,cooldown,14000,,ms
-bulwark,mp,0,,flat
 bulwark,castTime,0,,ms
 bulwark,damageTaken,-5000,0,bp
 bulwark,damageTaken.duration,4000,,ms
@@ -130,7 +119,6 @@ bulwark,reflect.duration,4000,,ms
 bulwark,capacity,28,,flat
 bulwark,capacityPerRank,2,,flat
 earthshaker,cooldown,12000,,ms
-earthshaker,mp,0,,flat
 earthshaker,castTime,0,,ms
 earthshaker,damage,81000,8100,bp
 earthshaker,damage.hits,1,,flat
@@ -144,14 +132,12 @@ survivor,lowHpRegen.hpBelow,5000,,bp
 survivor,capacity,0,,flat
 survivor,capacityPerRank,0,,flat
 thousand-cuts,cooldown,14000,,ms
-thousand-cuts,mp,0,,flat
 thousand-cuts,castTime,0,,ms
 thousand-cuts,damage,19800,2000,bp
 thousand-cuts,damage.hits,8,,flat
 thousand-cuts,capacity,36,,flat
 thousand-cuts,capacityPerRank,2,,flat
 last-stand,cooldown,24000,,ms
-last-stand,mp,0,,flat
 last-stand,castTime,0,,ms
 last-stand,cooldownStepEvery,5,,flat
 last-stand,cooldownStep,1000,,ms
@@ -161,7 +147,6 @@ last-stand,capacity,36,,flat
 last-stand,capacityPerRank,2,,flat
 master-of-war,classes.requires.level,3,,flat
 master-of-war,cooldown,24000,,ms
-master-of-war,mp,0,,flat
 master-of-war,castTime,0,,ms
 master-of-war,momentumFullAt,2,0,bp
 master-of-war,momentumFullAt.duration,8000,,ms
@@ -170,7 +155,6 @@ master-of-war,pAtk.duration,8000,,ms
 master-of-war,capacity,40,,flat
 master-of-war,capacityPerRank,2,,flat
 charge,cooldown,8000,,ms
-charge,mp,0,,flat
 charge,castTime,0,,ms
 charge,capacity,12,,flat
 charge,capacityPerRank,2,,flat
@@ -186,7 +170,6 @@ charge,awake2.choice2.shield.duration,4000,,ms
 charge,awake3.cooldownOnKill,5000,,bp
 charge,form.retreat,2,,flat
 crashing-leap,cooldown,12000,,ms
-crashing-leap,mp,0,,flat
 crashing-leap,castTime,0,,ms
 crashing-leap,capacity,22,,flat
 crashing-leap,capacityPerRank,2,,flat
@@ -207,7 +190,6 @@ crashing-leap,awake3.stun.value,0,,bp
 crashing-leap,awake3.stun.chance,10000,0,bp
 crashing-leap,form.retreat,3,,flat
 piercing-shot,cooldown,6000,,ms
-piercing-shot,mp,0,,flat
 piercing-shot,castTime,0,,ms
 piercing-shot,capacity,12,,flat
 piercing-shot,capacityPerRank,2,,flat
@@ -218,7 +200,6 @@ piercing-shot,awake2.choice2.firstHit,5000,,bp
 piercing-shot,awake3.cooldownCut,2000,,ms
 piercing-shot,awake3.targets,3,,flat
 arrow-rain,cooldown,8000,,ms
-arrow-rain,mp,0,,flat
 arrow-rain,castTime,0,,ms
 arrow-rain,capacity,18,,flat
 arrow-rain,capacityPerRank,2,,flat

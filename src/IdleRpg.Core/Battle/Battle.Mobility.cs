@@ -42,7 +42,7 @@ internal sealed partial class Battle
         {
             var skill = unit.Spec.Skills[i];
             if (skill.Def.Mobility?.Purpose == MobilityPurpose.Escape
-                && unit.SkillReadyAt[i] <= _now && Affordable(unit, i, skill.Def)
+                && unit.SkillReadyAt[i] <= _now
                 && (skill.Conditions is not { } own || _conditions.CasterAllows(unit, own, _units))
                 && Aim(unit, skill, checkConditions: true) is { } aim)
             {
@@ -53,9 +53,6 @@ internal sealed partial class Battle
 
         return false;
     }
-
-    private bool Affordable(BattleUnit unit, int index, SkillDef def) =>
-        unit.Mp >= def.MpCost || unit.FreeCast[index];
 
     private CastAim? MobilityAim(BattleUnit caster, EquippedSkill skill, bool checkConditions)
     {

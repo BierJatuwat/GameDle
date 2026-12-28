@@ -12,8 +12,7 @@ public class StatTests
     // Round numbers, so that every percentage shows.
     private static readonly UnitStats Base = new(
         MaxHp: 10000, PAtk: 1000, MAtk: 1000, AccuracyBp: 9000, EvasionBp: 1000, Armor: 30, MagicResist: 15,
-        CritChanceBp: 500, CritDamageBp: 15000, AttackRange: 1, AttackIntervalMs: 1500, MoveMsPerHex: 500,
-        MaxMp: 1000, MpRegenBpPerSec: 100);
+        CritChanceBp: 500, CritDamageBp: 15000, AttackRange: 1, AttackIntervalMs: 1500, MoveMsPerHex: 500);
 
     private static BuildValidator Validator() =>
         new(Data.Skills, Data.ClassTiers, Data.Combat, Data.Companions, Rules);

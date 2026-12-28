@@ -22,7 +22,7 @@ internal static class ConfigParser
             o.IntList("spawnRows"),
             o.Objects("presets", Preset),
             Child(o, "betweenStages", b => new BetweenStages(
-                b.Int("winHealBp"), b.Int("winMpBp"), b.Int("loseStageBack")))!);
+                b.Int("winHealBp"), b.Int("loseStageBack")))!);
         o.Finish();
         return result;
     }
@@ -139,7 +139,7 @@ internal static class ConfigParser
 
         var common = Child(o, "common", c => new CommonStats(
             c.Int("accuracyBp"), c.Int("critChanceBp"), c.Int("critDamageBp"), c.Int("statusPowerBp"),
-            c.Int("statusResistBp"), c.Ms("attackIntervalMs"), c.Ms("moveMsPerHex"), c.Int("mpRegenBpPerSec")));
+            c.Int("statusResistBp"), c.Ms("attackIntervalMs"), c.Ms("moveMsPerHex")));
 
         var classes = new Dictionary<ClassId, ClassStats>();
         var all = o.Object("classes");
@@ -235,10 +235,10 @@ internal static class ConfigParser
     private static ClassStats Class(JsonObject o) =>
         new ClassStats(
             Child(o, "base", b => new BaseStatBlock(
-                b.Int("maxHp"), b.Int("maxMp"), b.Int("pAtk"), b.Int("mAtk"),
+                b.Int("maxHp"), b.Int("pAtk"), b.Int("mAtk"),
                 b.Int("evasionBp"), b.Int("armor"), b.Int("magicResist"), b.Int("attackRange")))!,
             Child(o, "perLevel", p => new PerLevelStats(
-                p.Int("maxHp"), p.Int("maxMp"), p.Int("pAtk"), p.Int("mAtk")))!,
+                p.Int("maxHp"), p.Int("pAtk"), p.Int("mAtk")))!,
             o.Enum<AtkType>("basicAttackAtk"),
             o.Enum<Behavior>("defaultBehavior"));
 

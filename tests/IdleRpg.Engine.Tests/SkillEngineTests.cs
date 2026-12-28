@@ -16,10 +16,10 @@ public class SkillEngineTests
 
     private static SkillDef Skill(string id) => Data.Skills.Single(s => s.Id == id);
 
-    private static UnitStats Caster(int atk = 100, int mp = 100, int regenBp = 0, int hp = 1000) =>
+    private static UnitStats Caster(int atk = 100, int hp = 1000) =>
         Stats(hp: hp, atk: atk, range: 4, accuracyBp: 10000) with
         {
-            CritChanceBp = 0, MaxMp = mp, MpRegenBpPerSec = regenBp,
+            CritChanceBp = 0,
         };
 
     // Sturdy, harmless and unable to move: it reaches everywhere and attacks once.
@@ -34,10 +34,9 @@ public class SkillEngineTests
 
     private static SkillDef Custom(
         string id, IReadOnlyList<EffectDef> effects, SkillCategory category = SkillCategory.SingleDamage,
-        int range = 4, Affects affects = Affects.Enemies, int castMs = 0, int cooldownMs = 4000,
-        int mpCost = 0, bool isBig = false) =>
+        int range = 4, Affects affects = Affects.Enemies, int castMs = 0, int cooldownMs = 4000, bool isBig = false) =>
         new(id, id, SkillKind.Active, Array.Empty<SkillClassDef>(), 20, category, NoteType.Attack,
-            new[] { SkillTag.Spell }, cooldownMs, mpCost, castMs, isBig,
+            new[] { SkillTag.Spell }, cooldownMs, castMs, isBig,
             new TargetingDef(range, new ShapeDef(ShapeType.Single), affects, false), effects);
 
     private static EffectDef Hit(int bp = 10000) =>
@@ -101,19 +100,17 @@ public class SkillEngineTests
     }
 
     [Fact]
-    public void Unaffordable_or_cooling_skills_fall_through_to_the_next_one()
+    public void Cooling_skills_fall_through_to_the_next_one()
     {
-        var expensive = new EquippedSkill(Custom("expensive", new[] { Hit() }, mpCost: 50), 1);
-        var first = new EquippedSkill(Custom("first", new[] { Hit() }, mpCost: 5), 1);
+        var first = new EquippedSkill(Custom("first", new[] { Hit() }), 1);
         var second = new EquippedSkill(Custom("second", new[] { Hit() }), 1);
 
-        var result = Run(Hero(At(3, 3), Caster(mp: 20), expensive, first, second), Dummy(At(3, 4)));
+        var result = Run(Hero(At(3, 3), Caster(), first, second), Dummy(At(3, 4)));
 
         var casts = Casts(result);
-        Assert.Equal(("first", 0, 15), (casts[0].SkillId, casts[0].T, casts[0].Mp));
+        Assert.Equal(("first", 0), (casts[0].SkillId, casts[0].T));
         // "first" is cooling down, so after the 500 ms action lock "second" is next.
         Assert.Equal(("second", 500), (casts[1].SkillId, casts[1].T));
-        Assert.DoesNotContain(casts, c => c.SkillId == "expensive");
     }
 
     [Fact]
@@ -124,19 +121,6 @@ public class SkillEngineTests
         var result = Run(Hero(At(3, 3), Caster(), skill), Dummy(At(3, 4)));
 
         Assert.Equal(2000, Casts(result)[0].T);
-    }
-
-    [Fact]
-    public void Mp_regenerates_once_a_second_keeping_fractions()
-    {
-        // 1% of 60 MP per second is 0.6, so 5 MP takes 9 seconds to come back.
-        var skill = new EquippedSkill(Custom("bolt", new[] { Hit() }, mpCost: 5, cooldownMs: 100), 1);
-        var stats = Caster(mp: 60, regenBp: 100);
-        var hero = Hero(At(3, 3), stats, skill) with { StartMp = 5 };
-
-        var casts = Casts(Run(hero, Dummy(At(3, 4))));
-
-        Assert.Equal(new[] { 0, 9000 }, casts.Take(2).Select(c => c.T));
     }
 
     [Fact]
@@ -175,18 +159,18 @@ public class SkillEngineTests
     }
 
     [Fact]
-    public void Interrupted_cast_keeps_the_mp_spent_and_halves_the_remaining_cooldown()
+    public void Interrupted_cast_halves_the_remaining_cooldown()
     {
         var registry = EffectRegistry.CreateDefault();
         registry.RegisterCustom("interrupt", new InterruptHandler());
         var kick = Custom("kick", new EffectDef[] { new CustomEffect("interrupt", new Dictionary<string, string>()) });
-        var channel = Custom("channel", new[] { Hit() }, castMs: 1000, cooldownMs: 4000, mpCost: 10);
+        var channel = Custom("channel", new[] { Hit() }, castMs: 1000, cooldownMs: 4000);
         var enemy = Dummy(At(3, 4)) with
         {
             Skills = new[] { new EquippedSkill(kick, 1, InitialCooldownMs: 500) },
         };
 
-        var result = Run(Input(new[] { Hero(At(3, 3), Caster(mp: 30), new EquippedSkill(channel, 1)), enemy })
+        var result = Run(Input(new[] { Hero(At(3, 3), Caster(), new EquippedSkill(channel, 1)), enemy })
             with { Config = Exact, Effects = registry });
 
         var interrupted = result.Events.OfType<CastInterruptedEvent>().First();
@@ -194,7 +178,6 @@ public class SkillEngineTests
         // 3500 ms were left at t=500, so the skill is ready again at 500 + 1750.
         var starts = result.Events.OfType<CastStartEvent>().Where(s => s.UnitId == 1).ToList();
         Assert.Equal(new[] { 0, 2300 }, starts.Take(2).Select(s => s.T));
-        Assert.Equal(10, Casts(result)[0].Mp);
     }
 
     [Fact]
@@ -213,18 +196,17 @@ public class SkillEngineTests
     }
 
     [Fact]
-    public void Cast_with_no_target_left_is_cancelled_and_refunded()
+    public void Cast_with_no_target_left_is_cancelled()
     {
-        var slow = new EquippedSkill(Custom("slow", new[] { Hit() }, range: 1, castMs: 1000, mpCost: 10), 1);
+        var slow = new EquippedSkill(Custom("slow", new[] { Hit() }, range: 1, castMs: 1000), 1);
         var ally = Player(At(2, 3), Stats(hp: 1000, atk: 100, range: 20, accuracyBp: 20000));
 
         var result = Run(Input(
-            new[] { Hero(At(3, 3), Caster(mp: 30), slow), ally, Dummy(At(3, 4), hp: 1), Dummy(At(3, 7)) })
+            new[] { Hero(At(3, 3), Caster(), slow), ally, Dummy(At(3, 4), hp: 1), Dummy(At(3, 7)) })
             with { Config = Exact });
 
         var interrupted = result.Events.OfType<CastInterruptedEvent>().First();
         Assert.Equal((1000, CastInterruptReason.NoTarget), (interrupted.T, interrupted.Reason));
-        Assert.All(Casts(result), c => Assert.Equal(20, c.Mp));
     }
 
     [Fact]
@@ -318,7 +300,6 @@ public class SkillEngineTests
     [InlineData(nameof(SkillConditions.EnemyCastingBig), false)]
     [InlineData(nameof(SkillConditions.TargetHpBelowBp), false)]
     [InlineData(nameof(SkillConditions.AllyHpBelowBp), false)]
-    [InlineData(nameof(SkillConditions.MpAboveBp), true)]
     [InlineData(nameof(SkillConditions.MinTargets), false)]
     public void Each_custom_condition_is_checked(string condition, bool used)
     {
@@ -330,7 +311,6 @@ public class SkillEngineTests
             nameof(SkillConditions.EnemyCastingBig) => new SkillConditions { EnemyCastingBig = true },
             nameof(SkillConditions.TargetHpBelowBp) => new SkillConditions { TargetHpBelowBp = 5000 },
             nameof(SkillConditions.AllyHpBelowBp) => new SkillConditions { AllyHpBelowBp = 5000 },
-            nameof(SkillConditions.MpAboveBp) => new SkillConditions { MpAboveBp = 9000 },
             _ => new SkillConditions { MinTargets = 2 },
         };
         var skill = new EquippedSkill(Custom("bolt", new[] { Hit() }), 1, conditions);
@@ -398,7 +378,7 @@ public class SkillEngineTests
                 var skills = Enumerable.Range(0, 3)
                     .Select(_ => new EquippedSkill(active[rng.NextInt(0, active.Count - 1)], rng.NextInt(1, 20)))
                     .ToArray();
-                units.Add(Hero(At(col, 1), Caster(atk: 40, regenBp: 100, hp: 400), skills));
+                units.Add(Hero(At(col, 1), Caster(atk: 40, hp: 400), skills));
                 units.Add(Enemy(null, Stats(hp: 400, atk: 50)));
             }
 

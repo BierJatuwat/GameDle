@@ -27,12 +27,11 @@ public sealed class BaseStatCalculator : IUnitStatCalculator
         }
 
         var first = _data.Classes[classLevels[0]].Base;
-        int hp = first.MaxHp, mp = first.MaxMp, pAtk = first.PAtk, mAtk = first.MAtk;
+        int hp = first.MaxHp, pAtk = first.PAtk, mAtk = first.MAtk;
         for (var i = 1; i < classLevels.Count; i++)
         {
             var step = _data.Classes[classLevels[i]].PerLevel;
             hp = checked(hp + step.MaxHp);
-            mp = checked(mp + step.MaxMp);
             pAtk = checked(pAtk + step.PAtk);
             mAtk = checked(mAtk + step.MAtk);
         }
@@ -41,6 +40,6 @@ public sealed class BaseStatCalculator : IUnitStatCalculator
         return new UnitStats(
             hp, pAtk, mAtk, common.AccuracyBp, first.EvasionBp, first.Armor, first.MagicResist,
             common.CritChanceBp, common.CritDamageBp, first.AttackRange, common.AttackIntervalMs,
-            common.MoveMsPerHex, mp, common.MpRegenBpPerSec, common.StatusPowerBp, common.StatusResistBp);
+            common.MoveMsPerHex, common.StatusPowerBp, common.StatusResistBp);
     }
 }

@@ -34,7 +34,7 @@ public class SimulatorTests
     public void Gate_measures_the_share_of_time_saved(int fastMs, bool passed)
     {
         CellReport Cell(string build, string preset, int ms) =>
-            new(build, preset, 5, 1, 10000, ms, 0, 0, 100, Array.Empty<SourceShare>(), Array.Empty<SkillUses>());
+            new(build, preset, 5, 1, 10000, ms, 0, 100, Array.Empty<SourceShare>(), Array.Empty<SkillUses>());
 
         var cells = new[] { "swarm", "single" }.SelectMany(preset => Builds.Select(b => Cell(
             b.Id, preset, preset == "swarm" && b.Id.EndsWith("-aoe") ? fastMs : 10000)));

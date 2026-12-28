@@ -4,12 +4,9 @@ using System.Linq;
 
 namespace IdleRpg.Core;
 
-/// <summary>Cooldowns, MP, aiming, casting and what effects do to units.</summary>
+/// <summary>Cooldowns, aiming, casting and what effects do to units.</summary>
 internal sealed partial class Battle
 {
-    // MP fractions are kept in basis points of a point.
-    private const int MpFractionsPerPoint = Bp.One;
-
     // Tick step 1.
     private void ExpireEffects()
     {
@@ -50,26 +47,9 @@ internal sealed partial class Battle
             return;
         }
 
-        foreach (var unit in _units.Where(u => u.Alive))
-        {
-            unit.MpFraction += (long)unit.MaxMp * unit.Stats.MpRegenBpPerSec
-                * _config.OverTimeIntervalMs / 1000;
-            ChangeMp(unit, (int)Math.Min(unit.MaxMp, unit.Mp + unit.MpFraction / MpFractionsPerPoint));
-            unit.MpFraction %= MpFractionsPerPoint;
-        }
-
         TickOverTimes();
         DrainSleepers();
         RegenerateWounded();
-    }
-
-    private void ChangeMp(BattleUnit unit, int mp)
-    {
-        if (mp != unit.Mp)
-        {
-            unit.Mp = mp;
-            _events.Add(new MpChangeEvent(_now, unit.Id, mp));
-        }
     }
 
     // Tick step 3.
@@ -86,7 +66,6 @@ internal sealed partial class Battle
             var aim = Reaim(unit, cast);
             if (aim is null)
             {
-                ChangeMp(unit, Math.Min(unit.MaxMp, unit.Mp + cast.Skill.Def.MpCost));
                 _events.Add(new CastInterruptedEvent(_now, unit.Id, cast.Skill.Def.Id, CastInterruptReason.NoTarget));
                 continue;
             }
@@ -104,7 +83,7 @@ internal sealed partial class Battle
 
         unit.Casting = null;
 
-        // The MP stays spent; an interrupted cooldown keeps part of its remaining time.
+        // An interrupted cooldown keeps part of its remaining time.
         var remaining = unit.SkillReadyAt[cast.SkillIndex] - _now;
         unit.SkillReadyAt[cast.SkillIndex] = _now + (int)Bp.Mul(Math.Max(0, remaining), _config.InterruptedCooldownBp);
         _events.Add(new CastInterruptedEvent(_now, unit.Id, cast.Skill.Def.Id, reason));
@@ -133,12 +112,6 @@ internal sealed partial class Battle
                 continue;
             }
 
-            if (unit.Mp < skill.Def.MpCost && !unit.FreeCast[i])
-            {
-                unit.Blocked[i, 1]++;
-                continue;
-            }
-
             // An awake can cast a defense ahead of a big hit, whatever its usual condition says.
             var urgent = skill.Def.Trait(SkillTrait.CastBeforeBigHit) is not null && Threatened(unit);
             var aim = urgent ? Aim(unit, skill, checkConditions: false)
@@ -146,7 +119,7 @@ internal sealed partial class Battle
                 : null;
             if (aim is null)
             {
-                unit.Blocked[i, 2]++;
+                unit.Blocked[i, 1]++;
                 continue;
             }
 
@@ -160,15 +133,6 @@ internal sealed partial class Battle
     private void StartCast(BattleUnit unit, int index, EquippedSkill skill, CastAim aim)
     {
         var def = skill.Def;
-        if (unit.FreeCast[index])
-        {
-            unit.FreeCast[index] = false;
-        }
-        else
-        {
-            ChangeMp(unit, unit.Mp - def.MpCost);
-        }
-
         unit.SkillReadyAt[index] = _now + Hastened(unit, def.CooldownAt(skill.Level));
 
         // Encore: the roll is made only by those who have it, so other fights keep their sequence.
@@ -231,7 +195,7 @@ internal sealed partial class Battle
         unit.BusyUntil = _now + _config.ActionLockMs;
         RecordSkill(unit, skill.Def);
         _events.Add(new CastEvent(
-            _now, unit.Id, skill.Def.Id, aim.Primary?.Id ?? 0, aim.Facing, aim.Cells, unit.Mp));
+            _now, unit.Id, skill.Def.Id, aim.Primary?.Id ?? 0, aim.Facing, aim.Cells));
 
         var fromStealth = unit.HasStatus(StatusId.Stealth);
         if (DealsDamage(skill.Def))

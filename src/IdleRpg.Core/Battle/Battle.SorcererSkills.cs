@@ -75,7 +75,6 @@ internal sealed partial class Battle
                 Gauges = Array.Empty<EquippedGauge>(),
                 StartCell = null,
                 StartHp = null,
-                StartMp = null,
             };
             var unit = new BattleUnit(_units.Count + 1, spec) { ExpiresAt = _now + durationMs };
             _units.Add(unit);

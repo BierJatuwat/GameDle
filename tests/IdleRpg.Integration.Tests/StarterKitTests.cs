@@ -77,7 +77,7 @@ public class StarterKitTests
     {
         var flurry = new SkillDef(
             "flurry", "flurry", SkillKind.Active, Array.Empty<SkillClassDef>(), 20,
-            SkillCategory.SingleDamage, NoteType.Attack, new[] { SkillTag.Physical }, 60000, 0, 0, false,
+            SkillCategory.SingleDamage, NoteType.Attack, new[] { SkillTag.Physical }, 60000, 0, false,
             new TargetingDef(1, new ShapeDef(ShapeType.Single), Affects.Enemies, false),
             new EffectDef[] { new DamageEffect(AtkType.P, new ScaledValue(1000, 0), 8, 0, false, null, false) });
         var hero = Hero(Build(ClassId.Fighter)) with { Skills = new[] { new EquippedSkill(flurry, 1) } };
@@ -143,7 +143,7 @@ public class StarterKitTests
         var stats = new BaseStatCalculator(Data.ClassStats)
             .Calculate(new[] { ClassId.Fighter, ClassId.Fighter, ClassId.Sorcerer });
 
-        Assert.Equal((900 + 90 + 55, 60 + 5 + 10, 60 + 6 + 1, 20 + 1 + 6), (stats.MaxHp, stats.MaxMp, stats.PAtk, stats.MAtk));
+        Assert.Equal((900 + 90 + 55, 60 + 6 + 1, 20 + 1 + 6), (stats.MaxHp, stats.PAtk, stats.MAtk));
         Assert.Equal((1, 30), (stats.AttackRange, stats.Armor));
     }
 

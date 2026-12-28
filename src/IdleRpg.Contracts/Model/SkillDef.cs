@@ -39,7 +39,6 @@ public sealed record SkillDef(
     NoteType? NoteType,
     IReadOnlyList<SkillTag> Tags,
     int CooldownMs,
-    int MpCost,
     int CastTimeMs,
     bool IsBig,
     TargetingDef? Targeting,

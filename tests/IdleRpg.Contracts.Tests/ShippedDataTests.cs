@@ -52,7 +52,7 @@ public class ShippedDataTests
         var wrong = Data.Skills
             // Revivify has no cooldown: it is limited to once per fight instead.
             .Where(s => s.Kind == SkillKind.Active
-                && ((s.CooldownMs <= 0 && s.Id != "revivify") || s.CooldownMs < 0 || s.MpCost < 0 || s.CastTimeMs < 0))
+                && ((s.CooldownMs <= 0 && s.Id != "revivify") || s.CooldownMs < 0 || s.CastTimeMs < 0))
             .Select(s => s.Id);
 
         Assert.Empty(wrong);

@@ -11,8 +11,8 @@ public class WeaponFormTests
         VarianceMinBp = 10000, VarianceMaxBp = 10000, HitMaxBp = 10000,
     };
 
-    private static UnitStats Archer(int mp = 100, int crit = 0) =>
-        Stats(hp: 100000, atk: 100, range: 4, accuracyBp: 10000) with { CritChanceBp = crit, MaxMp = mp };
+    private static UnitStats Archer(int crit = 0) =>
+        Stats(hp: 100000, atk: 100, range: 4, accuracyBp: 10000) with { CritChanceBp = crit };
 
     // Never attacks to speak of and reaches everywhere, so it stays put.
     private static UnitSpec Dummy(HexCell cell, int hp = 100000) =>
@@ -23,11 +23,11 @@ public class WeaponFormTests
 
     private static EquippedSkill Skill(
         string id, int range, ShapeDef shape, IReadOnlyList<EffectDef> effects, MobilityDef? mobility = null,
-        int cooldownMs = 600000, int mp = 10, int castMs = 0, params SkillTrait[] traits) =>
+        int cooldownMs = 600000, int castMs = 0, params SkillTrait[] traits) =>
         new(
             new SkillDef(
                 id, id, SkillKind.Active, Array.Empty<SkillClassDef>(), 1, SkillCategory.SingleDamage,
-                NoteType.Attack, new[] { SkillTag.Physical }, cooldownMs, mp, castMs, false,
+                NoteType.Attack, new[] { SkillTag.Physical }, cooldownMs, castMs, false,
                 new TargetingDef(range, shape, Affects.Enemies, false), effects)
             {
                 Mobility = mobility,
@@ -101,10 +101,10 @@ public class WeaponFormTests
     {
         var at = At(3, 3);
         var slam = Skill(
-            "slam", 10, new ShapeDef(ShapeType.Circle, Radius: 1), new[] { Damage(1) }, mp: 0, castMs: 5000);
+            "slam", 10, new ShapeDef(ShapeType.Circle, Radius: 1), new[] { Damage(1) }, castMs: 5000);
         var big = slam.Def with { IsBig = true, Targeting = slam.Def.Targeting! with { LockCellAtCastStart = true } };
         // The hero is busy while the blow is being aimed, then moves.
-        var wait = Skill("wait", 4, new ShapeDef(ShapeType.Single), new[] { Damage(1) }, mp: 0, castMs: 500);
+        var wait = Skill("wait", 4, new ShapeDef(ShapeType.Single), new[] { Damage(1) }, castMs: 500);
         var result = Run(
             Hero(at, Archer(), wait, after ? Charge() : Leap()),
             Dummy(at.Neighbor(0)) with { Skills = new[] { new EquippedSkill(big, 1) } });
@@ -168,7 +168,7 @@ public class WeaponFormTests
         Assert.True(amounts[1] > amounts[0]);
 
         var slow = new StatusEffect(StatusId.Slow, 9000, 3000, new ScaledValue(10000, 0));
-        var mark = Skill("mark", 4, new ShapeDef(ShapeType.Single), new EffectDef[] { slow }, mp: 0);
+        var mark = Skill("mark", 4, new ShapeDef(ShapeType.Single), new EffectDef[] { slow });
         var strike = Skill(
             "strike", 4, new ShapeDef(ShapeType.Single), new[] { Damage() },
             traits: new SkillTrait(SkillTrait.BonusVsStatused, 3000));
@@ -185,7 +185,7 @@ public class WeaponFormTests
         var at = At(3, 3);
         var kill = trait == SkillTrait.ResetCooldownOnKill;
         var shot = Skill(
-            "shot", 8, new ShapeDef(ShapeType.Single), new[] { Damage() }, cooldownMs: 3000, mp: 0,
+            "shot", 8, new ShapeDef(ShapeType.Single), new[] { Damage() }, cooldownMs: 3000,
             traits: new SkillTrait(trait, 1000));
         var result = Run(
             Hero(at, Archer(crit: kill ? 0 : 10000), shot),

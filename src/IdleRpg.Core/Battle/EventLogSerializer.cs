@@ -34,12 +34,6 @@ public static class EventLogSerializer
                 Field(text, "facing", s.Facing);
                 Field(text, "hp", s.Hp);
                 Field(text, "maxHp", s.MaxHp);
-                if (s.MaxMp > 0)
-                {
-                    Field(text, "mp", s.Mp);
-                    Field(text, "maxMp", s.MaxMp);
-                }
-
                 break;
             case MoveEvent m:
                 Type(text, "move");
@@ -100,7 +94,6 @@ public static class EventLogSerializer
                 Field(text, "target", cast.TargetId);
                 Field(text, "facing", cast.Facing);
                 Field(text, "cells", cast.Cells);
-                Field(text, "mp", cast.Mp);
                 break;
             case HealEvent h:
                 Type(text, "heal");
@@ -125,11 +118,6 @@ public static class EventLogSerializer
                 Field(text, "source", Quote(sb.SourceId));
                 Field(text, "expired", sb.Expired ? "1" : "0");
                 Field(text, "shield", sb.ShieldTotal);
-                break;
-            case MpChangeEvent mp:
-                Type(text, "mpChange");
-                Field(text, "unit", mp.UnitId);
-                Field(text, "mp", mp.Mp);
                 break;
             case JumpEvent j:
                 Type(text, "jump");

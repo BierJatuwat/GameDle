@@ -16,11 +16,11 @@ public static class Output
     public static string Csv(IReadOnlyList<CellReport> cells)
     {
         var text = new StringBuilder(
-            "build,preset,stage,fights,winRateBp,medianClearMs,hpLeftBp,mpLeftBp,damagePerSecond,damageShareBp,uses\n");
+            "build,preset,stage,fights,winRateBp,medianClearMs,hpLeftBp,damagePerSecond,damageShareBp,uses\n");
         foreach (var c in cells)
         {
             text.Append(string.Create(CultureInfo.InvariantCulture,
-                $"{c.Build},{c.Preset},{c.Stage},{c.Fights},{c.WinRateBp},{c.MedianClearMs},{c.HpLeftBp},{c.MpLeftBp},{c.DamagePerSecond},"));
+                $"{c.Build},{c.Preset},{c.Stage},{c.Fights},{c.WinRateBp},{c.MedianClearMs},{c.HpLeftBp},{c.DamagePerSecond},"));
             text.AppendJoin(';', c.DamageShare.Select(s => $"{s.Source}={s.ShareBp}")).Append(',');
             text.AppendJoin(';', c.Uses.Select(u => $"{u.Skill}={u.Count}")).Append('\n');
         }
@@ -31,12 +31,12 @@ public static class Output
     public static string Table(IReadOnlyList<CellReport> cells)
     {
         var text = new StringBuilder();
-        text.Append("build            preset  win%   clear(s)  hp%   mp%   dps   damage share / uses per fight\n");
+        text.Append("build            preset  win%   clear(s)  hp%   dps   damage share / uses per fight\n");
         foreach (var c in cells)
         {
             var clear = c.MedianClearMs is { } ms ? Number(ms / 1000m, "0.0") : "-";
             text.Append($"{c.Build,-16} {c.Preset,-7} {Number(c.WinRateBp / 100m, "0.0"),5}  {clear,8}  ")
-                .Append($"{c.HpLeftBp / 100,3}   {c.MpLeftBp / 100,3}  {c.DamagePerSecond,4}   ")
+                .Append($"{c.HpLeftBp / 100,3}  {c.DamagePerSecond,4}   ")
                 .AppendJoin(' ', c.DamageShare.Select(s => $"{s.Source}={s.ShareBp / 100}%"))
                 .Append(" | ")
                 .AppendJoin(' ', c.Uses.Select(u => $"{u.Skill}={Number((decimal)u.Count / c.Fights, "0.0")}"))

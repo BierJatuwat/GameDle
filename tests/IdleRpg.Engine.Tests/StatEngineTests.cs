@@ -7,7 +7,7 @@ namespace IdleRpg.Tests;
 public class StatEngineTests
 {
     private static UnitStats Caster(int cooldownSpeedBp) =>
-        Stats(hp: 1000, range: 0) with { CooldownSpeedBp = cooldownSpeedBp, CritChanceBp = 0, MaxMp = 100 };
+        Stats(hp: 1000, range: 0) with { CooldownSpeedBp = cooldownSpeedBp, CritChanceBp = 0 };
 
     private static UnitSpec Dummy(HexCell cell, int evasionBp = 0) =>
         Enemy(cell, Stats(hp: 1_000_000, atk: 1, range: 20, intervalMs: 1_000_000, evasionBp: evasionBp));
@@ -16,7 +16,7 @@ public class StatEngineTests
         new(
             new SkillDef(
                 "zap", "zap", SkillKind.Active, Array.Empty<SkillClassDef>(), 20, SkillCategory.SingleDamage,
-                NoteType.Attack, new[] { SkillTag.Spell }, cooldownMs, 0, 0, false,
+                NoteType.Attack, new[] { SkillTag.Spell }, cooldownMs, 0, false,
                 new TargetingDef(4, new ShapeDef(ShapeType.Single), Affects.Enemies, false, null),
                 new EffectDef[]
                 {

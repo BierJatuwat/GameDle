@@ -56,7 +56,7 @@ public class AwakeTests
         new(
             new SkillDef(
                 "big", "big", SkillKind.Active, Array.Empty<SkillClassDef>(), 1, SkillCategory.SingleDamage,
-                NoteType.Attack, new[] { SkillTag.Physical }, 60_000, 0, castMs, true,
+                NoteType.Attack, new[] { SkillTag.Physical }, 60_000, castMs, true,
                 new TargetingDef(20, new ShapeDef(ShapeType.Single), affects, false), effects),
             1);
 

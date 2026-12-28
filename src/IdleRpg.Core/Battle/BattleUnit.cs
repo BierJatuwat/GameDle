@@ -12,13 +12,10 @@ internal sealed class BattleUnit : IUnitView
         Id = id;
         Spec = spec;
         MaxHp = spec.Stats.MaxHp;
-        MaxMp = spec.Stats.MaxMp;
         Hp = spec.StartHp ?? MaxHp;
-        Mp = spec.StartMp ?? MaxMp;
         SkillReadyAt = spec.Skills.Select(s => s.InitialCooldownMs).ToArray();
         GaugeValues = new int[spec.Gauges.Count];
-        Blocked = new int[spec.Skills.Count, 3];
-        FreeCast = new bool[spec.Skills.Count];
+        Blocked = new int[spec.Skills.Count, 2];
         IsCharacter = spec.Side == Side.Player
             && !spec.Tags.Any(t => t == UnitTag.Companion || t == UnitTag.Summon);
     }
@@ -64,21 +61,13 @@ internal sealed class BattleUnit : IUnitView
 
     public BattleUnit? Target { get; set; }
 
-    public int Mp { get; set; }
-
-    /// <summary>MP regeneration below one point, in basis points of a point.</summary>
-    public long MpFraction { get; set; }
-
     public int[] SkillReadyAt { get; }
 
     /// <summary>Parallel to Spec.Gauges.</summary>
     public int[] GaugeValues { get; }
 
-    /// <summary>Per skill: times passed over for cooldown, MP and conditions.</summary>
+    /// <summary>Per skill: times passed over for cooldown and conditions.</summary>
     public int[,] Blocked { get; }
-
-    /// <summary>Per skill: the next cast costs no MP.</summary>
-    public bool[] FreeCast { get; }
 
     /// <summary>The active skill cast before the current one, for Words of Creation.</summary>
     public EquippedSkill? PreviousSkill { get; set; }
@@ -105,8 +94,6 @@ internal sealed class BattleUnit : IUnitView
 
     /// <summary>Base value plus passives.</summary>
     public int MaxHp { get; set; }
-
-    public int MaxMp { get; set; }
 
     public bool IsImmuneTo(StatusId status, int now) => ImmuneUntil[(int)status] > now;
 

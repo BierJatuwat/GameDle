@@ -21,7 +21,7 @@ public class ClericSkillTests
         {
             Skills = skills,
             Gauges = Array.Empty<EquippedGauge>(),
-            Stats = bare.Stats with { StatusPowerBp = 10_000, MaxMp = 200 },
+            Stats = bare.Stats with { StatusPowerBp = 10_000 },
         };
     }
 
@@ -29,11 +29,8 @@ public class ClericSkillTests
     private static UnitSpec Overhealer(int startHp, params EquippedSkill[] skills) =>
         TierSetup.Hero(ClassId.Cleric, 1) with { Skills = skills, StartHp = startHp };
 
-    private static UnitSpec Once(UnitSpec hero)
-    {
-        var cost = hero.Skills.Sum(s => s.Def.MpCost);
-        return hero with { Stats = hero.Stats with { MaxMp = cost, MpRegenBpPerSec = 0 } };
-    }
+    private static UnitSpec Once(UnitSpec hero) =>
+        hero with { Skills = hero.Skills.Select(s => s with { Def = s.Def with { CooldownMs = 600_000 } }).ToArray() };
 
     private static UnitSpec Friend(int col, int startHp = 1000, int maxHp = 1000) =>
         TierSetup.Hero(ClassId.Fighter, 1) with
@@ -389,9 +386,9 @@ public class ClericSkillTests
         // 10% + 1% x 10, then half as much again.
         Assert.Equal(3000, Modifiers(stronger, "bless", "accuracyBp")[0].ValueBp);
 
-        // Already up at the start, even with no MP to cast it.
+        // Already up at the start.
         var hero = Hero(Awake("bless", 16, 0));
-        var opening = Fight(hero with { Stats = hero.Stats with { MaxMp = 0 } }, Dummy(Front()));
+        var opening = Fight(hero, Dummy(Front()));
         Assert.Equal(0, Assert.Single(opening.OfType<CastEvent>(), c => c.SkillId == "bless" && c.T < 4000).T);
     }
 

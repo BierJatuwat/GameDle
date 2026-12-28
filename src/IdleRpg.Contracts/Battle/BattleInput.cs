@@ -18,8 +18,6 @@ public sealed record UnitStats(
     int AttackRange,
     int AttackIntervalMs,
     int MoveMsPerHex,
-    int MaxMp = 0,
-    int MpRegenBpPerSec = 0,
     int StatusPowerBp = 0,
     int StatusResistBp = 0,
     int HealPowerBp = 0)
@@ -61,8 +59,6 @@ public sealed record UnitSpec(
 {
     /// <summary>Active skills in priority order.</summary>
     public IReadOnlyList<EquippedSkill> Skills { get; init; } = Array.Empty<EquippedSkill>();
-
-    public int? StartMp { get; init; }
 
     /// <summary>How much weaker its direct P hits are while an enemy stands beside it.</summary>
     public int CrowdedPenaltyBp { get; init; }

@@ -48,7 +48,6 @@ burning-hands,damage,10500,3500,bp
   "noteType": "attack",
   "tags": ["spell", "fire"],
   "cooldownMs": 4000,
-  "mpCost": 6,
   "castTimeMs": 0,
   "isBig": false,
   "targeting": { "range": 1, "shape": { "type": "cone", "depth": 2 }, "affects": "enemies" },
@@ -188,7 +187,7 @@ build (ไม่ใส่ก็ได้): `characterLevel` (ค่าปริ�
   "targeting": { "range": 3, "shape": { "type": "cone", "depth": 3 }, "affects": "enemies" } } ]
 ```
 - ท่าเปลี่ยนได้: `name`, `targeting`, `damageScaleBp`, `effects` (เพิ่มจากของสกิล displace มาก่อน), `dropDisplace`, `mobility`
-- ที่ไม่ใส่ใช้ของสกิล · เลเวล, ความจุ, MP, cooldown, tree, synergy, upcast ไม่เปลี่ยน
+- ที่ไม่ใส่ใช้ของสกิล · เลเวล, ความจุ, cooldown, tree, synergy, upcast ไม่เปลี่ยน
 - awake ที่เปลี่ยนการเล็งต้องมี `forms: [{ group, targeting }]` ให้ทุกท่าที่เล็งต่างจากท่าหลัก (ตัวตรวจข้อมูลบังคับ)
 - mobility `mode` เพิ่ม `shootThenRetreat`, `retreatThenShoot` และ `retreat` (ถอยได้ไกลสุดกี่ช่อง)
 - awake ขั้นที่มีตัวเลือกใส่ `defaultsToFirst: true` ได้ build ที่ไม่ระบุจะได้ตัวเลือกแรก

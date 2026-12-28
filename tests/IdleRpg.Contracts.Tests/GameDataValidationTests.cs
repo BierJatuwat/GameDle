@@ -178,13 +178,13 @@ public sealed class GameDataValidationTests : IDisposable
     [Fact]
     public void Bad_values_name_the_field()
     {
-        EditSkill("cleave", s => s["mpCost"] = 1.5);
+        EditSkill("cleave", s => s["capacity"] = 1.5);
         EditSkill("sleep", s => s["effects"]![0]!["statusId"] = "snooze");
         EditSkill("shield", s => s["effects"]![0]!["type"] = "barrier");
         Edit("stage-config.json", root =>
             ById(root["presets"]!, "duo")["composition"]![0]!["enemy"] = "dragon");
 
-        AssertError("cleave", "mpCost", "integer");
+        AssertError("cleave", "capacity", "integer");
         AssertError("sleep", "effects[0].statusId", "snooze");
         AssertError("shield", "effects[0].type", "barrier");
         AssertError("duo", "composition.enemy", "dragon");
@@ -223,7 +223,7 @@ public sealed class GameDataValidationTests : IDisposable
             """;
         EditSkill("cleave", s => s["effects"] = JsonNode.Parse(effects));
         // The effects now hold plain numbers, so the rows they used have to go.
-        string[] top = { "cooldown", "mp", "castTime", "capacity", "capacityPerRank" };
+        string[] top = { "cooldown", "castTime", "capacity", "capacityPerRank" };
         EditBalance("cleave", cells => top.Contains(cells[1]) || cells[1].StartsWith("awake", StringComparison.Ordinal)
             ? string.Join(",", cells)
             : null);
@@ -238,13 +238,13 @@ public sealed class GameDataValidationTests : IDisposable
     {
         var path = Path.Combine(_dir, "balance", "character", "fighter.csv");
         var lines = File.ReadAllLines(path).ToList();
-        lines.RemoveAll(l => l.StartsWith("cleave,mp,", StringComparison.Ordinal));
+        lines.RemoveAll(l => l.StartsWith("cleave,capacity,", StringComparison.Ordinal));
         lines.Add("cleave,unused,1,,flat");
         lines.Add("cleave,cooldown,4000,,ms");
         lines.Add("power-strike,odd,1,,feet");
         File.WriteAllLines(path, lines);
 
-        AssertError("cleave", "mp", "no base value");
+        AssertError("cleave", "capacity", "no base value");
         AssertError("cleave", "unused", "no definition uses");
         AssertError("cleave", "cooldown", "more than once");
         AssertError("power-strike", "odd", "unknown unit");

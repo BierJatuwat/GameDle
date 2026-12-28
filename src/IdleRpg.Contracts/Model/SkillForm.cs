@@ -11,7 +11,7 @@ public static class WeaponGroups
 
 /// <summary>
 /// How a skill comes out with a weapon of this group. What a form leaves null or empty stays as the
-/// skill has it. Level, capacity, MP, cooldown, tree, synergy and upcast rank never change.
+/// skill has it. Level, capacity, cooldown, tree, synergy and upcast rank never change.
 /// </summary>
 public sealed record SkillForm(string Group, string Name)
 {

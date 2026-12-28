@@ -42,7 +42,7 @@ public class ProgressionTests
                     rows.Key, first.GetProperty("name").GetString()!,
                     active ? SkillKind.Active : SkillKind.Passive, classes,
                     first.GetProperty("maxLevel").GetInt32(), null, null, Array.Empty<SkillTag>(),
-                    0, 0, 0, false, null, Array.Empty<EffectDef>());
+                    0, 0, false, null, Array.Empty<EffectDef>());
             })
             .ToList();
     }
@@ -249,7 +249,7 @@ public class ProgressionTests
                             ? Array.Empty<SkillRequirement>()
                             : new[] { new SkillRequirement(requires, null, 3) }),
                 },
-                20, category, NoteType.Attack, new[] { SkillTag.Physical }, 1000, 0, 0, false,
+                20, category, NoteType.Attack, new[] { SkillTag.Physical }, 1000, 0, false,
                 new TargetingDef(affects == Affects.Self ? 0 : 1, new ShapeDef(ShapeType.Single), affects, false),
                 new[] { effect });
 

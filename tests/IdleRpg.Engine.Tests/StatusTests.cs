@@ -15,7 +15,7 @@ public class StatusTests
     };
 
     private static UnitStats Fighter(int atk = 100, int range = 1, int hp = 1000) =>
-        Stats(hp: hp, atk: atk, range: range, accuracyBp: 10000) with { CritChanceBp = 0, MaxMp = 100 };
+        Stats(hp: hp, atk: atk, range: range, accuracyBp: 10000) with { CritChanceBp = 0 };
 
     // Sturdy, harmless and unable to move.
     private static UnitSpec Dummy(HexCell cell, params UnitTag[] tags) =>
@@ -30,7 +30,7 @@ public class StatusTests
         new(
             new SkillDef(
                 id, id, SkillKind.Active, Array.Empty<SkillClassDef>(), 20, category, NoteType.Attack,
-                new[] { SkillTag.Spell }, cooldownMs, 0, 0, false,
+                new[] { SkillTag.Spell }, cooldownMs, 0, false,
                 new TargetingDef(4, shape ?? new ShapeDef(ShapeType.Single), affects, false, requiresTag),
                 new[] { effect }),
             1);
@@ -39,7 +39,7 @@ public class StatusTests
         new(
             new SkillDef(
                 id, id, SkillKind.Passive, Array.Empty<SkillClassDef>(), 5, null, null,
-                Array.Empty<SkillTag>(), 0, 0, 0, false, null, effects),
+                Array.Empty<SkillTag>(), 0, 0, false, null, effects),
             1);
 
     private static ScaledValue Flat(int value) => new(value, 0);

@@ -9,8 +9,8 @@ public sealed record DamageTakenSummary(string Attacker, string Source, int Hits
 
 public sealed record DeathSummary(int T, int UnitId, string Name, string? Attacker, string? Source, int Amount);
 
-/// <summary>Reason is cooldown, mp, condition or notReached.</summary>
-public sealed record UnusedSkill(string Skill, string Reason, int Cooldown, int NoMp, int Condition);
+/// <summary>Reason is cooldown, condition or notReached.</summary>
+public sealed record UnusedSkill(string Skill, string Reason, int Cooldown, int Condition);
 
 public sealed record BattleSummary(
     IReadOnlyList<SourceSummary> Dealt,
@@ -90,7 +90,7 @@ public sealed record BattleSummary(
             .ToList();
         var unused = result.SkillBlocks
             .Where(b => players.Contains(b.UnitId) && !uses.ContainsKey(b.SkillId))
-            .Select(b => new UnusedSkill(b.SkillId, Reason(b), b.Cooldown, b.NoMp, b.Condition))
+            .Select(b => new UnusedSkill(b.SkillId, Reason(b), b.Cooldown, b.Condition))
             .ToList();
         return new BattleSummary(sources, received, deaths, unused);
     }
@@ -98,7 +98,7 @@ public sealed record BattleSummary(
     // The most frequent reason.
     private static string Reason(SkillBlockStats b)
     {
-        var most = Math.Max(b.Cooldown, Math.Max(b.NoMp, b.Condition));
-        return most == 0 ? "notReached" : most == b.NoMp ? "mp" : most == b.Condition ? "condition" : "cooldown";
+        var most = Math.Max(b.Cooldown, b.Condition);
+        return most == 0 ? "notReached" : most == b.Condition ? "condition" : "cooldown";
     }
 }

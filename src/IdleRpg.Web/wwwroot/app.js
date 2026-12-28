@@ -17,7 +17,7 @@ const STATUS = {
   phantasm: 'หลอน', curse: 'สาป', deathMark: 'หมาย', exposed: 'เปิด',
 };
 const REASON = {
-  mp: 'MP ไม่พอ', condition: 'เงื่อนไขไม่เข้า', cooldown: 'ติด cooldown', notReached: 'ไม่เคยถึงคิวใช้',
+  condition: 'เงื่อนไขไม่เข้า', cooldown: 'ติด cooldown', notReached: 'ไม่เคยถึงคิวใช้',
 };
 
 let board = { cols: 7, rows: 8, playerRows: 4 };
@@ -134,7 +134,6 @@ function drawUnit(unit) {
     ctx.fillStyle = '#f4f6f9';
     ctx.fillRect(x - width / 2, y - r - 14, width * Math.min(1, unit.shield / unit.maxHp), 3);
   }
-  if (unit.maxMp > 0) bar(x, y - r - 4, width, unit.mp / unit.maxMp, '#3b5bdb', 3);
 
   let i = 0;
   for (const [status, stacks] of unit.statuses) {

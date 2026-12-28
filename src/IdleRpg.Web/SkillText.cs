@@ -17,11 +17,6 @@ public static class SkillText
         if (skill.Kind == SkillKind.Active)
         {
             var use = new List<string> { $"cooldown {Seconds(skill.CooldownAt(level))}" };
-            if (skill.MpCost > 0)
-            {
-                use.Add($"MP {skill.MpCost}");
-            }
-
             if (skill.CastTimeMs > 0)
             {
                 use.Add($"ร่าย {Seconds(skill.CastTimeMs)}");
@@ -152,7 +147,7 @@ public static class SkillText
         var name = m.Stat switch
         {
             "armorBp" => "เกราะ", "magicResistBp" => "ต้านเวท", "pAtkBp" => "P.atk", "mAtkBp" => "M.atk",
-            "damageTakenBp" => "ดาเมจที่รับ", "maxMpBp" => "MP สูงสุด", "maxHpBp" => "HP สูงสุด",
+            "damageTakenBp" => "ดาเมจที่รับ", "maxHpBp" => "HP สูงสุด",
             "elementDamageBp" => "ดาเมจธาตุที่เลือก", "attackSpeedBp" => "ความเร็วตี", "skillSpeedBp" => "ความเร็วสกิล",
             "critChanceBp" => "โอกาสคริ", "critDamageBp" => "ดาเมจคริ",
             "statusResistBp" => "ต้านสถานะ", "freeAttackBp" => "โอกาสตีฟรี", "reflectBp" => "สะท้อนดาเมจ",

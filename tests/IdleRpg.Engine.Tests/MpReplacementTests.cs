@@ -28,7 +28,7 @@ public class MpReplacementTests
         new(
             new SkillDef(
                 id, id, SkillKind.Active, Array.Empty<SkillClassDef>(), 1, SkillCategory.SingleDamage,
-                NoteType.Attack, new[] { SkillTag.Spell }, cooldownMs, 0, 0, false,
+                NoteType.Attack, new[] { SkillTag.Spell }, cooldownMs, 0, false,
                 new TargetingDef(range, new ShapeDef(ShapeType.Single), affects, false), effects)
             {
                 Mobility = mobility,
@@ -99,7 +99,7 @@ public class MpReplacementTests
         var slam = new EquippedSkill(
             new SkillDef(
                 "slam", "slam", SkillKind.Active, Array.Empty<SkillClassDef>(), 1, SkillCategory.AoeDamage,
-                NoteType.Attack, new[] { SkillTag.Physical }, 10000, 0, 2000, true,
+                NoteType.Attack, new[] { SkillTag.Physical }, 10000, 2000, true,
                 new TargetingDef(10, new ShapeDef(ShapeType.Circle, Radius: 1), Affects.Enemies, true),
                 new[] { Damage(10000) }),
             1);

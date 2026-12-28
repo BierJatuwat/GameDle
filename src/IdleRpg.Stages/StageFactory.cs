@@ -102,7 +102,7 @@ public sealed class StageFactory
         new EquippedSkill(
             new SkillDef(
                 skill.Id, skill.Id, SkillKind.Active, Array.Empty<SkillClassDef>(), 1, null, null,
-                new[] { SkillTag.Physical }, skill.CooldownMs, 0, skill.CastTimeMs, skill.IsBig,
+                new[] { SkillTag.Physical }, skill.CooldownMs, skill.CastTimeMs, skill.IsBig,
                 skill.Targeting, skill.Effects),
             1, InitialCooldownMs: skill.InitialCooldownMs);
 }

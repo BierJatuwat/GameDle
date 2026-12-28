@@ -21,15 +21,12 @@ public class SorcererSkillTests
         {
             Skills = skills,
             Gauges = Array.Empty<EquippedGauge>(),
-            Stats = bare.Stats with { StatusPowerBp = 10_000, MaxMp = 200 },
+            Stats = bare.Stats with { StatusPowerBp = 10_000 },
         };
     }
 
-    private static UnitSpec Once(UnitSpec hero)
-    {
-        var cost = hero.Skills.Sum(s => s.Def.MpCost);
-        return hero with { Stats = hero.Stats with { MaxMp = cost, MpRegenBpPerSec = 0 } };
-    }
+    private static UnitSpec Once(UnitSpec hero) =>
+        hero with { Skills = hero.Skills.Select(s => s with { Def = s.Def with { CooldownMs = 600_000 } }).ToArray() };
 
     private static UnitSpec Person(HexCell cell, int hp = Huge, int intervalMs = 1_000_000) =>
         Dummy(cell, hp, intervalMs: intervalMs) with { Tags = new[] { UnitTag.Humanoid } };
