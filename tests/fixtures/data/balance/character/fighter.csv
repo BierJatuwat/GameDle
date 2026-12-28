@@ -84,6 +84,7 @@ whirlwind,damage,18000,2000,bp
 whirlwind,damage.hits,1,,flat
 whirlwind,capacity,18,,flat
 whirlwind,capacityPerRank,2,,flat
+whirlwind,form.damageScale,7500,,bp
 interceptor,statusResist,400,400,bp
 interceptor,intercept.cooldown,10000,,ms
 interceptor,capacity,0,,flat
@@ -183,6 +184,7 @@ charge,awake2.choice1.slow.chance,10000,0,bp
 charge,awake2.choice2.shield,500,,bp
 charge,awake2.choice2.shield.duration,4000,,ms
 charge,awake3.cooldownOnKill,5000,,bp
+charge,form.retreat,2,,flat
 crashing-leap,cooldown,12000,,ms
 crashing-leap,mp,9,,flat
 crashing-leap,castTime,0,,ms
@@ -203,6 +205,7 @@ crashing-leap,awake2.choice2.taunt.chance,10000,0,bp
 crashing-leap,awake3.stun.duration,1000,,ms
 crashing-leap,awake3.stun.value,0,,bp
 crashing-leap,awake3.stun.chance,10000,0,bp
+crashing-leap,form.retreat,3,,flat
 piercing-shot,cooldown,6000,,ms
 piercing-shot,mp,5,,flat
 piercing-shot,castTime,0,,ms
@@ -210,6 +213,10 @@ piercing-shot,capacity,12,,flat
 piercing-shot,capacityPerRank,2,,flat
 piercing-shot,damage,11000,1300,bp
 piercing-shot,damage.hits,1,,flat
+piercing-shot,awake1.armorPierceBp,2500,,bp
+piercing-shot,awake2.choice2.firstHit,5000,,bp
+piercing-shot,awake3.refund,5000,,bp
+piercing-shot,awake3.targets,3,,flat
 arrow-rain,cooldown,8000,,ms
 arrow-rain,mp,8,,flat
 arrow-rain,castTime,0,,ms
@@ -217,3 +224,11 @@ arrow-rain,capacity,18,,flat
 arrow-rain,capacityPerRank,2,,flat
 arrow-rain,damage,18000,2000,bp
 arrow-rain,damage.hits,1,,flat
+arrow-rain,awake1.slow.duration,2000,,ms
+arrow-rain,awake1.slow.value,3000,,bp
+arrow-rain,awake1.slow.chance,10000,0,bp
+arrow-rain,awake2.choice2.area.duration,3000,,ms
+arrow-rain,awake2.choice2.area.interval,1000,,ms
+arrow-rain,awake2.choice2.area.damage,3000,0,bp
+arrow-rain,awake2.choice2.area.damage.hits,1,,flat
+arrow-rain,awake3.bonus,3000,,bp

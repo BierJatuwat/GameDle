@@ -45,7 +45,6 @@
     "order": 150,
     "name": "Riposte",
     "kind": "active",
-    "weapon": "melee",
     "classes": [
       { "class": "Fighter", "unlockLevel": 3, "requires": [{"skill": "challenge", "level": 3}] },
       { "class": "Rogue", "unlockLevel": 3, "requires": [{"skill": "light-feet", "level": 3}] }
@@ -60,6 +59,9 @@
     "mpCost": { "$bal": "mp" },
     "castTimeMs": { "$bal": "castTime" },
     "isBig": false,
+    "forms": [
+      {"group": "ranged", "name": "Counter Shot" }
+    ],
     "targeting": { "range": 0, "shape": {"type": "single"}, "affects": "self" },
     "effects": [
       {

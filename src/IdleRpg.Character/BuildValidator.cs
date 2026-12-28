@@ -43,7 +43,6 @@ public static class BuildErrorCodes
     public const string StatNegative = "STAT_NEGATIVE";
     public const string CharacterLevelInvalid = "CHARACTER_LEVEL_INVALID";
     public const string UnknownWeapon = "UNKNOWN_WEAPON";
-    public const string WeaponMismatch = "WEAPON_MISMATCH";
 }
 
 /// <summary>The one set of build rules, for the UI and the server alike. Returns every problem.</summary>
@@ -279,7 +278,7 @@ public sealed class BuildValidator
 
             // Only a skill equipped high enough to use the choice needs it made.
             var choice = skill.Awakes.FirstOrDefault(a => a.Choices.Count > 0);
-            if (choice is not null && EquippedRank(build, id, level) >= choice.Tier && !build.AwakeChoices.ContainsKey(id))
+            if (choice is { DefaultsToFirst: false } && EquippedRank(build, id, level) >= choice.Tier && !build.AwakeChoices.ContainsKey(id))
             {
                 add(BuildErrorCodes.AwakeChoiceMissing, $"'{id}' needs its tier {choice.Tier} awake chosen", id);
             }
@@ -380,16 +379,6 @@ public sealed class BuildValidator
         {
             add(BuildErrorCodes.UnknownWeapon, $"there is no weapon '{id}'", null);
             return;
-        }
-
-        // Such a skill can be learned; it cannot be equipped.
-        foreach (var skill in build.Loadout.Select(l => Find(l.SkillId)).Where(s => s is not null).Distinct())
-        {
-            if (!WeaponRules.Fits(skill!, weapon))
-            {
-                add(BuildErrorCodes.WeaponMismatch,
-                    $"'{skill!.Id}' cannot be used with {weapon?.Id ?? "the class weapon"}", skill.Id);
-            }
         }
     }
 

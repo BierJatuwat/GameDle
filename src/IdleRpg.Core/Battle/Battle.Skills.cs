@@ -295,6 +295,12 @@ internal sealed partial class Battle
             targets = new[] { targets[0], twin };
         }
 
+        // "The first one hit" of a line is the nearest.
+        var lead = skill.Def.Trait(SkillTrait.FirstHitBonus) is null
+            ? null
+            : targets.OrderBy(t => t.Cell.DistanceTo(unit.Cell)).ThenBy(t => t.Id).FirstOrDefault();
+        var struck = 0;
+
         // Targets in id order; all of one target's effects before the next target.
         // A jump that was stopped on the way loses the rest of the cast.
         for (var index = 0; index < targets.Count && !action.Intercepted; index++)
@@ -305,6 +311,7 @@ internal sealed partial class Battle
                 TargetIndex = target == twin ? 0 : index,
                 TargetCount = twin is null ? targets.Count : 1,
                 ScaleBp = target == twin ? action.TwinBp : Bp.One,
+                BonusBp = BonusAgainst(skill.Def, target, lead),
             };
             foreach (var (effect, handler) in perTarget)
             {
@@ -315,6 +322,8 @@ internal sealed partial class Battle
 
                 handler.Apply(context, effect);
             }
+
+            struck += context.Struck ? 1 : 0;
 
             if (!context.Missed && skill.Def.Trait(SkillTrait.InterruptsBig) is not null
                 && target.Casting?.Skill.Def.IsBig == true)
@@ -332,6 +341,17 @@ internal sealed partial class Battle
         if (skill.Def.Trait(SkillTrait.Cleanse) is { } cleanse)
         {
             Cleanse(unit, cleanse.Value);
+        }
+
+        if (skill.Def.Trait(SkillTrait.RefundMpOnHits) is { } refund && struck >= refund.Count)
+        {
+            ChangeMp(unit, Math.Min(unit.MaxMp, unit.Mp + (int)Bp.Mul(skill.Def.MpCost, refund.Value)));
+        }
+
+        if (skill.Def.Trait(SkillTrait.ResetCooldownOnKill) is not null
+            && targets.Any(t => t.Side != unit.Side && t.Hp <= 0))
+        {
+            ResetCooldown(unit, skill.Def.Id);
         }
 
         Echo(unit, skill);
@@ -354,6 +374,18 @@ internal sealed partial class Battle
         }
 
         AfterSkill(unit, skill.Def);
+    }
+
+    private static int BonusAgainst(SkillDef skill, BattleUnit target, BattleUnit? lead)
+    {
+        var bonus = target == lead ? skill.Trait(SkillTrait.FirstHitBonus)!.Value : 0;
+        if (skill.Trait(SkillTrait.BonusVsStatused) is { } marked
+            && (target.Statuses.Count > 0 || target.OverTimes.Any(o => o.Status is not null)))
+        {
+            bonus += marked.Value;
+        }
+
+        return bonus;
     }
 
     private static int IndexOfSkill(BattleUnit unit, EquippedSkill skill)
@@ -703,8 +735,15 @@ internal sealed partial class Battle
     /// The wanted cell is directly behind the target (JumpBehind) or any neighbor of the farthest
     /// enemy (JumpToFarthest); if taken, the free neighbor of the target closest to it.
     /// </summary>
-    internal (HexCell Cell, BattleUnit Target)? JumpDestination(BattleUnit caster, BattleUnit target, DisplaceMode mode)
+    internal (HexCell Cell, BattleUnit Target)? JumpDestination(
+        BattleUnit caster, BattleUnit target, DisplaceEffect jump)
     {
+        var mode = jump.Mode;
+        if (mode == DisplaceMode.EmergeBehind)
+        {
+            return EmergeDestination(caster, target, jump.MinDistance, jump.Distance);
+        }
+
         HexCell wanted;
         if (mode == DisplaceMode.JumpToFarthest)
         {
@@ -739,7 +778,7 @@ internal sealed partial class Battle
         for (var direction = 0; direction < HexCell.DirectionCount; direction++)
         {
             var cell = target.Cell.Neighbor(direction);
-            if (((_board.IsFree(cell) && !Barred(caster, cell)) || (stay && cell == caster.Cell)) && (best is null || cell.DistanceTo(wanted) < best.Value.DistanceTo(wanted)))
+            if (((_board.IsFree(cell) && !Barred(caster, cell) && !caster.Rooted) || (stay && cell == caster.Cell)) && (best is null || cell.DistanceTo(wanted) < best.Value.DistanceTo(wanted)))
             {
                 best = cell;
             }
@@ -748,9 +787,35 @@ internal sealed partial class Battle
         return best is { } found ? (found, target) : null;
     }
 
-    internal void Jump(BattleUnit caster, BattleUnit target, DisplaceMode mode)
+    /// <summary>
+    /// A cell from min to max away from the target with no enemy beside it: nearest to the cell that
+    /// far behind the target, then nearest to the caster. Staying put counts when it qualifies.
+    /// </summary>
+    private (HexCell Cell, BattleUnit Target)? EmergeDestination(
+        BattleUnit caster, BattleUnit target, int min, int max)
     {
-        if (JumpDestination(caster, target, mode) is not { } destination)
+        var behind = target.Cell;
+        for (var i = 0; i < min; i++)
+        {
+            behind = behind.Neighbor((target.Facing + HexCell.DirectionCount / 2) % HexCell.DirectionCount);
+        }
+
+        var found = _board.Cells()
+            .Where(c => (c == caster.Cell || (!caster.Rooted && _board.IsFree(c) && !Barred(caster, c)))
+                && c.DistanceTo(target.Cell) >= min && c.DistanceTo(target.Cell) <= max
+                && AdjacentEnemies(caster, c) == 0)
+            .OrderBy(c => c.DistanceTo(behind))
+            .ThenBy(c => c.DistanceTo(caster.Cell))
+            .ThenBy(c => c.Row)
+            .ThenBy(c => c.Col)
+            .Take(1)
+            .ToList();
+        return found.Count == 0 ? null : (found[0], target);
+    }
+
+    internal void Jump(BattleUnit caster, BattleUnit target, DisplaceEffect jump)
+    {
+        if (JumpDestination(caster, target, jump) is not { } destination)
         {
             return;
         }

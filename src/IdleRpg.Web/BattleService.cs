@@ -15,6 +15,12 @@ public sealed record BattleResponse(
 {
     /// <summary>The character's weapon id, null for its class's own.</summary>
     public string? Weapon { get; init; }
+
+    /// <summary>The names the build's skills go by with its weapon, where they differ.</summary>
+    public IReadOnlyDictionary<string, string> FormNames { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>Skills that strike back on their own, so their hits come with no cast.</summary>
+    public IReadOnlyList<string> Counters { get; init; } = Array.Empty<string>();
 }
 
 /// <summary>Runs one fight for the page. The page only ever draws what the events say.</summary>
@@ -43,6 +49,15 @@ public sealed class BattleService
     public IReadOnlyList<StagePreset> Presets => _data.Stage.Presets;
 
     public IReadOnlyList<CompanionDef> Companions => _data.Companions.Types;
+
+    private IReadOnlyDictionary<string, string> FormNames(CharacterBuild build)
+    {
+        var group = WeaponRules.Group(WeaponRules.Held(_data.Weapons, build));
+        return _data.Skills
+            .Select(s => (s.Id, Form: s.Forms.FirstOrDefault(f => f.Group == group)))
+            .Where(s => s.Form is not null)
+            .ToDictionary(s => s.Id, s => s.Form!.Name);
+    }
 
     /// <summary>Skill ids to their English names.</summary>
     public IReadOnlyDictionary<string, string> SkillNames =>
@@ -78,6 +93,10 @@ public sealed class BattleService
             result.Events.Select(EventJson.Write).ToList(), BattleSummary.From(result))
         {
             Weapon = build.Build.Weapon,
+            FormNames = FormNames(build.Build),
+            Counters = party[0].Skills.Where(s => s.Def.Effects.Any(e => e is TriggerEffect { On: "meleeEvade" }))
+                .Select(s => s.Def.Id)
+                .ToList(),
         };
     }
 

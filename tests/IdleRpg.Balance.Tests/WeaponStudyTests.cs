@@ -10,20 +10,21 @@ public class WeaponStudyTests
     private static readonly GameData Data = GameData.Load(TestPaths.Data);
 
     [Fact]
-    public void A_random_build_has_no_bow_and_equips_no_bow_skill()
+    public void A_random_build_has_no_bow_and_equips_skills_written_for_either_weapon()
     {
         var generator = new BuildGenerator(Data);
+        var equipped = new HashSet<string>(StringComparer.Ordinal);
         for (var seed = 1UL; seed <= 40; seed++)
         {
             var rng = new Pcg32(seed, 1);
             var build = generator.Build(rng, "r", BuildGenerator.History(rng, (ClassId.Rogue, 5)));
 
             Assert.Null(build.Weapon);
-            Assert.DoesNotContain(build.Loadout, l => Def(l.SkillId).Weapon == SkillWeapon.Ranged);
-
-            var archer = generator.WithStyle(rng, build with { Weapon = "bow" }, LoadoutStyle.Mixed);
-            Assert.DoesNotContain(archer.Loadout, l => Def(l.SkillId).Weapon == SkillWeapon.Melee);
+            equipped.UnionWith(build.Loadout.Select(l => l.SkillId));
         }
+
+        Assert.Contains(equipped, id => Def(id).Forms.Any(f => f.Group == WeaponGroups.Melee));
+        Assert.Contains(equipped, id => Def(id).Forms.Any(f => f.Group == "ranged"));
     }
 
     [Fact]

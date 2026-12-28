@@ -110,7 +110,7 @@ internal sealed partial class Battle
         }
 
         unit.Target = next;
-        if (unit.Cell.DistanceTo(next.Cell) <= 1)
+        if (unit.Rooted || unit.Cell.DistanceTo(next.Cell) <= 1)
         {
             return;
         }

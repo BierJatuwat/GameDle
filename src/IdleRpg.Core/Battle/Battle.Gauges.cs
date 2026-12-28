@@ -209,6 +209,9 @@ internal sealed partial class Battle
 
     private sealed class GaugeAction
     {
+        /// <summary>A critical hit has already cut the cooldown this cast.</summary>
+        public bool CooldownCut { get; set; }
+
         public GaugeAction(BattleUnit unit, bool countsHits = true)
         {
             Unit = unit;

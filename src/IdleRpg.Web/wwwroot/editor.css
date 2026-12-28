@@ -135,6 +135,15 @@ button.pick.chosen { border-color: var(--success); }
 .awakes button { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px; text-align: left; padding: 8px; background: var(--lowest); font-weight: 400; font-size: 12px; }
 .awakes button.chosen { background: #282f4f; border-color: #b9c4fd; }
 
+.forms { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.forms > div { border: 1px solid var(--line); border-radius: 6px; padding: 8px; font-size: 12px; background: var(--lowest); }
+.forms > div.held { border-color: #b9c4fd; }
+.forms h4 { margin: 0 0 4px; font-size: 12px; }
+.forms p { margin: 2px 0; }
+.aim { display: block; margin: 4px auto; max-width: 100%; height: auto; }
+.aim .hit { fill: #74c0fc; }
+.aim .self { fill: #ffd43b; }
+
 .entry { border: 1px solid var(--line); border-radius: 6px; padding: 8px; font-size: 13px; background: var(--container); }
 .entry.bad { border-color: var(--error); }
 .entry[draggable="true"] { cursor: grab; }
@@ -174,5 +183,3 @@ dialog form > div { display: flex; justify-content: flex-end; gap: 8px; }
 .ranks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
 .ranks button { min-width: 32px; }
 .card .room { font-size: 12px; }
-.card.unfit { opacity: .6; border-style: dashed; }
-.unfit-note { color: var(--error); font-size: 12px; }

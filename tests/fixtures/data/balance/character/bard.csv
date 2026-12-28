@@ -80,6 +80,7 @@ blade-dance,shieldPerHit,1500,,flat
 blade-dance,shieldPerHit.duration,4000,,ms
 blade-dance,capacity,18,,flat
 blade-dance,capacityPerRank,2,,flat
+blade-dance,form.damageScale,7500,,bp
 phantasmal-killer,cooldown,10000,,ms
 phantasmal-killer,mp,15,,flat
 phantasmal-killer,castTime,0,,ms

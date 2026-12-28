@@ -104,7 +104,12 @@ internal sealed partial class Battle
             return;
         }
 
-        Jump(unit, next, DisplaceMode.JumpBehind);
+        // A skill that strikes from where it stands does not go over to the next one either.
+        if (skill.Def.Effects.OfType<DisplaceEffect>().FirstOrDefault(d => DisplaceHandler.IsJump(d.Mode)) is { } jump)
+        {
+            Jump(unit, next, jump);
+        }
+
         if (unit.Cell.DistanceTo(next.Cell) > skill.Def.Targeting!.Range)
         {
             return;

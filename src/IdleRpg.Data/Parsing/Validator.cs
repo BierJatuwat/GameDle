@@ -16,6 +16,58 @@ internal static class Validator
         }
     }
 
+    /// <summary>A form belongs to a group some weapon is in, and every change of aim covers it.</summary>
+    public static void ValidateForms(
+        IReadOnlyList<SkillDef>? skills, IReadOnlyList<WeaponDef>? weapons, List<DataError> errors)
+    {
+        if (skills == null || weapons == null)
+        {
+            return;
+        }
+
+        const string file = "skills";
+        var groups = weapons.Select(w => w.Group).Append(WeaponGroups.Melee).ToList();
+        foreach (var skill in skills)
+        {
+            foreach (var form in skill.Forms)
+            {
+                if (!groups.Contains(form.Group))
+                {
+                    errors.Add(new DataError(file, skill.Id, "forms", $"no weapon is in the group '{form.Group}'"));
+                }
+
+                if (form.Mobility != null && skill.Mobility == null)
+                {
+                    errors.Add(new DataError(file, skill.Id, "forms", "only a mobility skill has a form that moves"));
+                }
+            }
+
+            foreach (var repeated in skill.Forms.GroupBy(f => f.Group).Where(g => g.Count() > 1))
+            {
+                errors.Add(new DataError(file, skill.Id, "forms", $"group '{repeated.Key}' is listed twice"));
+            }
+
+            foreach (var patch in skill.Awakes.SelectMany(a => a.Patch == null ? a.Choices : new[] { a.Patch }))
+            {
+                var covered = patch.FormTargeting.Select(f => f.Group).ToList();
+                foreach (var group in covered.Where(g => skill.Forms.All(f => f.Group != g)))
+                {
+                    errors.Add(new DataError(file, skill.Id, "awakes", $"the skill has no '{group}' form"));
+                }
+
+                // A form that aims its own way needs to be told how an awake re-aims it.
+                if (patch.Targeting != null)
+                {
+                    foreach (var form in skill.Forms.Where(f => f.Targeting != null && !covered.Contains(f.Group)))
+                    {
+                        errors.Add(new DataError(
+                            file, skill.Id, "awakes", $"a change of aim needs one for the '{form.Group}' form"));
+                    }
+                }
+            }
+        }
+    }
+
     public static void ValidateTiers(ClassTiers? tiers, List<DataError> errors)
     {
         if (tiers == null)

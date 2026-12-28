@@ -4,7 +4,7 @@ using IdleRpg.Sim;
 
 namespace IdleRpg.Tests;
 
-/// <summary>Task 26: builds that spend their points toward a style, and random builds without a bow.</summary>
+/// <summary>Task 26: builds that spend their points toward a style, and random builds with any skill.</summary>
 public class PlannedStyleTests
 {
     private static readonly GameData Data = GameData.Load(TestPaths.Data);
@@ -28,18 +28,20 @@ public class PlannedStyleTests
     }
 
     [Fact]
-    public void A_build_without_a_bow_puts_no_point_into_a_bow_skill()
+    public void A_random_build_spends_on_skills_written_for_either_weapon()
     {
         var generator = new BuildGenerator(Data);
+        var spent = new HashSet<string>(StringComparer.Ordinal);
         for (var seed = 1UL; seed <= 60; seed++)
         {
             var rng = new Pcg32(seed, 2);
             var classId = new[] { ClassId.Fighter, ClassId.Rogue, ClassId.Bard }[(int)(seed % 3)];
             var build = generator.Build(rng, "r", BuildGenerator.History(rng, (classId, 10)));
-
-            Assert.DoesNotContain(build.SpentPoints!, p => Def(p.SkillId).Weapon == SkillWeapon.Ranged);
-            Assert.DoesNotContain(build.MagicalSecrets, id => Def(id).Weapon == SkillWeapon.Ranged);
+            spent.UnionWith(build.SpentPoints!.Select(p => p.SkillId));
         }
+
+        Assert.Contains(spent, id => Def(id).Forms.Any(f => f.Group == WeaponGroups.Melee));
+        Assert.Contains(spent, id => Def(id).Forms.Any(f => f.Group == "ranged"));
     }
 
     [Fact]

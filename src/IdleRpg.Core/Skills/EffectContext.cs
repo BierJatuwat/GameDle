@@ -38,6 +38,12 @@ public sealed class EffectContext
     /// <summary>Every hit so far missed; later effects on the target are then skipped.</summary>
     public bool Missed => _misses > 0 && _hits == 0;
 
+    /// <summary>Whether any strike of this cast landed on the target.</summary>
+    internal bool Struck => _hits > 0;
+
+    /// <summary>Added to the damage of each strike on this target.</summary>
+    internal int BonusBp { get; init; }
+
     /// <summary>One hit on the current target.</summary>
     public void Strike(AtkType atk, int skillBp, bool neverMiss = false, int damageDealtBp = 0, int hit = 0)
     {
@@ -48,7 +54,7 @@ public sealed class EffectContext
         }
 
         if (_battle.Strike(
-            _caster, _target, atk, Scaled(skillBp), SourceId, neverMiss, damageDealtBp + Skill.SynergyBp, Skill.Def, hit))
+            _caster, _target, atk, Scaled(skillBp), SourceId, neverMiss, damageDealtBp + Skill.SynergyBp + BonusBp, Skill.Def, hit))
         {
             _hits++;
         }
@@ -182,9 +188,9 @@ public sealed class EffectContext
 
     public void Push(int distance, bool pull) => _battle.Push(_caster, _target, distance, pull);
 
-    public bool CanJump(DisplaceMode mode) => _battle.JumpDestination(_caster, _target, mode) is not null;
+    public bool CanJump(DisplaceEffect jump) => _battle.JumpDestination(_caster, _target, jump) is not null;
 
-    public void Jump(DisplaceMode mode) => _battle.Jump(_caster, _target, mode);
+    public void Jump(DisplaceEffect jump) => _battle.Jump(_caster, _target, jump);
 
     public void Interrupt() => _battle.CancelCast(_target, CastInterruptReason.Interrupted);
 

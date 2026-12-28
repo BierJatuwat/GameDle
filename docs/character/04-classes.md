@@ -507,11 +507,31 @@ build ถืออาวุธเดิมของคลาส หรือเ�
 | stat | P.atk ต่อจุดมาจาก DEX แทน STR ในอัตราเดียวกัน |
 | มีศัตรูติดตัว | การตีโดยตรงแบบ `P` แรงลง 20% |
 
-สกิลที่ใช้กับอาวุธที่ถือไม่ได้ เรียนได้แต่ใส่ไม่ได้ (`WEAPON_MISMATCH`)
+ทุกสกิลใช้ได้กับทุกอาวุธ สกิลเดียวกันออกท่าต่างกันตามอาวุธ (งาน 27) อาวุธเดิมของทุกคลาสนับเป็น `melee` ธนูเป็น `ranged`
+เลเวล ความจุ MP cooldown tree synergy upcast และ awake ใช้ร่วมกันทุกท่า awake ที่เปลี่ยนการเล็งกำหนดแยกต่อท่า
 
-- `melee` (อาวุธเดิมเท่านั้น): Cleave, Shield Bash, Whirlwind, Charge, Crashing Leap, Earthshaker, Riposte, Backstab, Shadow Step, Knock Out, Blade Flourish, Blade Dance
 - ใช้ระยะของอาวุธ: Power Strike, Execute, Sunder Armor, Thousand Cuts, Rampage, Cut Throat, Assassinate, Death Strike, Grand Finale
-- `ranged` (ธนูเท่านั้น): สกิลในตารางนี้ ยังไม่มี awake ความจุต่อขั้น +2
+
+### ท่าธนูของสกิลประชิด
+| สกิล | ชื่อท่า | การเล็งและผล | ดาเมจ | awake ที่เล็งต่างออกไป |
+|---|---|---|---|---|
+| Cleave | Fan Shot | กรวยลึก 3 | 100% | 2: วง 1 ระยะ 4 |
+| Shield Bash | Concussion Shot | 1 เป้า ระยะ 4 | 100% | |
+| Whirlwind | Ring Volley | วง 2 รอบตัว | 75% | |
+| Earthshaker | Giant Arrow | เส้น 6 | 100% | |
+| Riposte | Counter Shot | หลบเพิ่มและสวนตัวที่ตีประชิดพลาด | 100% | |
+| Charge | Running Shot | ยิงเส้น 4 แล้วถอยได้ถึง 2 ช่อง | 100% | 1: เส้น 5 |
+| Crashing Leap | Vault Volley | ถอยได้ถึง 3 ช่อง แล้วยิงวง 1 ระยะ 4 | 100% | 2: วง 2 |
+| Backstab | Weak Point Shot | 1 เป้า ระยะ 4 ไม่กระโดด | 100% | |
+| Shadow Step | Shadow Shot | โผล่หลังเป้าไกลสุด ห่าง 3–4 ช่อง แล้วยิง | 100% | |
+| Knock Out | Sleep Arrow | 1 เป้า ระยะ 4 | – | |
+| Blade Flourish | Trick Shot | 1 เป้า ระยะ 4 | 100% | 2: กรวยลึก 3 / ระยะ 6 ไม่กระโดด |
+| Blade Dance | Arrow Dance | วง 2 รอบตัว | 75% | |
+
+การถอยของ Running Shot และ Vault Volley ใช้กฎช่องปลอดภัยของท่าหลบ ไม่ลงในพื้นที่อันตราย ไม่มีช่องที่ดีกว่าให้ยิงจากที่เดิม
+
+### สกิลธนูและท่าประชิด
+ความจุต่อขั้น +2
 
 | คลาส (level) | สกิล | ต้องมี | ผลที่ Lv1 | ต่อเลเวล | cooldown / MP | ความจุ |
 |---|---|---|---|---|---|---|
@@ -519,3 +539,10 @@ build ถืออาวุธเดิมของคลาส หรือเ�
 | Fighter 4 | Arrow Rain | Piercing Shot 3 | วง 1 ระยะ 4 โดน 324% P.atk | +36% | 8 / 8 | 18 |
 | Rogue 2 | Quick Shot | Cut Throat 3 | 1 เป้า 2 ลูก ลูกละ 55% P.atk | +7% ต่อลูก | 3 / 2 | 9 |
 | Rogue 4 | Pinning Shot | Quick Shot 3 | 1 เป้า 130% P.atk และช้าลง 30% 3 วิ | +15% | 8 / 6 | 14 |
+
+| สกิล | ท่าประชิด | awake 1 | awake 2 (เลือก 1) | awake 3 |
+|---|---|---|---|---|
+| Piercing Shot | Piercing Thrust: เส้น 2 | ทะลุเกราะ 25% | เส้นยาวขึ้น 1 ช่อง / ตัวแรกที่โดนแรงขึ้น 50% | โดน 3 ตัวขึ้นไป คืน MP ครึ่งหนึ่ง |
+| Arrow Rain | Blade Flurry: วง 1 รอบเป้าที่ติดตัว | ช้าลง 30% 2 วิ | วง 2 / พื้นที่ดาเมจ 30% P.atk ทุก 1 วิ นาน 3 วิ | ศัตรูที่ติดสถานะโดนแรงขึ้น 30% |
+| Quick Shot | Quick Stab: แทง 2 ครั้ง ระยะ 1 | คริแล้วลด cooldown 1 วิ | 3 ครั้ง ครั้งละ 75% / ติดพิษ 1 ชั้น | ฆ่าได้แล้วใช้ซ้ำได้ทันที |
+| Pinning Shot | Leg Stab: 1 เป้า ระยะ 1 | ช้าลงนานขึ้น 2 วิ | ตรึง 1.5 วิ / หลบได้น้อยลง 20% | ขัดท่าใหญ่ |

@@ -6,6 +6,9 @@ namespace IdleRpg.Core;
 /// <summary>A behavior the engine knows by name, for what a plain effect cannot express.</summary>
 public sealed record SkillTrait(string Name, int Value = 0, int Radius = 0)
 {
+    /// <summary>How many of something the trait asks for before it pays.</summary>
+    public int Count { get; init; }
+
     public const string ResetCooldownOnCrit = "resetCooldownOnCrit";
     public const string GaugePerTarget = "gaugePerTarget";
     public const string InterruptsBig = "interruptsBig";
@@ -52,6 +55,13 @@ public sealed record SkillTrait(string Name, int Value = 0, int Radius = 0)
     public const string ShieldToHeal = "shieldToHeal";
     public const string CastBeforeBigHit = "castBeforeBigHit";
 
+    // Awakes of the skills with two forms.
+    public const string FirstHitBonus = "firstHitBonusBp";
+    public const string RefundMpOnHits = "refundMpOnHits";
+    public const string BonusVsStatused = "bonusVsStatusedBp";
+    public const string CooldownCutOnCrit = "cooldownCutOnCritMs";
+    public const string ResetCooldownOnKill = "resetCooldownOnKill";
+
     // Mobility skills.
     public const string CarryAllies = "carryAllies";
     public const string ResetOnNextHitKill = "resetOnNextHitKill";
@@ -75,6 +85,7 @@ public sealed record SkillTrait(string Name, int Value = 0, int Radius = 0)
         PullInstead, FreeOnCharge, FreeOnEvade, GlowNote, ShieldToHeal,
         CarryAllies, ResetOnNextHitKill, CooldownOnKill, RefundMpOnDodge, PushAtOrigin, SelfShare, GainCharge,
         DazeAtOrigin, NextSpell,
+        FirstHitBonus, RefundMpOnHits, BonusVsStatused, CooldownCutOnCrit, ResetCooldownOnKill,
     };
 }
 
@@ -89,6 +100,9 @@ public sealed record AwakePatch
     public IReadOnlyList<SkillTrait> Traits { get; init; } = Array.Empty<SkillTrait>();
 
     public TargetingDef? Targeting { get; init; }
+
+    /// <summary>The same change of aim in each other form of the skill.</summary>
+    public IReadOnlyList<FormTargeting> FormTargeting { get; init; } = Array.Empty<FormTargeting>();
 
     public SkillCategory? Category { get; init; }
 
@@ -109,4 +123,11 @@ public sealed record AwakePatch
 }
 
 /// <summary>Either one patch, or Choices the player picks one of.</summary>
-public sealed record AwakeDef(int Tier, AwakePatch? Patch, IReadOnlyList<AwakePatch> Choices);
+public sealed record AwakeDef(int Tier, AwakePatch? Patch, IReadOnlyList<AwakePatch> Choices)
+{
+    /// <summary>
+    /// A build that names no choice gets the first. Set where a choice was added to a skill that saved
+    /// builds may already carry.
+    /// </summary>
+    public bool DefaultsToFirst { get; init; }
+}

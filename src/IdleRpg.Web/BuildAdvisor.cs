@@ -21,9 +21,18 @@ public sealed record SkillReport(
 {
     public required SkillCapacity Capacity { get; init; }
 
-    /// <summary>Why it cannot be equipped with the weapon held, null when it can.</summary>
-    public string? Unusable { get; init; }
+    /// <summary>Its name with the weapon held.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>One for each weapon group, for a skill that comes out differently; else empty.</summary>
+    public IReadOnlyList<FormReport> Forms { get; init; } = Array.Empty<FormReport>();
 }
+
+/// <summary>A cell of an aim, in axial steps from the one using the skill, who faces east.</summary>
+public sealed record AimCell(int Q, int R);
+
+public sealed record FormReport(
+    string Group, string Name, string Text, int Range, IReadOnlyList<AimCell> Cells, bool Held);
 
 public sealed record ClassReport(
     ClassId Id, int Level, int Tier, int Points, int Spent, int SubclassSlots, IReadOnlyList<string> Subclasses);
@@ -185,8 +194,9 @@ public sealed class BuildAdvisor
         var valid = choiceAwake is null || choice is null || (choice >= 0 && choice < choiceAwake.Choices.Count);
 
         var weapon = WeaponRules.Held(_data.Weapons, build);
-        string Text(int at) => SkillText.Describe(
-            WeaponRules.Reach(Awakening.Apply(skill, at, valid ? choice : null, awakeLevels), weapon), at);
+        SkillDef Held(int at, int? picked, WeaponDef? with) => WeaponRules.Reach(
+            WeaponRules.Resolve(skill, with, at, picked, awakeLevels), with);
+        string Text(int at) => SkillText.Describe(Held(at, valid ? choice : null, weapon), at);
 
         // Each choice as it would read at the level that opens it, or the current one if higher.
         var choices = choiceAwake is null
@@ -195,7 +205,23 @@ public sealed class BuildAdvisor
                 .Select(i =>
                 {
                     var at = Math.Max(level, awakeLevels[choiceAwake.Tier - 1]);
-                    return SkillText.Describe(Awakening.Apply(skill, at, i, awakeLevels), at);
+                    return SkillText.Describe(Held(at, i, weapon), at);
+                })
+                .ToList();
+
+        var shown = Math.Max(1, level);
+        var forms = skill.Forms.Count == 0
+            ? new List<FormReport>()
+            : _data.Weapons.Select(w => w.Group).Prepend(WeaponGroups.Melee).Distinct()
+                .Select(group =>
+                {
+                    var with = group == WeaponRules.Group(weapon)
+                        ? weapon
+                        : _data.Weapons.FirstOrDefault(w => w.Group == group);
+                    var formed = Held(shown, valid ? choice : null, with);
+                    return new FormReport(
+                        group, formed.Name, SkillText.Describe(formed, shown), formed.Targeting?.Range ?? 0,
+                        Aim(formed.Targeting), group == WeaponRules.Group(weapon));
                 })
                 .ToList();
 
@@ -216,9 +242,36 @@ public sealed class BuildAdvisor
             choiceAwake is not null && level >= awakeLevels[choiceAwake.Tier - 1])
         {
             Capacity = Cost(build, skill),
-            Unusable = WeaponRules.Fits(skill, weapon) ? null
-                : skill.Weapon == SkillWeapon.Ranged ? "ต้องถือธนู" : "ใช้กับธนูไม่ได้ (สกิลประชิด)",
+            Name = Held(shown, null, weapon).Name,
+            Forms = forms,
         };
+    }
+
+    // The cells a cast covers on open ground, drawn by the engine's own shapes.
+    private static IReadOnlyList<AimCell> Aim(TargetingDef? targeting)
+    {
+        if (targeting is null || targeting.Affects == Affects.Self)
+        {
+            return Array.Empty<AimCell>();
+        }
+
+        var board = new Board(25, 25);
+        var from = HexCell.FromOffset(12, 12);
+        var away = from;
+        for (var i = 0; i < targeting.Range; i++)
+        {
+            away = away.Neighbor(0);
+        }
+
+        var shape = targeting.Shape;
+        var cells = shape.Type switch
+        {
+            ShapeType.Line => HexShapes.Line(board, from, 0, shape.Length),
+            ShapeType.Cone => HexShapes.Cone(board, from, 0, shape.Depth),
+            ShapeType.Circle => HexShapes.Circle(board, away, shape.Radius),
+            _ => HexShapes.Single(board, away),
+        };
+        return cells.Where(c => c != from).Select(c => new AimCell(c.Q - from.Q, c.R - from.R)).ToList();
     }
 
     // Why one more point from this class is not allowed, or nothing when it is.

@@ -44,19 +44,30 @@ public sealed partial class Balance
                         return _generator.WithStats(build, options.CharacterLevels[level], new[] { choice.Stat });
                     }).ToList();
                     var stages = new int[builds.Count, presets.Count];
+                    var used = new HashSet<string>[builds.Count];
                     Parallel.For(0, builds.Count, new ParallelOptions { MaxDegreeOfParallelism = options.Threads }, i =>
                     {
                         var party = _units.CreateParty(builds[i], builds[i].StartCell!.Value);
+                        used[i] = new HashSet<string>(StringComparer.Ordinal);
                         for (var p = 0; p < presets.Count; p++)
                         {
                             stages[i, p] = MaxStage(options, party, presets[p]);
+                            // One fight at the edge of what it can do shows what it reaches for.
+                            var fight = Fight(party, presets[p], Math.Max(1, stages[i, p]), options.Seed);
+                            used[i].UnionWith(fight.Events.OfType<CastEvent>()
+                                .Where(e => e.UnitId == 1 && builds[i].Loadout.Any(l => l.SkillId == e.SkillId))
+                                .Select(e => e.SkillId));
                         }
                     });
+                    var skills = used.SelectMany(u => u).Distinct().Count();
                     for (var p = 0; p < presets.Count; p++)
                     {
                         yield return new StudyRow(
                             $"{WeaponStudy}-L{level}", $"{classId}:{choice.Name}:{presets[p]}", builds.Count,
-                            Mean(Enumerable.Range(0, builds.Count).Select(i => stages[i, p])));
+                            Mean(Enumerable.Range(0, builds.Count).Select(i => stages[i, p])))
+                        {
+                            SkillsUsed = skills,
+                        };
                     }
                 }
             }

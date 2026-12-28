@@ -2,6 +2,7 @@
   {
     "id": "bow",
     "name": "Bow",
+    "group": "ranged",
     "twoHanded": true,
     "attackRange": { "$bal": "range" },
     "basicAttackAtk": "P",

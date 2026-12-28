@@ -220,7 +220,7 @@ internal sealed partial class Battle
 
     private bool TryRetreat(BattleUnit unit, BattleUnit target)
     {
-        if (unit.NextRetreatAt > _now
+        if (unit.Rooted || unit.NextRetreatAt > _now
             || !Enemies(unit).Any(e => e.Cell.DistanceTo(unit.Cell) == 1))
         {
             return false;
@@ -264,7 +264,7 @@ internal sealed partial class Battle
         }
 
         var inRange = unit.Cell.DistanceTo(target.Cell) <= unit.Stats.AttackRange;
-        if (unit.Positioned || !inRange)
+        if (unit.Positioned || !inRange || unit.Rooted)
         {
             return false;
         }
@@ -295,6 +295,11 @@ internal sealed partial class Battle
         if (unit.Cell.DistanceTo(target.Cell) <= unit.Stats.AttackRange)
         {
             Arrived(unit);
+        }
+
+        if (unit.Rooted)
+        {
+            return;
         }
 
         var ground = DangerousGround(unit);
@@ -346,7 +351,7 @@ internal sealed partial class Battle
     private void TryReturnToWard(BattleUnit unit, BattleUnit target)
     {
         var ward = Targeting.Ward(unit, _units);
-        if (ward is null || NearWard(unit.Cell, ward))
+        if (ward is null || unit.Rooted || NearWard(unit.Cell, ward))
         {
             return;
         }
@@ -360,6 +365,11 @@ internal sealed partial class Battle
 
     private void Move(BattleUnit unit, HexCell to, BattleUnit? target)
     {
+        if (unit.Rooted)
+        {
+            return;
+        }
+
         var from = unit.Cell;
         Relocate(unit, to);
         unit.Facing = target is null ? unit.Facing : to.DirectionTo(target.Cell);
@@ -508,6 +518,13 @@ internal sealed partial class Battle
             ResetCooldown(unit, skill.Id);
         }
 
+        if (crit && skill?.Trait(SkillTrait.CooldownCutOnCrit) is { } cut
+            && _action is { CooldownCut: false } cast && cast.Unit == unit)
+        {
+            cast.CooldownCut = true;
+            CutCooldown(unit, skill.Id, cut.Value);
+        }
+
         if (skill?.Trait(SkillTrait.Lifesteal) is { } drain && unit.Alive)
         {
             Heal(unit, unit, skill.Id, (int)Bp.Mul(amount, drain.Value));
@@ -558,6 +575,17 @@ internal sealed partial class Battle
             if (unit.Spec.Skills[i].Def.Id == skillId)
             {
                 unit.SkillReadyAt[i] = _now;
+            }
+        }
+    }
+
+    private void CutCooldown(BattleUnit unit, string skillId, int ms)
+    {
+        for (var i = 0; i < unit.Spec.Skills.Count; i++)
+        {
+            if (unit.Spec.Skills[i].Def.Id == skillId)
+            {
+                unit.SkillReadyAt[i] = Math.Max(_now, unit.SkillReadyAt[i] - ms);
             }
         }
     }

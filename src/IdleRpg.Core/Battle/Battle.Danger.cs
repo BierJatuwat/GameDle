@@ -105,8 +105,8 @@ internal sealed partial class Battle
             return false;
         }
 
-        // It walked through to fight from here.
-        if (unit.HoldsInHazard)
+        // It walked through to fight from here, or cannot walk at all.
+        if (unit.HoldsInHazard || unit.Rooted)
         {
             return false;
         }

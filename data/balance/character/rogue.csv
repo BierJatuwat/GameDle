@@ -84,6 +84,8 @@ shadow-step,damage,28000,3100,bp
 shadow-step,damage.hits,1,,flat
 shadow-step,capacity,14,,flat
 shadow-step,capacityPerRank,2,,flat
+shadow-step,form.minDistance,3,,flat
+shadow-step,form.maxDistance,4,,flat
 uncanny-dodge,firstHitTaken,-1000,-1000,bp
 uncanny-dodge,capacity,0,,flat
 uncanny-dodge,capacityPerRank,0,,flat
@@ -176,6 +178,11 @@ quick-shot,capacity,9,,flat
 quick-shot,capacityPerRank,2,,flat
 quick-shot,damage,5500,700,bp
 quick-shot,damage.hits,2,,flat
+quick-shot,awake1.cooldownCut,1000,,ms
+quick-shot,awake2.choice1.hits,3,,flat
+quick-shot,awake2.choice1.damageScale,7500,,bp
+quick-shot,awake2.choice2.poison.duration,4000,,ms
+quick-shot,awake2.choice2.poison.chance,10000,0,bp
 pinning-shot,cooldown,8000,,ms
 pinning-shot,mp,6,,flat
 pinning-shot,castTime,0,,ms
@@ -186,3 +193,8 @@ pinning-shot,damage.hits,1,,flat
 pinning-shot,slow.duration,3000,,ms
 pinning-shot,slow.value,3000,,bp
 pinning-shot,slow.chance,10000,0,bp
+pinning-shot,awake1.slow.duration,5000,,ms
+pinning-shot,awake2.choice1.root.duration,1500,,ms
+pinning-shot,awake2.choice1.root.chance,10000,0,bp
+pinning-shot,awake2.choice2.evasion,-2000,0,bp
+pinning-shot,awake2.choice2.evasion.duration,5000,,ms
