@@ -56,4 +56,34 @@ public class BalanceStatTests
 
         Assert.Contains("## ผลของ stat", BalanceReport.Markdown(data, ""));
     }
+
+    [Fact]
+    public void The_refit_study_covers_single_and_multiclass_builds()
+    {
+        var options = Options with { Fights = 2, StudyBuilds = 2 };
+        var rows = new Balance(Data).StatRefits(options).ToList();
+
+        foreach (var level in new[] { "statRefit-L5", "statRefit-L10" })
+        {
+            var groups = rows.Where(r => r.Study == level).Select(r => r.Group.Split(':')[0]).Distinct().ToList();
+            Assert.Contains("Fighter", groups);
+            Assert.Contains("multi", groups);
+            Assert.Equal(groups.Count * 7, rows.Count(r => r.Study == level));
+        }
+    }
+
+    [Fact]
+    public void Equipping_again_uses_the_capacity_INT_adds()
+    {
+        var generator = new BuildGenerator(Data);
+        var history = BuildGenerator.History(new Pcg32(1, 1), (ClassId.Sorcerer, 10));
+        var build = generator.Build(new Pcg32(1, 2), "int", history);
+
+        CharacterBuild Refit(params StatId[] focus) =>
+            generator.Reequip(new Pcg32(1, 3), generator.WithStats(build, 50, focus));
+        int Used(CharacterBuild b) => CapacityRules.Use(
+            Data.Capacity, Data.Skills, Data.Combat.Progression.AwakeLevels, b).Used;
+
+        Assert.True(Used(Refit(StatId.Int)) > Used(Refit()));
+    }
 }

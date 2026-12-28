@@ -50,6 +50,12 @@ public sealed partial class Balance
     /// <summary>Rows are "stat-L5" and so on; the group is "Class:none" or "Class:str".</summary>
     public const string StatStudy = "stat";
 
+    /// <summary>
+    /// Like <see cref="StatStudy"/>, but each build equips again after the stat goes in, so what INT
+    /// adds to capacity is used. Groups are a class, or "multi", "multiSpell" and "multiBlend".
+    /// </summary>
+    public const string StatRefitStudy = "statRefit";
+
     private const string NoStat = "none";
 
     /// <summary>Rows are "loadoutStyle-L5" and so on; the group is "Class:mixed".</summary>
@@ -135,6 +141,8 @@ public sealed partial class Balance
         studies.AddRange(Weapons(options));
         progress?.Invoke("stats");
         studies.AddRange(StatEffects(options));
+        progress?.Invoke("stats with skills re-equipped");
+        studies.AddRange(StatRefits(options));
         progress?.Invoke("loadout styles");
         studies.AddRange(Styles(options));
         progress?.Invoke("planned styles");
@@ -176,6 +184,53 @@ public sealed partial class Balance
             }
         }
     }
+
+    /// <summary>Single-class and multiclass builds with every point in one stat, skills re-equipped.</summary>
+    public IEnumerable<StudyRow> StatRefits(BalanceOptions options)
+    {
+        var classes = BuildGenerator.Classes;
+        foreach (var level in new[] { 5, 10 })
+        {
+            var sets = new List<(string Group, List<(int Seed, int Index, CharacterBuild Build)> Builds)>();
+            for (var c = 0; c < classes.Count; c++)
+            {
+                var seed = 700 + (level * 10) + c;
+                sets.Add((classes[c].ToString(), Enumerable.Range(0, options.StudyBuilds).Select(i =>
+                {
+                    var rng = Rng(options, seed, i);
+                    return (seed, i, _generator.Build(rng, "stat", BuildGenerator.History(rng, (classes[c], level))));
+                }).ToList()));
+            }
+
+            var mixedSeed = 900 + level;
+            var mixed = Enumerable.Range(0, options.StudyBuilds * classes.Count).Select(i =>
+            {
+                var rng = Rng(options, mixedSeed, i);
+                return (mixedSeed, i, _generator.Build(rng, "stat", BuildGenerator.MixedHistory(rng, level)));
+            }).ToList();
+            sets.Add(("multi", mixed));
+            sets.Add(("multiSpell", mixed.Where(m => m.Item3.ClassLevels.All(IsCaster)).ToList()));
+            sets.Add(("multiBlend", mixed.Where(m => m.Item3.ClassLevels.Any(IsCaster)
+                && !m.Item3.ClassLevels.All(IsCaster)).ToList()));
+
+            foreach (var (group, plain) in sets.Where(s => s.Builds.Count > 0))
+            {
+                foreach (var stat in Enum.GetValues<StatId>().Cast<StatId?>().Prepend(null))
+                {
+                    var builds = plain.Select(p => ("stat", level, _generator.Reequip(
+                        Rng(options, p.Seed + 1000, p.Index),
+                        _generator.WithStats(
+                            p.Build, options.CharacterLevels[level],
+                            stat is { } id ? new[] { id } : Array.Empty<StatId>())))).ToList();
+                    yield return new StudyRow(
+                        $"{StatRefitStudy}-L{level}", $"{group}:{stat?.ToString().ToLowerInvariant() ?? NoStat}",
+                        builds.Count, Mean(Measure(options, builds).Select(r => r.Score)));
+                }
+            }
+        }
+    }
+
+    private static bool IsCaster(ClassId id) => id is ClassId.Sorcerer or ClassId.Cleric or ClassId.Bard;
 
     private static Pcg32 Rng(BalanceOptions options, int group, int index) =>
         new(options.Seed, (ulong)group * 1_000_000UL + (ulong)index);
