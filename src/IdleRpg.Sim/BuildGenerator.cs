@@ -14,11 +14,24 @@ public enum LoadoutStyle
     Tall,
 }
 
+/// <summary>
+/// A build planned before its points are spent: a few late damage skills, or many early ones.
+/// </summary>
+public enum PlannedStyle
+{
+    Heavy,
+    Light,
+}
+
 /// <summary>Random builds the rules allow. The same generator state gives the same build.</summary>
 public sealed class BuildGenerator
 {
     private const int MaxAttemptChunk = 12;
     private const int MinAttemptChunk = 3;
+    private const int HeavyTargets = 3;
+    private const int LightTargets = 8;
+    private const int LightUnlockMax = 3;
+    private const int RequirementLevel = 5;
 
     private readonly GameData _data;
     private readonly Progression _progression;
@@ -57,10 +70,11 @@ public sealed class BuildGenerator
     /// </summary>
     public CharacterBuild Build(
         Pcg32 rng, string name, IReadOnlyList<ClassId> history, IReadOnlyList<SkillCategory>? focus = null,
-        IReadOnlyDictionary<ClassId, IReadOnlyList<string>>? subclasses = null)
+        IReadOnlyDictionary<ClassId, IReadOnlyList<string>>? subclasses = null, string? weapon = null)
     {
         var build = new CharacterBuild(name, history, Array.Empty<SkillLevel>(), Array.Empty<LoadoutEntry>())
         {
+            Weapon = weapon,
             SpentPoints = Array.Empty<SpentPoint>(),
             CharacterLevel = CharacterLevelFor(history.Count),
         };
@@ -73,14 +87,199 @@ public sealed class BuildGenerator
             Subclasses = subclasses ?? Subclasses(rng, build),
             Loadout = Loadout(rng, build, focus, LoadoutStyle.Mixed),
         };
-        build = build with { StartCell = StartCell(history[0]) };
+        return Finished(build);
+    }
 
+    /// <summary>
+    /// A build of one class that picks its target skills first and spends toward them: the targets to
+    /// their caps one at a time, then what they require to 5, then the passives, then the rest of what
+    /// they require, then anything.
+    /// </summary>
+    public CharacterBuild Planned(Pcg32 rng, string name, ClassId classId, int level, PlannedStyle style)
+    {
+        var build = new CharacterBuild(
+            name, Enumerable.Repeat(classId, level).ToList(), Array.Empty<SkillLevel>(), Array.Empty<LoadoutEntry>())
+        {
+            SpentPoints = Array.Empty<SpentPoint>(),
+            CharacterLevel = CharacterLevelFor(level),
+        };
+        build = build with { MagicalSecrets = Secrets(rng, build, null) };
+        var targets = Targets(rng, build, classId, style);
+        foreach (var id in targets)
+        {
+            build = Raise(build, classId, id, int.MaxValue);
+        }
+
+        var required = Required(classId, targets);
+        foreach (var id in required)
+        {
+            build = Raise(build, classId, id, RequirementLevel);
+        }
+
+        var passives = _data.Skills
+            .Where(s => s.Kind == SkillKind.Passive && s.Classes.Any(c => c.Class == classId && c.UnlockLevel <= level))
+            .Select(s => s.Id)
+            .ToList();
+        foreach (var id in Shuffle(rng, passives))
+        {
+            build = Raise(build, classId, id, int.MaxValue);
+        }
+
+        foreach (var id in required)
+        {
+            build = Raise(build, classId, id, int.MaxValue);
+        }
+
+        build = Spend(rng, build, null);
+        build = build with
+        {
+            AwakeChoices = Awakes(rng, build),
+            Element = Element(rng, build),
+            Subclasses = Subclasses(rng, build),
+        };
+        return Finished(build with { Loadout = PlannedLoadout(build, targets) });
+    }
+
+    private CharacterBuild Finished(CharacterBuild build)
+    {
+        build = build with { StartCell = StartCell(build.ClassLevels[0]) };
         var errors = _validator.Validate(build);
         return errors.Count == 0
             ? build
             : throw new InvalidOperationException(
-                $"Generated an illegal build {name}: {string.Join("; ", errors.Select(e => e.Message))}");
+                $"Generated an illegal build {build.Name}: {string.Join("; ", errors.Select(e => e.Message))}");
     }
+
+    private IReadOnlyList<string> Targets(Pcg32 rng, CharacterBuild build, ClassId classId, PlannedStyle style)
+    {
+        var level = build.ClassLevels.Count;
+        var lateUnlock = level >= 6 ? 6 : 4;
+        var actives = _data.Skills
+            .Where(s => s.Kind == SkillKind.Active && Usable(s, build)
+                && s.Classes.Any(c => c.Class == classId && c.UnlockLevel <= level
+                    && (style == PlannedStyle.Heavy ? c.UnlockLevel >= lateUnlock : c.UnlockLevel <= LightUnlockMax)))
+            .ToList();
+        var picked = style == PlannedStyle.Heavy
+            ? Shuffle(rng, actives.Where(IsDamage).ToList()).Take(HeavyTargets)
+            : Shuffle(rng, actives).OrderBy(s => IsDamage(s) ? 0 : 1).Take(LightTargets);
+        return picked.Select(s => s.Id).ToList();
+    }
+
+    private static bool IsDamage(SkillDef skill) => skill.Category is
+        SkillCategory.SingleDamage or SkillCategory.AoeDamage or SkillCategory.Finisher;
+
+    // Every skill the targets require, however far down, nearest first.
+    private IReadOnlyList<string> Required(ClassId classId, IReadOnlyList<string> targets)
+    {
+        var found = new List<string>();
+        var queue = new Queue<string>(targets);
+        while (queue.Count > 0)
+        {
+            foreach (var tree in Def(queue.Dequeue()).Classes.Where(c => c.Class == classId))
+            {
+                foreach (var id in tree.Requires.Select(r => Provider(classId, r)).OfType<string>())
+                {
+                    if (!found.Contains(id))
+                    {
+                        found.Add(id);
+                        queue.Enqueue(id);
+                    }
+                }
+            }
+        }
+
+        return found;
+    }
+
+    // The skill that answers a requirement; any skill of a level answers with the first by id.
+    private string? Provider(ClassId classId, SkillRequirement requirement) =>
+        requirement.SkillId ?? _data.Skills
+            .Where(s => s.Classes.Any(c => c.Class == classId && c.UnlockLevel == requirement.AnyOfUnlockLevel))
+            .Select(s => s.Id)
+            .OrderBy(id => id, StringComparer.Ordinal)
+            .FirstOrDefault();
+
+    // Buys the skill up to the goal or its cap, buying what it requires first.
+    private CharacterBuild Raise(CharacterBuild build, ClassId classId, string id, int goal)
+    {
+        var skill = Def(id);
+        var wanted = Math.Min(goal, _progression.Cap(build, skill));
+        while (build.LevelOf(id) < wanted)
+        {
+            var open = _progression.LearnableNow(build).FirstOrDefault(o => o.SkillId == id);
+            if (open is not null)
+            {
+                var free = _progression.PointsFor(build, open.From)
+                    - build.SpentPoints!.Where(p => p.From == open.From).Sum(p => p.Points);
+                var points = Math.Min(free, wanted - build.LevelOf(id));
+                build = build with
+                {
+                    SpentPoints = build.SpentPoints!.Append(new SpentPoint(id, open.From, points)).ToList(),
+                };
+                continue;
+            }
+
+            var spent = build.SpentPoints!.Count;
+            foreach (var requirement in skill.Classes.Where(c => c.Class == classId).SelectMany(c => c.Requires))
+            {
+                if (Provider(classId, requirement) is { } need)
+                {
+                    build = Raise(build, classId, need, requirement.Level);
+                }
+            }
+
+            if (build.SpentPoints!.Count == spent)
+            {
+                break;
+            }
+        }
+
+        return build;
+    }
+
+    // The targets in order at the highest rank that fits, then whatever else has the most points.
+    private IReadOnlyList<LoadoutEntry> PlannedLoadout(CharacterBuild build, IReadOnlyList<string> targets)
+    {
+        var levels = _data.Combat.Progression.AwakeLevels;
+        var use = CapacityRules.Use(_data.Capacity, _data.Skills, levels, build);
+        var left = use.Pool - use.Used;
+        var learned = build.LearnedSkillIds()
+            .Where(id => Def(id).Kind == SkillKind.Active && Usable(Def(id), build))
+            .ToList();
+        var chosen = new List<LoadoutEntry>();
+        foreach (var id in targets.Where(learned.Contains).Concat(learned
+            .Where(id => !targets.Contains(id))
+            .OrderByDescending(build.LevelOf)
+            .ThenBy(id => id, StringComparer.Ordinal)))
+        {
+            if (chosen.Count == _data.Combat.MaxActiveSlots)
+            {
+                break;
+            }
+
+            for (var rank = Awakening.UnlockedRank(build.LevelOf(id), levels); rank >= 0; rank--)
+            {
+                var cost = CapacityRules.Line(_data.Capacity, _data.Skills, build, Def(id), rank).Cost;
+                if (cost <= left)
+                {
+                    chosen.Add(new LoadoutEntry(id) { Rank = rank });
+                    left -= cost;
+                    break;
+                }
+            }
+        }
+
+        return chosen;
+    }
+
+    private bool Usable(SkillDef skill, CharacterBuild build) =>
+        WeaponRules.Fits(skill, WeaponRules.Held(_data.Weapons, build));
+
+    // Points in a skill the weapon cannot use are wasted, unless a usable skill requires it.
+    private bool Worthless(string id, CharacterBuild build) =>
+        !Usable(Def(id), build)
+        && !_data.Skills.Any(s => Usable(s, build)
+            && s.Classes.Any(c => c.Requires.Any(r => r.SkillId == id)));
 
     /// <summary>
     /// The build at this character level with every point it can pay for spread evenly over these
@@ -225,7 +424,7 @@ public sealed class BuildGenerator
         var slots = _progression.SecretSlots(build);
         return slots == 0
             ? Array.Empty<string>()
-            : Shuffle(rng, _data.Skills.Where(s => _progression.CanBeSecret(build, s)).ToList())
+            : Shuffle(rng, _data.Skills.Where(s => _progression.CanBeSecret(build, s) && Usable(s, build)).ToList())
                 .OrderBy(s => Wanted(s, focus) ? 0 : 1)
                 .Take(slots)
                 .Select(s => s.Id)
@@ -238,7 +437,9 @@ public sealed class BuildGenerator
         var spent = build.SpentPoints!.ToList();
         while (true)
         {
-            var open = _progression.LearnableNow(build).Where(o => o.SkillId != never).ToList();
+            var open = _progression.LearnableNow(build)
+                .Where(o => o.SkillId != never && !Worthless(o.SkillId, build))
+                .ToList();
             if (open.Count == 0)
             {
                 return build;

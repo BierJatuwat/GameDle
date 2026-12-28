@@ -133,6 +133,8 @@ public sealed partial class Balance
         studies.AddRange(StatEffects(options));
         progress?.Invoke("loadout styles");
         studies.AddRange(Styles(options));
+        progress?.Invoke("planned styles");
+        studies.AddRange(PlannedStyles(options));
         progress?.Invoke("damage per capacity");
         studies.AddRange(DamagePerCapacity(options));
         return new BalanceData(options.Seed, options.BuildsPerLevel, options.Fights, Presets, results, studies)

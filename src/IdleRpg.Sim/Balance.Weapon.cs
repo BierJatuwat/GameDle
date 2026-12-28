@@ -16,7 +16,10 @@ public sealed partial class Balance
 
     private static readonly ClassId[] WeaponClasses = { ClassId.Fighter, ClassId.Rogue };
 
-    /// <summary>The same pure builds with each weapon: only the loadout and the stats follow it.</summary>
+    /// <summary>
+    /// Pure builds of the same class histories with each weapon; each spends its points for the weapon
+    /// it holds, and its stats follow it.
+    /// </summary>
     public IEnumerable<StudyRow> Weapons(BalanceOptions options)
     {
         if (_data.Weapons.All(w => w.Id != Bow))
@@ -31,18 +34,15 @@ public sealed partial class Balance
             for (var c = 0; c < WeaponClasses.Length; c++)
             {
                 var classId = WeaponClasses[c];
-                var plain = Enumerable.Range(0, options.StudyBuilds).Select(i =>
-                {
-                    var rng = Rng(options, 1200 + (level * 10) + c, i);
-                    return _generator.Build(rng, "weapon", BuildGenerator.History(rng, (classId, level)));
-                }).ToList();
                 foreach (var choice in choices)
                 {
-                    var builds = plain.Select((build, i) => _generator.WithStats(
-                        _generator.WithStyle(
-                            Rng(options, 1400 + (level * 10) + c, i), build with { Weapon = choice.Id },
-                            LoadoutStyle.Mixed),
-                        options.CharacterLevels[level], new[] { choice.Stat })).ToList();
+                    var builds = Enumerable.Range(0, options.StudyBuilds).Select(i =>
+                    {
+                        var rng = Rng(options, 1200 + (level * 10) + c, i);
+                        var build = _generator.Build(
+                            rng, "weapon", BuildGenerator.History(rng, (classId, level)), weapon: choice.Id);
+                        return _generator.WithStats(build, options.CharacterLevels[level], new[] { choice.Stat });
+                    }).ToList();
                     var stages = new int[builds.Count, presets.Count];
                     Parallel.For(0, builds.Count, new ParallelOptions { MaxDegreeOfParallelism = options.Threads }, i =>
                     {
