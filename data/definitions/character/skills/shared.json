@@ -17,7 +17,7 @@
     "cooldownMs": { "$bal": "cooldown" },
     "castTimeMs": { "$bal": "castTime" },
     "isBig": false,
-    "targeting": { "range": 4, "shape": {"type": "single"}, "affects": "enemies" },
+    "targeting": { "range": 4, "shape": {"type": "circle", "radius": 1}, "affects": "enemies" },
     "effects": [
       {
         "type": "status",
@@ -32,7 +32,7 @@
       {
         "tier": 2,
         "choices": [
-          { "targeting": {"range": 4, "shape": {"type": "circle", "radius": 1}, "affects": "enemies"} },
+          { "targeting": {"range": 4, "shape": {"type": "circle", "radius": 2}, "affects": "enemies"} },
           { "statusDurationMs": {"$bal": "awake2.choice2.statusDuration"} }
         ]
       },
@@ -146,7 +146,11 @@
         "chanceBase": { "$bal": "hold.chance" },
         "chancePerLevel": { "$perLevel": "hold.chance" }
       }
-    ]
+    ],
+    "extraTargets": {
+      "perRank": { "$bal": "extraTargets.perRank" },
+      "radius": { "$bal": "extraTargets.radius" }
+    }
   },
   {
     "id": "hypnotic-pattern",
