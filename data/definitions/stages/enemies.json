@@ -105,5 +105,111 @@
         ]
       }
     ]
+  },
+  {
+    "id": "archer",
+    "name": "Archer",
+    "tags": ["humanoid"],
+    "hpScaleBp": { "$bal": "hpScale" },
+    "atkScaleBp": { "$bal": "atkScale" },
+    "attackRange": 4,
+    "armor": { "$bal": "armor" },
+    "magicResist": { "$bal": "magicResist" },
+    "evasionBp": { "$bal": "evasion" },
+    "behavior": "keepDistance",
+    "skills": []
+  },
+  {
+    "id": "skirmisher",
+    "name": "Skirmisher",
+    "tags": ["humanoid"],
+    "hpScaleBp": { "$bal": "hpScale" },
+    "atkScaleBp": { "$bal": "atkScale" },
+    "attackRange": 1,
+    "armor": { "$bal": "armor" },
+    "magicResist": { "$bal": "magicResist" },
+    "evasionBp": { "$bal": "evasion" },
+    "behavior": "frontline",
+    "skills": []
+  },
+  {
+    "id": "shieldbearer",
+    "name": "Shieldbearer",
+    "tags": ["humanoid"],
+    "hpScaleBp": { "$bal": "hpScale" },
+    "atkScaleBp": { "$bal": "atkScale" },
+    "attackRange": 1,
+    "armor": { "$bal": "armor" },
+    "magicResist": { "$bal": "magicResist" },
+    "evasionBp": { "$bal": "evasion" },
+    "moveMsScaleBp": { "$bal": "moveMsScale" },
+    "behavior": "frontline",
+    "skills": []
+  },
+  {
+    "id": "shaman",
+    "name": "Shaman",
+    "tags": ["humanoid"],
+    "hpScaleBp": { "$bal": "hpScale" },
+    "atkScaleBp": { "$bal": "atkScale" },
+    "attackRange": 3,
+    "armor": { "$bal": "armor" },
+    "magicResist": { "$bal": "magicResist" },
+    "evasionBp": { "$bal": "evasion" },
+    "behavior": "keepDistance",
+    "skills": [
+      {
+        "id": "mend",
+        "cooldownMs": { "$bal": "cooldown" },
+        "initialCooldownMs": { "$bal": "initialCooldown" },
+        "castTimeMs": { "$bal": "castTime" },
+        "isBig": true,
+        "category": "heal",
+        "allyHpBelowBp": { "$bal": "allyHpBelow" },
+        "targeting": {
+          "range": 5,
+          "shape": { "type": "single" },
+          "affects": "allies"
+        },
+        "effects": [
+          { "type": "heal", "ofMaxHp": true, "base": { "$bal": "heal" }, "perLevel": { "$perLevel": "heal" } }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "assassin",
+    "name": "Assassin",
+    "tags": ["humanoid"],
+    "hpScaleBp": { "$bal": "hpScale" },
+    "atkScaleBp": { "$bal": "atkScale" },
+    "attackRange": 1,
+    "armor": { "$bal": "armor" },
+    "magicResist": { "$bal": "magicResist" },
+    "evasionBp": { "$bal": "evasion" },
+    "behavior": "frontline",
+    "skills": [
+      {
+        "id": "ambush",
+        "cooldownMs": { "$bal": "cooldown" },
+        "initialCooldownMs": { "$bal": "initialCooldown" },
+        "isBig": false,
+        "targeting": {
+          "range": 20,
+          "shape": { "type": "single" },
+          "affects": "enemies"
+        },
+        "effects": [
+          { "type": "displace", "mode": "jumpToRearmost" },
+          {
+            "type": "damage",
+            "atk": "P",
+            "base": { "$bal": "damage" },
+            "perLevel": { "$perLevel": "damage" },
+            "hits": { "$bal": "damage.hits" }
+          }
+        ]
+      }
+    ]
   }
 ]

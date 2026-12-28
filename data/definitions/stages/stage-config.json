@@ -49,6 +49,69 @@
       "startCol": 3,
       "startRow": 6,
       "composition": [{"enemy": "scorcher", "weight": {"$bal": "scorcher.weight"}}]
+    },
+    {
+      "id": "archers",
+      "count": { "$bal": "count" },
+      "hp": { "$bal": "hp" },
+      "atk": { "$bal": "atk" },
+      "composition": [
+        {"enemy": "grunt", "count": {"$bal": "grunt.count"}},
+        {"enemy": "archer", "count": {"$bal": "archer.count"}}
+      ]
+    },
+    {
+      "id": "dodgers",
+      "count": { "$bal": "count" },
+      "hp": { "$bal": "hp" },
+      "atk": { "$bal": "atk" },
+      "composition": [
+        {"enemy": "skirmisher", "count": {"$bal": "skirmisher.count"}}
+      ]
+    },
+    {
+      "id": "shieldwall",
+      "count": { "$bal": "count" },
+      "hp": { "$bal": "hp" },
+      "atk": { "$bal": "atk" },
+      "composition": [
+        {"enemy": "shieldbearer", "count": {"$bal": "shieldbearer.count"}},
+        {"enemy": "archer", "count": {"$bal": "archer.count"}}
+      ]
+    },
+    {
+      "id": "ritual",
+      "count": { "$bal": "count" },
+      "hp": { "$bal": "hp" },
+      "atk": { "$bal": "atk" },
+      "composition": [
+        {"enemy": "grunt", "count": {"$bal": "grunt.count"}},
+        {"enemy": "shaman", "count": {"$bal": "shaman.count"}}
+      ]
+    },
+    {
+      "id": "ambush",
+      "count": { "$bal": "count" },
+      "hp": { "$bal": "hp" },
+      "atk": { "$bal": "atk" },
+      "composition": [
+        {"enemy": "grunt", "count": {"$bal": "grunt.count"}},
+        {"enemy": "assassin", "count": {"$bal": "assassin.count"}}
+      ]
+    },
+    {
+      "id": "warband",
+      "count": { "$bal": "count" },
+      "hp": { "$bal": "hp" },
+      "atk": { "$bal": "atk" },
+      "composition": [
+        {"enemy": "grunt", "count": {"$bal": "grunt.count"}},
+        {"enemy": "archer", "count": {"$bal": "archer.count"}},
+        {"enemy": "skirmisher", "count": {"$bal": "skirmisher.count"}},
+        {"enemy": "shieldbearer", "count": {"$bal": "shieldbearer.count"}},
+        {"enemy": "shaman", "count": {"$bal": "shaman.count"}},
+        {"enemy": "assassin", "count": {"$bal": "assassin.count"}}
+      ]
     }
   ],
   "betweenStages": {

@@ -46,18 +46,67 @@ public sealed class StageFactory
         var rng = new Pcg32(seed);
 
         var enemies = new List<UnitSpec>();
-        for (var i = 0; i < preset.Count; i++)
+        if (preset.Composition[0].Count > 0)
         {
-            var enemy = Enemy(Pick(preset, rng), preset, growth);
-            enemies.Add(i == 0 && preset.StartCol is { } col && preset.StartRow is { } row
-                ? enemy with { StartCell = HexCell.FromOffset(col, row) }
-                : enemy);
+            enemies = Formation(preset, growth, rng);
+        }
+        else
+        {
+            for (var i = 0; i < preset.Count; i++)
+            {
+                var enemy = Enemy(Pick(preset, rng), preset, growth);
+                enemies.Add(i == 0 && preset.StartCol is { } col && preset.StartRow is { } row
+                    ? enemy with { StartCell = HexCell.FromOffset(col, row) }
+                    : enemy);
+            }
         }
 
         var cap = _stages.MaxEnemiesOnBoard;
         return new BattleInput(
             _combat, players.Concat(enemies.Take(cap)).ToList(), enemies.Skip(cap).ToList(),
             _stages.SpawnRows, cap, seed);
+    }
+
+    // Exactly the counted enemies, in the order listed: those who fight hand to hand in the front
+    // spawn row and those who reach farther in the back row, on columns drawn from the seed.
+    private List<UnitSpec> Formation(StagePreset preset, int growthBp, Pcg32 rng)
+    {
+        var front = Columns(rng);
+        var back = Columns(rng);
+        var units = new List<UnitSpec>();
+        foreach (var entry in preset.Composition)
+        {
+            var def = _enemies.First(e => e.Id == entry.EnemyId);
+            for (var i = 0; i < entry.Count; i++)
+            {
+                var melee = def.AttackRange <= 1;
+                var columns = melee ? front : back;
+                var row = _stages.SpawnRows[melee ? 0 : _stages.SpawnRows.Count - 1];
+                var unit = Enemy(def, preset, growthBp);
+
+                // A row with no column left lets the engine place the rest.
+                if (columns.Count > 0)
+                {
+                    unit = unit with { StartCell = HexCell.FromOffset(columns.Dequeue(), row) };
+                }
+
+                units.Add(unit);
+            }
+        }
+
+        return units;
+    }
+
+    private Queue<int> Columns(Pcg32 rng)
+    {
+        var columns = Enumerable.Range(0, _combat.Board.Cols).ToArray();
+        for (var i = columns.Length - 1; i > 0; i--)
+        {
+            var j = rng.NextInt(0, i);
+            (columns[i], columns[j]) = (columns[j], columns[i]);
+        }
+
+        return new Queue<int>(columns);
     }
 
     private EnemyDef Pick(StagePreset preset, Pcg32 rng)
@@ -87,7 +136,8 @@ public sealed class StageFactory
         var pAtk = Scale(preset.Atk, growthBp, def.AtkScaleBp);
         var stats = new UnitStats(
             hp, pAtk, 0, _common.AccuracyBp, def.EvasionBp, def.Armor, def.MagicResist, _common.CritChanceBp,
-            _common.CritDamageBp, def.AttackRange, _common.AttackIntervalMs, _common.MoveMsPerHex,
+            _common.CritDamageBp, def.AttackRange, _common.AttackIntervalMs,
+            (int)Bp.Mul(_common.MoveMsPerHex, def.MoveMsScaleBp),
             StatusPowerBp: _common.StatusPowerBp, StatusResistBp: _common.StatusResistBp);
         return new UnitSpec(Side.Enemy, def.Id, stats, def.Behavior, AtkType.P, def.Tags)
         {
@@ -101,8 +151,10 @@ public sealed class StageFactory
     private static EquippedSkill Skill(EnemySkillDef skill) =>
         new EquippedSkill(
             new SkillDef(
-                skill.Id, skill.Id, SkillKind.Active, Array.Empty<SkillClassDef>(), 1, null, null,
+                skill.Id, skill.Id, SkillKind.Active, Array.Empty<SkillClassDef>(), 1, skill.Category, null,
                 new[] { SkillTag.Physical }, skill.CooldownMs, skill.CastTimeMs, skill.IsBig,
                 skill.Targeting, skill.Effects),
-            1, InitialCooldownMs: skill.InitialCooldownMs);
+            1,
+            skill.AllyHpBelowBp is { } below ? new SkillConditions { AllyHpBelowBp = below } : null,
+            skill.InitialCooldownMs);
 }
