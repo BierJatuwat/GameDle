@@ -18,6 +18,7 @@
 - ไม่รู้จัก build หรือด่าน ได้แค่ยูนิตที่ประกอบแล้ว
 
 ## เอกสารที่ต้องอ่าน
+- `docs/shared/08-tags.md` เมื่อเกี่ยวกับ tag หรือเหตุการณ์
 - `docs/engine/02-combat-rules.md`
 - `docs/shared/07-decisions.md`
 

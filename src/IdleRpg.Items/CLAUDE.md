@@ -15,6 +15,7 @@
 - ของที่ต้องให้ engine หรือ character ต้องเสนอเป็น type ใน contracts ก่อน
 
 ## เอกสารที่ต้องอ่าน
+- `docs/shared/08-tags.md` เมื่อเกี่ยวกับ tag หรือเหตุการณ์
 - `docs/shared/07-decisions.md` หัวข้อ stat และไอเทม
 
 ## คำสั่ง

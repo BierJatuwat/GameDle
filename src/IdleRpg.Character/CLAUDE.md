@@ -17,6 +17,7 @@
 - ให้: `UnitFactory` คืน `UnitSpec`, `BuildValidator` เป็นแหล่งกฎเดียวของ build, `Progression`
 
 ## เอกสารที่ต้องอ่าน
+- `docs/shared/08-tags.md` เมื่อเกี่ยวกับ tag หรือเหตุการณ์
 - `docs/character/03-progression.md`, `docs/character/04-classes.md`
 - `docs/shared/05-data-schema.md`
 
