@@ -21,14 +21,13 @@ public class WeaponEditorTests
         };
 
     [Theory]
-    [InlineData(null, "piercing-shot", "cleave")]
-    [InlineData("bow", "cleave", "piercing-shot")]
-    public void The_editor_says_which_skills_the_weapon_cannot_use(string? weapon, string unusable, string usable)
+    [InlineData(null)]
+    [InlineData("bow")]
+    public void The_editor_says_no_skill_is_out_of_reach_of_a_weapon(string? weapon)
     {
         var report = new BuildAdvisor(Game).Check(Fighter(weapon));
 
-        Assert.NotNull(report.Skills.Single(s => s.Id == unusable).Unusable);
-        Assert.Null(report.Skills.Single(s => s.Id == usable).Unusable);
+        Assert.All(report.Skills, s => Assert.Null(s.Unusable));
         Assert.Equal(weapon is null ? 1 : 4, report.Stats.Final!.AttackRange);
     }
 

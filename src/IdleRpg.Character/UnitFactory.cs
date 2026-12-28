@@ -128,13 +128,14 @@ public sealed class UnitFactory
             var level = Awakening.LevelAtRank(
                 learned, entry.Rank ?? Awakening.UnlockedRank(learned, awakeLevels), awakeLevels);
             var choice = build.AwakeChoices.TryGetValue(skill.Id, out var picked) ? picked : (int?)null;
-            var awake = Awakening.Apply(skill, level, choice, _config.Progression.AwakeLevels);
+            var held = WeaponRules.Held(_weapons, build);
+            var awake = WeaponRules.Resolve(skill, held, level, choice, awakeLevels);
             if (build.ClassLevels.Contains(ClassId.Bard) && skill.Classes.Any(c => c.Class == ClassId.Bard))
             {
                 awake = awake with { Effects = awake.Effects.Select(HigherAttack).ToList() };
             }
 
-            awake = WeaponRules.Reach(awake, WeaponRules.Held(_weapons, build));
+            awake = WeaponRules.Reach(awake, held);
             equipped.Add(new EquippedSkill(awake, level, entry.Conditions) { SynergyBp = Synergy(build, skill) });
         }
 

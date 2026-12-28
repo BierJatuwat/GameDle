@@ -191,6 +191,8 @@ build (ไม่ใส่ก็ได้): `characterLevel` (ค่าปริ�
 - ที่ไม่ใส่ใช้ของสกิล · เลเวล, ความจุ, MP, cooldown, tree, synergy, upcast ไม่เปลี่ยน
 - awake ที่เปลี่ยนการเล็งต้องมี `forms: [{ group, targeting }]` ให้ทุกท่าที่เล็งต่างจากท่าหลัก (ตัวตรวจข้อมูลบังคับ)
 - mobility `mode` เพิ่ม `shootThenRetreat`, `retreatThenShoot` และ `retreat` (ถอยได้ไกลสุดกี่ช่อง)
+- awake ขั้นที่มีตัวเลือกใส่ `defaultsToFirst: true` ได้ build ที่ไม่ระบุจะได้ตัวเลือกแรก
+- trait มี `count` (เช่น `refundMpOnHits`: โดนกี่ตัวจึงคืน)
 - สถานะ `root`: เดินและใช้ท่าเคลื่อนที่ไม่ได้ แต่ยังตีและร่ายได้
 
 ## อาวุธ

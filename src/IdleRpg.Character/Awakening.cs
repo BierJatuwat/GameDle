@@ -25,7 +25,7 @@ public static class Awakening
                 break;
             }
 
-            var patch = awake.Patch ?? (choice is { } index ? awake.Choices[index] : null);
+            var patch = awake.Patch ?? ((choice ?? (awake.DefaultsToFirst ? 0 : (int?)null)) is { } index ? awake.Choices[index] : null);
             if (patch is not null)
             {
                 skill = Apply(skill, patch);

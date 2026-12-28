@@ -4,7 +4,6 @@
     "order": 300,
     "name": "Backstab",
     "kind": "active",
-    "weapon": "melee",
     "classes": [{"class": "Rogue", "unlockLevel": 1, "requires": []}],
     "maxLevel": 20,
     "capacity": { "$bal": "capacity" },
@@ -16,6 +15,9 @@
     "mpCost": { "$bal": "mp" },
     "castTimeMs": { "$bal": "castTime" },
     "isBig": false,
+    "forms": [
+      {"group": "ranged", "name": "Weak Point Shot", "targeting": {"range": 4, "shape": {"type": "single" }, "affects": "enemies" }, "dropDisplace": true}
+    ],
     "targeting": { "range": 1, "shape": {"type": "single"}, "affects": "enemies" },
     "awakes": [
       { "tier": 1, "traits": [{"name": "refundMpOnSneak"}] },
@@ -366,7 +368,6 @@
     "order": 390,
     "name": "Shadow Step",
     "kind": "active",
-    "weapon": "melee",
     "classes": [{"class": "Rogue", "unlockLevel": 4, "requires": [{"skill": "vanish", "level": 3}]}],
     "maxLevel": 20,
     "capacity": { "$bal": "capacity" },
@@ -378,6 +379,9 @@
     "mpCost": { "$bal": "mp" },
     "castTimeMs": { "$bal": "castTime" },
     "isBig": false,
+    "forms": [
+      {"group": "ranged", "name": "Shadow Shot", "dropDisplace": true, "effects": [{"type": "displace", "mode": "emergeBehind", "minDistance": { "$bal": "form.minDistance" }, "distance": { "$bal": "form.maxDistance" }}]}
+    ],
     "targeting": { "range": 12, "shape": {"type": "single"}, "affects": "enemies" },
     "traits": [{"name": "targetsFarthest"}],
     "effects": [
@@ -524,7 +528,6 @@
     "order": 450,
     "name": "Knock Out",
     "kind": "active",
-    "weapon": "melee",
     "classes": [{"class": "Rogue", "unlockLevel": 7, "requires": [{"skill": "blinding-powder", "level": 3}]}],
     "maxLevel": 20,
     "capacity": { "$bal": "capacity" },
@@ -536,6 +539,9 @@
     "mpCost": { "$bal": "mp" },
     "castTimeMs": { "$bal": "castTime" },
     "isBig": false,
+    "forms": [
+      {"group": "ranged", "name": "Sleep Arrow", "targeting": {"range": 4, "shape": {"type": "single" }, "affects": "enemies" }}
+    ],
     "targeting": { "range": 1, "shape": {"type": "single"}, "affects": "enemies" },
     "effects": [
       {
@@ -703,6 +709,22 @@
     ]
   },
   {"id": "tumble", "order": 1120, "name": "Tumble", "kind": "active", "classes": [{"class": "Rogue", "unlockLevel": 2, "requires": [{"skill": "vanish", "level": 3}]}], "maxLevel": 20, "capacity": {"$bal": "capacity"}, "capacityPerRank": {"$bal": "capacityPerRank"}, "category": "mobility", "noteType": "buff", "tags": ["physical"], "cooldownMs": {"$bal": "cooldown"}, "mpCost": {"$bal": "mp"}, "castTimeMs": {"$bal": "castTime"}, "isBig": false, "mobility": {"purpose": "escape", "mode": "safeCell", "style": "roll"}, "targeting": {"range": {"$bal": "range"}, "shape": {"type": "single"}, "affects": "self"}, "awakes": [{"tier": 1, "effects": [{"type": "modifier", "stat": "evasionBp", "base": {"$bal": "awake1.evasion"}, "perLevel": {"$perLevel": "awake1.evasion"}, "durationMs": {"$bal": "awake1.evasion.duration"}, "target": "self"}]}, {"tier": 2, "choices": [{"effects": [{"type": "nextHit", "base": {"$bal": "awake2.choice1.nextHit"}, "perLevel": {"$perLevel": "awake2.choice1.nextHit"}, "crit": true}]}, {"targeting": {"range": {"$bal": "awake2.choice2.range"}, "shape": {"type": "single"}, "affects": "self"}}]}, {"tier": 3, "traits": [{"name": "resetOnNextHitKill"}]}], "effects": [{"type": "nextHit", "base": {"$bal": "nextHit"}, "perLevel": {"$perLevel": "nextHit"}, "crit": false}]},
-  {"id": "quick-shot", "order": 1220, "name": "Quick Shot", "kind": "active", "weapon": "ranged", "classes": [{"class": "Rogue", "unlockLevel": 2, "requires": [{"skill": "cut-throat", "level": 3}]}], "maxLevel": 20, "capacity": {"$bal": "capacity"}, "capacityPerRank": {"$bal": "capacityPerRank"}, "category": "singleDamage", "noteType": "attack", "tags": ["physical"], "cooldownMs": {"$bal": "cooldown"}, "mpCost": {"$bal": "mp"}, "castTimeMs": {"$bal": "castTime"}, "isBig": false, "targeting": {"range": 4, "shape": {"type": "single"}, "affects": "enemies"}, "effects": [{"type": "damage", "atk": "P", "base": {"$bal": "damage"}, "perLevel": {"$perLevel": "damage"}, "hits": {"$bal": "damage.hits"}}]},
-  {"id": "pinning-shot", "order": 1230, "name": "Pinning Shot", "kind": "active", "weapon": "ranged", "classes": [{"class": "Rogue", "unlockLevel": 4, "requires": [{"skill": "quick-shot", "level": 3}]}], "maxLevel": 20, "capacity": {"$bal": "capacity"}, "capacityPerRank": {"$bal": "capacityPerRank"}, "category": "singleDamage", "noteType": "attack", "tags": ["physical"], "cooldownMs": {"$bal": "cooldown"}, "mpCost": {"$bal": "mp"}, "castTimeMs": {"$bal": "castTime"}, "isBig": false, "targeting": {"range": 4, "shape": {"type": "single"}, "affects": "enemies"}, "effects": [{"type": "damage", "atk": "P", "base": {"$bal": "damage"}, "perLevel": {"$perLevel": "damage"}, "hits": {"$bal": "damage.hits"}}, {"type": "status", "statusId": "slow", "durationMs": {"$bal": "slow.duration"}, "valueBp": {"$bal": "slow.value"}, "chanceBase": {"$bal": "slow.chance"}, "chancePerLevel": {"$perLevel": "slow.chance"}}]}
+  {"id": "quick-shot", "order": 1220, "name": "Quick Shot", "kind": "active", "classes": [{"class": "Rogue", "unlockLevel": 2, "requires": [{"skill": "cut-throat", "level": 3}]}], "maxLevel": 20, "capacity": {"$bal": "capacity"}, "capacityPerRank": {"$bal": "capacityPerRank"}, "category": "singleDamage", "noteType": "attack", "tags": ["physical"], "cooldownMs": {"$bal": "cooldown"}, "mpCost": {"$bal": "mp"}, "castTimeMs": {"$bal": "castTime"}, "isBig": false,
+    "forms": [
+      {"group": "melee", "name": "Quick Stab", "targeting": {"range": 1, "shape": {"type": "single" }, "affects": "enemies" }}
+    ],
+    "awakes": [
+      {"tier": 1, "traits": [{"name": "cooldownCutOnCritMs", "value": { "$bal": "awake1.cooldownCut" }}]},
+      {"tier": 2, "defaultsToFirst": true, "choices": [{"hits": { "$bal": "awake2.choice1.hits" }, "damageScaleBp": { "$bal": "awake2.choice1.damageScale" }}, {"effects": [{"type": "status", "statusId": "poison", "durationMs": { "$bal": "awake2.choice2.poison.duration" }, "chanceBase": { "$bal": "awake2.choice2.poison.chance" }, "chancePerLevel": { "$perLevel": "awake2.choice2.poison.chance" }}]}]},
+      {"tier": 3, "traits": [{"name": "resetCooldownOnKill" }]}
+    ], "targeting": {"range": 4, "shape": {"type": "single"}, "affects": "enemies"}, "effects": [{"type": "damage", "atk": "P", "base": {"$bal": "damage"}, "perLevel": {"$perLevel": "damage"}, "hits": {"$bal": "damage.hits"}}]},
+  {"id": "pinning-shot", "order": 1230, "name": "Pinning Shot", "kind": "active", "classes": [{"class": "Rogue", "unlockLevel": 4, "requires": [{"skill": "quick-shot", "level": 3}]}], "maxLevel": 20, "capacity": {"$bal": "capacity"}, "capacityPerRank": {"$bal": "capacityPerRank"}, "category": "singleDamage", "noteType": "attack", "tags": ["physical"], "cooldownMs": {"$bal": "cooldown"}, "mpCost": {"$bal": "mp"}, "castTimeMs": {"$bal": "castTime"}, "isBig": false,
+    "forms": [
+      {"group": "melee", "name": "Leg Stab", "targeting": {"range": 1, "shape": {"type": "single" }, "affects": "enemies" }}
+    ],
+    "awakes": [
+      {"tier": 1, "statusDurationMs": { "$bal": "awake1.slow.duration" }},
+      {"tier": 2, "defaultsToFirst": true, "choices": [{"effects": [{"type": "status", "statusId": "root", "durationMs": { "$bal": "awake2.choice1.root.duration" }, "chanceBase": { "$bal": "awake2.choice1.root.chance" }, "chancePerLevel": { "$perLevel": "awake2.choice1.root.chance" }}]}, {"effects": [{"type": "modifier", "stat": "evasionBp", "base": { "$bal": "awake2.choice2.evasion" }, "perLevel": { "$perLevel": "awake2.choice2.evasion" }, "durationMs": { "$bal": "awake2.choice2.evasion.duration" }, "target": "enemies" }]}]},
+      {"tier": 3, "traits": [{"name": "interruptsBig" }]}
+    ], "targeting": {"range": 4, "shape": {"type": "single"}, "affects": "enemies"}, "effects": [{"type": "damage", "atk": "P", "base": {"$bal": "damage"}, "perLevel": {"$perLevel": "damage"}, "hits": {"$bal": "damage.hits"}}, {"type": "status", "statusId": "slow", "durationMs": {"$bal": "slow.duration"}, "valueBp": {"$bal": "slow.value"}, "chanceBase": {"$bal": "slow.chance"}, "chancePerLevel": {"$perLevel": "slow.chance"}}]}
 ]

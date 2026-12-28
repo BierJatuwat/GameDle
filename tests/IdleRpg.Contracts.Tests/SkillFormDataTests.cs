@@ -54,6 +54,7 @@ public sealed class SkillFormDataTests : IDisposable
         var path = Path.Combine(_dir, "definitions", "character", "skills", "fighter.json");
         var skills = JsonNode.Parse(File.ReadAllText(path))!;
         var cleave = skills.AsArray().Single(n => (string?)n!["id"] == "cleave")!;
+        cleave["awakes"]![1]!["choices"]![0]!.AsObject().Remove("forms");
         cleave["forms"] = JsonNode.Parse(
             $$"""[{"group":"{{group}}","name":"Fan Shot","damageScaleBp":7500,"targeting":{{Aim}}}]""");
         if (awakeForm)

@@ -4,7 +4,6 @@
     "order": 900,
     "name": "Blade Flourish",
     "kind": "active",
-    "weapon": "melee",
     "classes": [{"class": "Bard", "unlockLevel": 1, "requires": []}],
     "maxLevel": 20,
     "capacity": { "$bal": "capacity" },
@@ -16,6 +15,9 @@
     "mpCost": { "$bal": "mp" },
     "castTimeMs": { "$bal": "castTime" },
     "isBig": false,
+    "forms": [
+      {"group": "ranged", "name": "Trick Shot", "targeting": {"range": 4, "shape": {"type": "single" }, "affects": "enemies" }, "dropDisplace": true}
+    ],
     "targeting": { "range": 1, "shape": {"type": "single"}, "affects": "enemies" },
     "effects": [
       {
@@ -41,12 +43,10 @@
         "choices": [
           {
             "targeting": { "range": 1, "shape": {"type": "cone", "depth": 1}, "affects": "enemies" },
-            "category": "aoeDamage"
-          },
+            "category": "aoeDamage", "forms": [{"group": "ranged", "targeting": {"range": 3, "shape": {"type": "cone", "depth": 3}, "affects": "enemies" }}] },
           {
             "targeting": { "range": 3, "shape": {"type": "single"}, "affects": "enemies" },
-            "effects": [{"type": "displace", "mode": "jumpBehind"}]
-          }
+            "effects": [{"type": "displace", "mode": "jumpBehind"}], "forms": [{"group": "ranged", "targeting": {"range": 6, "shape": {"type": "single" }, "affects": "enemies" }}] }
         ]
       },
       { "tier": 3, "traits": [{"name": "freeCastOnEvade"}] }
@@ -351,7 +351,6 @@
     "order": 980,
     "name": "Blade Dance",
     "kind": "active",
-    "weapon": "melee",
     "classes": [{"class": "Bard", "unlockLevel": 4, "requires": [{"skill": "blade-flourish", "level": 3}]}],
     "maxLevel": 20,
     "capacity": { "$bal": "capacity" },
@@ -363,6 +362,9 @@
     "mpCost": { "$bal": "mp" },
     "castTimeMs": { "$bal": "castTime" },
     "isBig": false,
+    "forms": [
+      {"group": "ranged", "name": "Arrow Dance", "targeting": {"range": 0, "shape": {"type": "circle", "radius": 2}, "affects": "enemies" }, "damageScaleBp": { "$bal": "form.damageScale" }}
+    ],
     "targeting": { "range": 0, "shape": {"type": "circle", "radius": 1}, "affects": "enemies" },
     "effects": [
       {

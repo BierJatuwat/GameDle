@@ -123,4 +123,11 @@ public sealed record AwakePatch
 }
 
 /// <summary>Either one patch, or Choices the player picks one of.</summary>
-public sealed record AwakeDef(int Tier, AwakePatch? Patch, IReadOnlyList<AwakePatch> Choices);
+public sealed record AwakeDef(int Tier, AwakePatch? Patch, IReadOnlyList<AwakePatch> Choices)
+{
+    /// <summary>
+    /// A build that names no choice gets the first. Set where a choice was added to a skill that saved
+    /// builds may already carry.
+    /// </summary>
+    public bool DefaultsToFirst { get; init; }
+}

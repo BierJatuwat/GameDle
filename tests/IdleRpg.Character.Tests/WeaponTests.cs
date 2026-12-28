@@ -33,16 +33,16 @@ public class WeaponTests
             .Validate(build).Select(e => e.Code).ToList();
 
     [Theory]
-    [InlineData("bow", "cleave", true)]
-    [InlineData("bow", "power-strike", false)]
-    [InlineData("bow", "piercing-shot", false)]
-    [InlineData(null, "piercing-shot", true)]
-    [InlineData(null, "cleave", false)]
-    public void A_skill_that_does_not_fit_the_weapon_cannot_be_equipped(string? weapon, string skill, bool refused)
+    [InlineData("bow", "cleave")]
+    [InlineData("bow", "power-strike")]
+    [InlineData("bow", "piercing-shot")]
+    [InlineData(null, "piercing-shot")]
+    [InlineData(null, "cleave")]
+    public void Every_skill_can_be_equipped_with_every_weapon(string? weapon, string skill)
     {
         var codes = Codes(Build(ClassId.Fighter, weapon, skill));
 
-        Assert.Equal(refused, codes.Contains(BuildErrorCodes.WeaponMismatch));
+        Assert.DoesNotContain(BuildErrorCodes.WeaponMismatch, codes);
     }
 
     [Fact]

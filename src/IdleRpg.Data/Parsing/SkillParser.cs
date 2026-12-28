@@ -172,6 +172,9 @@ internal static class SkillParser
         var tier = o.Int("tier");
         return o.Has("choices")
             ? new AwakeDef(tier, null, o.Objects("choices", Patch))
+            {
+                DefaultsToFirst = o.OptionalBool("defaultsToFirst"),
+            }
             : new AwakeDef(tier, Patch(o), Array.Empty<AwakePatch>());
     }
 
