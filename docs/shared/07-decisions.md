@@ -300,3 +300,4 @@
 - 2026-12-28, งาน 26, balance: `plannedStyle` ใช้สกิลหมวด singleDamage, aoeDamage, finisher เป็น "สกิลดาเมจ" ถ้ามีไม่ครบจำนวนก็เอาเท่าที่มี เงื่อนไขแบบ "สกิลเลเวลใดก็ได้" เลือกตัวแรกตาม id · Magical Secrets ของ Bard ยังสุ่ม
 - 2026-12-28, งาน 26, balance: ตัวสุ่มไม่ลงแต้มสกิลที่อาวุธที่ถือใช้ไม่ได้ เว้นแต่เป็นเงื่อนไขของสกิลที่ใช้ได้ การทดลอง `weapon` จึงให้แต่ละฝั่งลงแต้มตามอาวุธของตัวเอง (class history ชุดเดียวกัน)
 - 2026-12-28, งาน 26, balance: ปรับตัวเลขสกิล 42 แถวตามตารางใน `prompts/26-skill-numbers.md` `gate` ผ่านครบ 4 ข้อ (Sorcerer แบบ single 11.3%) ข้อที่เคยยอมรับไว้ในงาน 19b จึงยกเลิก
+- 2026-12-28, งาน 26, ผลวัด (seed 1): class level 10 `plannedStyle` heavy ตาม light Fighter 6.1% Rogue 1.5% Sorcerer 2.0% Cleric 4.9% (Bard 25.7% ยกเว้น) · Fireball ขั้น 3 263.7 DPS สูงกว่า Burning Hands ขั้น 3 196.0 · `single` Rogue สูงกว่า Fighter และ `swarm` Fighter สูงกว่า Rogue · รายงานใน `docs/balance/report.md` และ `compare-skill-numbers.md`
