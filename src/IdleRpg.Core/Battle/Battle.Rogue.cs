@@ -61,6 +61,11 @@ internal sealed partial class Battle
     /// <summary>Steps to the neighboring cell farthest from the enemies, if any is farther.</summary>
     internal void Withdraw(BattleUnit unit)
     {
+        if (unit.Rooted)
+        {
+            return;
+        }
+
         int Nearest(HexCell cell) => Enemies(unit).Select(e => e.Cell.DistanceTo(cell)).DefaultIfEmpty(0).Min();
 
         var best = unit.Cell;

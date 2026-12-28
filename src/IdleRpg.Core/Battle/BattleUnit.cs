@@ -101,7 +101,7 @@ internal sealed class BattleUnit : IUnitView
     public List<ActiveTrigger> Triggers { get; } = new List<ActiveTrigger>();
 
     /// <summary>When a boss stops resisting each status, indexed by StatusId.</summary>
-    public int[] ImmuneUntil { get; } = new int[(int)StatusId.Exposed + 1];
+    public int[] ImmuneUntil { get; } = new int[(int)StatusId.Root + 1];
 
     /// <summary>Base value plus passives.</summary>
     public int MaxHp { get; set; }
@@ -114,6 +114,9 @@ internal sealed class BattleUnit : IUnitView
         Statuses.Any(s => s.Status == status) || OverTimes.Any(o => o.Status == status);
 
     public int PoisonStacks => OverTimes.Count(o => o.Status == StatusId.Poison);
+
+    /// <summary>Held where it stands, but free to attack and cast.</summary>
+    public bool Rooted => Statuses.Any(s => s.Status == StatusId.Root);
 
     public bool Immobilized => FrozenUntil > 0 || Statuses.Any(s => StatusRules.IsImmobilizing(s.Status));
 

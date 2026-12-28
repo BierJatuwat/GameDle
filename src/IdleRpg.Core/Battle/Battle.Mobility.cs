@@ -61,10 +61,20 @@ internal sealed partial class Battle
     {
         var mobility = skill.Def.Mobility!;
         var targeting = skill.Def.Targeting!;
+        // A rooted unit cannot use a move; the ones that shoot still shoot.
+        if (caster.Rooted && mobility.Mode is MobilityMode.SafeCell or MobilityMode.DashLine or MobilityMode.LeapToCluster)
+        {
+            return null;
+        }
+
         // Player conditions replace the built-in reason to move; a move with nowhere to go never happens.
         var byDefault = checkConditions && skill.Conditions is null;
         switch (mobility.Mode)
         {
+            case MobilityMode.ShootThenRetreat:
+                return ShootThenRetreatAim(caster, skill, byDefault);
+            case MobilityMode.RetreatThenShoot:
+                return RetreatThenShootAim(caster, skill, byDefault);
             case MobilityMode.SafeCell:
                 if (byDefault && !WantsEscape(caster))
                 {
@@ -101,11 +111,12 @@ internal sealed partial class Battle
     /// the nearest enemy, then the lower row and column. Null when nothing beats standing still on the
     /// first two.
     /// </summary>
-    private HexCell? SafeCell(BattleUnit unit, int range)
+    private HexCell? SafeCell(BattleUnit unit, int range, Func<HexCell, bool>? barred = null)
     {
         var target = unit.Target is { Alive: true } t ? t : null;
         var here = (Danger: Dangerous(unit, unit.Cell) ? 1 : 0, Adjacent: AdjacentEnemies(unit, unit.Cell));
         var best = FreeCellsAround(unit.Cell, range)
+            .Where(c => barred is null || !barred(c))
             .Select(c => (
                 Cell: c,
                 Danger: Dangerous(unit, c) ? 1 : 0,
@@ -121,6 +132,58 @@ internal sealed partial class Battle
             .Take(1)
             .ToList();
         return best.Count > 0 && (best[0].Danger, best[0].Adjacent).CompareTo(here) < 0 ? best[0].Cell : null;
+    }
+
+    /// <summary>A step back for a move that shoots: the safe cell of a dodge, never into danger.</summary>
+    private HexCell? RetreatCell(BattleUnit unit, int range) =>
+        !unit.Rooted && SafeCell(unit, range, c => Barred(unit, c) || Dangerous(unit, c)) is { } cell ? cell : null;
+
+    // Worth using with enough targets, or with an enemy to get away from.
+    private bool WorthShooting(BattleUnit caster, int hits, bool byDefault) =>
+        hits > 0 && (!byDefault || hits >= _config.SkillConditions.EngageMinHits
+            || AdjacentEnemies(caster, caster.Cell) > 0);
+
+    private CastAim? ShootThenRetreatAim(BattleUnit caster, EquippedSkill skill, bool byDefault)
+    {
+        var target = caster.Target is { Alive: true } t ? t : null;
+        var length = skill.Def.Targeting!.Shape.Length;
+        var best = Enumerable.Range(0, HexCell.DirectionCount)
+            .Select(d => (Direction: d, Cells: HexShapes.Line(_board, caster.Cell, d, length)))
+            .Select(l => (l.Direction, l.Cells, Hits: Enemies(caster).Where(e => l.Cells.Contains(e.Cell)).ToArray()))
+            .Where(l => WorthShooting(caster, l.Hits.Length, byDefault))
+            .OrderByDescending(l => l.Hits.Length)
+            .ThenBy(l => target is not null && l.Hits.Contains(target) ? 0 : 1)
+            .ThenBy(l => l.Direction)
+            .Take(1)
+            .ToList();
+        return best.Count == 0 ? null : new CastAim(null, best[0].Hits, best[0].Cells, best[0].Direction);
+    }
+
+    // Where it would step back to first, then the group within reach of the shot from there.
+    private CastAim? RetreatThenShootAim(BattleUnit caster, EquippedSkill skill, bool byDefault)
+    {
+        var target = caster.Target is { Alive: true } t ? t : null;
+        var targeting = skill.Def.Targeting!;
+        var landing = RetreatCell(caster, skill.Def.Mobility!.Retreat);
+        var from = landing ?? caster.Cell;
+        var best = _board.Cells()
+            .Where(c => c.DistanceTo(from) <= targeting.Range)
+            .Select(c => (Centre: c, Cells: HexShapes.Circle(_board, c, targeting.Shape.Radius)))
+            .Select(p => (p.Centre, p.Cells, Hits: Enemies(caster).Where(e => p.Cells.Contains(e.Cell)).ToArray()))
+            .Where(p => WorthShooting(caster, p.Hits.Length, byDefault))
+            .OrderByDescending(p => p.Hits.Length)
+            .ThenBy(p => target is not null && p.Hits.Contains(target) ? 0 : 1)
+            .ThenBy(p => target is null ? 0 : p.Centre.DistanceTo(target.Cell))
+            .ThenBy(p => p.Centre.Row)
+            .ThenBy(p => p.Centre.Col)
+            .Take(1)
+            .ToList();
+        return best.Count == 0
+            ? null
+            : new CastAim(null, best[0].Hits, best[0].Cells, from.DirectionTo(best[0].Centre))
+            {
+                Destination = landing,
+            };
     }
 
     // The place that hits most; then one that hits the current target, then ends nearest to it.
@@ -249,8 +312,16 @@ internal sealed partial class Battle
 
                 return aim with { Cells = HexShapes.Circle(_board, from, 1) };
 
+            case MobilityMode.ShootThenRetreat:
+                // The step back comes after the shot, in AfterMobility.
+                return aim;
+
             default:
-                Step(caster, caster, aim.Destination!.Value, id, mobility.Style);
+                if (aim.Destination is { } to)
+                {
+                    Step(caster, caster, to, id, mobility.Style);
+                }
+
                 return aim;
         }
     }
@@ -289,6 +360,12 @@ internal sealed partial class Battle
         BattleUnit caster, int index, EquippedSkill skill, CastAim aim, IReadOnlyList<BattleUnit> targets)
     {
         var def = skill.Def;
+        if (def.Mobility!.Mode == MobilityMode.ShootThenRetreat && caster.Alive
+            && RetreatCell(caster, def.Mobility.Retreat) is { } back)
+        {
+            Step(caster, caster, back, def.Id, def.Mobility.Style);
+        }
+
         if (def.Trait(SkillTrait.DazeAtOrigin) is { } daze)
         {
             var status = new StatusEffect(StatusId.Daze, daze.Value, 0, new ScaledValue(Bp.One, 0));

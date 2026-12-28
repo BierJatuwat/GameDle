@@ -157,7 +157,7 @@ internal sealed partial class Battle
         }
 
         _events.Add(new StatusExpireEvent(_now, unit.Id, status, stacks));
-        if (unit.IsBoss && StatusRules.IsImmobilizing(status))
+        if (unit.IsBoss && (StatusRules.IsImmobilizing(status) || status == StatusId.Root))
         {
             unit.ImmuneUntil[(int)status] = _now + _config.BossStatusImmunityMs;
         }

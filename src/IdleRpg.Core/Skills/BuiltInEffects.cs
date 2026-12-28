@@ -422,22 +422,22 @@ internal sealed class TriggerHandler : EffectHandler<TriggerEffect>
 
 internal sealed class DisplaceHandler : EffectHandler<DisplaceEffect>
 {
-    private static bool IsJump(DisplaceMode mode) =>
-        mode == DisplaceMode.JumpBehind || mode == DisplaceMode.JumpToFarthest;
+    internal static bool IsJump(DisplaceMode mode) =>
+        mode is DisplaceMode.JumpBehind or DisplaceMode.JumpToFarthest or DisplaceMode.EmergeBehind;
 
     public override bool PerCast(EffectDef effect) => IsJump(((DisplaceEffect)effect).Mode);
 
     public override bool CanUse(EffectContext context, EffectDef effect)
     {
-        var mode = ((DisplaceEffect)effect).Mode;
-        return !IsJump(mode) || context.CanJump(mode);
+        var jump = (DisplaceEffect)effect;
+        return !IsJump(jump.Mode) || context.CanJump(jump);
     }
 
     protected override void Apply(EffectContext context, DisplaceEffect effect)
     {
         if (IsJump(effect.Mode))
         {
-            context.Jump(effect.Mode);
+            context.Jump(effect);
         }
         else
         {
