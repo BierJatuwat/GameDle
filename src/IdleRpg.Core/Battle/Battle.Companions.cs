@@ -157,7 +157,8 @@ internal sealed partial class Battle
 
     // The guard's part is dealt first and is never passed on again.
     private int Redirect(
-        BattleUnit source, BattleUnit target, string sourceId, int amount, bool crit, AtkType type, bool pierce)
+        BattleUnit source, BattleUnit target, string sourceId, int amount, bool crit, AtkType type, TagSet tags,
+        bool pierce)
     {
         if (target.Guard is not { } guard || guard.Until <= _now || !guard.Unit.Alive || guard.Unit == source)
         {
@@ -170,7 +171,7 @@ internal sealed partial class Battle
             return 0;
         }
 
-        var broken = ApplyDamage(source, guard.Unit, sourceId, share, crit, type, pierce, redirected: true);
+        var broken = ApplyDamage(source, guard.Unit, sourceId, share, crit, type, tags, pierce, redirected: true);
         AfterDamage(source, guard.Unit, broken, guard.Unit.Hp <= 0);
         return share;
     }

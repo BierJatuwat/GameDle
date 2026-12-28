@@ -195,7 +195,10 @@ internal sealed partial class Battle
         unit.BusyUntil = _now + _config.ActionLockMs;
         RecordSkill(unit, skill.Def);
         _events.Add(new CastEvent(
-            _now, unit.Id, skill.Def.Id, aim.Primary?.Id ?? 0, aim.Facing, aim.Cells));
+            _now, unit.Id, skill.Def.Id, aim.Primary?.Id ?? 0, aim.Facing, aim.Cells)
+        {
+            Tags = EffectTags(unit, skill.Def.Id, "skill"),
+        });
 
         var fromStealth = unit.HasStatus(StatusId.Stealth);
         if (DealsDamage(skill.Def))
@@ -610,7 +613,9 @@ internal sealed partial class Battle
         {
             if (target.Alive)
             {
+                _blast = true;
                 Strike(caster, target, AtkType.M, blast.Value, sourceId, neverMiss: true);
+                _blast = false;
             }
         }
     }
@@ -635,12 +640,12 @@ internal sealed partial class Battle
     private static int ShieldOf(BattleUnit unit) => unit.Shields.Sum(s => s.Amount);
 
     private int ApplyDamage(
-        BattleUnit source, BattleUnit target, string sourceId, int amount, bool crit, AtkType type,
+        BattleUnit source, BattleUnit target, string sourceId, int amount, bool crit, AtkType type, TagSet tags,
         bool pierce = false, bool redirected = false)
     {
         if (!redirected)
         {
-            amount -= Redirect(source, target, sourceId, amount, crit, type, pierce);
+            amount -= Redirect(source, target, sourceId, amount, crit, type, tags, pierce);
         }
 
         var remaining = amount;
@@ -664,7 +669,10 @@ internal sealed partial class Battle
         source.DamageDealt += lost;
         target.DamageTaken += lost;
         _events.Add(new DamageEvent(
-            _now, source.Id, target.Id, sourceId, amount, amount - remaining, target.Hp, crit, type, ShieldOf(target)));
+            _now, source.Id, target.Id, sourceId, amount, amount - remaining, target.Hp, crit, type, ShieldOf(target))
+        {
+            Tags = Flagged(tags, crit, amount > remaining, redirected),
+        });
         CountChannel(source, amount);
         foreach (var shield in broken)
         {
@@ -684,7 +692,7 @@ internal sealed partial class Battle
         amount = (int)Bp.Mul(amount, Math.Max(0, Bp.One + target.Sum(Stat.HealTaken)));
         var healed = Math.Max(0, Math.Min(amount, target.MaxHp - target.Hp));
         target.Hp += healed;
-        _events.Add(new HealEvent(_now, caster.Id, target.Id, sourceId, healed, target.Hp) { Offered = amount });
+        _events.Add(new HealEvent(_now, caster.Id, target.Id, sourceId, healed, target.Hp) { Offered = amount, Tags = EffectTags(caster, sourceId, _origin ?? "skill") });
         CountChannel(caster, amount);
         var scale = caster.Spec.Skills.FirstOrDefault(s => s.Def.Id == sourceId)?.Def.Trait(SkillTrait.OverhealScale);
         Overheal(caster, target, (int)Bp.Mul(amount - healed, scale?.Value ?? Bp.One));
@@ -706,7 +714,10 @@ internal sealed partial class Battle
         target.Shields.Insert(
             index < 0 ? target.Shields.Count : index, new ActiveShield(caster.Id, sourceId, amount, expiresAt) { Traits = traits });
         _events.Add(new ShieldGainEvent(
-            _now, caster.Id, target.Id, sourceId, amount, durationMs, ShieldOf(target)));
+            _now, caster.Id, target.Id, sourceId, amount, durationMs, ShieldOf(target))
+        {
+            Tags = EffectTags(caster, sourceId, _origin ?? "skill"),
+        });
     }
 
     /// <summary>Moves the target one cell at a time away from (or toward) the caster.</summary>

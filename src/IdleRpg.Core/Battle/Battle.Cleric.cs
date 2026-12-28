@@ -157,7 +157,9 @@ internal sealed partial class Battle
         _action = null;
         foreach (var target in Enemies(unit).Where(e => e.Cell.DistanceTo(centre) <= radius).ToList())
         {
+            _blast = true;
             Strike(unit, target, AtkType.M, skillBp, sourceId, neverMiss: true);
+            _blast = false;
         }
 
         _action = action;

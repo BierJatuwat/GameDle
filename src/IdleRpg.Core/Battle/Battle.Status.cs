@@ -244,6 +244,9 @@ internal sealed partial class Battle
             caster, sourceId, kind, status, atkType, total, beats, damageDealtBp)
         {
             CanCrit = canCrit,
+            Tags = kind == OverTimeKind.Damage
+                ? OverTimeTags(caster, sourceId, status, atkType, skill)
+                : EffectTags(caster, sourceId, "overTime"),
             Endless = status == StatusId.Poison && skill?.Trait(SkillTrait.PoisonPersists) is not null,
         });
         if (status is { } applied)
@@ -307,7 +310,9 @@ internal sealed partial class Battle
 
             var caster = _units.First(u => u.Id == sleep.CasterId);
             var amount = (int)Math.Max(1, Bp.Mul(unit.MaxHp, sleep.DrainBp));
-            var broken = ApplyDamage(caster, unit, sleep.SourceId, amount, false, AtkType.M);
+            var broken = ApplyDamage(
+                caster, unit, sleep.SourceId, amount, false, AtkType.M,
+                OverTimeTags(caster, sleep.SourceId, StatusId.Sleep, AtkType.M, null));
             AfterDamage(caster, unit, broken, unit.Hp <= 0);
         }
     }
@@ -339,7 +344,7 @@ internal sealed partial class Battle
         var damage = DamageFormula.Damage(
             _config, amount, Bp.One, effect.DamageDealtBp, target.Sum(Stat.DamageTaken), crit,
             source.Stats.CritDamageBp + source.Sum(Stat.CritDamage), Bp.One, defense);
-        var broken = ApplyDamage(source, target, effect.SourceId, damage, crit, effect.AtkType);
+        var broken = ApplyDamage(source, target, effect.SourceId, damage, crit, effect.AtkType, effect.Tags);
         AfterDamage(effect.Source, target, broken, target.Hp <= 0);
     }
 
@@ -432,6 +437,8 @@ internal sealed partial class Battle
         // Keeps the bonus the cast had; pulses are not hits of an action.
         _action = new GaugeAction(area.Caster, countsHits: false) { DamageBonusBp = area.DamageBonusBp, Direct = false };
         var context = new EffectContext(this, area.Caster, target, area.Skill, area.Cells);
+        var origin = _origin;
+        _origin = "area";
         foreach (var effect in area.Effect.Effects)
         {
             if (target.Hp <= 0 || context.Missed)
@@ -442,6 +449,7 @@ internal sealed partial class Battle
             _effects.Find(effect)?.Apply(context, effect);
         }
 
+        _origin = origin;
         _action = null;
     }
 
@@ -487,6 +495,8 @@ internal sealed partial class Battle
             _triggerDepth++;
             var action = _action;
             _action = null;
+            var origin = _origin;
+            _origin = "proc";
             var missed = false;
             foreach (var effect in trigger.Effect.Effects)
             {
@@ -503,6 +513,7 @@ internal sealed partial class Battle
                 missed |= context.Missed;
             }
 
+            _origin = origin;
             _action = action;
             _triggerDepth--;
         }

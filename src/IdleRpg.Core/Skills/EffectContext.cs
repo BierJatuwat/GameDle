@@ -54,7 +54,7 @@ public sealed class EffectContext
         }
 
         if (_battle.Strike(
-            _caster, _target, atk, Scaled(skillBp), SourceId, neverMiss, damageDealtBp + Skill.SynergyBp + BonusBp, Skill.Def, hit))
+            _caster, _target, atk, Scaled(skillBp), SourceId, neverMiss, damageDealtBp + Skill.SynergyBp + BonusBp, Skill.Def, hit, Element))
         {
             _hits++;
         }
@@ -63,6 +63,9 @@ public sealed class EffectContext
             _misses++;
         }
     }
+
+    /// <summary>The element of the damage effect being applied, when it names one.</summary>
+    internal string? Element { get; set; }
 
     /// <summary>Strength of the effects on this target.</summary>
     internal int ScaleBp { get; init; } = Bp.One;

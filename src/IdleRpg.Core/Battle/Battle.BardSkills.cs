@@ -56,7 +56,9 @@ internal sealed partial class Battle
     internal void Slay(BattleUnit caster, BattleUnit target, string sourceId)
     {
         var amount = target.Hp;
-        var broken = ApplyDamage(caster, target, sourceId, amount, false, AtkType.M, pierce: true);
+        var broken = ApplyDamage(
+            caster, target, sourceId, amount, false, AtkType.M,
+            StrikeTags(caster, SkillOf(caster, sourceId)?.Def, sourceId, AtkType.M, null), pierce: true);
         AfterDamage(caster, target, broken, target.Hp <= 0);
     }
 

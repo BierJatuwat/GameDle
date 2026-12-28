@@ -56,6 +56,9 @@ internal sealed class ActiveOverTime
 
     public bool CanCrit { get; init; }
 
+    /// <summary>What every beat is, settled when the effect is applied.</summary>
+    public TagSet Tags { get; init; }
+
     /// <summary>Keeps beating for the whole fight.</summary>
     public bool Endless { get; init; }
 

@@ -402,7 +402,7 @@ internal sealed partial class Battle
     /// <summary>One hit on one target. Roll order: hit, crit, variance.</summary>
     internal bool Strike(
         BattleUnit unit, BattleUnit target, AtkType atkType, int skillBp, string sourceId,
-        bool neverMiss = false, int damageDealtBp = 0, SkillDef? skill = null, int hit = 0)
+        bool neverMiss = false, int damageDealtBp = 0, SkillDef? skill = null, int hit = 0, string? element = null)
     {
         var sure = unit.Sum(Stat.SureStrike) > 0
             || (skill?.Trait(SkillTrait.CritBeforeMs) is { } early && _now < early.Value);
@@ -511,8 +511,9 @@ internal sealed partial class Battle
 
         // Hits of one number count once, unless an awake counts each target.
         CountPAtkHit(unit, type, skill?.Trait(SkillTrait.GaugePerTarget) is null ? hit : target.Id * 1000 + hit);
+        var tags = StrikeTags(unit, skill, sourceId, type, element);
         var broken = ApplyDamage(
-            unit, target, sourceId, amount, crit, type, skill?.Trait(SkillTrait.PiercesShields) is not null);
+            unit, target, sourceId, amount, crit, type, tags, skill?.Trait(SkillTrait.PiercesShields) is not null);
         if (crit && skill?.Trait(SkillTrait.ResetCooldownOnCrit) is not null)
         {
             ResetCooldown(unit, skill.Id);
@@ -530,7 +531,7 @@ internal sealed partial class Battle
             Heal(unit, unit, skill.Id, (int)Bp.Mul(amount, drain.Value));
         }
 
-        ReflectDamage(unit, target, amount, type);
+        ReflectDamage(unit, target, amount, type, tags, crit);
         var killed = target.Hp <= 0;
         if (killed && resetOnKill is not null)
         {

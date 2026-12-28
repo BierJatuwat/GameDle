@@ -61,6 +61,7 @@ public sealed class UnitFactory
             weapon?.BasicAttackAtk ?? first.BasicAttackAtk, Array.Empty<UnitTag>(), startCell)
         {
             CrowdedPenaltyBp = weapon?.CrowdedPenaltyBp ?? 0,
+            WeaponGroup = weapon?.Group,
             Skills = Skills(build),
             Gauges = Gauges(build),
         };
