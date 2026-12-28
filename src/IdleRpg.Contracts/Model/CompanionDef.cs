@@ -5,7 +5,10 @@ namespace IdleRpg.Core;
 
 public sealed record CompanionSkillDef(
     string Id, string Name, SkillCategory? Category, int CooldownMs, TargetingDef Targeting,
-    IReadOnlyList<EffectDef> Effects);
+    IReadOnlyList<EffectDef> Effects)
+{
+    public IReadOnlyList<string> Tags { get; init; } = new[] { "physical" };
+}
 
 /// <summary>One line of companion. HP, attack and defences are shares of the owner's.</summary>
 public sealed record CompanionDef(

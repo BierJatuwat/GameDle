@@ -9,6 +9,8 @@ public sealed record EnemySkillDef(
     /// <summary>What the skill is for, and so when it is used; null is used whenever it can be.</summary>
     public SkillCategory? Category { get; init; }
 
+    public IReadOnlyList<string> Tags { get; init; } = new[] { "physical" };
+
     /// <summary>Set for a skill that waits until a friend is below this share of max HP.</summary>
     public int? AllyHpBelowBp { get; init; }
 }

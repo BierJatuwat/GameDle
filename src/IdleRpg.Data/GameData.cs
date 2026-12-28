@@ -163,7 +163,7 @@ public sealed class GameData
         Validator.ValidateTiers(classTiers, errors);
         Validator.ValidateWeapons(weapons, errors);
         Validator.ValidateForms(skills, weapons, errors);
-        Validator.ValidateTags(tags, skills, weapons, errors);
+        Validator.ValidateTags(tags, skills, weapons, errors, enemies, companions);
 
         if (errors.Count > 0)
         {
@@ -171,8 +171,47 @@ public sealed class GameData
         }
 
         combat = combat! with { Capacity = capacity!, Tags = tags!, Events = events! };
-        return new GameData(skills!, enemies!, stage!, combat!, classStats!, classTiers!, companions!, stats!, weapons!);
+        // The one place that says a damaging skill of no element is untyped.
+        skills = skills!.Select(s => s with { Tags = Typed(s.Tags, s.Category, s.Effects, tags!) }).ToList().AsReadOnly();
+        enemies = enemies!
+            .Select(e => e with
+            {
+                Skills = e.Skills.Select(k => k with { Tags = Typed(k.Tags, k.Category, k.Effects, tags!) })
+                    .ToList().AsReadOnly(),
+            })
+            .ToList().AsReadOnly();
+        companions = companions! with
+        {
+            Types = companions.Types
+                .Select(c => c with
+                {
+                    Skills = c.Skills.Select(k => k with { Tags = Typed(k.Tags, k.Category, k.Effects, tags!) })
+                        .ToList().AsReadOnly(),
+                })
+                .ToList().AsReadOnly(),
+        };
+
+        return new GameData(skills, enemies, stage!, combat!, classStats!, classTiers!, companions, stats!, weapons!);
     }
+
+    private static IReadOnlyList<string> Typed(
+        IReadOnlyList<string> written, SkillCategory? category, IReadOnlyList<EffectDef> effects, TagRegistry tags)
+    {
+        var damaging = category is SkillCategory.SingleDamage or SkillCategory.AoeDamage or SkillCategory.Finisher
+            || Damages(effects);
+        return !damaging || written.Any(t => tags.Written(t) is var i && i >= 0 && tags.Tags[i].Axis == "element")
+            ? written
+            : written.Append("untyped").ToList().AsReadOnly();
+    }
+
+    private static bool Damages(IReadOnlyList<EffectDef> effects) => effects.Any(e => e switch
+    {
+        DamageEffect => true,
+        OverTimeEffect o => o.Kind == OverTimeKind.Damage,
+        AreaEffect a => Damages(a.Effects),
+        TriggerEffect t => Damages(t.Effects),
+        _ => false,
+    });
 
     private static string[] CsvFiles(string root, string directory)
     {

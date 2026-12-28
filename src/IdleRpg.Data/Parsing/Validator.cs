@@ -70,18 +70,25 @@ internal static class Validator
 
     /// <summary>Every tag a skill writes down exists, and the registry covers weapons and statuses.</summary>
     public static void ValidateTags(
-        TagRegistry? tags, IReadOnlyList<SkillDef>? skills, IReadOnlyList<WeaponDef>? weapons, List<DataError> errors)
+        TagRegistry? tags, IReadOnlyList<SkillDef>? skills, IReadOnlyList<WeaponDef>? weapons, List<DataError> errors,
+        IReadOnlyList<EnemyDef>? enemies = null, CompanionRules? companions = null)
     {
         if (tags == null)
         {
             return;
         }
 
-        foreach (var skill in skills ?? Array.Empty<SkillDef>())
+        var written = (skills ?? Array.Empty<SkillDef>())
+            .Select(s => (File: "skills.json", s.Id, s.Tags))
+            .Concat((enemies ?? Array.Empty<EnemyDef>())
+                .SelectMany(e => e.Skills.Select(k => (File: "enemies.json", Id: e.Id + "/" + k.Id, k.Tags))))
+            .Concat((companions?.Types ?? Array.Empty<CompanionDef>())
+                .SelectMany(c => c.Skills.Select(k => (File: "companions.json", Id: c.Id + "/" + k.Id, k.Tags))));
+        foreach (var (file, id, list) in written)
         {
-            foreach (var tag in skill.Tags.Where(t => tags.Written(t) < 0))
+            foreach (var tag in list.Where(t => tags.Written(t) < 0))
             {
-                errors.Add(new DataError("skills.json", skill.Id, "tags", tags.Written(tag) == -2
+                errors.Add(new DataError(file, id, "tags", tags.Written(tag) == -2
                     ? $"'{tag}' is in two axes; write axis:id"
                     : $"unknown tag '{tag}'"));
             }
