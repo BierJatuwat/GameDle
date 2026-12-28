@@ -111,6 +111,8 @@ internal static class SkillParser
             Capacity = capacity,
             CapacityPerRank = capacityPerRank,
             Mobility = mobility,
+            Weapon = o.Has("weapon") ? o.Enum<SkillWeapon>("weapon") : SkillWeapon.Any,
+            UsesWeaponRange = o.OptionalBool("usesWeaponRange"),
             Awakes = awakes,
             Traits = o.Has("traits") ? o.Objects("traits", Trait) : (IReadOnlyList<SkillTrait>)Array.Empty<SkillTrait>(),
             CooldownStepEvery = o.OptionalInt("cooldownStepEvery"),

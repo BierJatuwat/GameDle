@@ -15,8 +15,9 @@ public sealed class GameData
     private GameData(
         IReadOnlyList<SkillDef> skills, IReadOnlyList<EnemyDef> enemies,
         StageConfig stage, CombatConfig combat, ClassBaseStats classStats, ClassTiers classTiers,
-        CompanionRules companions, StatConfig stats)
+        CompanionRules companions, StatConfig stats, IReadOnlyList<WeaponDef> weapons)
     {
+        Weapons = weapons;
         Companions = companions;
         Stats = stats;
         Skills = skills;
@@ -45,6 +46,9 @@ public sealed class GameData
 
     public StatConfig Stats { get; }
 
+    /// <summary>What a build can hold besides its class's own weapon, in file order.</summary>
+    public IReadOnlyList<WeaponDef> Weapons { get; }
+
     public CapacityConfig Capacity => Combat.Capacity;
 
     private const string Definitions = "definitions";
@@ -52,7 +56,7 @@ public sealed class GameData
     private const string Balance = "balance";
 
     // Every other CSV under balance/character holds skill numbers.
-    private static readonly string[] CharacterTables = { "class-stats.csv", "class-tiers.csv", "companions.csv", "stats.csv", "capacity.csv" };
+    private static readonly string[] CharacterTables = { "class-stats.csv", "class-tiers.csv", "companions.csv", "stats.csv", "capacity.csv", "weapons.csv" };
 
     /// <summary>
     /// Loads the data directory: definitions/ says what things do, balance/ holds their numbers.
@@ -130,6 +134,10 @@ public sealed class GameData
             "capacity.json", ConfigParser.ParseCapacity, Table("balance/character/capacity.csv"),
             () => Json("character/capacity.json"));
 
+        var weapons = Parse(
+            "weapons.json", WeaponParser.Parse, Table("balance/character/weapons.csv"),
+            () => Json("character/weapons.json"));
+
         foreach (var stray in CsvFiles(path, Balance).Where(f => !read.Contains(f)))
         {
             errors.Add(new DataError(stray, "", "", "nothing reads this balance file"));
@@ -137,6 +145,7 @@ public sealed class GameData
 
         Validator.Validate(skills, enemies, stage, errors);
         Validator.ValidateTiers(classTiers, errors);
+        Validator.ValidateWeapons(weapons, errors);
 
         if (errors.Count > 0)
         {
@@ -144,7 +153,7 @@ public sealed class GameData
         }
 
         combat = combat! with { Capacity = capacity! };
-        return new GameData(skills!, enemies!, stage!, combat!, classStats!, classTiers!, companions!, stats!);
+        return new GameData(skills!, enemies!, stage!, combat!, classStats!, classTiers!, companions!, stats!, weapons!);
     }
 
     private static string[] CsvFiles(string root, string directory)

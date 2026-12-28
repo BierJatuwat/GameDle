@@ -64,6 +64,9 @@ public sealed record UnitSpec(
 
     public int? StartMp { get; init; }
 
+    /// <summary>How much weaker its direct P hits are while an enemy stands beside it.</summary>
+    public int CrowdedPenaltyBp { get; init; }
+
     /// <summary>Set for a companion; the fight works its stats out from the owner's.</summary>
     public CompanionLink? Companion { get; init; }
 
