@@ -301,3 +301,4 @@
 - 2026-12-28, งาน 26, balance: ตัวสุ่มไม่ลงแต้มสกิลที่อาวุธที่ถือใช้ไม่ได้ เว้นแต่เป็นเงื่อนไขของสกิลที่ใช้ได้ การทดลอง `weapon` จึงให้แต่ละฝั่งลงแต้มตามอาวุธของตัวเอง (class history ชุดเดียวกัน)
 - 2026-12-28, งาน 26, balance: ปรับตัวเลขสกิล 42 แถวตามตารางใน `prompts/26-skill-numbers.md` `gate` ผ่านครบ 4 ข้อ (Sorcerer แบบ single 11.3%) ข้อที่เคยยอมรับไว้ในงาน 19b จึงยกเลิก
 - 2026-12-28, งาน 26, ผลวัด (seed 1): class level 10 `plannedStyle` heavy ตาม light Fighter 6.1% Rogue 1.5% Sorcerer 2.0% Cleric 4.9% (Bard 25.7% ยกเว้น) · Fireball ขั้น 3 263.7 DPS สูงกว่า Burning Hands ขั้น 3 196.0 · `single` Rogue สูงกว่า Fighter และ `swarm` Fighter สูงกว่า Rogue · รายงานใน `docs/balance/report.md` และ `compare-skill-numbers.md`
+- 2026-12-28, งาน 27, ข้อสมมติ: "ตรึงอยู่กับที่" ของ Pinning Shot เป็นสถานะใหม่ `root` (ห้ามเดินและห้ามใช้ท่าเคลื่อนที่ แต่ยังตีและร่ายได้) ไม่ใช้ `hold` ที่หยุดทุกอย่างและถูกตีไม่พลาด

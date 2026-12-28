@@ -114,11 +114,27 @@ internal static class SkillParser
             Weapon = o.Has("weapon") ? o.Enum<SkillWeapon>("weapon") : SkillWeapon.Any,
             UsesWeaponRange = o.OptionalBool("usesWeaponRange"),
             Awakes = awakes,
+            Forms = o.Has("forms") ? o.Objects("forms", Form) : (IReadOnlyList<SkillForm>)Array.Empty<SkillForm>(),
             Traits = o.Has("traits") ? o.Objects("traits", Trait) : (IReadOnlyList<SkillTrait>)Array.Empty<SkillTrait>(),
             CooldownStepEvery = o.OptionalInt("cooldownStepEvery"),
             CooldownStepMs = o.OptionalMs("cooldownStepMs"),
         };
     }
+
+    private static SkillForm Form(JsonObject o) =>
+        new SkillForm(o.String("group"), o.String("name"))
+        {
+            Targeting = o.Has("targeting") ? Targeting(o) : null,
+            DamageScaleBp = o.Has("damageScaleBp") ? o.Int("damageScaleBp") : (int?)null,
+            Effects = o.Has("effects")
+                ? o.Objects("effects", EffectParser.Parse)
+                : (IReadOnlyList<EffectDef>)Array.Empty<EffectDef>(),
+            DropDisplace = o.OptionalBool("dropDisplace"),
+            Mobility = o.Has("mobility") ? Mobility(o) : null,
+        };
+
+    private static FormTargeting FormAim(JsonObject o) =>
+        new FormTargeting(o.String("group"), Targeting(o)!);
 
     private static MobilityDef? Mobility(JsonObject owner)
     {
@@ -130,7 +146,10 @@ internal static class SkillParser
 
         var value = new MobilityDef(
             o.Enum<MobilityPurpose>("purpose"), o.Enum<MobilityMode>("mode"), o.Enum<MobilityStyle>("style"),
-            o.OptionalInt("carry"));
+            o.OptionalInt("carry"))
+        {
+            Retreat = o.OptionalInt("retreat"),
+        };
         o.Finish();
         return value;
     }
@@ -167,6 +186,9 @@ internal static class SkillParser
             SelfEffects = Effects("selfEffects"),
             Traits = o.Has("traits") ? o.Objects("traits", Trait) : (IReadOnlyList<SkillTrait>)Array.Empty<SkillTrait>(),
             Targeting = o.Has("targeting") ? Targeting(o) : null,
+            FormTargeting = o.Has("forms")
+                ? o.Objects("forms", FormAim)
+                : (IReadOnlyList<FormTargeting>)Array.Empty<FormTargeting>(),
             Category = o.Has("category") ? o.Enum<SkillCategory>("category") : (SkillCategory?)null,
             Hits = o.Has("hits") ? o.Int("hits") : (int?)null,
             DamageScaleBp = o.Has("damageScaleBp") ? o.Int("damageScaleBp") : (int?)null,

@@ -72,7 +72,7 @@ burning-hands,damage,10500,3500,bp
 | `overTime` | `kind (damage/heal), statusId, atk, totalBase, totalPerLevel, durationMs` |
 | `status` | `statusId, durationMs, valueBp, chanceBase, chancePerLevel` |
 | `modifier` | `stat, base, perLevel, durationMs, target` |
-| `displace` | `mode (push/pull/jumpBehind/jumpToFarthest), distance` |
+| `displace` | `mode (push/pull/jumpBehind/jumpToFarthest/emergeBehind), distance` (`emergeBehind` มี `minDistance` ด้วย) |
 | `area` | พื้นที่ค้าง: `durationMs, intervalMs, effects[]` |
 | `summon` | `unitId, count, durationMs, statsFrom` |
 | `trigger` | `on (hit/miss/kill/evade/shieldBreak/...), effects[], durationMs, internalCooldownMs` |
@@ -179,8 +179,22 @@ build (ไม่ใส่ก็ได้): `characterLevel` (ค่าปริ�
 - ระยะเคลื่อนที่คือ `targeting.range` · `carry` คือจำนวนเพื่อนติดตัวที่พาไปด้วย (ไม่ใส่ = 0)
 - เงื่อนไขใหม่ใน build: `adjacentEnemiesAtLeast` (ตัวเลข), `inDangerArea` (true)
 
+## ท่าตามอาวุธ (งาน 27)
+อาวุธมี `group` (ธนูคือ `ranged`) อาวุธเดิมของทุกคลาสอยู่กลุ่ม `melee` เพิ่มกลุ่มใหม่ได้ด้วยข้อมูลอย่างเดียว
+
+สกิลมีท่าหลัก และ `forms` สำหรับกลุ่มอาวุธอื่น:
+```json
+"forms": [ { "group": "ranged", "name": "Fan Shot",
+  "targeting": { "range": 3, "shape": { "type": "cone", "depth": 3 }, "affects": "enemies" } } ]
+```
+- ท่าเปลี่ยนได้: `name`, `targeting`, `damageScaleBp`, `effects` (เพิ่มจากของสกิล displace มาก่อน), `dropDisplace`, `mobility`
+- ที่ไม่ใส่ใช้ของสกิล · เลเวล, ความจุ, MP, cooldown, tree, synergy, upcast ไม่เปลี่ยน
+- awake ที่เปลี่ยนการเล็งต้องมี `forms: [{ group, targeting }]` ให้ทุกท่าที่เล็งต่างจากท่าหลัก (ตัวตรวจข้อมูลบังคับ)
+- mobility `mode` เพิ่ม `shootThenRetreat`, `retreatThenShoot` และ `retreat` (ถอยได้ไกลสุดกี่ช่อง)
+- สถานะ `root`: เดินและใช้ท่าเคลื่อนที่ไม่ได้ แต่ยังตีและร่ายได้
+
 ## อาวุธ
-`definitions/character/weapons.json` + `balance/character/weapons.csv`: `id`, `name`, `twoHanded`, `attackRange`, `basicAttackAtk`, `behavior` (นิสัยปริยาย), `pAtkStat` (stat ที่ให้ P.atk แทน STR), `crowdedPenaltyBp` (ตีตรงแบบ `P` แรงลงเมื่อมีศัตรูติดตัว)
+`definitions/character/weapons.json` + `balance/character/weapons.csv`: `id`, `name`, `group`, `twoHanded`, `attackRange`, `basicAttackAtk`, `behavior` (นิสัยปริยาย), `pAtkStat` (stat ที่ให้ P.atk แทน STR), `crowdedPenaltyBp` (ตีตรงแบบ `P` แรงลงเมื่อมีศัตรูติดตัว)
 
 - build มี `weapon` (ไม่ใส่หรือว่าง = อาวุธเดิมของคลาส)
 - สกิล active มี `weapon`: `any` (ค่าปริยาย), `melee`, `ranged` และ `usesWeaponRange` (ระยะตามอาวุธเมื่อไกลกว่าระยะของสกิล)

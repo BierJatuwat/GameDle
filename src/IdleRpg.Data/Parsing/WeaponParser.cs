@@ -15,5 +15,6 @@ internal static class WeaponParser
             o.Enum<AtkType>("basicAttackAtk"), o.Enum<Behavior>("behavior"), o.Enum<StatId>("pAtkStat"))
         {
             CrowdedPenaltyBp = o.Int("crowdedPenaltyBp"),
+            Group = o.String("group"),
         };
 }

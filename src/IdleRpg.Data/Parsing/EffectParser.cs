@@ -53,8 +53,11 @@ internal static class EffectParser
                     o.OptionalString("choice"));
             case "displace":
                 var mode = o.Enum<DisplaceMode>("mode");
-                var needsDistance = mode == DisplaceMode.Push || mode == DisplaceMode.Pull;
-                return new DisplaceEffect(mode, needsDistance ? o.Int("distance") : o.OptionalInt("distance"));
+                var needsDistance = mode != DisplaceMode.JumpBehind && mode != DisplaceMode.JumpToFarthest;
+                return new DisplaceEffect(mode, needsDistance ? o.Int("distance") : o.OptionalInt("distance"))
+                {
+                    MinDistance = mode == DisplaceMode.EmergeBehind ? o.Int("minDistance") : 0,
+                };
             case "area":
                 return new AreaEffect(o.Ms("durationMs"), o.Ms("intervalMs"), o.Objects("effects", Parse));
             case "summon":

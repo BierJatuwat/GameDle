@@ -41,7 +41,11 @@ public sealed record NextHitEffect(ScaledValue DamageBp, bool Crit) : EffectDef;
 public sealed record ModifierEffect(
     string Stat, ScaledValue Value, int? DurationMs, Affects Target, string? Choice) : EffectDef;
 
-public sealed record DisplaceEffect(DisplaceMode Mode, int Distance) : EffectDef;
+/// <summary>Distance is how far a push or pull goes, or the farthest an emerge may be.</summary>
+public sealed record DisplaceEffect(DisplaceMode Mode, int Distance) : EffectDef
+{
+    public int MinDistance { get; init; }
+}
 
 public sealed record AreaEffect(
     int DurationMs, int IntervalMs, IReadOnlyList<EffectDef> Effects) : EffectDef;

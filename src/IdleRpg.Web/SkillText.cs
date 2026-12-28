@@ -135,7 +135,7 @@ public static class SkillText
         StatusId.Daze => "เหม่อ", StatusId.Dance => "เต้น", StatusId.Blind => "บอด", StatusId.Slow => "ช้า",
         StatusId.Taunt => "ยั่ว", StatusId.Stealth => "ซ่อน", StatusId.Poison => "พิษ", StatusId.Bleed => "เลือด",
         StatusId.Burn => "ไหม้", StatusId.Phantasm => "หลอน", StatusId.Curse => "สาป",
-        StatusId.DeathMark => "หมายหัว", _ => "เปิดช่อง",
+        StatusId.DeathMark => "หมายหัว", StatusId.Root => "ตรึง", _ => "เปิดช่อง",
     };
 
     private static string Modifier(ModifierEffect m, int level)

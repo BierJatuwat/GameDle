@@ -146,6 +146,7 @@ public sealed class GameData
         Validator.Validate(skills, enemies, stage, errors);
         Validator.ValidateTiers(classTiers, errors);
         Validator.ValidateWeapons(weapons, errors);
+        Validator.ValidateForms(skills, weapons, errors);
 
         if (errors.Count > 0)
         {

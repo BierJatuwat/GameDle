@@ -22,7 +22,11 @@ public sealed record SkillClassDef(
 /// The movement of a skill, done when it goes off and before its effects. How far is the targeting
 /// range. Carry is how many adjacent allies come along.
 /// </summary>
-public sealed record MobilityDef(MobilityPurpose Purpose, MobilityMode Mode, MobilityStyle Style, int Carry = 0);
+public sealed record MobilityDef(MobilityPurpose Purpose, MobilityMode Mode, MobilityStyle Style, int Carry = 0)
+{
+    /// <summary>How far a mode that shoots and gives ground may move; its targeting is the shot.</summary>
+    public int Retreat { get; init; }
+}
 
 /// <summary>Passives have no category, note type or targeting.</summary>
 public sealed record SkillDef(
@@ -42,6 +46,9 @@ public sealed record SkillDef(
     IReadOnlyList<EffectDef> Effects)
 {
     public SkillWeapon Weapon { get; init; }
+
+    /// <summary>What the skill becomes with a weapon of another group than the one it is written for.</summary>
+    public IReadOnlyList<SkillForm> Forms { get; init; } = Array.Empty<SkillForm>();
 
     /// <summary>The range is the held weapon's when that reaches farther than the targeting range.</summary>
     public bool UsesWeaponRange { get; init; }
