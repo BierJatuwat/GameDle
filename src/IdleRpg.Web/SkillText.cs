@@ -48,6 +48,8 @@ public static class SkillText
             MobilityMode.SafeCell => (m.Style == MobilityStyle.Roll ? "กลิ้ง" : "วาร์ป") + "ไปช่องที่ปลอดภัย",
             MobilityMode.DashLine => "พุ่งเป็นเส้นตรงผ่านศัตรู",
             MobilityMode.LeapToCluster => "กระโดดไปจุดที่ศัตรูรอบมากสุด",
+            MobilityMode.ShootThenRetreat => $"ยิงแล้วถอยได้ถึง {m.Retreat} ช่อง",
+            MobilityMode.RetreatThenShoot => $"ถอยได้ถึง {m.Retreat} ช่องแล้วยิง",
             _ => "ดึงเพื่อนมาข้างตัว ถ้าไม่มีใครใช้กับตัวเอง",
         };
         var when = m.Purpose switch
@@ -115,6 +117,7 @@ public static class SkillText
             DisplaceMode.Push => $"ผลัก {d.Distance} ช่อง",
             DisplaceMode.Pull => $"ดึง {d.Distance} ช่อง",
             DisplaceMode.JumpBehind => "กระโดดไปหลังเป้า",
+            DisplaceMode.EmergeBehind => $"โผล่หลังเป้าห่าง {d.MinDistance}–{d.Distance} ช่อง",
             _ => "กระโดดไปหาเป้าไกลสุด",
         },
         AreaEffect a => $"พื้นที่ค้าง {Seconds(a.DurationMs)} ทุก {Seconds(a.IntervalMs)}: "
@@ -252,6 +255,11 @@ public static class SkillText
         "gainCharge" => $"ได้ Inspiration {t.Value} ประจุ",
         "dazeAtOrigin" => $"ศัตรูรอบจุดเดิมมึนงง {Seconds(t.Value)}",
         "nextSpellBp" => $"เวทถัดไปแรงขึ้น {Percent(t.Value)}",
+        "firstHitBonusBp" => $"ตัวแรกที่โดนแรงขึ้น {Percent(t.Value)}",
+        "refundMpOnHits" => $"โดน {t.Count} ตัวขึ้นไป คืน MP {Percent(t.Value)}",
+        "bonusVsStatusedBp" => $"ศัตรูที่ติดสถานะโดนแรงขึ้น {Percent(t.Value)}",
+        "cooldownCutOnCritMs" => $"ติดคริแล้วลด cooldown {Seconds(t.Value)}",
+        "resetCooldownOnKill" => "ฆ่าได้แล้วใช้ซ้ำได้ทันที",
         _ => t.Name,
     };
 
