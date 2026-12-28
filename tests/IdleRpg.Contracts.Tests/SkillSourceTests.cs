@@ -53,8 +53,8 @@ public class SkillSourceTests
     [Fact]
     public void Converted_skills_agree_with_the_source_table()
     {
-        // Mobility skills came after the table (task 24) and have no rows in it.
-        foreach (var skill in GameData.Load(TestPaths.Data).Skills.Where(s => s.Category != SkillCategory.Mobility))
+        // Mobility skills (task 24) and bow skills (task 25) came after the table and have no rows in it.
+        foreach (var skill in GameData.Load(TestPaths.Data).Skills.Where(s => s.Category != SkillCategory.Mobility && s.Weapon != SkillWeapon.Ranged))
         {
             var rows = Rows.Where(r => Text(r, "id") == skill.Id).ToList();
             Assert.Equal(
