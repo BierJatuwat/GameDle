@@ -28,6 +28,9 @@ public sealed record MobilityDef(MobilityPurpose Purpose, MobilityMode Mode, Mob
     public int Retreat { get; init; }
 }
 
+/// <summary>More targets for each upcast rank, taken from around the one aimed at.</summary>
+public sealed record ExtraTargetsDef(int PerRank, int Radius);
+
 /// <summary>Passives have no category, note type or targeting.</summary>
 public sealed record SkillDef(
     string Id,
@@ -58,6 +61,9 @@ public sealed record SkillDef(
 
     /// <summary>What each upcast rank adds to the cost.</summary>
     public int CapacityPerRank { get; init; }
+
+    /// <summary>Set for a skill that takes more targets the higher the rank it is equipped at.</summary>
+    public ExtraTargetsDef? ExtraTargets { get; init; }
 
     /// <summary>
     /// A passive that makes every skill outside its own classes' trees cheaper, by this share at its
