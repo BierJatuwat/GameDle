@@ -155,7 +155,7 @@ public sealed class BuildGenerator
         var level = build.ClassLevels.Count;
         var lateUnlock = level >= 6 ? 6 : 4;
         var actives = _data.Skills
-            .Where(s => s.Kind == SkillKind.Active && Usable(s, build)
+            .Where(s => s.Kind == SkillKind.Active
                 && s.Classes.Any(c => c.Class == classId && c.UnlockLevel <= level
                     && (style == PlannedStyle.Heavy ? c.UnlockLevel >= lateUnlock : c.UnlockLevel <= LightUnlockMax)))
             .ToList();
@@ -244,7 +244,7 @@ public sealed class BuildGenerator
         var use = CapacityRules.Use(_data.Capacity, _data.Skills, levels, build);
         var left = use.Pool - use.Used;
         var learned = build.LearnedSkillIds()
-            .Where(id => Def(id).Kind == SkillKind.Active && Usable(Def(id), build))
+            .Where(id => Def(id).Kind == SkillKind.Active)
             .ToList();
         var chosen = new List<LoadoutEntry>();
         foreach (var id in targets.Where(learned.Contains).Concat(learned
@@ -271,15 +271,6 @@ public sealed class BuildGenerator
 
         return chosen;
     }
-
-    private bool Usable(SkillDef skill, CharacterBuild build) =>
-        WeaponRules.Fits(skill, WeaponRules.Held(_data.Weapons, build));
-
-    // Points in a skill the weapon cannot use are wasted, unless a usable skill requires it.
-    private bool Worthless(string id, CharacterBuild build) =>
-        !Usable(Def(id), build)
-        && !_data.Skills.Any(s => Usable(s, build)
-            && s.Classes.Any(c => c.Requires.Any(r => r.SkillId == id)));
 
     /// <summary>
     /// The build at this character level with every point it can pay for spread evenly over these
@@ -424,7 +415,7 @@ public sealed class BuildGenerator
         var slots = _progression.SecretSlots(build);
         return slots == 0
             ? Array.Empty<string>()
-            : Shuffle(rng, _data.Skills.Where(s => _progression.CanBeSecret(build, s) && Usable(s, build)).ToList())
+            : Shuffle(rng, _data.Skills.Where(s => _progression.CanBeSecret(build, s)).ToList())
                 .OrderBy(s => Wanted(s, focus) ? 0 : 1)
                 .Take(slots)
                 .Select(s => s.Id)
@@ -438,7 +429,7 @@ public sealed class BuildGenerator
         while (true)
         {
             var open = _progression.LearnableNow(build)
-                .Where(o => o.SkillId != never && !Worthless(o.SkillId, build))
+                .Where(o => o.SkillId != never)
                 .ToList();
             if (open.Count == 0)
             {
@@ -540,8 +531,7 @@ public sealed class BuildGenerator
 
         // Mostly the skills with the most points in them.
         var active = build.LearnedSkillIds()
-            .Where(id => Def(id).Kind == SkillKind.Active
-                && WeaponRules.Fits(Def(id), WeaponRules.Held(_data.Weapons, build)))
+            .Where(id => Def(id).Kind == SkillKind.Active)
             .Select(id => (Id: id, Weight: build.LevelOf(id) + rng.NextInt(0, 10)))
             .ToList()
             .OrderBy(a => Wanted(Def(a.Id), focus) ? 0 : 1)

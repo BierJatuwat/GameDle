@@ -176,18 +176,19 @@ public static class BalanceReport
         }
 
         text.Append("## อาวุธ (weapon)\n\n");
-        text.Append("build คลาสเดียว ลงแต้มตามอาวุธที่ถือ: อาวุธเดิมลง STR หมด เทียบกับธนูลง DEX หมด · ด่านสูงสุดเฉลี่ยต่อ preset\n\n");
+        text.Append("build คลาสเดียว ลงแต้มตามอาวุธที่ถือ: อาวุธเดิมลง STR หมด เทียบกับธนูลง DEX หมด · ด่านสูงสุดเฉลี่ยต่อ preset · คอลัมน์สุดท้ายคือจำนวนสกิลไม่ซ้ำที่ build กลุ่มนั้นได้ใช้จริง\n\n");
         var presets = rows.Select(r => r.Group.Split(':')[2]).Distinct().ToList();
         foreach (var level in rows.GroupBy(r => r.Study))
         {
             text.Append($"### class level {level.Key.Split('L')[1]} (build: {N(level.First().Builds)})\n\n");
-            Table(text, presets.Prepend("อาวุธ").Prepend("คลาส").ToArray(),
+            Table(text, presets.Prepend("อาวุธ").Prepend("คลาส").Append("สกิลที่ใช้").ToArray(),
                 level.GroupBy(r => string.Join(':', r.Group.Split(':').Take(2))).Select(group =>
                 {
                     var row = group.Key.Split(':')
                         .Select((part, i) => i == 0 ? part : part == Balance.OwnWeapon ? "เดิม + STR" : "ธนู + DEX")
                         .ToList();
                     row.AddRange(group.Select(r => N(r.Value)));
+                    row.Add(N(group.First().SkillsUsed));
                     return (IReadOnlyList<string>)row;
                 }));
         }

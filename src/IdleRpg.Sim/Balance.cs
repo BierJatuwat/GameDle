@@ -26,7 +26,11 @@ public sealed record BuildResult(
     IReadOnlyList<string> Skills, IReadOnlyList<string> Subclasses);
 
 /// <summary>One group in a targeted study, such as a pair of classes.</summary>
-public sealed record StudyRow(string Study, string Group, int Builds, decimal Value);
+public sealed record StudyRow(string Study, string Group, int Builds, decimal Value)
+{
+    /// <summary>The weapon study only: different skills its builds used with that weapon.</summary>
+    public int SkillsUsed { get; init; }
+}
 
 public sealed record BalanceData(
     ulong Seed, int BuildsPerLevel, int Fights, IReadOnlyList<string> Presets,
