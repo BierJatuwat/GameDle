@@ -6,7 +6,7 @@ using IdleRpg.Core;
 namespace IdleRpg.Sim;
 
 /// <summary>Writes the balance run as Markdown, and compares two saved runs. No clock, no machine names.</summary>
-public static class BalanceReport
+public static partial class BalanceReport
 {
     private const int ListLength = 20;
     private const int SkillListLength = 15;
@@ -90,6 +90,7 @@ public static class BalanceReport
         PureAgainstMixed(text, data, levels);
         Studies(text, data);
         Hazard(text, data, levels);
+        Counted(text, data);
         Weapons(text, data);
         Stats(text, data, Balance.StatStudy, "## ผลของ stat\n\n",
             "build คลาสเดียวชุดเดียวกัน ใส่แต้มทั้งหมดลง stat เดียวเทียบกับไม่ใส่ · ");
