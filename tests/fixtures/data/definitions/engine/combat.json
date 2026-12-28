@@ -25,7 +25,8 @@
     "retargetRangeMultiplier": 2,
     "flankerSearchRange": 4,
     "guardBackMaxDistance": 2,
-    "retreatCooldownMs": { "$bal": "behavior.retreatCooldown" }
+    "retreatCooldownMs": { "$bal": "behavior.retreatCooldown" },
+    "hazardWaitMs": { "$bal": "behavior.hazardWait" }
   },
   "chainHopRange": 2,
   "sleepWakeBonusBp": { "$bal": "sleepWakeBonus" },

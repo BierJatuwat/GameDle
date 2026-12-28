@@ -16,6 +16,7 @@ combat,poison.duration,8000,,ms
 combat,poison.maxStacks,10,,flat
 combat,damageModifierMin,-9000,,bp
 combat,behavior.retreatCooldown,3000,,ms
+combat,behavior.hazardWait,3000,,ms
 combat,sleepWakeBonus,3000,,bp
 combat,skillConditions.finisherHpBelow,3000,,bp
 combat,skillConditions.healHpBelow,6000,,bp
