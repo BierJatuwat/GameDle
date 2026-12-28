@@ -90,6 +90,7 @@ public static class BalanceReport
         PureAgainstMixed(text, data, levels);
         Studies(text, data);
         Hazard(text, data, levels);
+        Weapons(text, data);
         Stats(text, data);
         Styles(text, data);
         DamagePerCapacity(text, data);
@@ -162,6 +163,33 @@ public static class BalanceReport
                 var row = rows.FirstOrDefault(r => r.Study == $"{Balance.HazardStudy}-L{level}" && r.Group == g);
                 return row is null ? "-" : $"{N(row.Value)} ({N(row.Builds)})";
             }).Prepend(N(level)).ToList()));
+    }
+
+    private static void Weapons(StringBuilder text, BalanceData data)
+    {
+        var rows = data.Studies.Where(s => s.Study.StartsWith(Balance.WeaponStudy + "-", StringComparison.Ordinal))
+            .ToList();
+        if (rows.Count == 0)
+        {
+            return;
+        }
+
+        text.Append("## อาวุธ (weapon)\n\n");
+        text.Append("build คลาสเดียวชุดเดียวกัน: อาวุธเดิมลง STR หมด เทียบกับธนูลง DEX หมด · ด่านสูงสุดเฉลี่ยต่อ preset\n\n");
+        var presets = rows.Select(r => r.Group.Split(':')[2]).Distinct().ToList();
+        foreach (var level in rows.GroupBy(r => r.Study))
+        {
+            text.Append($"### class level {level.Key.Split('L')[1]} (build: {N(level.First().Builds)})\n\n");
+            Table(text, presets.Prepend("อาวุธ").Prepend("คลาส").ToArray(),
+                level.GroupBy(r => string.Join(':', r.Group.Split(':').Take(2))).Select(group =>
+                {
+                    var row = group.Key.Split(':')
+                        .Select((part, i) => i == 0 ? part : part == Balance.OwnWeapon ? "เดิม + STR" : "ธนู + DEX")
+                        .ToList();
+                    row.AddRange(group.Select(r => N(r.Value)));
+                    return (IReadOnlyList<string>)row;
+                }));
+        }
     }
 
     private static void Studies(StringBuilder text, BalanceData data)

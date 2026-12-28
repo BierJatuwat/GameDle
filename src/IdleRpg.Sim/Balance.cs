@@ -80,7 +80,7 @@ public sealed partial class Balance
         _generator = new BuildGenerator(data);
         _units = new UnitFactory(
             data.Skills, data.ClassStats, data.ClassTiers, data.Combat, new BaseStatCalculator(data.ClassStats),
-            data.Companions, data.Stats);
+            data.Companions, data.Stats, data.Weapons);
         _stages = new StageFactory(data.Stage, data.Enemies, data.ClassStats.Common, data.Combat);
     }
 
@@ -127,6 +127,8 @@ public sealed partial class Balance
         studies.AddRange(Mobility(options, sample, results));
         progress?.Invoke("hazard");
         studies.AddRange(Hazard(options, sample));
+        progress?.Invoke("weapons");
+        studies.AddRange(Weapons(options));
         progress?.Invoke("stats");
         studies.AddRange(StatEffects(options));
         progress?.Invoke("loadout styles");
