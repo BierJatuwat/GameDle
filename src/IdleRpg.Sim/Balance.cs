@@ -84,7 +84,9 @@ public sealed partial class Balance
         _stages = new StageFactory(data.Stage, data.Enemies, data.ClassStats.Common, data.Combat);
     }
 
-    private IReadOnlyList<string> Presets => _data.Stage.Presets.Select(p => p.Id).ToList();
+    // The presets a score adds up.
+    private IReadOnlyList<string> Presets =>
+        _data.Stage.Presets.Select(p => p.Id).Where(p => p != HazardPreset).ToList();
 
     /// <summary>The random sample: at each total level, pure builds of every class and mixed ones.</summary>
     public IReadOnlyList<(string Id, int Level, CharacterBuild Build)> Sample(BalanceOptions options)
@@ -123,6 +125,8 @@ public sealed partial class Balance
         studies.AddRange(Swaps(options, sample, results));
         progress?.Invoke("mobility");
         studies.AddRange(Mobility(options, sample, results));
+        progress?.Invoke("hazard");
+        studies.AddRange(Hazard(options, sample));
         progress?.Invoke("stats");
         studies.AddRange(StatEffects(options));
         progress?.Invoke("loadout styles");

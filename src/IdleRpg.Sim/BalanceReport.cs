@@ -89,6 +89,7 @@ public static class BalanceReport
         ByClass(text, data, levels);
         PureAgainstMixed(text, data, levels);
         Studies(text, data);
+        Hazard(text, data, levels);
         Stats(text, data);
         Styles(text, data);
         DamagePerCapacity(text, data);
@@ -141,6 +142,26 @@ public static class BalanceReport
 
             return (IReadOnlyList<string>)row;
         }));
+    }
+
+    private static void Hazard(StringBuilder text, BalanceData data, List<int> levels)
+    {
+        var rows = data.Studies.Where(s => s.Study.StartsWith(Balance.HazardStudy + "-", StringComparison.Ordinal))
+            .ToList();
+        if (rows.Count == 0)
+        {
+            return;
+        }
+
+        text.Append("## preset hazard (ไม่นับในคะแนน)\n\n");
+        text.Append("ด่านสูงสุดเฉลี่ยของ build ในชุดสุ่มเมื่อเจอ scorcher (จำนวน build ในวงเล็บ)\n\n");
+        var groups = rows.Select(r => r.Group).Distinct().ToList();
+        Table(text, groups.Prepend("level").ToArray(), levels.Select(level =>
+            (IReadOnlyList<string>)groups.Select(g =>
+            {
+                var row = rows.FirstOrDefault(r => r.Study == $"{Balance.HazardStudy}-L{level}" && r.Group == g);
+                return row is null ? "-" : $"{N(row.Value)} ({N(row.Builds)})";
+            }).Prepend(N(level)).ToList()));
     }
 
     private static void Studies(StringBuilder text, BalanceData data)
@@ -219,16 +240,17 @@ public static class BalanceReport
         {
             text.Append("### สกิล mobility\n\n");
             text.Append("build ในชุดสุ่มที่ใส่สกิลนั้น สู้ที่ด่านสูงสุดที่ผ่านได้ของแต่ละชุดศัตรู · ");
-            text.Append("หลบท่าใหญ่ = ออกจากพื้นที่ที่ศัตรูล็อกไว้ด้วยสกิลเคลื่อนที่ และยังอยู่นอกพื้นที่ตอนท่าลง\n\n");
+            text.Append("หลบท่าใหญ่ = ออกจากพื้นที่ที่ศัตรูล็อกไว้ด้วยสกิลเคลื่อนที่ และยังอยู่นอกพื้นที่ตอนท่าลง · ");
+            text.Append("เดินกลับไปโดน = หลบออกแล้วเดินกลับเข้าพื้นที่จนยืนอยู่ตอนท่าลง (นับเป็นครั้งรวมทุกไฟต์)\n\n");
             Table(
-                text, new[] { "สกิล", "n", "ใช้ต่อไฟต์", "% ไฟต์ที่ได้ใช้", "หลบท่าใหญ่ต่อไฟต์" },
+                text, new[] { "สกิล", "n", "ใช้ต่อไฟต์", "% ไฟต์ที่ได้ใช้", "หลบท่าใหญ่ต่อไฟต์", "เดินกลับไปโดน", "เฉพาะ single" },
                 moves.GroupBy(s => s.Group.Split(':')[0]).Select(group =>
                 {
                     StudyRow Row(string what) => group.First(s => s.Group == $"{group.Key}:{what}");
                     return (IReadOnlyList<string>)new[]
                     {
                         group.Key, N(Row("uses").Builds), N(Row("uses").Value), N(Row("used").Value),
-                        N(Row("dodges").Value),
+                        N(Row("dodges").Value), N(Row("walkedBack").Value), N(Row("walkedBackSingle").Value),
                     };
                 }));
         }

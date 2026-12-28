@@ -13,12 +13,19 @@ public sealed partial class Balance
     /// Enemy area casts the unit got out of with a mobility skill and was still outside of when they
     /// went off.
     /// </summary>
-    public static int CountDodges(IReadOnlyList<BattleEvent> events, int unit)
+    public static int CountDodges(IReadOnlyList<BattleEvent> events, int unit) => CountEscapes(events, unit).Dodges;
+
+    /// <summary>Casts the unit dodged and then walked back into, standing there when they went off.</summary>
+    public static int CountWalkedBack(IReadOnlyList<BattleEvent> events, int unit) =>
+        CountEscapes(events, unit).WalkedBack;
+
+    private static (int Dodges, int WalkedBack) CountEscapes(IReadOnlyList<BattleEvent> events, int unit)
     {
         var enemies = new HashSet<int>();
-        var casts = new SortedDictionary<int, (IReadOnlyList<HexCell> Cells, bool Left)>();
+        var casts = new SortedDictionary<int, (IReadOnlyList<HexCell> Cells, bool Left, bool Back)>();
         var cell = default(HexCell);
         var dodges = 0;
+        var walkedBack = 0;
         foreach (var e in events)
         {
             switch (e)
@@ -36,6 +43,14 @@ public sealed partial class Balance
                     break;
                 case MoveEvent move when move.UnitId == unit:
                     cell = move.To;
+                    // A push has no duration: only its own steps count.
+                    foreach (var id in casts.Keys.ToList())
+                    {
+                        var (cells, left, back) = casts[id];
+                        casts[id] = (cells, left,
+                            back || (left && move.DurationMs > 0 && !cells.Contains(move.From) && cells.Contains(move.To)));
+                    }
+
                     break;
                 case JumpEvent jump when jump.UnitId == unit:
                     cell = jump.To;
@@ -44,13 +59,13 @@ public sealed partial class Balance
                     cell = moved.To;
                     foreach (var id in casts.Keys.ToList())
                     {
-                        var (cells, left) = casts[id];
-                        casts[id] = (cells, left || (cells.Contains(moved.From) && !cells.Contains(moved.To)));
+                        var (cells, left, back) = casts[id];
+                        casts[id] = (cells, left || (cells.Contains(moved.From) && !cells.Contains(moved.To)), back);
                     }
 
                     break;
                 case CastStartEvent start when enemies.Contains(start.UnitId) && start.Cells.Count > 0:
-                    casts[start.UnitId] = (start.Cells, false);
+                    casts[start.UnitId] = (start.Cells, false, false);
                     break;
                 case CastInterruptedEvent stopped:
                     casts.Remove(stopped.UnitId);
@@ -60,13 +75,17 @@ public sealed partial class Balance
                     {
                         dodges++;
                     }
+                    else if (cast.Back && cast.Cells.Contains(cell))
+                    {
+                        walkedBack++;
+                    }
 
                     casts.Remove(done.UnitId);
                     break;
             }
         }
 
-        return dodges;
+        return (dodges, walkedBack);
     }
 
     // Every sampled build that equips the skill, fought again at the highest stage it wins.
@@ -85,12 +104,12 @@ public sealed partial class Balance
                 continue;
             }
 
-            var counts = new (int Fights, int Used, int Uses, int Dodges)[having.Count];
+            var counts = new (int Fights, int Used, int Uses, int Dodges, int Back, int BackSingle)[having.Count];
             Parallel.For(0, having.Count, new ParallelOptions { MaxDegreeOfParallelism = options.Threads }, i =>
             {
                 var build = sample[having[i]].Build;
                 var party = _units.CreateParty(build, build.StartCell!.Value);
-                var total = (Fights: 0, Used: 0, Uses: 0, Dodges: 0);
+                var total = (Fights: 0, Used: 0, Uses: 0, Dodges: 0, Back: 0, BackSingle: 0);
                 for (var p = 0; p < presets.Count; p++)
                 {
                     var stage = Math.Max(1, results[having[i]].MaxStages[p]);
@@ -99,9 +118,11 @@ public sealed partial class Balance
                         var events = Fight(party, presets[p], stage, options.Seed + (ulong)f).Events;
                         // The character has id 1.
                         var uses = events.OfType<CastEvent>().Count(c => c.UnitId == 1 && c.SkillId == skill);
+                        var back = CountWalkedBack(events, 1);
                         total = (
                             total.Fights + 1, total.Used + (uses > 0 ? 1 : 0), total.Uses + uses,
-                            total.Dodges + CountDodges(events, 1));
+                            total.Dodges + CountDodges(events, 1), total.Back + back,
+                            total.BackSingle + (presets[p] == "single" ? back : 0));
                     }
                 }
 
@@ -113,6 +134,9 @@ public sealed partial class Balance
             yield return new StudyRow(MobilityStudy, $"{skill}:uses", having.Count, Per(counts.Sum(c => c.Uses), 1));
             yield return new StudyRow(MobilityStudy, $"{skill}:used", having.Count, Per(counts.Sum(c => c.Used), 100));
             yield return new StudyRow(MobilityStudy, $"{skill}:dodges", having.Count, Per(counts.Sum(c => c.Dodges), 1));
+            yield return new StudyRow(MobilityStudy, $"{skill}:walkedBack", having.Count, counts.Sum(c => c.Back));
+            yield return new StudyRow(
+                MobilityStudy, $"{skill}:walkedBackSingle", having.Count, counts.Sum(c => c.BackSingle));
         }
     }
 }
