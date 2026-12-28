@@ -63,6 +63,9 @@ public sealed record UnitSpec(
     /// <summary>How much weaker its direct P hits are while an enemy stands beside it.</summary>
     public int CrowdedPenaltyBp { get; init; }
 
+    /// <summary>The group of the weapon held, for tags; null to go by the attack range.</summary>
+    public string? WeaponGroup { get; init; }
+
     /// <summary>Set for a companion; the fight works its stats out from the owner's.</summary>
     public CompanionLink? Companion { get; init; }
 

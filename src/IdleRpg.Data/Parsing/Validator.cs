@@ -87,6 +87,18 @@ internal static class Validator
             }
         }
 
+        foreach (var skill in skills ?? Array.Empty<SkillDef>())
+        {
+            foreach (var element in Parts(skill.Effects).Select(d => d.Element).Where(e => e != null))
+            {
+                var index = tags.Written(element!);
+                if (index < 0 || tags.Tags[index].Axis != "element")
+                {
+                    errors.Add(new DataError("skills.json", skill.Id, "element", $"unknown element '{element}'"));
+                }
+            }
+        }
+
         foreach (var weapon in weapons ?? Array.Empty<WeaponDef>())
         {
             if (tags.IndexOf("weapon", weapon.Group) < 0)
@@ -106,6 +118,15 @@ internal static class Validator
             }
         }
     }
+
+    // Every damage effect, however deep it sits.
+    private static IEnumerable<DamageEffect> Parts(IEnumerable<EffectDef> effects) => effects.SelectMany(e => e switch
+    {
+        DamageEffect d => new[] { d },
+        AreaEffect a => Parts(a.Effects),
+        TriggerEffect t => Parts(t.Effects),
+        _ => Enumerable.Empty<DamageEffect>(),
+    });
 
     public static void ValidateTiers(ClassTiers? tiers, List<DataError> errors)
     {

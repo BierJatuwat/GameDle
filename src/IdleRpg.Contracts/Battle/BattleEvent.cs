@@ -23,7 +23,18 @@ public sealed record MissEvent(int T, int UnitId, int TargetId, string SourceId)
 /// <summary>Amount is before shields; Absorbed is the part shields took; ShieldLeft is what remains.</summary>
 public sealed record DamageEvent(
     int T, int UnitId, int TargetId, string SourceId, int Amount, int Absorbed, int HpLeft,
-    bool Crit, AtkType AtkType, int ShieldLeft = 0) : BattleEvent(T);
+    bool Crit, AtkType AtkType, int ShieldLeft = 0) : BattleEvent(T)
+{
+    /// <summary>What kind of hit this was. Not part of the event log, nor of equality.</summary>
+    public TagSet Tags { get; init; }
+
+    public bool Equals(DamageEvent? other) =>
+        other is not null && T == other.T && UnitId == other.UnitId && TargetId == other.TargetId
+        && SourceId == other.SourceId && Amount == other.Amount && Absorbed == other.Absorbed && HpLeft == other.HpLeft
+        && Crit == other.Crit && AtkType == other.AtkType && ShieldLeft == other.ShieldLeft;
+
+    public override int GetHashCode() => (T, UnitId, TargetId, SourceId, Amount, HpLeft).GetHashCode();
+}
 
 public sealed record DeathEvent(int T, int UnitId) : BattleEvent(T);
 
@@ -38,17 +49,47 @@ public sealed record CastInterruptedEvent(
     int T, int UnitId, string SkillId, CastInterruptReason Reason) : BattleEvent(T);
 
 public sealed record CastEvent(
-    int T, int UnitId, string SkillId, int TargetId, int Facing, IReadOnlyList<HexCell> Cells) : BattleEvent(T);
+    int T, int UnitId, string SkillId, int TargetId, int Facing, IReadOnlyList<HexCell> Cells) : BattleEvent(T)
+{
+    /// <summary>What kind of skill this was. Not part of the event log, nor of equality.</summary>
+    public TagSet Tags { get; init; }
+
+    public bool Equals(CastEvent? other) =>
+        other is not null && T == other.T && UnitId == other.UnitId && SkillId == other.SkillId
+        && TargetId == other.TargetId && Facing == other.Facing && Equals(Cells, other.Cells);
+
+    public override int GetHashCode() => (T, UnitId, SkillId, TargetId).GetHashCode();
+}
 
 public sealed record HealEvent(
     int T, int UnitId, int TargetId, string SourceId, int Amount, int Hp) : BattleEvent(T)
 {
     /// <summary>What the heal was worth, including what full HP wasted. Not part of the event log.</summary>
     public int Offered { get; init; }
+
+    /// <summary>What kind of heal this was. Not part of the event log, nor of equality.</summary>
+    public TagSet Tags { get; init; }
+
+    public bool Equals(HealEvent? other) =>
+        other is not null && T == other.T && UnitId == other.UnitId && TargetId == other.TargetId
+        && SourceId == other.SourceId && Amount == other.Amount && Hp == other.Hp && Offered == other.Offered;
+
+    public override int GetHashCode() => (T, UnitId, TargetId, SourceId, Amount, Hp).GetHashCode();
 }
 
 public sealed record ShieldGainEvent(
-    int T, int UnitId, int TargetId, string SourceId, int Amount, int DurationMs, int ShieldTotal) : BattleEvent(T);
+    int T, int UnitId, int TargetId, string SourceId, int Amount, int DurationMs, int ShieldTotal) : BattleEvent(T)
+{
+    /// <summary>What kind of shield this was. Not part of the event log, nor of equality.</summary>
+    public TagSet Tags { get; init; }
+
+    public bool Equals(ShieldGainEvent? other) =>
+        other is not null && T == other.T && UnitId == other.UnitId && TargetId == other.TargetId
+        && SourceId == other.SourceId && Amount == other.Amount && DurationMs == other.DurationMs
+        && ShieldTotal == other.ShieldTotal;
+
+    public override int GetHashCode() => (T, UnitId, TargetId, SourceId, Amount).GetHashCode();
+}
 
 /// <summary>A shield is gone, either used up or (Expired) timed out. UnitId is its holder.</summary>
 public sealed record ShieldBreakEvent(

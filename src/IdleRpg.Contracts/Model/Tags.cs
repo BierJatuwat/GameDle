@@ -24,8 +24,11 @@ public sealed record TagDef(string Id, string Name, string Description, string A
     public string? StatCode { get; init; }
 }
 
-/// <summary>A set of tags, each with everything wider than it. Immutable.</summary>
-public readonly struct TagSet
+/// <summary>
+/// A set of tags, each with everything wider than it. Immutable. Equality means the very same set, not
+/// merely the same tags.
+/// </summary>
+public readonly struct TagSet : IEquatable<TagSet>
 {
     private readonly ulong[]? _bits;
 
@@ -34,6 +37,13 @@ public readonly struct TagSet
     public static TagSet Empty => default;
 
     public bool IsEmpty => _bits is null || _bits.All(b => b == 0);
+
+    public bool Equals(TagSet other) => ReferenceEquals(_bits, other._bits);
+
+    public override bool Equals(object? obj) => obj is TagSet other && Equals(other);
+
+    // Sets come out of caches, so the same set is the same array.
+    public override int GetHashCode() => _bits is null ? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(_bits);
 
     public bool Contains(int index) =>
         _bits is not null && index >= 0 && index / 64 < _bits.Length && (_bits[index / 64] & (1UL << (index % 64))) != 0;
@@ -54,6 +64,28 @@ public readonly struct TagSet
         for (var i = 0; i < bits.Length; i++)
         {
             bits[i] = (i < _bits.Length ? _bits[i] : 0) | (i < other._bits.Length ? other._bits[i] : 0);
+        }
+
+        return new TagSet(bits);
+    }
+
+    // The union of several sets with one allocation.
+    internal static TagSet Gather(int size, TagSet[] sets, IReadOnlyList<int> indices)
+    {
+        var bits = new ulong[(size + 63) / 64];
+        for (var i = 0; i < indices.Count; i++)
+        {
+            var index = indices[i];
+            if (index < 0)
+            {
+                continue;
+            }
+
+            var other = sets[index]._bits!;
+            for (var word = 0; word < bits.Length; word++)
+            {
+                bits[word] |= other[word];
+            }
         }
 
         return new TagSet(bits);
@@ -231,6 +263,9 @@ public sealed class TagRegistry
     public TagSet With(int index) => index < 0 ? TagSet.Empty : _closures[index];
 
     public TagSet With(string axis, string id) => With(IndexOf(axis, id));
+
+    /// <summary>The tags at the given places, each with its wider ones, as one set.</summary>
+    public TagSet Combine(IReadOnlyList<int> indices) => TagSet.Gather(Tags.Count, _closures, indices);
 
     public bool Has(TagSet set, string axis, string id) => set.Contains(IndexOf(axis, id));
 

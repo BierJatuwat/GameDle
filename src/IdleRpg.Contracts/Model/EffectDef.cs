@@ -15,7 +15,11 @@ public sealed record BonusVsDef(UnitTag Tag, int BonusBp);
 
 public sealed record DamageEffect(
     AtkType Atk, ScaledValue Value, int Hits, int HitsPerLevel, bool NeverMiss,
-    BonusVsDef? BonusVs, bool Retarget) : EffectDef;
+    BonusVsDef? BonusVs, bool Retarget) : EffectDef
+{
+    /// <summary>The element of this part of the skill, in place of the skill's own.</summary>
+    public string? Element { get; init; }
+}
 
 /// <summary>Scales from Atk, or from the target's max HP when Atk is null.</summary>
 public sealed record HealEffect(AtkType? Atk, ScaledValue Value) : EffectDef;

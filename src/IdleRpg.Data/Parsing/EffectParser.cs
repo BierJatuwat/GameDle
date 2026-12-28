@@ -20,7 +20,10 @@ internal static class EffectParser
                     o.OptionalInt("hitsPerLevel"),
                     o.OptionalBool("neverMiss"),
                     o.Has("bonusVs") ? BonusVs(o) : null,
-                    o.OptionalBool("retarget"));
+                    o.OptionalBool("retarget"))
+                {
+                    Element = o.OptionalString("element"),
+                };
             case "heal":
                 return new HealEffect(AtkOrMaxHp(o), Scaled(o));
             case "shield":
