@@ -39,7 +39,7 @@ skirmisher,hpScale,7000,,bp
 skirmisher,atkScale,10000,,bp
 skirmisher,armor,0,,flat
 skirmisher,magicResist,0,,flat
-skirmisher,evasion,3500,,bp
+skirmisher,evasion,4000,,bp
 shieldbearer,hpScale,10000,,bp
 shieldbearer,atkScale,8000,,bp
 shieldbearer,armor,100,,flat
@@ -60,7 +60,7 @@ mend,cooldown,6000,,ms
 mend,initialCooldown,3000,,ms
 mend,castTime,1000,,ms
 mend,allyHpBelow,7000,,bp
-mend,heal,4000,0,bp
+mend,heal,2500,0,bp
 ambush,cooldown,600000,,ms
 ambush,initialCooldown,1000,,ms
 ambush,damage,15000,0,bp

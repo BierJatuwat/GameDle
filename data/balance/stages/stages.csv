@@ -35,7 +35,7 @@ dodgers,atk,22,,flat
 dodgers,skirmisher.count,5,,flat
 shieldwall,count,4,,flat
 shieldwall,hp,190,,flat
-shieldwall,atk,22,,flat
+shieldwall,atk,24,,flat
 shieldwall,shieldbearer.count,3,,flat
 shieldwall,archer.count,1,,flat
 ritual,count,5,,flat
