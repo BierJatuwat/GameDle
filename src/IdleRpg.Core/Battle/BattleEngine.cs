@@ -36,6 +36,7 @@ internal sealed partial class Battle
     public Battle(BattleInput input)
     {
         _input = input;
+        _observer = input.Observer;
         _config = input.Config;
         _board = new Board(_config.Board.Cols, _config.Board.Rows);
         _rng = new Pcg32(input.Seed);
@@ -450,12 +451,11 @@ internal sealed partial class Battle
             if (!_rng.Roll(hitBp))
             {
                 _events.Add(new MissEvent(_now, unit.Id, target.Id, sourceId));
-                Fire("miss", unit, target);
-                Fire("evade", target, unit);
                 // An enemy next to you that misses with its own attack, while you can act.
-                if (direct && !target.Immobilized && unit.Cell.DistanceTo(target.Cell) == 1)
+                if (Listening(unit, target))
                 {
-                    Fire("meleeEvade", target, unit);
+                    var melee = direct && !target.Immobilized && unit.Cell.DistanceTo(target.Cell) == 1;
+                    Raise(unit, target, melee ? OnMeleeMiss : OnMiss, StrikeTags(unit, skill, sourceId, atkType, element));
                 }
 
                 FireAttacked(direct, target, unit);
@@ -548,10 +548,10 @@ internal sealed partial class Battle
             _action!.SneakTarget ??= target;
         }
 
-        Fire("hit", unit, target);
+        RaiseDamage(unit, target, broken, true);
         FireAttacked(direct, target, unit);
         GlowNote(unit, target);
-        AfterDamage(unit, target, broken, killed);
+        AfterDamage(unit, target, broken, killed, struck: true);
 
         return true;
     }
@@ -561,7 +561,7 @@ internal sealed partial class Battle
     {
         if (direct)
         {
-            Fire("attacked", target, attacker);
+            Raise(attacker, target, OnAttacked, TagSet.Empty);
         }
     }
 
@@ -622,6 +622,7 @@ internal sealed partial class Battle
                     _events.Add(new DeathEvent(_now, unit.Id));
                     ExplodeIfBurning(unit);
                     SpreadPlague(unit);
+                    RaiseDeath(unit);
                 }
             }
         }

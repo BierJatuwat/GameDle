@@ -295,6 +295,11 @@ internal sealed partial class Battle
                     Offered = fallen.Hp,
                     Tags = tags,
                 });
+                if (Listening(healer, fallen))
+                {
+                    Raise(healer, fallen, OnCast, tags);
+                    Raise(healer, fallen, OnHealed, tags);
+                }
                 return true;
             }
         }
@@ -377,6 +382,10 @@ internal sealed partial class Battle
 
         unit.Hp -= cost;
         action.DamageBonusBp += trade.Value;
+        if (Listening(unit, unit))
+        {
+            Raise(unit, null, OnHpPaid, EffectTags(unit, skill.Id, "skill"));
+        }
     }
 
     private void CastStartingSkills()

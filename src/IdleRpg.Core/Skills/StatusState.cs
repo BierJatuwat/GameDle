@@ -79,6 +79,8 @@ internal sealed class ActiveTrigger
 
     public TriggerEffect Effect { get; }
 
+    public TagFilter Filter { get; init; } = TagFilter.Everything;
+
     public BattleUnit Caster { get; }
 
     public EquippedSkill Skill { get; }

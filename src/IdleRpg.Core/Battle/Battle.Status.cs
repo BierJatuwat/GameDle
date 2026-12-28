@@ -148,6 +148,8 @@ internal sealed partial class Battle
         {
             CancelCast(target, CastInterruptReason.Interrupted);
         }
+
+        RaiseStatus(caster, target, status, sourceId);
     }
 
     /// <summary>Reports a status that has just lost an application, and starts boss immunity.</summary>
@@ -195,6 +197,10 @@ internal sealed partial class Battle
         var expiresAt = durationMs is { } ms ? _now + ms : ActiveModifier.Never;
         target.Modifiers.Add(new ActiveModifier(stat, valueBp, expiresAt, caster.Id, sourceId));
         _events.Add(new ModifierApplyEvent(_now, caster.Id, target.Id, sourceId, stat, valueBp, durationMs ?? 0));
+        if (caster.Side == target.Side)
+        {
+            RaiseEffect(caster, target, OnBuffed, sourceId);
+        }
     }
 
     // ---- Over time ----
@@ -254,6 +260,7 @@ internal sealed partial class Battle
             var stacks = applied == StatusId.Poison ? target.PoisonStacks : 1;
             _events.Add(new StatusApplyEvent(
                 _now, caster.Id, target.Id, applied, sourceId, durationMs, 0, stacks));
+            RaiseStatus(caster, target, applied, sourceId);
         }
     }
 
@@ -457,78 +464,33 @@ internal sealed partial class Battle
 
     internal void AddTrigger(BattleUnit caster, BattleUnit holder, EquippedSkill skill, TriggerEffect effect)
     {
-        if (effect.On is not ("hit" or "miss" or "evade" or "meleeEvade" or "kill" or "shieldBreak" or "attacked"))
+        if (!_config.Events.Has(effect.On))
         {
             Debug($"t={_now} {skill.Def.Id}: unknown trigger '{effect.On}', no effect");
         }
 
         holder.Triggers.RemoveAll(t => t.Effect == effect && t.Caster == caster);
         var expiresAt = effect.DurationMs is { } ms ? _now + ms : ActiveModifier.Never;
-        holder.Triggers.Add(new ActiveTrigger(effect, caster, skill, expiresAt));
+        var filter = effect.Filter is { } written ? _config.Tags.Compile(written) : TagFilter.Everything;
+        holder.Triggers.Add(new ActiveTrigger(effect, caster, skill, expiresAt) { Filter = filter });
     }
 
-    /// <summary>
-    /// Runs the holder's triggers for one occurrence. Heals, shields and self modifiers go to the
-    /// holder; everything else goes to the other unit involved.
-    /// </summary>
-    private void Fire(string on, BattleUnit holder, BattleUnit other)
+    // A struck hit has told of its damage already; any other damage is told of here.
+    private void AfterDamage(BattleUnit source, BattleUnit target, Dealt dealt, bool killed, bool struck = false)
     {
-        if (holder.Triggers.Count == 0)
+        if (!struck)
         {
-            return;
+            RaiseDamage(source, target, dealt, false);
         }
 
-        foreach (var trigger in holder.Triggers.ToArray())
+        for (var i = 0; i < dealt.BrokenShields; i++)
         {
-            if (trigger.Effect.On != on || trigger.ReadyAt > _now || holder.Hp <= 0)
-            {
-                continue;
-            }
-
-            if (_triggerDepth >= _config.TriggerMaxDepth)
-            {
-                Debug($"t={_now} {trigger.Skill.Def.Id}: trigger depth limit reached");
-                return;
-            }
-
-            trigger.ReadyAt = _now + trigger.Effect.InternalCooldownMs;
-            _triggerDepth++;
-            var action = _action;
-            _action = null;
-            var origin = _origin;
-            _origin = "proc";
-            var missed = false;
-            foreach (var effect in trigger.Effect.Effects)
-            {
-                var toHolder = effect is HealEffect or ShieldEffect
-                    || effect is ModifierEffect { Target: Affects.Self };
-                var target = toHolder ? holder : other;
-                if (target.Hp <= 0 || (missed && !toHolder))
-                {
-                    continue;
-                }
-
-                var context = new EffectContext(this, holder, target, trigger.Skill, new[] { target.Cell });
-                _effects.Find(effect)?.Apply(context, effect);
-                missed |= context.Missed;
-            }
-
-            _origin = origin;
-            _action = action;
-            _triggerDepth--;
-        }
-    }
-
-    private void AfterDamage(BattleUnit source, BattleUnit target, int brokenShields, bool killed)
-    {
-        for (var i = 0; i < brokenShields; i++)
-        {
-            Fire("shieldBreak", target, source);
+            Raise(source, target, OnShieldBreak, dealt.Tags);
         }
 
         if (killed)
         {
-            Fire("kill", source, target);
+            Raise(source, target, OnKill, dealt.Tags);
         }
     }
 

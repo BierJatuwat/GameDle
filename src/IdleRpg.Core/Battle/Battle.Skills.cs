@@ -199,6 +199,10 @@ internal sealed partial class Battle
         {
             Tags = EffectTags(unit, skill.Def.Id, "skill"),
         });
+        if (Listening(unit, aim.Primary ?? unit))
+        {
+            Raise(unit, aim.Primary, OnCast, EffectTags(unit, skill.Def.Id, "skill"));
+        }
 
         var fromStealth = unit.HasStatus(StatusId.Stealth);
         if (DealsDamage(skill.Def))
@@ -639,7 +643,7 @@ internal sealed partial class Battle
 
     private static int ShieldOf(BattleUnit unit) => unit.Shields.Sum(s => s.Amount);
 
-    private int ApplyDamage(
+    private Dealt ApplyDamage(
         BattleUnit source, BattleUnit target, string sourceId, int amount, bool crit, AtkType type, TagSet tags,
         bool pierce = false, bool redirected = false)
     {
@@ -674,6 +678,7 @@ internal sealed partial class Battle
             Tags = Flagged(tags, crit, amount > remaining, redirected),
         });
         CountChannel(source, amount);
+        var flagged = Flagged(tags, crit, amount > remaining, redirected);
         foreach (var shield in broken)
         {
             _events.Add(new ShieldBreakEvent(_now, target.Id, shield.SourceId, false, ShieldOf(target)));
@@ -684,7 +689,7 @@ internal sealed partial class Battle
             ShieldBroken(target, shield);
         }
 
-        return broken.Count;
+        return new Dealt(broken.Count, lost > 0, amount > remaining, flagged);
     }
 
     internal void Heal(BattleUnit caster, BattleUnit target, string sourceId, int amount)
@@ -693,6 +698,7 @@ internal sealed partial class Battle
         var healed = Math.Max(0, Math.Min(amount, target.MaxHp - target.Hp));
         target.Hp += healed;
         _events.Add(new HealEvent(_now, caster.Id, target.Id, sourceId, healed, target.Hp) { Offered = amount, Tags = EffectTags(caster, sourceId, _origin ?? "skill") });
+        RaiseEffect(caster, target, OnHealed, sourceId);
         CountChannel(caster, amount);
         var scale = caster.Spec.Skills.FirstOrDefault(s => s.Def.Id == sourceId)?.Def.Trait(SkillTrait.OverhealScale);
         Overheal(caster, target, (int)Bp.Mul(amount - healed, scale?.Value ?? Bp.One));
@@ -718,6 +724,7 @@ internal sealed partial class Battle
         {
             Tags = EffectTags(caster, sourceId, _origin ?? "skill"),
         });
+        RaiseEffect(caster, target, OnShielded, sourceId);
     }
 
     /// <summary>Moves the target one cell at a time away from (or toward) the caster.</summary>
