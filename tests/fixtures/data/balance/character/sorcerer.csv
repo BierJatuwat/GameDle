@@ -29,7 +29,7 @@ shield,awake2.choice1.shieldScale,15000,,bp
 shield,awake2.choice2.explodeOnShieldBreak,10000,,bp
 shield,capacity,8,,flat
 shield,capacityPerRank,2,,flat
-font-of-magic,maxMp,400,400,bp
+font-of-magic,capacityBonus,1,1,flat
 font-of-magic,capacity,0,,flat
 font-of-magic,capacityPerRank,0,,flat
 elemental-affinity,elementDamage,300,300,bp

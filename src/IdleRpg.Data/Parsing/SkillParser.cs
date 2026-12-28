@@ -71,7 +71,8 @@ internal static class SkillParser
             {
                 Capacity = capacity,
                 CapacityPerRank = capacityPerRank,
-                CapacityDiscountBp = o.Has("capacityDiscount") ? Child(o) : null,
+                CapacityDiscountBp = o.Has("capacityDiscount") ? Scaled(o, "capacityDiscount") : null,
+                CapacityBonus = o.Has("capacityBonus") ? Scaled(o, "capacityBonus") : null,
             };
         }
 
@@ -153,9 +154,9 @@ internal static class SkillParser
         return value;
     }
 
-    private static ScaledValue? Child(JsonObject owner)
+    private static ScaledValue? Scaled(JsonObject owner, string name)
     {
-        var o = owner.Object("capacityDiscount");
+        var o = owner.Object(name);
         if (o == null)
         {
             return null;

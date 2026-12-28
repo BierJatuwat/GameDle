@@ -8,16 +8,30 @@ namespace IdleRpg.Core;
 public sealed record CapacityLine(string SkillId, int Rank, int Full, int DiscountBp, int Cost);
 
 /// <summary>The pool of a build and what takes it up.</summary>
-public sealed record CapacityUse(int Pool, IReadOnlyList<CapacityLine> Lines)
+public sealed record CapacityUse(CapacityPool Sources, IReadOnlyList<CapacityLine> Lines)
 {
+    public int Pool => Sources.Total;
+
     public int Used => Lines.Sum(l => l.Cost);
+}
+
+/// <summary>Where the pool comes from (task 28).</summary>
+public sealed record CapacityPool(int Base, int FromLevel, int FromInt, int FromPassives)
+{
+    public int Total => Base + FromLevel + FromInt + FromPassives;
 }
 
 /// <summary>What a build can carry (task 23): loadout skills and learned passives against the pool.</summary>
 public static class CapacityRules
 {
-    public static int Pool(CapacityConfig rules, int characterLevel) =>
-        rules.Base + (int)Bp.Mul(characterLevel, rules.PerCharacterLevelBp);
+    public static CapacityPool Pool(CapacityConfig rules, IReadOnlyList<SkillDef> skills, CharacterBuild build) =>
+        new CapacityPool(
+            rules.Base,
+            (int)Bp.Mul(build.CharacterLevel, rules.PerCharacterLevelBp),
+            // Every point is summed before the one rounding down.
+            (int)Bp.Mul(Math.Max(0, build.Stats.Int), rules.IntPoolBp),
+            skills.Where(s => s.CapacityBonus != null && build.LevelOf(s.Id) > 0)
+                .Sum(s => s.CapacityBonus!.At(build.LevelOf(s.Id))));
 
     /// <summary>The share taken off this skill's cost: passives and stats add up, then stop at the cap.</summary>
     public static int DiscountBp(
@@ -34,17 +48,10 @@ public static class CapacityRules
             }
         }
 
-        if (skill.Classes.Count > 0 && skill.Classes.Min(c => c.UnlockLevel) >= rules.StatDiscountFromUnlock)
+        if (skill.Classes.Count > 0 && skill.Classes.Min(c => c.UnlockLevel) >= rules.StatDiscountFromUnlock
+            && skill.Tags.Contains(SkillTag.Physical))
         {
-            if (skill.Tags.Contains(SkillTag.Physical))
-            {
-                discount += (long)Math.Max(0, build.Stats.Str) * rules.StrDiscountBp;
-            }
-
-            if (skill.Tags.Contains(SkillTag.Spell))
-            {
-                discount += (long)Math.Max(0, build.Stats.Int) * rules.IntDiscountBp;
-            }
+            discount += (long)Math.Max(0, build.Stats.Str) * rules.StrDiscountBp;
         }
 
         return (int)Math.Min(discount, rules.DiscountCapBp);
@@ -88,6 +95,6 @@ public static class CapacityRules
             lines.Add(Line(rules, skills, build, passive, 0));
         }
 
-        return new CapacityUse(Pool(rules, build.CharacterLevel), lines);
+        return new CapacityUse(Pool(rules, skills, build), lines);
     }
 }

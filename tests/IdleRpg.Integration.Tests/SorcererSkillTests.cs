@@ -150,8 +150,6 @@ public class SorcererSkillTests
     }
 
     [Theory]
-    [InlineData("font-of-magic", "maxMpBp", 1, 400)]
-    [InlineData("font-of-magic", "maxMpBp", 5, 2000)]
     [InlineData("greater-invisibility", "evasionBp", 1, 2000)]
     [InlineData("greater-invisibility", "evasionBp", 5, 2400)]
     [InlineData("greater-invisibility", "accuracyBp", 1, 2000)]

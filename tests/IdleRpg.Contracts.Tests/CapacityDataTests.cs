@@ -22,7 +22,7 @@ public class CapacityDataTests
     [Fact]
     public void The_pool_and_discount_numbers_load()
     {
-        Assert.Equal(new CapacityConfig(50, 5000, 4000, 5, 25, 25), Data.Capacity);
+        Assert.Equal(new CapacityConfig(50, 5000, 4000, 5, 25, 2500), Data.Capacity);
     }
 
     [Fact]

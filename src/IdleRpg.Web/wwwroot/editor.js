@@ -597,6 +597,10 @@ function ordered(list, key, label, problem, redraw, withConditions) {
   });
 }
 
+function capacitySources({ base, fromLevel, fromInt, fromPassives }) {
+  return `พื้นฐาน ${base} + เลเวล ${fromLevel} + INT ${fromInt} + passive ${fromPassives}`;
+}
+
 function renderLoadout() {
   const learned = report.skills.filter((s) => s.level > 0 && !skill(s.id).passive && !build.loadout.includes(s.id));
   const { used, pool } = report.capacity;
@@ -605,6 +609,7 @@ function renderLoadout() {
     el('div', { className: `capacity${used > pool ? ' over' : ''}` },
       span('', `ความจุ ${used}/${pool}`),
       el('progress', { max: pool, value: Math.min(used, pool), ariaLabel: `ใช้ความจุ ${used} จาก ${pool}` })),
+    el('p', { className: 'muted', textContent: capacitySources(report.capacity.sources) }),
     ...ordered(build.loadout, 'loadout', nameOf, (id) => errorsOf(id).map((e) => CODES[e.code] ?? e.code).join(', '),
       renderLoadout, true),
     ...learned.map((s) => button(`+ เพิ่ม ${nameOf(s.id)} เข้าคิว (ความจุ ${s.capacity.ranks[s.capacity.chosen].cost})`,

@@ -132,7 +132,6 @@ public class StarterKitTests
 
         Assert.Contains(
             fighter.Events.OfType<ModifierApplyEvent>(), m => m.Stat == "damageTakenBp" && m.ValueBp == -1000);
-        Assert.Contains(sorcerer.Events.OfType<ModifierApplyEvent>(), m => m.Stat == "maxMpBp" && m.ValueBp == 2000);
         Assert.Contains(
             sorcerer.Events.OfType<ModifierApplyEvent>(),
             m => m.SourceId == "elemental-affinity" && m.ValueBp == 1500);

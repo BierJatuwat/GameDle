@@ -30,7 +30,30 @@ public class CapacityTests
     [InlineData(80, 90)]
     [InlineData(100, 100)]
     public void The_pool_grows_with_character_level(int level, int pool) =>
-        Assert.Equal(pool, CapacityRules.Pool(Rules, level));
+        Assert.Equal(pool, CapacityRules.Pool(Rules, Data.Skills, Build() with { CharacterLevel = level }).Total);
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(3, 0)]
+    [InlineData(4, 1)]
+    [InlineData(70, 17)]
+    public void Int_adds_a_quarter_of_a_point_to_the_pool_rounded_down_once(int points, int added)
+    {
+        var build = Build(new StatAllocation(Int: points)) with { CharacterLevel = 10 };
+
+        var pool = CapacityRules.Pool(Rules, Data.Skills, build);
+
+        Assert.Equal(added, pool.FromInt);
+        Assert.Equal(55 + added, pool.Total);
+    }
+
+    [Fact]
+    public void Font_of_magic_adds_one_to_the_pool_per_level()
+    {
+        var build = Build(skills: ("font-of-magic", 5)) with { CharacterLevel = 10 };
+
+        Assert.Equal(new CapacityPool(50, 5, 0, 5), CapacityRules.Pool(Rules, Data.Skills, build));
+    }
 
     [Fact]
     public void Ranks_cost_more_and_a_late_skill_costs_more_than_a_fully_upcast_early_one()
@@ -54,7 +77,7 @@ public class CapacityTests
     }
 
     [Fact]
-    public void Str_and_Int_discount_their_own_kind_from_class_level_5()
+    public void Str_discounts_physical_skills_from_class_level_5_and_Int_discounts_nothing()
     {
         var build = Build(new StatAllocation(Str: 40, Int: 80));
         var physical = Data.Skills.First(s => s.Capacity > 0 && s.Tags.Contains(SkillTag.Physical)
@@ -63,19 +86,19 @@ public class CapacityTests
             && s.Classes.Min(c => c.UnlockLevel) >= 5);
 
         Assert.Equal(1000, Line(build, physical.Id, 0).DiscountBp);
-        Assert.Equal(2000, Line(build, spell.Id, 0).DiscountBp);
+        Assert.Equal(0, Line(build, spell.Id, 0).DiscountBp);
         Assert.Equal(0, Line(build, "burning-hands", 0).DiscountBp);
     }
 
     [Fact]
     public void Discounts_add_then_stop_at_the_cap_and_the_cost_rounds_up()
     {
-        var both = Build(new StatAllocation(Int: 80), ("jack-of-all-trades", 5));
-        var spell = Data.Skills.First(s => s.Capacity > 0 && s.Tags.Contains(SkillTag.Spell)
+        var both = Build(new StatAllocation(Str: 80), ("jack-of-all-trades", 5));
+        var physical = Data.Skills.First(s => s.Capacity > 0 && s.Tags.Contains(SkillTag.Physical)
             && s.Classes.All(c => c.Class != ClassId.Bard) && s.Classes.Min(c => c.UnlockLevel) >= 5);
 
-        var capped = Line(both with { Stats = new StatAllocation(Int: 80, Str: 80) }, spell.Id, 0);
-        var more = Line(both with { Stats = new StatAllocation(Int: 1000) }, spell.Id, 0);
+        var capped = Line(both, physical.Id, 0);
+        var more = Line(both with { Stats = new StatAllocation(Str: 1000) }, physical.Id, 0);
 
         Assert.Equal(4000, capped.DiscountBp);
         Assert.Equal(4000, more.DiscountBp);

@@ -5,5 +5,5 @@
   "discountCapBp": { "$bal": "discountCap" },
   "statDiscountFromUnlock": { "$bal": "statDiscountFromUnlock" },
   "strDiscountBp": { "$bal": "str.discount" },
-  "intDiscountBp": { "$bal": "int.discount" }
+  "intPoolBp": { "$bal": "int.pool" }
 }

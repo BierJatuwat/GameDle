@@ -35,6 +35,11 @@ public static class SkillText
             parts.Add(Mobility(mobility));
         }
 
+        if (skill.CapacityBonus is { } pool)
+        {
+            parts.Add($"ความจุรวม +{pool.At(level)}");
+        }
+
         parts.AddRange(skill.Effects.Select(e => Effect(e, level)));
         parts.AddRange(skill.SelfEffects.Select(e => "ตัวเอง: " + Effect(e, level)));
         parts.AddRange(skill.Traits.Select(Trait));
@@ -272,7 +277,7 @@ public static class SkillText
     }
 
     /// <summary>What one point of a stat gives, from the numbers in the data.</summary>
-    public static string Stat(StatConfig rules, StatId stat)
+    public static string Stat(StatConfig rules, CapacityConfig capacity, StatId stat)
     {
         static string Pct(int bp) => (bp / 100m).ToString("0.##", CultureInfo.InvariantCulture) + "%";
         static string Flat(int centi) => (centi / 100m).ToString("0.##", CultureInfo.InvariantCulture);
@@ -283,8 +288,8 @@ public static class SkillText
                 + $"ความเร็ว cooldown +{Pct(rules.Agi.CooldownSpeedBp)}",
             StatId.Vit => $"HP +{Pct(rules.Vit.HpBp)}, armor +{Flat(rules.Vit.ArmorCenti)}, "
                 + $"magicResist +{Flat(rules.Vit.MagicResistCenti)}, ต้านสถานะ +{Pct(rules.Vit.StatusResistBp)}",
-            StatId.Int => $"M.atk +{Pct(rules.Int.MAtkBp)}, MP สูงสุด +{Pct(rules.Int.MaxMpBp)}, "
-                + $"ฟื้น MP +{Pct(rules.Int.MpRegenBp)}",
+            StatId.Int => $"M.atk +{Pct(rules.Int.MAtkBp)}, ความจุรวม +{Flat(capacity.IntPoolBp / 100)} "
+                + "(รวมทุกจุดก่อนแล้วปัดลง)",
             StatId.Dex => $"โดน +{Pct(rules.Dex.AccuracyBp)}, ติดสถานะ +{Pct(rules.Dex.StatusPowerBp)}, "
                 + $"ดาเมจต่ำสุด +{Pct(rules.Dex.VarianceMinBp)}",
             _ => $"โอกาสคริ +{Pct(rules.Luk.CritChanceBp)}, ดาเมจคริ +{Pct(rules.Luk.CritDamageBp)}, "

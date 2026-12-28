@@ -66,6 +66,9 @@ public sealed record SkillDef(
     /// </summary>
     public ScaledValue? CapacityDiscountBp { get; init; }
 
+    /// <summary>A passive that adds to the capacity pool at its level. Null for every other skill.</summary>
+    public ScaledValue? CapacityBonus { get; init; }
+
     public IReadOnlyList<AwakeDef> Awakes { get; init; } = Array.Empty<AwakeDef>();
 
     /// <summary>Added by awakes: applied once to the caster on each cast.</summary>

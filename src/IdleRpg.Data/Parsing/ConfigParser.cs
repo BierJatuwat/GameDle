@@ -174,7 +174,7 @@ internal static class ConfigParser
 
         var result = new CapacityConfig(
             o.Int("base"), o.Int("perCharacterLevelBp"), o.Int("discountCapBp"), o.Int("statDiscountFromUnlock"),
-            o.Int("strDiscountBp"), o.Int("intDiscountBp"));
+            o.Int("strDiscountBp"), o.Int("intPoolBp"));
         o.Finish();
         return result;
     }
@@ -199,7 +199,7 @@ internal static class ConfigParser
                 s.Int("attackSpeedBp"), s.Int("evasionBp"), s.Int("cooldownSpeedBp")))!,
             Child(o, "vit", s => new VitEffect(
                 s.Int("hpBp"), s.Int("armorCenti"), s.Int("magicResistCenti"), s.Int("statusResistBp")))!,
-            Child(o, "int", s => new IntEffect(s.Int("mAtkBp"), s.Int("maxMpBp"), s.Int("mpRegenBp")))!,
+            Child(o, "int", s => new IntEffect(s.Int("mAtkBp")))!,
             Child(o, "dex", s => new DexEffect(
                 s.Int("accuracyBp"), s.Int("statusPowerBp"), s.Int("varianceMinBp")))!,
             Child(o, "luk", s => new LukEffect(

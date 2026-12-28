@@ -52,7 +52,7 @@ public class StatDataTests
         Assert.Equal(new StrEffect(60, 20), stats.Str);
         Assert.Equal(new AgiEffect(60, 25, 30), stats.Agi);
         Assert.Equal(new VitEffect(80, 30, 30, 20), stats.Vit);
-        Assert.Equal(new IntEffect(60, 50, 50), stats.Int);
+        Assert.Equal(new IntEffect(60), stats.Int);
         Assert.Equal(new DexEffect(30, 25, 12), stats.Dex);
         Assert.Equal(new LukEffect(30, 50, 50), stats.Luk);
         Assert.Equal(6000, Data.Combat.EvasionCapBp);

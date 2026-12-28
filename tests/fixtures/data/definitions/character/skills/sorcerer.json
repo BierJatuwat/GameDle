@@ -149,16 +149,8 @@
     "maxLevel": 5,
     "capacity": { "$bal": "capacity" },
     "capacityPerRank": { "$bal": "capacityPerRank" },
-    "effects": [
-      {
-        "type": "modifier",
-        "stat": "maxMpBp",
-        "base": { "$bal": "maxMp" },
-        "perLevel": { "$perLevel": "maxMp" },
-        "durationMs": null,
-        "target": "self"
-      }
-    ]
+    "capacityBonus": { "base": { "$bal": "capacityBonus" }, "perLevel": { "$perLevel": "capacityBonus" } },
+    "effects": []
   },
   {
     "id": "elemental-affinity",

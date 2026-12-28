@@ -114,11 +114,11 @@ public class StatTests
             With(StatId.Vit, points));
 
     [Theory]
-    [InlineData(1, 1006, 1005, 100)]
-    [InlineData(20, 1120, 1100, 110)]
-    [InlineData(80, 1480, 1400, 140)]
-    public void Int(int points, int mAtk, int mp, int regen) =>
-        Assert.Equal(Base with { MAtk = mAtk, MaxMp = mp, MpRegenBpPerSec = regen }, With(StatId.Int, points));
+    [InlineData(1, 1006)]
+    [InlineData(20, 1120)]
+    [InlineData(80, 1480)]
+    public void Int(int points, int mAtk) =>
+        Assert.Equal(Base with { MAtk = mAtk }, With(StatId.Int, points));
 
     [Theory]
     [InlineData(1, 9030, 25, 12)]

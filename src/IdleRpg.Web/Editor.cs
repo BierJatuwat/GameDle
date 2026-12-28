@@ -56,7 +56,7 @@ public sealed class Editor
         {
             id = s.ToString().ToLowerInvariant(),
             name = s.ToString().ToUpperInvariant(),
-            text = SkillText.Stat(_data.Stats, s),
+            text = SkillText.Stat(_data.Stats, _data.Capacity, s),
         }),
         skills = _data.Skills.Select(s => new
         {
