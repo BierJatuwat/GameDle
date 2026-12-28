@@ -26,6 +26,9 @@ dotnet run -c Release --project src/IdleRpg.Sim -- compare --before docs/balance
 dotnet test tests/IdleRpg.Balance.Tests -c Release
 ```
 
+## test ของการทดลอง
+test ของการทดลองใหม่ต้องเรียกเฉพาะการทดลองนั้น (ไม่ใช่ `Balance.Run` ทั้งชุด) ใช้ build น้อยและ `MaxStage` ต่ำ
+
 ## ข้อผิดพลาดที่พบบ่อย
 - ความสัมพันธ์จาก build สุ่มไม่ใช่สาเหตุ ให้ยืนยันด้วยตาราง "สลับทีละสกิล"
 - เทียบสองรายงานต้องใช้ seed เดิม

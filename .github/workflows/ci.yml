@@ -2,7 +2,16 @@ name: ci
 
 on:
   push:
+    branches: [main]
+    paths-ignore:
+      - 'prompts/**'
+      - 'docs/balance/**'
   pull_request:
+
+# A new push to a pull request cancels the run before it. Runs on main are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   build-test:
@@ -12,8 +21,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      - run: dotnet build
-      - run: dotnet test --no-build
+      - run: dotnet build -c Release
+      - run: dotnet test -c Release --no-build
 
   # Warns, never blocks, when a pull request touches more than one node.
   nodes:
