@@ -69,7 +69,7 @@ public static class BuildFile
             }))
         {
             Behavior = o.Has("behavior") ? o.Enum<Behavior>("behavior") : (Behavior?)null,
-            Element = o.Has("element") ? o.Enum<SkillTag>("element") : (SkillTag?)null,
+            Element = o.OptionalString("element"),
             Companion = BuildJson.Companion(o),
             CharacterLevel = o.OptionalInt("characterLevel", 1),
             Stats = BuildJson.Stats(o),

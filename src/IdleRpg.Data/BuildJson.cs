@@ -178,7 +178,7 @@ public static class BuildJson
 
             if (build.Element is { } element)
             {
-                json.WriteString("element", Camel(element.ToString()));
+                json.WriteString("element", element);
             }
 
             if (build.StartCell is { } cell)
@@ -288,7 +288,7 @@ public static class BuildJson
                 ? o.StringList("gaugeUses").Select(id => new GaugeUseChoice(id, Of(id))).ToList()
                 : null,
             Behavior = o.Has("behavior") ? o.Enum<Behavior>("behavior") : (Behavior?)null,
-            Element = o.Has("element") ? o.Enum<SkillTag>("element") : (SkillTag?)null,
+            Element = o.OptionalString("element"),
             // Empty means the same as leaving it out.
             Weapon = o.OptionalString("weapon") is { Length: > 0 } weapon ? weapon : null,
             StartCell = start,

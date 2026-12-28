@@ -81,14 +81,14 @@ public sealed class Editor
                 text = SkillText.Describe(
                     new SkillDef(
                         k.Id, k.Name, SkillKind.Active, Array.Empty<SkillClassDef>(), 1, k.Category, null,
-                        Array.Empty<SkillTag>(), k.CooldownMs, 0, false, k.Targeting, k.Effects),
+                        Array.Empty<string>(), k.CooldownMs, 0, false, k.Targeting, k.Effects),
                     1),
             }),
         }),
         maxCompanionSkills = _data.Companions.MaxSkills,
         weapons = _data.Weapons.Select(w => new { id = w.Id, name = w.Name, text = SkillText.Weapon(w) }),
         behaviors = new[] { "frontline", "keepDistance", "flanker", "guardBack" },
-        elements = new[] { "fire", "cold", "lightning", "radiant", "necrotic", "thunder", "force", "psychic", "poison" },
+        elements = _data.Combat.Tags.Tags.Where(t => t.Axis == "element" && t.Selectable).Select(t => t.Id).ToList(),
         statuses = Enum.GetValues<StatusId>().Select(s =>
             s == StatusId.DeathMark ? "death-mark" : JsonNamingPolicy.CamelCase.ConvertName(s.ToString())),
     });

@@ -59,7 +59,12 @@ internal sealed partial class Battle
         unit.Hp = unit.Spec.StartHp ?? unit.MaxHp;
     }
 
-    private static string ElementStat(SkillTag element) => Stat.ElementDamage + "." + (int)element;
+    // An element's modifier is named after its stat code, which older event logs carry.
+    private string ElementStat(string element)
+    {
+        var index = _config.Tags.IndexOf("element", element);
+        return Stat.ElementDamage + "." + (index < 0 ? element : _config.Tags.Tags[index].StatCode ?? element);
+    }
 
     internal int DamageDealtBp(BattleUnit unit, SkillDef? skill)
     {

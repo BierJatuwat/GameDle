@@ -40,7 +40,7 @@ public sealed record EquippedSkill(
     public int SynergyBp { get; init; }
 
     /// <summary>The player's element for a passive that asks for one.</summary>
-    public SkillTag? Element { get; init; }
+    public string? Element { get; init; }
 }
 
 /// <summary>

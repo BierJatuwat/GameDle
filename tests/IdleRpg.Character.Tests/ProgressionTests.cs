@@ -41,7 +41,7 @@ public class ProgressionTests
                 return new SkillDef(
                     rows.Key, first.GetProperty("name").GetString()!,
                     active ? SkillKind.Active : SkillKind.Passive, classes,
-                    first.GetProperty("maxLevel").GetInt32(), null, null, Array.Empty<SkillTag>(),
+                    first.GetProperty("maxLevel").GetInt32(), null, null, Array.Empty<string>(),
                     0, 0, false, null, Array.Empty<EffectDef>());
             })
             .ToList();

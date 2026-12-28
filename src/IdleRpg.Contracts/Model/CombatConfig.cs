@@ -59,6 +59,11 @@ public sealed record CombatConfig(
     /// <summary>Armor and resist reduce damage by constant / (constant + defense).</summary>
     public int ArmorConstant { get; init; }
 
+    /// <summary>Every tag, and every event a trigger can listen for.</summary>
+    public TagRegistry Tags { get; init; } = TagRegistry.None;
+
+    public EventRegistry Events { get; init; } = EventRegistry.None;
+
     /// <summary>The pool of capacity a loadout must fit in, and its discounts.</summary>
     public CapacityConfig Capacity { get; init; } = null!;
 

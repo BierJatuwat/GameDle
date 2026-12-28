@@ -216,14 +216,14 @@ internal sealed partial class Battle
 
         var action = new GaugeAction(unit) { CritBonusBp = unit.NextSkillCritBp, FromStealth = fromStealth };
         unit.NextSkillCritBp = 0;
-        if (skill.Def.Tags.Contains(SkillTag.Spell) && unit.NextSpellBp > 0)
+        if (skill.Def.Tags.Contains("spell") && unit.NextSpellBp > 0)
         {
             action.DamageBonusBp += unit.NextSpellBp;
             unit.NextSpellBp = 0;
         }
 
         // A spell that deals damage takes the surge of a broken shield, once, while it lasts.
-        if (skill.Def.Tags.Contains(SkillTag.Spell) && unit.SurgeUntil >= _now && unit.SurgeBp > 0
+        if (skill.Def.Tags.Contains("spell") && unit.SurgeUntil >= _now && unit.SurgeBp > 0
             && DealsDamage(skill.Def))
         {
             action.DamageBonusBp += unit.SurgeBp;

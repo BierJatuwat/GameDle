@@ -68,6 +68,45 @@ internal static class Validator
         }
     }
 
+    /// <summary>Every tag a skill writes down exists, and the registry covers weapons and statuses.</summary>
+    public static void ValidateTags(
+        TagRegistry? tags, IReadOnlyList<SkillDef>? skills, IReadOnlyList<WeaponDef>? weapons, List<DataError> errors)
+    {
+        if (tags == null)
+        {
+            return;
+        }
+
+        foreach (var skill in skills ?? Array.Empty<SkillDef>())
+        {
+            foreach (var tag in skill.Tags.Where(t => tags.Written(t) < 0))
+            {
+                errors.Add(new DataError("skills.json", skill.Id, "tags", tags.Written(tag) == -2
+                    ? $"'{tag}' is in two axes; write axis:id"
+                    : $"unknown tag '{tag}'"));
+            }
+        }
+
+        foreach (var weapon in weapons ?? Array.Empty<WeaponDef>())
+        {
+            if (tags.IndexOf("weapon", weapon.Group) < 0)
+            {
+                errors.Add(new DataError("weapons.json", weapon.Id, "group", $"no weapon tag '{weapon.Group}'"));
+            }
+        }
+
+        foreach (StatusId status in Enum.GetValues(typeof(StatusId)))
+        {
+            var name = status.ToString();
+            var id = char.ToLowerInvariant(name[0]) + name.Substring(1);
+            var index = tags.IndexOf("status", id);
+            if (index < 0 || tags.Tags[index].In.Count == 0)
+            {
+                errors.Add(new DataError("tags.json", id, "in", "every status needs a tag inside a status group"));
+            }
+        }
+    }
+
     public static void ValidateTiers(ClassTiers? tiers, List<DataError> errors)
     {
         if (tiers == null)

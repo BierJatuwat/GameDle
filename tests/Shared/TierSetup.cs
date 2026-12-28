@@ -21,7 +21,7 @@ internal static class TierSetup
 
     public static SkillDef Stand(
         string id, ClassId classId, NoteType note = NoteType.Attack,
-        SkillCategory category = SkillCategory.SingleDamage, SkillTag kind = SkillTag.Physical,
+        SkillCategory category = SkillCategory.SingleDamage, string kind = SkillTag.Physical,
         int cooldownMs = 4000, Affects affects = Affects.Enemies, int range = 10, bool big = false,
         params EffectDef[] effects) =>
         new(

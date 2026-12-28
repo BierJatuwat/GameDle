@@ -474,7 +474,7 @@ public sealed class BuildGenerator
         return chosen;
     }
 
-    private SkillTag? Element(Pcg32 rng, CharacterBuild build)
+    private string? Element(Pcg32 rng, CharacterBuild build)
     {
         if (!build.LearnedSkillIds()
             .Any(id => Def(id).Effects.Any(e => e is ModifierEffect { Choice: "element" })))
@@ -482,7 +482,7 @@ public sealed class BuildGenerator
             return null;
         }
 
-        var elements = new[] { SkillTag.Fire, SkillTag.Cold, SkillTag.Lightning, SkillTag.Force };
+        var elements = new[] { "fire", "cold", "lightning", "force" };
         return elements[rng.NextInt(0, elements.Length - 1)];
     }
 

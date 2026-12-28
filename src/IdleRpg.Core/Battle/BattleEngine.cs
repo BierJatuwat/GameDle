@@ -430,7 +430,7 @@ internal sealed partial class Battle
 
         // Guiding Bolt helps this many direct attacks, hit or miss.
         var guided = direct && target.GuidedHits > 0;
-        var radiantBp = guided && skill?.Tags.Contains(SkillTag.Radiant) == true ? target.GuidedRadiantBp : 0;
+        var radiantBp = guided && skill?.Tags.Contains("radiant") == true ? target.GuidedRadiantBp : 0;
         if (!neverMiss && !target.Statuses.Any(s => StatusRules.AlwaysHit(s.Status) || s.Status == StatusId.Exposed))
         {
             var accuracy = unit.Stats.AccuracyBp + unit.Sum(Stat.Accuracy) - unit.StatusValue(StatusId.Blind);

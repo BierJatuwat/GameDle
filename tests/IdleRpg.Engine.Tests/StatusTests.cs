@@ -39,7 +39,7 @@ public class StatusTests
         new(
             new SkillDef(
                 id, id, SkillKind.Passive, Array.Empty<SkillClassDef>(), 5, null, null,
-                Array.Empty<SkillTag>(), 0, 0, false, null, effects),
+                Array.Empty<string>(), 0, 0, false, null, effects),
             1);
 
     private static ScaledValue Flat(int value) => new(value, 0);

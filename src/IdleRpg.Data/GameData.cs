@@ -138,6 +138,22 @@ public sealed class GameData
             "weapons.json", WeaponParser.Parse, Table("balance/character/weapons.csv"),
             () => Json("character/weapons.json"));
 
+        T? Shared<T>(string file, Func<JsonContext, JsonElement, T?> parse)
+            where T : class
+        {
+            var node = Json("shared/" + file);
+            if (node == null)
+            {
+                return null;
+            }
+
+            using var document = JsonDocument.Parse(node.ToJsonString());
+            return parse(new JsonContext(file, errors), document.RootElement);
+        }
+
+        var tags = Shared("tags.json", TagParser.ParseTags);
+        var events = Shared("events.json", TagParser.ParseEvents);
+
         foreach (var stray in CsvFiles(path, Balance).Where(f => !read.Contains(f)))
         {
             errors.Add(new DataError(stray, "", "", "nothing reads this balance file"));
@@ -147,13 +163,14 @@ public sealed class GameData
         Validator.ValidateTiers(classTiers, errors);
         Validator.ValidateWeapons(weapons, errors);
         Validator.ValidateForms(skills, weapons, errors);
+        Validator.ValidateTags(tags, skills, weapons, errors);
 
         if (errors.Count > 0)
         {
             throw new GameDataException(errors);
         }
 
-        combat = combat! with { Capacity = capacity! };
+        combat = combat! with { Capacity = capacity!, Tags = tags!, Events = events! };
         return new GameData(skills!, enemies!, stage!, combat!, classStats!, classTiers!, companions!, stats!, weapons!);
     }
 

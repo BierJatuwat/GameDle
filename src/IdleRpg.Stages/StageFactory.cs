@@ -152,7 +152,7 @@ public sealed class StageFactory
         new EquippedSkill(
             new SkillDef(
                 skill.Id, skill.Id, SkillKind.Active, Array.Empty<SkillClassDef>(), 1, skill.Category, null,
-                new[] { SkillTag.Physical }, skill.CooldownMs, skill.CastTimeMs, skill.IsBig,
+                new[] { "physical" }, skill.CooldownMs, skill.CastTimeMs, skill.IsBig,
                 skill.Targeting, skill.Effects),
             1,
             skill.AllyHpBelowBp is { } below ? new SkillConditions { AllyHpBelowBp = below } : null,
