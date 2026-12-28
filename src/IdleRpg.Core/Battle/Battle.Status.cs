@@ -414,10 +414,13 @@ internal sealed partial class Battle
         }
     }
 
+    // A mobility skill aims at its user; the ground it leaves behind is against enemies.
+    private static Affects AreaAffects(AreaZone area) =>
+        area.Skill.Def.Mobility is not null ? Affects.Enemies : area.Skill.Def.Targeting!.Affects;
+
     private List<BattleUnit> InArea(AreaZone area)
     {
-        // A mobility skill aims at its user; the ground it leaves behind is against enemies.
-        var affects = area.Skill.Def.Mobility is not null ? Affects.Enemies : area.Skill.Def.Targeting!.Affects;
+        var affects = AreaAffects(area);
         return _units.Where(u => IsAffected(area.Caster, u, affects) && area.Cells.Contains(u.Cell)).ToList();
     }
 

@@ -88,6 +88,7 @@ internal sealed partial class Battle
         }
         else if (target is not null)
         {
+            Arrived(unit);
             target = LeaveBlockedTarget(unit, target);
             if (unit.Cell.DistanceTo(target.Cell) <= unit.Stats.AttackRange && unit.NextAttackAt <= _now)
             {
@@ -119,7 +120,7 @@ internal sealed partial class Battle
             // Between the two where it can be, else anywhere against the enemy.
             var cells = Enumerable.Range(0, HexCell.DirectionCount)
                 .Select(enemy.Cell.Neighbor)
-                .Where(_board.IsFree)
+                .Where(c => _board.IsFree(c) && !Barred(guard, c))
                 .OrderBy(c => c.DistanceTo(owner.Cell))
                 .ThenBy(c => c.Row)
                 .ThenBy(c => c.Col)

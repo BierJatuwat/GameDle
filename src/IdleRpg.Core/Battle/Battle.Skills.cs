@@ -739,7 +739,7 @@ internal sealed partial class Battle
         for (var direction = 0; direction < HexCell.DirectionCount; direction++)
         {
             var cell = target.Cell.Neighbor(direction);
-            if ((_board.IsFree(cell) || (stay && cell == caster.Cell)) && (best is null || cell.DistanceTo(wanted) < best.Value.DistanceTo(wanted)))
+            if (((_board.IsFree(cell) && !Barred(caster, cell)) || (stay && cell == caster.Cell)) && (best is null || cell.DistanceTo(wanted) < best.Value.DistanceTo(wanted)))
             {
                 best = cell;
             }
