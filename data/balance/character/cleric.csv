@@ -91,7 +91,7 @@ death-ward,capacityPerRank,2,,flat
 flame-strike,cooldown,10000,,ms
 flame-strike,mp,18,,flat
 flame-strike,castTime,0,,ms
-flame-strike,damage,35000,3800,bp
+flame-strike,damage,49000,5300,bp
 flame-strike,damage.hits,1,,flat
 flame-strike,capacity,22,,flat
 flame-strike,capacityPerRank,2,,flat
@@ -104,7 +104,7 @@ mass-cure-wounds,capacityPerRank,2,,flat
 harm,cooldown,12000,,ms
 harm,mp,21,,flat
 harm,castTime,0,,ms
-harm,damage,49000,4900,bp
+harm,damage,73500,7350,bp
 harm,damage.hits,1,,flat
 harm,cutMaxHp,1000,,flat
 harm,capacity,25,,flat
@@ -119,9 +119,9 @@ heal,capacityPerRank,2,,flat
 fire-storm,cooldown,12000,,ms
 fire-storm,mp,24,,flat
 fire-storm,castTime,0,,ms
-fire-storm,damage,38500,4000,bp
+fire-storm,damage,57750,6000,bp
 fire-storm,damage.hits,1,,flat
-fire-storm,overTime.damage.total,12000,0,bp
+fire-storm,overTime.damage.total,18000,0,bp
 fire-storm,overTime.damage.duration,6000,,ms
 fire-storm,capacity,28,,flat
 fire-storm,capacityPerRank,2,,flat
@@ -139,7 +139,7 @@ holy-aura,capacityPerRank,2,,flat
 earthquake,cooldown,14000,,ms
 earthquake,mp,27,,flat
 earthquake,castTime,0,,ms
-earthquake,damage,45000,4500,bp
+earthquake,damage,76500,7650,bp
 earthquake,damage.hits,1,,flat
 earthquake,knockdown.duration,1500,,ms
 earthquake,knockdown.value,0,,bp

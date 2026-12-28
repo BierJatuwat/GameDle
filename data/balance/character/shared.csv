@@ -22,7 +22,7 @@ riposte,capacityPerRank,2,,flat
 rampage,cooldown,12000,,ms
 rampage,mp,12,,flat
 rampage,castTime,0,,ms
-rampage,damage,35000,3500,bp
+rampage,damage,63000,6300,bp
 rampage,damage.hits,1,,flat
 rampage,capacity,28,,flat
 rampage,capacityPerRank,2,,flat

@@ -12,7 +12,7 @@ blade-flourish,capacityPerRank,2,,flat
 thunderwave,cooldown,4000,,ms
 thunderwave,mp,6,,flat
 thunderwave,castTime,0,,ms
-thunderwave,damage,9000,2800,bp
+thunderwave,damage,9000,1500,bp
 thunderwave,damage.hits,1,,flat
 thunderwave,displace.distance,1,,flat
 thunderwave,awake1.slow.duration,2000,,ms
@@ -56,7 +56,7 @@ jack-of-all-trades,capacityDiscount,400,400,bp
 shatter,cooldown,6000,,ms
 shatter,mp,9,,flat
 shatter,castTime,0,,ms
-shatter,damage,13500,2000,bp
+shatter,damage,11500,1700,bp
 shatter,damage.hits,1,,flat
 shatter,armor,-1000,0,bp
 shatter,armor.duration,4000,,ms
@@ -74,7 +74,7 @@ bestow-curse,capacityPerRank,2,,flat
 blade-dance,cooldown,8000,,ms
 blade-dance,mp,10,,flat
 blade-dance,castTime,0,,ms
-blade-dance,damage,13500,1600,bp
+blade-dance,damage,31050,3700,bp
 blade-dance,damage.hits,1,,flat
 blade-dance,shieldPerHit,1500,,flat
 blade-dance,shieldPerHit.duration,4000,,ms
@@ -83,9 +83,9 @@ blade-dance,capacityPerRank,2,,flat
 phantasmal-killer,cooldown,10000,,ms
 phantasmal-killer,mp,15,,flat
 phantasmal-killer,castTime,0,,ms
-phantasmal-killer,damage,22000,2500,bp
+phantasmal-killer,damage,37400,4250,bp
 phantasmal-killer,damage.hits,1,,flat
-phantasmal-killer,overTime.damage.total,22000,2500,bp
+phantasmal-killer,overTime.damage.total,37400,4250,bp
 phantasmal-killer,overTime.damage.duration,8000,,ms
 phantasmal-killer,capacity,18,,flat
 phantasmal-killer,capacityPerRank,2,,flat
@@ -113,14 +113,14 @@ encore,capacityPerRank,0,,flat
 grand-finale,cooldown,12000,,ms
 grand-finale,mp,18,,flat
 grand-finale,castTime,0,,ms
-grand-finale,grandFinale,20000,2500,bp
-grand-finale,grandFinale.perCharge,8000,,flat
+grand-finale,grandFinale,34000,4000,bp
+grand-finale,grandFinale.perCharge,12000,,flat
 grand-finale,capacity,28,,flat
 grand-finale,capacityPerRank,2,,flat
 prismatic-spray,cooldown,12000,,ms
 prismatic-spray,mp,24,,flat
 prismatic-spray,castTime,0,,ms
-prismatic-spray,damage,35000,3800,bp
+prismatic-spray,damage,91000,9900,bp
 prismatic-spray,damage.hits,1,,flat
 prismatic-spray,randomStatus.slow,4000,,ms
 prismatic-spray,randomStatus.slow2,3000,,bp
@@ -153,7 +153,7 @@ power-word-kill,cooldown,18000,,ms
 power-word-kill,mp,30,,flat
 power-word-kill,castTime,0,,ms
 power-word-kill,wordKill.threshold,1500,,bp
-power-word-kill,wordKill.boss,100000,10000,bp
+power-word-kill,wordKill.boss,160000,16000,bp
 power-word-kill,capacity,36,,flat
 power-word-kill,capacityPerRank,2,,flat
 foresight,cooldown,24000,,ms
