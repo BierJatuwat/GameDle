@@ -267,6 +267,8 @@ internal sealed partial class Battle
             targets = new[] { targets[0], twin };
         }
 
+        targets = WithExtraTargets(unit, skill, aim.Primary, targets);
+
         // "The first one hit" of a line is the nearest.
         var lead = skill.Def.Trait(SkillTrait.FirstHitBonus) is null
             ? null
@@ -346,6 +348,30 @@ internal sealed partial class Battle
         }
 
         AfterSkill(unit, skill.Def);
+    }
+
+    // The nearest to the one aimed at, lower id first, passing over those who already have what
+    // the skill would give.
+    private IReadOnlyList<BattleUnit> WithExtraTargets(
+        BattleUnit caster, EquippedSkill skill, BattleUnit? primary, IReadOnlyList<BattleUnit> targets)
+    {
+        if (primary is null || skill.Def.Trait(SkillTrait.ExtraTargets) is not { } extra)
+        {
+            return targets;
+        }
+
+        var targeting = skill.Def.Targeting!;
+        var statuses = skill.Def.Effects.OfType<StatusEffect>().Select(e => e.Status).ToList();
+        var more = _units
+            .Where(u => IsAffected(caster, u, targeting.Affects) && !targets.Contains(u)
+                && (targeting.RequiresTag is not { } tag || u.Spec.Tags.Contains(tag))
+                && (u.Side == caster.Side || !u.HasStatus(StatusId.Stealth))
+                && !statuses.Any(u.HasStatus)
+                && u.Cell.DistanceTo(primary.Cell) <= extra.Radius)
+            .OrderBy(u => u.Cell.DistanceTo(primary.Cell))
+            .ThenBy(u => u.Id)
+            .Take(extra.Value);
+        return targets.Concat(more).ToList();
     }
 
     private static int BonusAgainst(SkillDef skill, BattleUnit target, BattleUnit? lead)
