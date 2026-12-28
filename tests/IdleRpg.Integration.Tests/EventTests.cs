@@ -152,7 +152,12 @@ public class EventTests
         var nimble = Fighter(Listener("defended")) with { Stats = Fighter().Stats with { EvasionBp = 10000 } };
         var (dodged, _) = Watch(nimble, Attacker());
 
-        Assert.Equal(AfterTheEarIsUp(dodged).OfType<MissEvent>().Count(e => e.TargetId == 1), Answers(dodged));
+        // Defended is a miss, or a hit the shield took some of.
+        var up = AfterTheEarIsUp(dodged).ToList();
+        Assert.Equal(
+            up.OfType<MissEvent>().Count(e => e.TargetId == 1)
+                + up.OfType<DamageEvent>().Count(e => e.TargetId == 1 && e.Absorbed > 0 && e.HpLeft > 0),
+            Answers(dodged));
     }
 
     [Theory]
