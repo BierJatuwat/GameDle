@@ -177,6 +177,44 @@ public class EventTests
     }
 
     [Fact]
+    public void Killing_outright_is_the_skills_own_damage_and_no_hit()
+    {
+        var word = Stand("word", ClassId.Fighter, effects: new EffectDef[]
+        {
+            new CustomEffect("wordKill", new Dictionary<string, string>
+            {
+                ["thresholdBp"] = "20000", ["bossBp"] = "0", ["bossPerLevelBp"] = "0",
+            }),
+        });
+
+        var (log, heard) = Watch(Fighter(word), Dummy(Front(), hp: 5000));
+
+        var hit = log.OfType<DamageEvent>().First(e => e.SourceId == "word");
+        Assert.True(Game.Combat.Tags.Has(hit.Tags, "source", "skill"));
+        var slain = heard.First(o => o.Events.Contains("damageTaken") && o.T == hit.T && o.ReceiverId == hit.TargetId
+            && Game.Combat.Tags.Has(o.Tags, "role", "singleDamage"));
+        Assert.Contains("hitTaken", slain.Events);
+        Assert.DoesNotContain("hit", slain.Events);
+    }
+
+    [Fact]
+    public void A_summon_running_out_of_time_takes_no_damage_and_is_nobodys_kill()
+    {
+        var call = Stand(
+            "call", ClassId.Fighter, affects: Affects.Self, cooldownMs: 600_000,
+            effects: new EffectDef[] { new SummonEffect("helper", 1, 2000, "caster") { HpShareBp = 5000 } });
+        var far = Dummy(At(0, 7), atk: 0) with { Stats = Stats(hp: Huge, atk: 1, range: 1, moveMs: 1_000_000) };
+
+        var (log, heard) = Watch(Fighter(call), far);
+
+        var summon = log.OfType<SpawnEvent>().Single(e => e.Name == "helper").UnitId;
+        Assert.Contains(log.OfType<DeathEvent>(), e => e.UnitId == summon);
+        Assert.Contains(heard, o => o.ReceiverId == summon && o.Events.Contains("selfDeath"));
+        Assert.DoesNotContain(heard, o => o.ReceiverId == summon && o.Events.Contains("damageTaken"));
+        Assert.DoesNotContain(heard, o => o.Events.Contains("kill"));
+    }
+
+    [Fact]
     public void A_filter_lets_through_only_its_tags()
     {
         var fire = new TagFilterDef(new[] { "element:fire" }, Array.Empty<string>(), Array.Empty<string>());

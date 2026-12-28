@@ -1,0 +1,4 @@
+[
+  {"id": "earth", "axis": "element", "name": "ดิน", "description": "ธาตุดิน", "in": ["elemental"]},
+  {"id": "trap", "axis": "keyword", "name": "กับดัก", "description": "วางไว้บนพื้น"}
+]
