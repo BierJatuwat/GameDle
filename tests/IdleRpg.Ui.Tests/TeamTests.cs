@@ -313,6 +313,14 @@ public sealed class TeamSiteTests : IClassFixture<TeamSite>
     }
 
     [Fact]
+    public async Task Health_says_only_that_it_answers()
+    {
+        var response = await _site.Send(HttpMethod.Get, "/health", _site.Owner);
+
+        Assert.Equal("ok", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task Someone_not_listed_is_told_whom_to_ask()
     {
         var response = await _site.Send(

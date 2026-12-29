@@ -15,3 +15,11 @@ if (me.team && nav) {
   badge.textContent = `${me.email || me.name} · ${me.role}`;
   nav.after(badge);
 }
+
+// Which code and data this is, for telling apart what was seen before an update from after.
+if (me.team) {
+  const version = document.createElement('small');
+  version.className = 'version-corner';
+  version.textContent = `โค้ด ${me.code} · ข้อมูล ${me.data.slice(0, 12)}`;
+  document.body.append(version);
+}

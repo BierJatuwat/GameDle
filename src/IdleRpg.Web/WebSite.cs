@@ -122,10 +122,14 @@ public static class WebSite
                     "หน้า 3D ยังไม่ได้ build ให้รันในโฟลเดอร์ client/ (ต้องมี Node):\n\n    npm ci\n    npm run build\n",
                     "text/plain; charset=utf-8", statusCode: StatusCodes.Status404NotFound));
 
+        // Says only that the program answers: nothing about what it holds.
+        app.MapGet("/health", () => "ok");
+
         app.MapGet("/api/me", (HttpContext context) =>
         {
             var who = context.Who();
-            return new { team = team != null, email = who.Email, name = who.Name, role = who.Role.ToString().ToLowerInvariant(), tunnel = who.Tunnel };
+            return new { team = team != null, email = who.Email, name = who.Name, role = who.Role.ToString().ToLowerInvariant(), tunnel = who.Tunnel,
+                code = Records.CodeVersion, data = live.Now.Battles.ContentVersion };
         });
 
         app.MapGet("/api/version", (BattleService battles) => new { content = battles.ContentVersion });

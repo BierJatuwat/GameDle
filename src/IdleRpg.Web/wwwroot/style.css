@@ -211,3 +211,4 @@ td:first-child { font-family: var(--body); }
 .reports li p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .reports li.closed { opacity: .65; }
 .reports a { color: var(--accent-soft); }
+.version-corner { position: fixed; right: 8px; bottom: 4px; color: var(--ink-soft); font: 11px var(--mono); pointer-events: none; }
