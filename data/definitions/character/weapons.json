@@ -9,5 +9,29 @@
     "behavior": "keepDistance",
     "pAtkStat": "dex",
     "crowdedPenaltyBp": { "$bal": "crowdedPenalty" }
+  },
+  {
+    "id": "dagger",
+    "name": "Dagger",
+    "group": "melee",
+    "twoHanded": false,
+    "attackRange": { "$bal": "range" },
+    "basicAttackAtk": "P",
+    "behavior": "frontline",
+    "pAtkStat": "dex",
+    "crowdedPenaltyBp": { "$bal": "crowdedPenalty" },
+    "itemOnly": true
+  },
+  {
+    "id": "staff",
+    "name": "Staff",
+    "group": "melee",
+    "twoHanded": true,
+    "attackRange": { "$bal": "range" },
+    "basicAttackAtk": "M",
+    "behavior": "keepDistance",
+    "pAtkStat": "str",
+    "crowdedPenaltyBp": { "$bal": "crowdedPenalty" },
+    "itemOnly": true
   }
 ]
