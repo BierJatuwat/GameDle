@@ -1,0 +1,17 @@
+.viewer { display: flex; flex: 1; min-height: 0; }
+aside { display: flex; flex-direction: column; gap: 6px; width: 240px; padding: 8px; background: var(--ui-panel);
+  border-right: 1px solid var(--ui-border); font-size: 13px; }
+aside input { font: inherit; color: var(--ui-text); background: var(--ui-back); border: 1px solid var(--ui-border);
+  border-radius: 6px; padding: 4px 8px; }
+ul { flex: 1; overflow: auto; margin: 0; padding: 0; list-style: none; }
+li button { width: 100%; text-align: left; margin-bottom: 3px; }
+small { color: var(--ui-muted); }
+button.on small { color: inherit; }
+.board.small { width: 360px; height: 270px; margin: 16px auto; }
+.pieces { position: absolute; left: 8px; right: 8px; bottom: 4px; margin: 0; font-size: 12px; color: var(--ui-muted);
+  pointer-events: none; }
+a { color: var(--ui-accent); }
+@media (max-width: 640px) {
+  .viewer { flex-direction: column-reverse; }
+  aside { width: auto; height: 35%; border-right: 0; }
+}

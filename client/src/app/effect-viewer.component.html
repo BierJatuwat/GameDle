@@ -1,0 +1,50 @@
+<main>
+  <div class="viewer">
+    <aside aria-label="รายการสกิล">
+      <input type="search" aria-label="ค้นหาสกิล" placeholder="ค้นหาสกิล" [value]="search()"
+        (input)="search.set($any($event.target).value)" />
+      <select aria-label="อาชีพ" (change)="classFilter.set($any($event.target).value)">
+        <option value="">ทุกอาชีพ</option>
+        @for (c of classes(); track c) { <option [value]="c">{{ c }}</option> }
+      </select>
+      <select aria-label="สคริปต์" (change)="drawn.set($any($event.target).value)">
+        <option value="">ทั้งหมด {{ counts().own + counts().generic }}</option>
+        <option value="own">มีสคริปต์ {{ counts().own }}</option>
+        <option value="generic">ใช้แบบทั่วไป {{ counts().generic }}</option>
+      </select>
+      <ul>
+        @for (s of listed(); track s.id) {
+          <li>
+            <button type="button" [class.on]="s.id === chosen()" (click)="pick(s.id)">
+              {{ s.name }} <small>{{ s.own ? '★' : '' }} {{ s.classes.join('/') }}</small>
+            </button>
+          </li>
+        }
+      </ul>
+    </aside>
+    <div class="stage">
+      <div class="board" #board [class.small]="small()"><canvas #canvas aria-label="กระดานการสู้"></canvas></div>
+      @if (loading()) { <p class="notice">กำลังโหลด…</p> }
+      @if (problem()) { <p class="notice" role="alert">{{ problem() }}</p> }
+      <p class="pieces">{{ pieces() }}</p>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button type="button" (click)="playPause()">{{ time().playing ? '❚❚ หยุด' : '▶ เล่นวน' }}</button>
+    <button type="button" aria-label="ถอยหนึ่งเฟรม" (click)="stepFrame(-1)">◀</button>
+    <button type="button" aria-label="เดินหน้าหนึ่งเฟรม" (click)="stepFrame(1)">▶</button>
+    <input type="range" aria-label="เวลาเทียบกับจังหวะโดน" [min]="time().start" [max]="time().end" step="10"
+      [value]="time().ms" (input)="hold($any($event.target).valueAsNumber)" />
+    <output>{{ time().ms }} ms</output>
+    @for (s of speeds; track s) {
+      <button type="button" [class.on]="time().speed === s" [attr.aria-pressed]="time().speed === s" (click)="speed(s)">×{{ s }}</button>
+    }
+    <button type="button" [class.on]="weapon() === 'melee'" [attr.aria-pressed]="weapon() === 'melee'" (click)="choose('melee')">ประชิด</button>
+    <button type="button" [class.on]="weapon() === 'ranged'" [attr.aria-pressed]="weapon() === 'ranged'" (click)="choose('ranged')">ระยะไกล</button>
+    <button type="button" [class.on]="small()" [attr.aria-pressed]="small()" (click)="small.set(!small())">ขนาดหน้าต่างเล็ก</button>
+    <button type="button" [class.on]="calm()" [attr.aria-pressed]="calm()" (click)="toggleCalm()">ลดการสั่นและแสงวาบ</button>
+    <button type="button" (click)="copyLink()">คัดลอกลิงก์</button>
+    <a href="./">กลับหน้าดูการสู้</a>
+  </div>
+</main>

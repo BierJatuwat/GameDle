@@ -9,30 +9,14 @@ import type { EffectLooks } from '../scene/effects';
 import type { Models } from '../scene/models';
 import { FightStage, type Words } from '../scene/stage';
 import { Clock, SPEEDS } from '../ui/clock';
+import { calmFirst, keepCalm } from '../ui/calm';
 import { requestOf, type FightChoice } from '../ui/fights';
+import { json } from '../ui/json';
 import { FrameComponent } from '../ui/frame.component';
 import { miniSupported, openMini } from '../ui/mini';
 import { loadTheme, themeId } from '../ui/theme';
 import { keepOn, typing, Windows, type WindowId } from '../ui/windows';
 
-const json = async <T>(path: string, body?: unknown): Promise<T> => {
-  const response = await fetch(path, body === undefined ? undefined : {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-  });
-  const answer = await response.json();
-  if (!response.ok) throw new Error(answer.error ?? response.statusText);
-  return answer as T;
-};
-
-function calmFirst(): boolean {
-  try {
-    const kept = window.localStorage.getItem('calm');
-    if (kept !== null) return kept === '1';
-  } catch {
-    // Nothing kept.
-  }
-  return matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
 
 interface Row {
   id: number;
@@ -245,11 +229,7 @@ export class AppComponent implements OnDestroy {
   toggleCalm(): void {
     this.calm.update((on) => !on);
     if (this.stage) this.stage.calm = this.calm();
-    try {
-      window.localStorage.setItem('calm', this.calm() ? '1' : '0');
-    } catch {
-      // Not kept; it still works until the page is closed.
-    }
+    keepCalm(this.calm());
   }
 
   playPause(): void {

@@ -62,6 +62,11 @@ export class FightStage {
   private plan: Plan | null = null;
   /** Less shaking and flashing. */
   calm = false;
+
+  /** The scenes drawn for a skill, for the page that shows them one at a time. */
+  scenesOf(source: string): Plan['scenes'] {
+    return this.plan?.scenes.filter((scene) => scene.source === source) ?? [];
+  }
   private units = new Map<number, UnitView>();
   private fight: Fight | null = null;
   private timeline: Timeline | null = null;
