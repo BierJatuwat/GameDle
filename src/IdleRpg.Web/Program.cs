@@ -27,7 +27,7 @@ var battles = new BattleService(
     BuildFile.Load(content, "definitions/character/builds/test-builds.json")
         .Concat(BuildFile.Load(content, "definitions/character/builds/companion-builds.json"))
         .ToList());
-var store = new ContentStore(contentPath ?? Path.Combine(dataPath, "content", "stages"), data);
+var store = ContentStore.At(contentPath ?? Path.Combine(dataPath, "content", "stages"), data);
 var master = new GmService(data, battles, store);
 builder.Services.AddSingleton(battles);
 

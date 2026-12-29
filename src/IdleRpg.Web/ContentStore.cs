@@ -39,6 +39,18 @@ public sealed class ContentStore
         _validator = new ContentValidator(data.Enemies, data.Combat.Board, data.Stage.MaxEnemiesOnBoard);
     }
 
+    /// <summary>
+    /// The content of a data folder, with the ids beside it, or a bare folder of content, which has none.
+    /// </summary>
+    public static ContentStore At(string directory, GameData data)
+    {
+        var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
+        var parent = Path.GetDirectoryName(full);
+        return Path.GetFileName(full) == "stages" && Path.GetFileName(parent) == "content"
+            ? new ContentStore(new FileContentStore(Path.GetDirectoryName(parent)!), StableIds.ContentUnder, data)
+            : new ContentStore(directory, data);
+    }
+
     public ContentValidator Validator => _validator;
 
     public ContentSnapshot Read()
@@ -74,6 +86,7 @@ public sealed class ContentStore
         var (value, errors) = StageContentFiles.ReadEncounter(json, EncounterFile(id));
         return value is null ? Invalid(errors)
             : value.Id != id || !ContentValidator.IsId(id) ? BadId()
+            : IsRetired("encounter", id) ? Retired()
             : Write(EncounterFile(id), StageContentFiles.Write(value), revision);
     }
 
@@ -96,6 +109,11 @@ public sealed class ContentStore
         if (value.Id != id || !ContentValidator.IsId(id))
         {
             return BadId();
+        }
+
+        if (IsRetired("campaign", id))
+        {
+            return Retired();
         }
 
         lock (_writing)
@@ -130,12 +148,24 @@ public sealed class ContentStore
             var used = ContentValidator.Uses(Read().Content).Where(u => u.Encounter == id).ToList();
             return used.Count > 0
                 ? new SaveResult(SaveStatus.Refused, Message: "กลุ่มนี้ถูกใช้อยู่ ลบไม่ได้: " + string.Join(", ", used.Select(u => u.Path)))
-                : Delete(EncounterFile(id), revision);
+                : Delete(EncounterFile(id), revision, "encounter", id, false);
         }
     }
 
-    public SaveResult DeleteCampaign(string id, string revision) =>
-        ContentValidator.IsId(id) ? Delete(CampaignFile(id), revision) : BadId();
+    /// <summary>A draft goes; one that was published is retired as well, so its id is not used again.</summary>
+    public SaveResult DeleteCampaign(string id, string revision)
+    {
+        if (!ContentValidator.IsId(id))
+        {
+            return BadId();
+        }
+
+        lock (_writing)
+        {
+            var published = Read().Content.Campaigns.Any(c => c.Id == id && c.Status == CampaignStatus.Published);
+            return Delete(CampaignFile(id), revision, "campaign", id, published);
+        }
+    }
 
     private static string EncounterFile(string id) => StageContentFiles.Encounters + "/" + id + ".json";
 
@@ -162,14 +192,30 @@ public sealed class ContentStore
         }
     }
 
-    private SaveResult Delete(string file, string revision)
+    // Ids are kept beside the content of a data folder only.
+    private bool Numbered => _under == StableIds.ContentUnder;
+
+    private bool IsRetired(string kind, string id) =>
+        Numbered && StableIds.Retired(_store).Any(r => r.Kind == kind && r.Id == id);
+
+    private static SaveResult Retired() =>
+        new(SaveStatus.Invalid, Message: "id นี้ปลดระวางแล้ว ใช้ซ้ำไม่ได้ ให้ตั้ง id ใหม่");
+
+    private SaveResult Delete(string file, string revision, string kind, string id, bool published)
     {
         lock (_writing)
         {
-            var commit = _store.Apply(new[] { new ContentChange(_under + file, null, revision) });
-            return commit.Saved
+            var changes = new List<ContentChange> { new(_under + file, null, revision) };
+            if (Numbered && !IsRetired(kind, id) && (published || StableIds.Locked(_store).Contains((kind, id))))
+            {
+                var retired = StableIds.Retired(_store).Append(new RetiredId(kind, id, "ลบจากหน้า GM"));
+                changes.Add(new ContentChange(
+                    StableIds.RetiredKey, StableIds.WriteRetired(retired), _store.Revision(StableIds.RetiredKey)));
+            }
+
+            return _store.Apply(changes).Saved
                 ? new SaveResult(SaveStatus.Saved)
-                : new SaveResult(SaveStatus.Conflict, commit.Revisions[_under + file], "ไฟล์ถูกแก้หรือลบจากที่อื่นแล้ว");
+                : new SaveResult(SaveStatus.Conflict, Revision(file), "ไฟล์ถูกแก้หรือลบจากที่อื่นแล้ว");
         }
     }
 }

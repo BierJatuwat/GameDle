@@ -27,6 +27,29 @@ public sealed class GmTests : IDisposable
 
     private static JsonElement Element(string json) => JsonDocument.Parse(json).RootElement.Clone();
 
+    // In a data folder, what has been part of the game is retired when it is deleted (task 34).
+    [Fact]
+    public void Deleting_what_was_published_retires_its_id_and_a_draft_just_goes()
+    {
+        var store = ContentStore.At(Path.Combine(_directory, "content", "stages"), Data);
+        var group = store.SaveEncounter("g", Group("g"), "").Revision;
+        var draft = store.SaveCampaign("c", Campaign("g", CampaignStatus.Draft), "").Revision;
+
+        Assert.Equal(SaveStatus.Saved, store.DeleteCampaign("c", draft).Status);
+        Assert.Empty(StableIds.Retired(new FileContentSource(_directory)));
+
+        var published = store.SaveCampaign("c", Campaign("g", CampaignStatus.Published), "").Revision;
+        Assert.Equal(SaveStatus.Saved, store.DeleteCampaign("c", published).Status);
+        File.WriteAllText(Path.Combine(_directory, "ids.lock"), "encounter g\n");
+        Assert.Equal(SaveStatus.Saved, store.DeleteEncounter("g", group).Status);
+
+        Assert.Equal(
+            new[] { "campaign c", "encounter g" },
+            StableIds.Retired(new FileContentSource(_directory)).Select(r => r.Kind + " " + r.Id));
+        Assert.Equal(SaveStatus.Invalid, store.SaveEncounter("g", Group("g"), "").Status);
+        Assert.Equal(SaveStatus.Invalid, store.SaveCampaign("c", Campaign("g", CampaignStatus.Draft), "").Status);
+    }
+
     [Fact]
     public void A_save_from_an_old_revision_is_refused()
     {
