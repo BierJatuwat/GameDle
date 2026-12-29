@@ -28,6 +28,7 @@ internal sealed partial class Battle
     private readonly EffectRegistry _effects;
     private readonly ConditionEvaluator _conditions;
     private readonly Queue<UnitSpec> _reserves;
+    private readonly Queue<BattleWave> _waves;
     private readonly List<BattleUnit> _units = new List<BattleUnit>(); // index = id - 1
     private readonly List<BattleEvent> _events = new List<BattleEvent>();
     private int _wave;
@@ -42,6 +43,7 @@ internal sealed partial class Battle
         _rng = new Pcg32(input.Seed);
         _conditions = new ConditionEvaluator(_config, InDanger);
         _reserves = new Queue<UnitSpec>(input.Reserves);
+        _waves = new Queue<BattleWave>(input.Waves);
         _effects = input.Effects as EffectRegistry ?? EffectRegistry.CreateDefault();
         _gaugeUses = input.GaugeUses as GaugeRegistry ?? GaugeRegistry.CreateDefault();
         if (_config.TickMs <= 0)
@@ -49,7 +51,7 @@ internal sealed partial class Battle
             throw new ArgumentException("tickMs must be positive.", nameof(input));
         }
 
-        if (input.Reserves.Any(r => r.Side != Side.Enemy))
+        if (input.Reserves.Concat(input.Waves.SelectMany(w => w.Units)).Any(r => r.Side != Side.Enemy))
         {
             throw new ArgumentException("Reserves must be enemies.", nameof(input));
         }
@@ -668,7 +670,7 @@ internal sealed partial class Battle
             return BattleOutcome.Defeat;
         }
 
-        if (_reserves.Count == 0 && !_units.Any(u => u.Side == Side.Enemy && u.Alive))
+        if (!EnemiesToCome && !_units.Any(u => u.Side == Side.Enemy && u.Alive))
         {
             return BattleOutcome.Victory;
         }
@@ -722,9 +724,25 @@ internal sealed partial class Battle
     private static int SpawnGroup(UnitSpec spec) =>
         spec.Side == Side.Enemy ? 2 : spec.Tags.Contains(UnitTag.Companion) ? 1 : 0;
 
+    /// <summary>Enemies that are not on the board yet.</summary>
+    private bool EnemiesToCome => _reserves.Count > 0 || _waves.Count > 0;
+
+    // A wave whose turn has come queues up behind whatever is still waiting for room.
+    private void AdmitWaves(int alive)
+    {
+        while (_waves.Count > 0 && alive + _reserves.Count <= _waves.Peek().EnterWhenLeft)
+        {
+            foreach (var spec in _waves.Dequeue().Units)
+            {
+                _reserves.Enqueue(spec);
+            }
+        }
+    }
+
     private void SpawnReserves()
     {
         var alive = _units.Count(u => u.Side == Side.Enemy && u.Alive);
+        AdmitWaves(alive);
         var spawned = new List<BattleUnit>();
         while (_reserves.Count > 0 && alive < _input.MaxEnemiesOnBoard)
         {
@@ -742,7 +760,10 @@ internal sealed partial class Battle
                     break;
                 }
 
-                cell = free[_rng.NextInt(0, free.Count - 1)];
+                // In a fight of waves a taken cell gives the free spawn cell nearest to it.
+                cell = spec.StartCell is { } wanted && _input.Waves.Count > 0
+                    ? free.OrderBy(c => c.DistanceTo(wanted)).First()
+                    : free[_rng.NextInt(0, free.Count - 1)];
             }
 
             var unit = new BattleUnit(_units.Count + 1, _reserves.Dequeue());

@@ -77,6 +77,12 @@ public sealed record Occurrence(
     int T, int? DoerId, int? ReceiverId, IReadOnlyList<string> Events, TagSet Tags);
 
 /// <summary>
+/// Enemies that come in together once no more than EnterWhenLeft enemies are left, counting the
+/// ones still waiting for room.
+/// </summary>
+public sealed record BattleWave(int EnterWhenLeft, IReadOnlyList<UnitSpec> Units);
+
+/// <summary>
 /// Units are on the board from the start. Reserves are enemies that enter, in order, whenever
 /// fewer than MaxEnemiesOnBoard are alive and a spawn row has a free cell.
 /// </summary>
@@ -88,6 +94,9 @@ public sealed record BattleInput(
     int MaxEnemiesOnBoard,
     ulong Seed)
 {
+    /// <summary>Later waves, in order. Empty for a fight that is all there from the start.</summary>
+    public IReadOnlyList<BattleWave> Waves { get; init; } = Array.Empty<BattleWave>();
+
     /// <summary>Told of every occurrence a trigger could hear. For tests and tools; changes nothing.</summary>
     public Action<Occurrence>? Observer { get; init; }
 

@@ -534,7 +534,7 @@ internal sealed partial class Battle
             if (!aim.Targets.Any(t => _conditions.Qualifies(skill, t, _now))
                 || ((area || skill.Conditions is not null) && !_conditions.EnoughHits(
                     skill, aim.Targets.Count,
-                    _units.Count(u => u.Alive && u.Side != caster.Side), _reserves.Count > 0)))
+                    _units.Count(u => u.Alive && u.Side != caster.Side), EnemiesToCome)))
             {
                 return null;
             }
