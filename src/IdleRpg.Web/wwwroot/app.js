@@ -1,3 +1,4 @@
+import { offer, shared } from './team.js';
 import { advance, emptyState, stateAt } from './replay.js';
 import { namer } from './names.js';
 import { itemOf, itemsAtWork } from './item-calls.js';
@@ -714,6 +715,9 @@ function request() {
   return ['/api/battle', { build, custom: own, stage: Number($('stage').value), preset: $('preset').value, seed }];
 }
 
+let asking = null; // what the fight in hand was asked with, for sharing it
+let replaying = null; // the same from a shared link, asked again as it was
+
 let starts = 0; // fights asked for: an answer that comes after a later one was asked for is dropped
 
 async function start(event) {
@@ -721,7 +725,8 @@ async function start(event) {
   $('error').textContent = '';
   const turn = ++starts;
   try {
-    const [path, body] = request();
+    const [path, body] = replaying ?? request();
+    replaying = null;
     const answer = await json(path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -729,6 +734,7 @@ async function start(event) {
     });
     if (turn !== starts) return;
     opened.clear();
+    asking = { path, body };
     fight = answer.replay ?? answer;
   } catch (error) {
     if (turn === starts) $('error').textContent = `เริ่มไฟต์ไม่ได้: ${error.message}`;
@@ -836,6 +842,8 @@ async function init() {
   schedule();
 
   showVersion((await (await fetch('/api/version')).json()).content);
+  offer(() => asking && { page: 'index.html', kind: 'fight', time: Math.round(time), ...asking });
+  if (await openShared()) return;
 
   // A test fight handed over by the game master's page.
   const handed = location.hash === '#replay' && kept(() => localStorage.getItem('gm-replay'));
@@ -873,6 +881,38 @@ async function init() {
 
   // Nothing to show yet, so there is time to fetch the 3D board.
   if (wanted === '3d') view.warm();
+}
+
+// The paths a shared fight may be asked again with.
+const FIGHTS = ['/api/battle', '/api/gm/play', '/api/workshop/try'];
+
+// A fight from a link: asked again as it was, and shown at the moment it was shared.
+async function openShared() {
+  const link = await shared();
+  if (!link) return false;
+  if (link.error || link.what.kind !== 'fight' || !FIGHTS.includes(link.what.path)) {
+    $('error').textContent = link.error ?? 'ลิงก์นี้ไม่ใช่ไฟต์';
+    return true;
+  }
+  const { path, body, time: at } = link.what;
+  if (body.custom) {
+    $('build').prepend(new Option(`Build จากลิงก์: ${body.custom.name ?? ''}`, '__custom'));
+    custom = body.custom;
+    $('build').value = '__custom';
+  } else if (typeof body.build === 'string') {
+    $('build').value = body.build;
+  }
+  for (const [box, value] of [['stage', body.stage ?? body.level], ['preset', body.preset], ['seed', body.seed]]) {
+    if (value !== undefined && value !== null) $(box).value = value;
+  }
+  showHint();
+  replaying = [path, body];
+  await start({ preventDefault() {} });
+  if (fight) {
+    seek(Math.min(Number(at) || 0, fight.durationMs));
+    $('caption').textContent += ` · ${link.note}`;
+  }
+  return true;
 }
 
 // What another page left in the browser; null when there is none or it cannot be read.

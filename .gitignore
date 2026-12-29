@@ -484,3 +484,8 @@ $RECYCLE.BIN/
 # The 3D page: built from client/
 src/IdleRpg.Web/wwwroot/play/
 client/.angular/
+
+# Team mode: real domain, emails and tokens stay on the machine (task 41).
+team.json
+*.local.json
+*.env

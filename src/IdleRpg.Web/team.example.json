@@ -1,0 +1,14 @@
+{
+  "domain": "game.example.com",
+  "accessTeam": "https://example-team.cloudflareaccess.com",
+  "audience": "0000000000000000000000000000000000000000000000000000000000000000",
+  "tunnelPort": 5229,
+  "tunnelAddress": "127.0.0.1",
+  "ownerAddress": "127.0.0.1",
+  "contact": "เจ้าของเกม",
+  "members": [
+    { "email": "owner@example.com", "name": "เจ้าของเกม", "role": "owner" },
+    { "email": "gm@example.com", "name": "GM หนึ่ง", "role": "gm" },
+    { "email": "tester@example.com", "name": "คนทดสอบ", "role": "tester" }
+  ]
+}

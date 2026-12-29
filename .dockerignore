@@ -1,0 +1,15 @@
+# Only the code goes into the image. The team's data is mounted when it runs.
+**/bin
+**/obj
+**/node_modules
+**/.angular
+**/records
+.git
+data
+docs
+tests
+prompts
+src/IdleRpg.Web/wwwroot/play
+**/team.json
+**/*.local.json
+**/*.env

@@ -1,6 +1,7 @@
 // The game master's page. It edits content in the shape of its files and asks the server for every
 // judgement: issues, strengths, what a route holds at a stage, auto placement and test fights.
 
+import { may, why } from './who.js';
 import { ENEMIES } from './enemies.js';
 import { itemMaker } from './maker.js';
 
@@ -439,7 +440,7 @@ function encounterEditor(group) {
         sel.encounter = id;
       })),
       button([icon('delete'), 'ลบ'], () => remove('encounters', group, 'กลุ่ม'),
-        { className: 'danger', disabled: uses.length > 0 || (onDisk && !server.gm), title: uses.length ? 'กำลังถูกใช้อยู่ ลบไม่ได้' : '' })),
+        { className: 'danger', disabled: uses.length > 0 || (onDisk && (!server.gm || !may('owner'))), title: uses.length ? 'กำลังถูกใช้อยู่ ลบไม่ได้' : onDisk ? why('owner') : '' })),
     el('p', { className: 'muted' }, 'ถูกใช้ที่: ', ...(uses.length
       ? uses.map((u) => button(placeName(u) + useDetail(u), () => goTo(u))) : ['ยังไม่ถูกใช้'])));
 
@@ -725,7 +726,7 @@ function campaignEditor(c) {
         draft.campaigns.push({ ...copy(c), id, name: `${c.name} (สำเนา)`, status: 'draft' });
         sel.campaign = id;
       })),
-      button([icon('delete'), 'ลบ'], () => remove('campaigns', c, 'แคมเปญ'), { className: 'danger', disabled: onDisk && !server.gm })));
+      button([icon('delete'), 'ลบ'], () => remove('campaigns', c, 'แคมเปญ'), { className: 'danger', disabled: onDisk && (!server.gm || !may('owner')), title: onDisk ? why('owner') : '' })));
 
   const move = (from, to) => commit(() => {
     if (to < 0 || to >= c.stages.length) return;
@@ -920,7 +921,8 @@ function render() {
   $('undo').disabled = !undoStack.length;
   $('redo').disabled = !redoStack.length;
   const dirty = dirtyFiles().length;
-  $('save').disabled = !server.gm || !dirty;
+  $('save').disabled = !server.gm || !dirty || !may('gm');
+  $('save').title = why('gm');
   $('status').textContent = dirty ? `ยังไม่บันทึก ${dirty} ไฟล์` : 'บันทึกครบแล้ว';
   $('banner').hidden = server.gm;
   $('banner').textContent = 'อ่านอย่างเดียว: ปิดแล้วเปิดใหม่ด้วย --gm --content <path> จึงจะบันทึกหรือลบได้';

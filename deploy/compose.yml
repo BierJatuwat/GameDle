@@ -1,0 +1,52 @@
+# TEAM_HOME is the team's folder, outside any code: repo/, records/, backups/, config/. See docs/team-server.md.
+name: hexbound-team
+
+services:
+  web:
+    image: hexbound-web:current
+    restart: unless-stopped
+    command:
+      - --gm
+      - --content
+      - /team/data/content/stages
+      - --team=/team/config/team.json
+      - --records=/team/records
+      - --port=5228
+    environment:
+      TZ: Asia/Bangkok
+    ports:
+      # The owner's way in, from this machine only. The tunnel's port (5229) is published nowhere.
+      - "127.0.0.1:5228:5228"
+    volumes:
+      - ${TEAM_HOME}/repo/data:/team/data
+      - ${TEAM_HOME}/records:/team/records
+      - ${TEAM_HOME}/config:/team/config:ro
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/5228 && printf 'GET /health HTTP/1.0\r\nHost:localhost:5228\r\n\r\n' >&3 && grep -q ok <&3
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    depends_on:
+      - web
+
+  backup:
+    image: hexbound-web:current
+    restart: unless-stopped
+    entrypoint: ["/app/backup.sh"]
+    environment:
+      TZ: Asia/Bangkok
+    volumes:
+      - ${TEAM_HOME}/repo/data:/team/data:ro
+      - ${TEAM_HOME}/records:/team/records:ro
+      - ${TEAM_HOME}/backups:/backups

@@ -1,6 +1,7 @@
 // The tab for making items. It edits an item in the shape of its files: a definition and the numbers beside it.
 // Every check, warning, description and sum is the server's; nothing here works out what a fight would do.
 
+import { may, why } from './who.js';
 import { formulaPanel } from './formula.js';
 
 const el = (tag, props = {}, ...children) => {
@@ -463,17 +464,17 @@ function renderTools() {
   const can = data.gm && !stored.retired;
   panes.tools.replaceChildren(...[
     button('บันทึกร่าง', saveDraft, { disabled: !can }),
-    button('ใช้จริง', publish, { disabled: !can, className: 'primary' }),
+    button('ใช้จริง', publish, { disabled: !can || !may('gm'), title: why('gm'), className: 'primary' }),
     button('ลองสู้', tryFight, { disabled: stored.retired }),
     button('คัดลอกเป็นชิ้นใหม่', () => leaving(duplicate), { disabled: !data.gm }),
     stored.draftRevision !== '' && button('ลบร่าง', deleteDraft, { disabled: !data.gm }),
-    published() && button('ปลดระวาง', retire, { disabled: !can, className: 'danger' }),
+    published() && button('ปลดระวาง', retire, { disabled: !can || !may('owner'), title: why('owner'), className: 'danger' }),
     dirty() && span('muted', 'มีการแก้ที่ยังไม่บันทึก'),
   ].filter(Boolean));
   panes.history.replaceChildren(...(stored.history.length ? [el('h3', { textContent: 'ประวัติ' }),
     el('ul', {}, stored.history.map((h, i) => el('li', {},
       span('', `${h.at} ${h.by}: ${ACTIONS[h.action] ?? h.action}${h.note ? ` — ${h.note}` : ''} `),
-      h.before && can && button('ย้อนก่อนการแก้นี้', () => revert(i), { className: 'mini' }))).reverse())] : []));
+      h.before && can && button('ย้อนก่อนการแก้นี้', () => revert(i), { className: 'mini', disabled: !may('owner'), title: why('owner') }))).reverse())] : []));
 }
 
 function renderList() {
