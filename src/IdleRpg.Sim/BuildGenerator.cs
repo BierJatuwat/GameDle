@@ -24,7 +24,7 @@ public enum PlannedStyle
 }
 
 /// <summary>Random builds the rules allow. The same generator state gives the same build.</summary>
-public sealed class BuildGenerator
+public sealed partial class BuildGenerator
 {
     private const int MaxAttemptChunk = 12;
     private const int MinAttemptChunk = 3;
