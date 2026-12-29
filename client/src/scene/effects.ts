@@ -264,13 +264,15 @@ export class EffectLayer implements Draw {
 
   beam(
     ax: number, ay: number, az: number, bx: number, by: number, bz: number, width: number, color: string,
-    alpha: number,
+    alpha: number, over = false,
   ): void {
     const along = new Vector3(bx - ax, by - ay, bz - az);
     const long = along.length();
     if (long < 0.01 || width < 0.005) return;
     const mesh = this.surface('beam', (ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, color, alpha, 0, 0);
     if (!mesh) return;
+    // Over the units when what it strikes through would otherwise hide it.
+    if (over) mesh.renderingGroupId = 1;
     along.scaleInPlace(1 / long);
     // Turned about its own length to face the camera as well as it can.
     const look = this.eye.subtract(mesh.position).normalize();

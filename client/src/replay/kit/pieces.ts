@@ -274,8 +274,8 @@ export const PIECES: Record<string, Piece> = {
     const [dx, dz] = heading(f.from, f.to);
     const head = between(f.from, { x: f.to.x + dx * 0.9, z: f.to.z + dz * 0.9 }, easeOut(part(f.u, 0, 0.25)));
     const fade = 1 - part(f.u, 0.35, 1);
-    draw.beam(f.from.x + dx * 0.5, 1, f.from.z + dz * 0.5, head.x, 1, head.z, 0.5 * fade * f.size, f.color, fade);
-    draw.beam(f.from.x + dx * 0.5, 1, f.from.z + dz * 0.5, head.x, 1, head.z, 0.14 * f.size, f.tints.white, fade);
+    draw.beam(f.from.x + dx * 0.5, 1, f.from.z + dz * 0.5, head.x, 1, head.z, 0.5 * fade * f.size, f.color, fade, true);
+    draw.beam(f.from.x + dx * 0.5, 1, f.from.z + dz * 0.5, head.x, 1, head.z, 0.14 * f.size, f.tints.white, fade, true);
     draw.sprite('glow', head.x, 1, head.z, 1 * f.size, f.color, fade);
   },
   // Jagged lightning from the point before to this one. It changes shape a few times a second.

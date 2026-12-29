@@ -35,7 +35,7 @@ export interface Draw {
   dome(x: number, y: number, z: number, radius: number, color: string, alpha: number): void;
   /** A streak of light between two points, bright in the middle. */
   beam(ax: number, ay: number, az: number, bx: number, by: number, bz: number, width: number, color: string,
-    alpha: number): void;
+    alpha: number, over?: boolean): void;
   /** An arrow whose head is at the point, flying along the direction. */
   arrow(x: number, y: number, z: number, dx: number, dy: number, dz: number, length: number): void;
   /** A column of fire or light standing on the ground. */
