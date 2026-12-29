@@ -302,9 +302,9 @@ function showChart() {
     return;
   }
   const plot = (name, key) => {
-    const width = 370, height = 110, left = 44, bottom = 16;
+    const width = 370, height = 110, left = 44, bottom = 16, right = 8;
     const most = Math.max(1, ...points.map((p) => p[key]));
-    const step = (width - left) / points.length;
+    const step = (width - left - right) / points.length;
     const chart = svg('svg', { viewBox: `0 0 ${width} ${height + bottom}`, role: 'img', 'aria-label': `${name}ต่อด่าน` });
     for (const share of [0, 0.5, 1]) {
       const y = 6 + (height - 6) * (1 - share);
