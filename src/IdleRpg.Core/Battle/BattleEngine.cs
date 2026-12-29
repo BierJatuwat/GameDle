@@ -391,6 +391,8 @@ internal sealed partial class Battle
         _action = action;
         var spellblade = unit.Spellblade;
         unit.Spellblade = null;
+        // Who else the weapon reaches is settled before anyone moves or falls.
+        var others = PatternTargets(unit, target);
         if (Strike(unit, target, unit.Spec.BasicAttackAtk, _config.BasicAttackBp, BasicAttackSource, damageDealtBp: nextBp)
             && spellblade is { } wasSpell)
         {
@@ -403,9 +405,40 @@ internal sealed partial class Battle
                 unit, target, unit.Spec.BasicAttackAtk, _config.BasicAttackBp, BasicAttackSource, damageDealtBp: nextBp);
         }
 
+        if (others.Count > 0)
+        {
+            var share = (int)Bp.Mul(_config.BasicAttackBp, unit.Spec.BasicPattern!.ScaleBp);
+            foreach (var other in others)
+            {
+                if (unit.Alive && other.Alive)
+                {
+                    Strike(unit, other, unit.Spec.BasicAttackAtk, share, BasicAttackSource, damageDealtBp: nextBp);
+                }
+            }
+        }
+
         CountHits(unit, action, target);
         ResolveSneak(unit, action);
         _action = null;
+    }
+
+    /// <summary>Whom a basic attack strikes besides its target, in id order.</summary>
+    private IReadOnlyList<BattleUnit> PatternTargets(BattleUnit unit, BattleUnit target)
+    {
+        if (unit.Spec.BasicPattern is not { } pattern)
+        {
+            return Array.Empty<BattleUnit>();
+        }
+
+        var behind = pattern.Type == PatternType.Line
+            ? HexShapes.Line(_board, target.Cell, unit.Cell.DirectionTo(target.Cell), pattern.Cells - 1)
+            : null;
+        return Enemies(unit)
+            .Where(e => e != target && !e.HasStatus(StatusId.Stealth) && (behind is null
+                ? e.Cell.DistanceTo(target.Cell) == 1 && e.Cell.DistanceTo(unit.Cell) == 1
+                : behind.Contains(e.Cell)))
+            .OrderBy(e => e.Id)
+            .ToArray();
     }
 
     /// <summary>One hit on one target. Roll order: hit, crit, variance.</summary>
@@ -511,7 +544,8 @@ internal sealed partial class Battle
             takenBp += target.Sum(Stat.AreaTaken);
         }
 
-        var pierce = skill?.Trait(SkillTrait.ArmorPierce)?.Value ?? 0;
+        var pierce = skill?.Trait(SkillTrait.ArmorPierce)?.Value
+            ?? (sourceId == BasicAttackSource ? unit.Spec.BasicPierceBp : 0);
         var tags = StrikeTags(unit, skill, sourceId, type, element);
         damageDealtBp += unit.Filtered(Stat.DamageDealt, tags);
         takenBp += target.Filtered(Stat.DamageTaken, tags);

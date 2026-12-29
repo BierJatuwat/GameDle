@@ -144,7 +144,9 @@ internal sealed partial class Battle
 
     private void Run(ActiveTrigger trigger, BattleUnit holder, BattleUnit other)
     {
+        var ready = trigger.ReadyAt;
         trigger.ReadyAt = _now + trigger.Effect.InternalCooldownMs;
+        var wentOut = false;
         _triggerDepth++;
         var action = _action;
         _action = null;
@@ -155,7 +157,7 @@ internal sealed partial class Battle
         {
             if (effect is CastSkillEffect cast)
             {
-                CastFromItem(holder, other, cast, trigger.Skill.Def.Id);
+                wentOut |= CastFromItem(holder, other, cast, trigger.Skill.Def.Id);
                 continue;
             }
 
@@ -180,6 +182,12 @@ internal sealed partial class Battle
             var context = new EffectContext(this, holder, target, trigger.Skill, new[] { target.Cell });
             _effects.Find(effect)?.Apply(context, effect);
             missed |= context.Missed;
+        }
+
+        // A trigger that only casts, and found nobody, has not been used.
+        if (!wentOut && trigger.Effect.Effects.All(e => e is CastSkillEffect))
+        {
+            trigger.ReadyAt = ready;
         }
 
         _origin = origin;
