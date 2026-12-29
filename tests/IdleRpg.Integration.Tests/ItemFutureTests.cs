@@ -44,7 +44,7 @@ public class ItemFutureTests
 
     private static (UnitSpec Spec, Outfit Outfit) Make(CharacterBuild build)
     {
-        var outfit = Wearing.Of(Game.Items, build);
+        var outfit = Wearing.Of(Game.Items, build, Game.Skills);
         Assert.Empty(outfit.Problems);
         return (Factory.Create(build, At(3, 3), outfit.Effects), outfit);
     }

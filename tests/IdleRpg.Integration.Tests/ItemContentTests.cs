@@ -26,7 +26,7 @@ public class ItemContentTests
                 Equipment = new Dictionary<string, ItemInstance> { [slot.Key(0)] = piece },
             };
 
-            var outfit = Wearing.Of(Game.Items, build);
+            var outfit = Wearing.Of(Game.Items, build, Game.Skills);
             var spec = new UnitFactory(
                     Game.Skills, Game.ClassStats, Game.ClassTiers, Game.Combat,
                     new BaseStatCalculator(Game.ClassStats), Game.Companions, Game.Stats, Game.Weapons)

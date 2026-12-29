@@ -52,7 +52,7 @@ public class ItemCharacterTests
 
     private static (UnitSpec Spec, EquipmentEffects Worn) Make(CharacterBuild build)
     {
-        var outfit = Wearing.Of(Game.Items, build);
+        var outfit = Wearing.Of(Game.Items, build, Game.Skills);
         Assert.Empty(outfit.Problems);
         return (Factory.Create(build, At(3, 3), outfit.Effects), outfit.Effects);
     }
