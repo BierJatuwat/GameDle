@@ -35,4 +35,7 @@ public sealed record EnemyDef(
     public int BaseHp { get; init; }
 
     public int BaseAtk { get; init; }
+
+    /// <summary>A line for the pages that list enemies.</summary>
+    public string About { get; init; } = "";
 }
