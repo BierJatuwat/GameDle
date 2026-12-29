@@ -1,0 +1,151 @@
+using System.Text.Json;
+using IdleRpg.Core;
+using IdleRpg.Data;
+using IdleRpg.Web;
+
+namespace IdleRpg.Tests;
+
+/// <summary>What the 3D page is told besides the event log (task 35).</summary>
+public sealed class FightLooksTests
+{
+    private static readonly GameData Game = GameData.Load(TestPaths.GameData);
+
+    private static readonly BattleService Battles = new(Game, Array.Empty<NamedBuild>());
+
+    private static ItemInstance Piece(string id)
+    {
+        var item = Game.Items.Items.Single(i => i.Id == id);
+        return new ItemInstance(id, id)
+        {
+            Tier = item.Rows.Count,
+            Base = item.Base.Select(_ => 99).ToArray(),
+            Rows = item.Rows.Select(r => new ItemRowRoll(r.Id, 99)).ToArray(),
+        };
+    }
+
+    private static StatAllocation Needed(IEnumerable<string> items)
+    {
+        var asked = items.SelectMany(id => Game.Items.Items.Single(i => i.Id == id).Requires).ToList();
+        int Of(StatId stat) => asked.Where(a => a.Key == stat).Select(a => a.Value).DefaultIfEmpty(0).Max();
+        return new StatAllocation(
+            Of(StatId.Str), Of(StatId.Agi), Of(StatId.Vit), Of(StatId.Int), Of(StatId.Dex), Of(StatId.Luk));
+    }
+
+    private static CharacterBuild Build(
+        string name, IEnumerable<ClassId> classes, IEnumerable<SkillLevel>? skills = null,
+        IEnumerable<string>? loadout = null, params (string Slot, string Item)[] worn) =>
+        new(name, classes.ToList(), (skills ?? Array.Empty<SkillLevel>()).ToList(),
+            (loadout ?? Array.Empty<string>()).Select(id => new LoadoutEntry(id)).ToList())
+        {
+            CharacterLevel = 100,
+            // Just what the pieces ask for, so that the points are enough.
+            Stats = Needed(worn.Select(w => w.Item)),
+            Equipment = worn.ToDictionary(w => w.Slot, w => Piece(w.Item)),
+        };
+
+    private static PartyMember Member(CharacterBuild build, int col) =>
+        new(null, col, 1, JsonDocument.Parse(BuildJson.Write(build)).RootElement.Clone());
+
+    private static BattleResponse Fight(Encounter encounter, ulong seed, params PartyMember[] members)
+    {
+        var party = Battles.Party(members, out var fielded, out var problem);
+        Assert.Null(problem);
+        var input = new StageFactory(Game.Stage, Game.Enemies, Game.ClassStats.Common, Game.Combat)
+            .CreateEncounter(encounter, 1, party!, seed);
+        return Battles.Respond(input, BattleEngine.Run(input), fielded!);
+    }
+
+    private static Encounter Waves(params string[] enemies) => new(
+        1, "t", "t", "", enemies.Select(e => new EncounterWave(0, new[] { new EncounterEnemy(e, 1) })).ToList());
+
+    private static IEnumerable<ClassId> Levels(params (ClassId Class, int Count)[] taken) =>
+        taken.SelectMany(t => Enumerable.Repeat(t.Class, t.Count));
+
+    [Fact]
+    public void Every_unit_is_told_apart_with_its_weapons()
+    {
+        var swords = Build(
+            "a", Levels((ClassId.Rogue, 4), (ClassId.Fighter, 4)), new[] { new SkillLevel("light-feet", 2), new SkillLevel("twin-fangs", 1) }, null,
+            ("weapon", "veteran-sword"), ("offhand", "viper-fang-dagger"));
+        var archer = Build("b", Levels((ClassId.Fighter, 1), (ClassId.Sorcerer, 3)), null, null, ("weapon", "hunter-bow"));
+
+        var response = Fight(Waves("grunt", "archer"), 1, Member(swords, 2), Member(archer, 4));
+
+        // Equal levels: the class taken first. No weapon of its own: none.
+        Assert.Equal(new UnitLook("character", "Rogue", null, "sword", "dagger"), response.Units[1]);
+        Assert.Equal(new UnitLook("character", "Sorcerer", null, "bow", null), response.Units[2]);
+        Assert.Equal(new UnitLook("enemy", null, "grunt", null, null), response.Units[3]);
+        // The second wave's enemy is there too.
+        Assert.Equal(new UnitLook("enemy", null, "archer", null, null), response.Units[4]);
+    }
+
+    [Fact]
+    public void A_companion_is_listed_after_the_characters()
+    {
+        var companion = Game.Companions.Types[0];
+        var build = Build("a", Levels((ClassId.Fighter, 3))) with
+        {
+            Companion = new CompanionChoice(companion.Id, Array.Empty<string>()),
+        };
+
+        var response = Fight(Waves("grunt"), 1, Member(build, 3));
+
+        Assert.Equal("character", response.Units[1].Kind);
+        Assert.Null(response.Units[1].Weapon);
+        Assert.Equal(new UnitLook("companion", null, companion.Id, null, null), response.Units[2]);
+        Assert.Equal("grunt", response.Units[3].Ref);
+    }
+
+    [Fact]
+    public void Every_source_that_appears_has_its_tags()
+    {
+        var build = Build(
+            "a", Levels((ClassId.Sorcerer, 5)),
+            new[]
+            {
+                new SkillLevel("burning-hands", 3), new SkillLevel("scorching-ray", 3), new SkillLevel("fireball", 3),
+            },
+            new[] { "fireball" });
+
+        var response = Fight(Waves("grunt", "shaman"), 3, Member(build, 3));
+
+        var named = response.Events
+            .Select(e => (string?)e["skillId"] ?? (string?)e["sourceId"])
+            .OfType<string>()
+            .Distinct();
+        Assert.All(named, id => Assert.Contains(id, response.Looks.Keys));
+        Assert.Contains("fire", response.Looks["fireball"].Element);
+        Assert.Contains("multi", response.Looks["fireball"].Spread);
+        Assert.Contains("ranged", response.Looks["fireball"].Reach);
+    }
+
+    [Fact]
+    public void A_skill_cast_by_an_item_is_listed_under_the_item()
+    {
+        // Any shipped item that casts on its own will do; seeds are tried until one of them does.
+        var casting = Game.Items.Items
+            .Where(i => i.Rows.Any(r => Casts(r.Effect)) || i.Powers.Any(Casts))
+            .ToList();
+        Assert.NotEmpty(casting);
+
+        var found = casting.SelectMany(item => Enumerable.Range(1, 8).Select(seed =>
+        {
+            var slot = item.Slot == "accessory" ? "accessory1" : item.Slot;
+            var build = Build("a", Levels((ClassId.Fighter, 5)), null, null, (slot, item.Id));
+            if (Wearing.Of(Game.Items, build, Game.Skills).Problems.Count > 0)
+            {
+                return ((string Id, SourceLook Look)?)null;
+            }
+
+            var response = Fight(Waves("brute", "grunt", "grunt"), (ulong)seed, Member(build, 3));
+            var id = response.Looks.Keys.FirstOrDefault(k => k.StartsWith("item:") && k.Contains('/'));
+            return id is null ? null : (id, response.Looks[id]);
+        })).FirstOrDefault(x => x is not null);
+
+        Assert.NotNull(found);
+        Assert.NotEmpty(found.Value.Look.Kind.Concat(found.Value.Look.Element));
+    }
+
+    private static bool Casts(ItemEffect effect) =>
+        effect is ItemTrigger item && item.Trigger.Effects.Any(e => e is CastSkillEffect);
+}

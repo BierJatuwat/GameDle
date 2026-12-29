@@ -24,6 +24,12 @@ public sealed record BattleResponse(
 
     /// <summary>Skills that strike back on their own, so their hits come with no cast.</summary>
     public IReadOnlyList<string> Counters { get; init; } = Array.Empty<string>();
+
+    /// <summary>Every unit that appears, by its id. It is not part of the event log.</summary>
+    public IReadOnlyDictionary<int, UnitLook> Units { get; init; } = new Dictionary<int, UnitLook>();
+
+    /// <summary>Every skill and damage source that appears, by its id. It is not part of the event log.</summary>
+    public IReadOnlyDictionary<string, SourceLook> Looks { get; init; } = new Dictionary<string, SourceLook>();
 }
 
 /// <summary>Runs one fight for the page. The page only ever draws what the events say.</summary>
@@ -110,14 +116,17 @@ public sealed class BattleService
 
         var worn = Wearing.Of(_data.Items, build!.Build, _data.Skills).Effects;
         var party = _units.CreateParty(build.Build, build.StartCell, worn);
-        var result = BattleEngine.Run(
-            _stages.Create(request.Stage, request.Preset!, party, (ulong)request.Seed));
+        var input = _stages.Create(request.Stage, request.Preset!, party, (ulong)request.Seed);
+        var result = BattleEngine.Run(input);
         return new BattleResponse(
             result.Outcome == BattleOutcome.Victory ? "victory" : "defeat",
             result.Reason == EndReason.Timeout ? "timeout" : "elimination",
             result.DurationMs, _data.Combat.Board,
             result.Events.Select(e => EventJson.Write(e, _data.Combat.Tags)).ToList(), BattleSummary.From(result))
         {
+            ContentVersion = ContentVersion,
+            Units = FightLooks.Units(input, result, new[] { new Fielded(build.Build, worn) }),
+            Looks = FightLooks.Looks(_data, result),
             Weapon = EquipmentRules.Worn(build.Build, worn).Weapon,
             FormNames = FormNames(EquipmentRules.Worn(build.Build, worn)),
             Counters = party[0].Skills.Where(s => s.Def.Effects.Any(e => e is TriggerEffect { On: "meleeEvade" }))
@@ -128,7 +137,7 @@ public sealed class BattleService
 
     /// <summary>A party of test builds and editor builds, standing where the page put them.</summary>
     public IReadOnlyList<UnitSpec>? Party(
-        IReadOnlyList<PartyMember> members, out IReadOnlyList<CharacterBuild>? builds, out string? problem)
+        IReadOnlyList<PartyMember> members, out IReadOnlyList<Fielded>? builds, out string? problem)
     {
         builds = null;
         if (members is null || members.Count < 1 || members.Count > ContentValidator.MaxParty)
@@ -137,7 +146,7 @@ public sealed class BattleService
             return null;
         }
 
-        var found = new List<CharacterBuild>();
+        var found = new List<Fielded>();
         var units = new List<IReadOnlyList<UnitSpec>>();
         try
         {
@@ -157,7 +166,7 @@ public sealed class BattleService
                     : named.Build;
                 var worn = Wearing.Of(_data.Items, build, _data.Skills).Effects;
                 units.Add(_units.CreateParty(build, HexCell.FromOffset(member.Col, member.Row), worn));
-                found.Add(EquipmentRules.Worn(build, worn));
+                found.Add(new Fielded(build, worn));
             }
 
             var party = PartySetup.Combine(units, _data.Combat.Board);
@@ -173,14 +182,18 @@ public sealed class BattleService
     }
 
     /// <summary>A fight as the replay page takes it.</summary>
-    public BattleResponse Respond(BattleResult result, IReadOnlyList<CharacterBuild> builds) =>
-        new(
+    public BattleResponse Respond(BattleInput input, BattleResult result, IReadOnlyList<Fielded> party)
+    {
+        var builds = party.Select(f => EquipmentRules.Worn(f.Build, f.Worn)).ToList();
+        return new(
             result.Outcome == BattleOutcome.Victory ? "victory" : "defeat",
             result.Reason == EndReason.Timeout ? "timeout" : "elimination",
             result.DurationMs, _data.Combat.Board,
             result.Events.Select(e => EventJson.Write(e, _data.Combat.Tags)).ToList(), BattleSummary.From(result))
         {
             ContentVersion = ContentVersion,
+            Units = FightLooks.Units(input, result, party),
+            Looks = FightLooks.Looks(_data, result),
             Weapon = builds.Count > 0 ? builds[0].Weapon : null,
             FormNames = builds.SelectMany(FormNames).DistinctBy(p => p.Key).ToDictionary(p => p.Key, p => p.Value),
             Counters = builds.SelectMany(b => b.Loadout.Select(l => l.SkillId)).Distinct()
@@ -188,6 +201,7 @@ public sealed class BattleService
                     && s.Effects.Any(e => e is TriggerEffect { On: "meleeEvade" })))
                 .ToList(),
         };
+    }
 
     private NamedBuild? Named(string? id, out string? problem)
     {
