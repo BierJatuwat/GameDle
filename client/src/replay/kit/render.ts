@@ -38,8 +38,9 @@ export function render(plan: Plan, t: number, draw: Draw, options: Calm = {}): v
         for (const [key, value] of Object.entries(step)) if (typeof value === 'number') extra[key] = value;
         PIECES[step.p](draw, {
           at: spot.unitId !== null && (step.follow || scene.stacks.length > 0) ? plan.whereIs(spot.unitId, t) : spot.place,
-          from: spot.from ?? (step.on === 'target' || step.on === 'targets' ? scene.land : scene.from),
+          from: spot.from ?? (step.on === 'target' || step.on === 'targets' || step.on === 'hits' ? scene.land : scene.from),
           to: scene.spots.end[0].place,
+          mid: scene.spots.center[0].place,
           u: ms / dur, ms, dur,
           color: step.color ?? scene.color,
           nature: scene.nature,
@@ -49,6 +50,8 @@ export function render(plan: Plan, t: number, draw: Draw, options: Calm = {}): v
           seed: scene.unitId * 131 + stepIndex * 17 + index * 29 + (scene.impact % 997),
           unitId: spot.unitId,
           casterId: scene.unitId,
+          nth: spot.order,
+          of: scene.spots[step.on].length,
           tints: plan.tints,
           left: scene.over === null ? -1 : t - scene.over,
           stacks: scene.stacks.findLast((stack) => stack.t <= t)?.count ?? 1,

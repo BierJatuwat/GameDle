@@ -19,7 +19,7 @@ const BEND = 1.5;
 const SHOTS = new Set(['bolt', 'arrow']);
 
 /** What moves the body of whoever acts, gathers in its hands, or shakes the whole picture. */
-const OWN = new Set(['crouch', 'raise', 'lunge', 'vanish', 'arrive', 'ghosts', 'gather', 'skyward', 'shake']);
+const OWN = new Set(['crouch', 'raise', 'lunge', 'vanish', 'arrive', 'ghosts', 'gather', 'skyward', 'shake', 'sidle']);
 
 export const bodiless = (steps: readonly Step[]): Step[] => steps.filter((step) => !OWN.has(step.p));
 

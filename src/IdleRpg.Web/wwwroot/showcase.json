@@ -1371,6 +1371,527 @@
     "seed": 2,
     "replay": 0
    }
+  },
+  {
+   "id": "fx-steel",
+   "name": "ท่าอาวุธ: ฟาด กระแทก ปาด มีด ธนู",
+   "skills": [
+    "power-strike",
+    "shield-bash",
+    "cut-throat",
+    "throwing-knives",
+    "quick-shot"
+   ],
+   "play": {
+    "draft": {
+     "encounters": [
+      {
+       "formatVersion": 1,
+       "id": "demo",
+       "name": "demo",
+       "note": "",
+       "waves": [
+        {
+         "enterWhenLeft": 0,
+         "enemies": [
+          {
+           "enemy": "grunt",
+           "count": 5,
+           "levelOffset": 0,
+           "hpScaleBp": 60000,
+           "atkScaleBp": 4000,
+           "variant": "normal"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "route": null,
+     "campaigns": []
+    },
+    "party": [
+     {
+      "col": 3,
+      "row": 3,
+      "custom": {
+       "formatVersion": 1,
+       "name": "Fighter",
+       "classHistory": [
+        "Fighter",
+        "Fighter",
+        "Fighter",
+        "Fighter",
+        "Fighter",
+        "Fighter",
+        "Fighter",
+        "Fighter"
+       ],
+       "currentJobLevel": 1,
+       "characterLevel": 100,
+       "skills": [
+        {
+         "skill": "power-strike",
+         "level": 3
+        },
+        {
+         "skill": "cleave",
+         "level": 3
+        },
+        {
+         "skill": "shield-bash",
+         "level": 3
+        }
+       ],
+       "loadout": [
+        "power-strike",
+        "shield-bash"
+       ],
+       "conditions": {},
+       "stats": {
+        "str": 30,
+        "agi": 0,
+        "vit": 30,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+       }
+      }
+     },
+     {
+      "col": 4,
+      "row": 3,
+      "custom": {
+       "formatVersion": 1,
+       "name": "Rogue",
+       "classHistory": [
+        "Rogue",
+        "Rogue",
+        "Rogue",
+        "Rogue",
+        "Rogue",
+        "Rogue",
+        "Rogue",
+        "Rogue"
+       ],
+       "currentJobLevel": 1,
+       "characterLevel": 100,
+       "skills": [
+        {
+         "skill": "cut-throat",
+         "level": 3
+        },
+        {
+         "skill": "throwing-knives",
+         "level": 3
+        },
+        {
+         "skill": "backstab",
+         "level": 3
+        }
+       ],
+       "loadout": [
+        "cut-throat",
+        "throwing-knives"
+       ],
+       "conditions": {},
+       "stats": {
+        "str": 0,
+        "agi": 30,
+        "vit": 0,
+        "int": 0,
+        "dex": 30,
+        "luk": 0
+       }
+      }
+     },
+     {
+      "col": 5,
+      "row": 1,
+      "custom": {
+       "formatVersion": 1,
+       "name": "Rogue ธนู",
+       "classHistory": [
+        "Rogue",
+        "Rogue",
+        "Rogue",
+        "Rogue",
+        "Rogue",
+        "Rogue",
+        "Rogue",
+        "Rogue"
+       ],
+       "currentJobLevel": 1,
+       "characterLevel": 100,
+       "skills": [
+        {
+         "skill": "quick-shot",
+         "level": 3
+        },
+        {
+         "skill": "cut-throat",
+         "level": 3
+        }
+       ],
+       "loadout": [
+        "quick-shot"
+       ],
+       "conditions": {},
+       "stats": {
+        "str": 0,
+        "agi": 30,
+        "vit": 0,
+        "int": 0,
+        "dex": 30,
+        "luk": 0
+       },
+       "weapon": "bow"
+      }
+     }
+    ],
+    "mode": "encounter",
+    "id": "demo",
+    "level": 3,
+    "seed": 1,
+    "replay": 0
+   }
+  },
+  {
+   "id": "fx-spell",
+   "name": "เวทกับพร: ลูกแสง ลำแสง มือมรณะ อวยพร",
+   "skills": [
+    "magic-missile",
+    "burning-hands",
+    "guiding-bolt",
+    "inflict-wounds",
+    "bless"
+   ],
+   "play": {
+    "draft": {
+     "encounters": [
+      {
+       "formatVersion": 1,
+       "id": "demo",
+       "name": "demo",
+       "note": "",
+       "waves": [
+        {
+         "enterWhenLeft": 0,
+         "enemies": [
+          {
+           "enemy": "grunt",
+           "count": 6,
+           "levelOffset": 0,
+           "hpScaleBp": 60000,
+           "atkScaleBp": 4000,
+           "variant": "normal"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "route": null,
+     "campaigns": []
+    },
+    "party": [
+     {
+      "col": 3,
+      "row": 3,
+      "custom": {
+       "formatVersion": 1,
+       "name": "Sorcerer",
+       "classHistory": [
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer"
+       ],
+       "currentJobLevel": 1,
+       "characterLevel": 100,
+       "skills": [
+        {
+         "skill": "magic-missile",
+         "level": 3
+        },
+        {
+         "skill": "burning-hands",
+         "level": 3
+        }
+       ],
+       "loadout": [
+        "magic-missile",
+        "burning-hands"
+       ],
+       "conditions": {
+        "burning-hands": {
+         "minTargets": 1
+        }
+       },
+       "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 30,
+        "dex": 0,
+        "luk": 0
+       }
+      }
+     },
+     {
+      "col": 5,
+      "row": 3,
+      "custom": {
+       "formatVersion": 1,
+       "name": "Cleric",
+       "classHistory": [
+        "Cleric",
+        "Cleric",
+        "Cleric",
+        "Cleric",
+        "Cleric",
+        "Cleric",
+        "Cleric",
+        "Cleric",
+        "Cleric",
+        "Cleric"
+       ],
+       "currentJobLevel": 1,
+       "characterLevel": 100,
+       "skills": [
+        {
+         "skill": "guiding-bolt",
+         "level": 3
+        },
+        {
+         "skill": "inflict-wounds",
+         "level": 3
+        },
+        {
+         "skill": "bless",
+         "level": 3
+        }
+       ],
+       "loadout": [
+        "guiding-bolt",
+        "inflict-wounds"
+       ],
+       "conditions": {},
+       "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 30,
+        "dex": 0,
+        "luk": 0
+       }
+      }
+     },
+     {
+      "col": 4,
+      "row": 3,
+      "custom": {
+       "formatVersion": 1,
+       "name": "Cleric 2",
+       "classHistory": [
+        "Cleric",
+        "Cleric",
+        "Cleric",
+        "Cleric",
+        "Cleric",
+        "Cleric",
+        "Cleric",
+        "Cleric",
+        "Cleric",
+        "Cleric"
+       ],
+       "currentJobLevel": 1,
+       "characterLevel": 100,
+       "skills": [
+        {
+         "skill": "bless",
+         "level": 3
+        },
+        {
+         "skill": "guiding-bolt",
+         "level": 1
+        }
+       ],
+       "loadout": [
+        "bless"
+       ],
+       "conditions": {},
+       "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 30,
+        "dex": 0,
+        "luk": 0
+       }
+      }
+     }
+    ],
+    "mode": "encounter",
+    "id": "demo",
+    "level": 3,
+    "seed": 1,
+    "replay": 0
+   }
+  },
+  {
+   "id": "fx-song",
+   "name": "Bard: ควงดาบ คลื่นเสียง ไฟภูต",
+   "skills": [
+    "blade-flourish",
+    "thunderwave",
+    "faerie-fire"
+   ],
+   "play": {
+    "draft": {
+     "encounters": [
+      {
+       "formatVersion": 1,
+       "id": "demo",
+       "name": "demo",
+       "note": "",
+       "waves": [
+        {
+         "enterWhenLeft": 0,
+         "enemies": [
+          {
+           "enemy": "grunt",
+           "count": 5,
+           "levelOffset": 0,
+           "hpScaleBp": 60000,
+           "atkScaleBp": 4000,
+           "variant": "normal"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "route": null,
+     "campaigns": []
+    },
+    "party": [
+     {
+      "col": 3,
+      "row": 3,
+      "custom": {
+       "formatVersion": 1,
+       "name": "Bard",
+       "classHistory": [
+        "Bard",
+        "Bard",
+        "Bard",
+        "Bard",
+        "Bard",
+        "Bard",
+        "Bard",
+        "Bard",
+        "Bard",
+        "Bard"
+       ],
+       "currentJobLevel": 1,
+       "characterLevel": 100,
+       "skills": [
+        {
+         "skill": "blade-flourish",
+         "level": 3
+        },
+        {
+         "skill": "thunderwave",
+         "level": 3
+        },
+        {
+         "skill": "faerie-fire",
+         "level": 3
+        }
+       ],
+       "loadout": [
+        "blade-flourish",
+        "thunderwave"
+       ],
+       "conditions": {
+        "thunderwave": {
+         "minTargets": 1
+        }
+       },
+       "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 30,
+        "dex": 0,
+        "luk": 0
+       }
+      }
+     },
+     {
+      "col": 4,
+      "row": 2,
+      "custom": {
+       "formatVersion": 1,
+       "name": "Bard 2",
+       "classHistory": [
+        "Bard",
+        "Bard",
+        "Bard",
+        "Bard",
+        "Bard",
+        "Bard",
+        "Bard",
+        "Bard",
+        "Bard",
+        "Bard"
+       ],
+       "currentJobLevel": 1,
+       "characterLevel": 100,
+       "skills": [
+        {
+         "skill": "faerie-fire",
+         "level": 3
+        },
+        {
+         "skill": "thunderwave",
+         "level": 1
+        },
+        {
+         "skill": "blade-flourish",
+         "level": 1
+        }
+       ],
+       "loadout": [
+        "faerie-fire"
+       ],
+       "conditions": {
+        "faerie-fire": {
+         "minTargets": 1
+        }
+       },
+       "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 30,
+        "dex": 0,
+        "luk": 0
+       }
+      }
+     }
+    ],
+    "mode": "encounter",
+    "id": "demo",
+    "level": 3,
+    "seed": 1,
+    "replay": 0
+   }
   }
  ]
 }

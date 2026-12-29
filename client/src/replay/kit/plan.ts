@@ -8,7 +8,7 @@ import { itemOf } from '../../../../src/IdleRpg.Web/wwwroot/item-calls.js';
 import type { Board, Cell, Fight, FightEvent, Side, SourceLook } from '../types';
 import { bodiless, COPY_GAP_MS, ITEM_LAG_MS, ITEM_SCALE, onward, parted, smaller, spark, SPARK_GAP_MS } from './items';
 import type { Place, Tints } from './pieces';
-import { genericKind, stepsFor, type GenericKind, type Script, type Scripts, type Step } from './script';
+import { genericKind, stepsFor, type Anchor, type GenericKind, type Script, type Scripts, type Step } from './script';
 
 export interface Spot {
   place: Place;
@@ -38,7 +38,7 @@ export interface Scene {
   nature: string | null;
   from: Place;
   land: Place;
-  spots: Record<'caster' | 'land' | 'target' | 'targets' | 'cells' | 'center' | 'end' | 'chain', Spot[]>;
+  spots: Record<Anchor, Spot[]>;
   /** The cells of the event, which and only which light up. */
   cells: Spot[];
   ripple: number;
@@ -129,7 +129,7 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
 
   const make = (unitId: number, source: string, impact: number, steps: Step[], options: Partial<{
     targets: number[]; area: Cell[]; from: Cell; land: Cell; cut: number; color: string; ripple: number;
-    generic: GenericKind | null; wind: number; item: string | null;
+    generic: GenericKind | null; wind: number; item: string | null; blows: number[];
   }> = {}): Scene => {
     const fromCell = options.from ?? cells.get(unitId)!;
     const landCell = options.land ?? cells.get(unitId)!;
@@ -144,6 +144,7 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
       place: point(cells.get(id)!), unitId: id, order, cell: cells.get(id)!,
     }));
     const aimed = targets[0] ?? spotsOfCells[0] ?? { place: land, unitId: null, order: 0 };
+    const blows: Spot[] = (options.blows ?? []).map((id, order) => ({ ...targets.find((spot) => spot.unitId === id) ?? aimed, order }));
     const centre = spotsOfCells.length === 0 ? aimed.place : {
       x: spotsOfCells.reduce((sum, s) => sum + s.place.x, 0) / spotsOfCells.length,
       z: spotsOfCells.reduce((sum, s) => sum + s.place.z, 0) / spotsOfCells.length,
@@ -169,6 +170,7 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
         cells: spotsOfCells.length > 0 ? spotsOfCells : [aimed],
         center: one(centre, null),
         end: one(far?.place ?? aimed.place, far?.unitId ?? null),
+        hits: blows.length > 0 ? blows : [aimed],
         chain: targets.map((target, i) => ({ ...target, from: i === 0 ? from : targets[i - 1].place })),
       },
       start: impact, end: impact,
@@ -198,6 +200,14 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
     }
     return found;
   };
+  /** Whom it was used on. One who strikes and gains something by it is not among those struck. */
+  const reached = (found: readonly FightEvent[], unitId: number, source: string): number[] => {
+    const ids = [...new Set(found.map((r) => r.targetId!))];
+    const others = ids.filter((id) => id !== unitId);
+    return fight.looks[source]?.targets === 'enemies' && others.length > 0 ? others : ids;
+  };
+  const blowsOf = (found: readonly FightEvent[]): number[] =>
+    found.filter((e) => e.type === 'damage' || e.type === 'miss').map((e) => e.targetId!);
   // The move a unit made at this very moment: from where to where.
   const movedAt = (index: number, unitId: number): { from: Cell; to: Cell } | null => {
     let from: Cell | null = null;
@@ -233,7 +243,7 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
   const used = (index: number, e: FightEvent, source: string): Scene => {
     const unitId = e.unitId!;
     const outcome = results(index, unitId, source);
-    const targets = [...new Set(outcome.map((r) => r.targetId!))];
+    const targets = reached(outcome, unitId, source);
     if (e.targetId && !targets.includes(e.targetId)) targets.unshift(e.targetId);
     const moved = movedAt(index, unitId);
     const covered = e.cells ?? [];
@@ -248,7 +258,7 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
     const again = repeats(index, unitId, source);
     const steps = written ?? plain(kind!);
     const scene = make(unitId, source, e.t, again.of > 1 ? apart(steps, unitId, again.item, 0, again.of) : steps, {
-      targets, area: covered, from: fromCell, land: moved?.to ?? cells.get(unitId)!, ripple: chosen.ripple,
+      targets, blows: blowsOf(outcome), area: covered, from: fromCell, land: moved?.to ?? cells.get(unitId)!, ripple: chosen.ripple,
       generic: kind,
       color: kind === 'heal' ? colorOf(source, 'heal') : undefined,
       wind: waited ? e.t - waited.wait.start : undefined,
@@ -278,7 +288,7 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
     const from = strikes ? covered[0] ?? holder : holder;
     // Of an area, only those in it: what an earlier one left burning elsewhere is none of its doing.
     const inside = (id: number) => covered.length < 2 || covered.some((cell) => distance(cell, cells.get(id)!) === 0);
-    const targets = [...new Set(results(index, unitId, source).map((r) => r.targetId!))].filter(inside);
+    const targets = reached(results(index, unitId, source), unitId, source).filter(inside);
     if (e.targetId && !targets.includes(e.targetId)) targets.unshift(e.targetId);
     const nth = e.reason === 'copy' ? (copies.get(key)?.nth ?? 0) + 1 : 0;
     const of = copies.get(key)?.of ?? 1 + (nth && repeats(index, unitId, source).of - 1);
@@ -296,7 +306,7 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
     // A copy is wound up along with the first and lands after it.
     const first = byItem ? null : here.get(key);
     const scene = make(unitId, source, e.t + (byItem ? ITEM_LAG_MS : 0) + nth * COPY_GAP_MS, steps, {
-      targets, area: covered, from, land: holder, item, generic: kind,
+      targets, blows: blowsOf(results(index, unitId, source)).filter(inside), area: covered, from, land: holder, item, generic: kind,
       ripple: (chosen.ripple ?? 0) * (byItem ? ITEM_SCALE : 1),
       color: kind === 'heal' ? colorOf(source, 'heal') : undefined,
       wind: first ? asked * first.windup : ITEM_LAG_MS,
@@ -305,7 +315,7 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
     // Whatever flies at someone comes from the item, not out of the cell it lands on.
     const start = point(from);
     const { spots } = scene;
-    for (const spot of [...spots.target, ...spots.targets, ...spots.center, spots.chain[0]]) if (spot) spot.from = scene.land;
+    for (const spot of [...spots.target, ...spots.targets, ...spots.center, spots.chain[0], ...spots.hits]) if (spot) spot.from = scene.land;
     for (const spot of scene.cells) if (spot.order === 0) spot.from = scene.land;
     spots.caster[0].unitId = null;
     const [end] = spots.end;
@@ -335,6 +345,8 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
     if (!on) {
       const scene = make(e.unitId!, source, e.t, steps, { targets: [e.targetId!], from: cells.get(e.targetId!)!, wind: 0 });
       scene.end = Infinity;
+      // Not the act itself, which has a scene of its own, but what it left.
+      scene.source = `${piece} of ${source}`;
       held.set(key, (on = { scene, parts: new Set() }));
     }
     on.parts.add(piece);
@@ -384,7 +396,7 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
         end: e.t + ARROW_MS, cut: null, color: colorOf(e.sourceId!), nature: null, from: spot.place, land: spot.place,
         spots: {
           caster: [spot], land: [spot], target: [spot], targets: [spot], cells: [spot], center: [spot],
-          end: [spot], chain: [spot],
+          end: [spot], chain: [spot], hits: [spot],
         },
         cells: [], ripple: 0, windup: 1, flash: false, generic: 'buff', over: null, hits: [], stacks: [],
         steps: [{ p: up ? 'up' : 'down', on: 'target', at: 80, ms: ARROW_MS - 80 }],

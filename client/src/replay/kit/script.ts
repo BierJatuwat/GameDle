@@ -5,9 +5,10 @@ import { PIECES, TINTS, type Tints } from './pieces';
 
 /**
  * Where a piece is put. land is where the caster ends up when the skill moves it; end is the far end of the
- * cells; chain is each one hit, coming from the one hit before.
+ * cells; chain is each one hit, coming from the one hit before; hits is one for every
+ * blow the log tells of, in its order, so that as many fly as there were.
  */
-export const ANCHORS = ['caster', 'land', 'target', 'targets', 'cells', 'center', 'end', 'chain'] as const;
+export const ANCHORS = ['caster', 'land', 'target', 'targets', 'cells', 'center', 'end', 'chain', 'hits'] as const;
 export type Anchor = (typeof ANCHORS)[number];
 
 export interface Step {

@@ -4,7 +4,7 @@
 import type { Cell, Side } from '../types';
 
 export type Sprite = 'glow' | 'spark' | 'smoke' | 'flame' | 'note' | 'bubble' | 'flask' | 'up' | 'down' |
-  'crow' | 'crowIn' | 'feather';
+  'crow' | 'crowIn' | 'feather' | 'knife' | 'star' | 'hand';
 
 export interface Nudge {
   dx?: number;

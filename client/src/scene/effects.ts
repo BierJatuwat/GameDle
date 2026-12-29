@@ -521,6 +521,41 @@ function picture(paint: CanvasRenderingContext2D, kind: Picture): void {
       paint.closePath();
       paint.fill();
     }
+  } else if (kind === 'knife') {
+    // Point up: blade, guard, grip.
+    for (const shape of [
+      [[64, 4], [76, 34], [74, 76], [54, 76], [52, 34]], [[46, 76], [82, 76], [82, 83], [46, 83]], [[58, 83], [70, 83], [69, 116], [64, 122], [59, 116]],
+    ]) {
+      paint.beginPath();
+      for (const [x, y] of shape) paint.lineTo(x, y);
+      paint.closePath();
+      paint.fill();
+    }
+  } else if (kind === 'star') {
+    paint.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const [a, r] = [(i / 10) * 2 * Math.PI - Math.PI / 2, i % 2 ? 24 : 58];
+      paint.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r);
+    }
+    paint.closePath();
+    paint.fill();
+  } else if (kind === 'hand') {
+    // Open, fingers up, long and bent like claws.
+    paint.lineCap = 'round';
+    paint.lineJoin = 'round';
+    paint.beginPath();
+    paint.ellipse(64, 84, 21, 24, 0, 0, 2 * Math.PI);
+    paint.fill();
+    for (const [width, ...way] of [
+      [11, 48, 74, 34, 46, 40, 16], [12, 58, 66, 52, 34, 57, 4], [12, 70, 66, 74, 34, 72, 4], [11, 80, 74, 94, 46, 90, 18], [12, 46, 92, 22, 82, 16, 58],
+    ]) {
+      paint.lineWidth = width;
+      paint.beginPath();
+      paint.moveTo(way[0], way[1]);
+      paint.quadraticCurveTo(way[2], way[3], way[4], way[5]);
+      paint.stroke();
+    }
+    paint.fillRect(52, 98, 24, 26);
   } else if (kind === 'feather') {
     paint.beginPath();
     paint.moveTo(64, 10);
