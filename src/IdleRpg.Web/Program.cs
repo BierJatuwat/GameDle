@@ -50,4 +50,10 @@ app.MapPost("/api/editor/check", async (HttpRequest request, Editor editor) =>
         : Results.BadRequest(new { error = problem });
 });
 
+// A test button: the items are not dropped by anything yet.
+app.MapGet("/api/editor/roll", (string item, long seed, int? tier, Editor editor) =>
+    editor.Roll(item, seed, tier) is { } piece
+        ? Results.Json(piece)
+        : Results.BadRequest(new { error = "no such item or tier" }));
+
 app.Run();

@@ -102,7 +102,7 @@ public static class SkillText
         return t.Affects == Affects.Self || t.Range == 0 ? who + shape : $"{who}{shape} ระยะ {t.Range}";
     }
 
-    private static string Effect(EffectDef effect, int level) => effect switch
+    internal static string Effect(EffectDef effect, int level) => effect switch
     {
         DamageEffect d => $"ดาเมจ {Percent(d.Value.At(level))} ของ {Atk(d.Atk)}"
             + (d.Hits + d.HitsPerLevel * (level - 1) > 1 ? $" × {d.Hits + d.HitsPerLevel * (level - 1)} ครั้ง" : "")
@@ -203,7 +203,7 @@ public static class SkillText
         };
     }
 
-    private static string Trait(SkillTrait t) => t.Name switch
+    internal static string Trait(SkillTrait t) => t.Name switch
     {
         "resetCooldownOnCrit" => "ติดคริแล้วรีเซ็ต cooldown",
         "gaugePerTarget" => "นับ gauge ต่อเป้า",
@@ -271,7 +271,9 @@ public static class SkillText
     public static string Weapon(WeaponDef weapon)
     {
         var penalty = weapon.CrowdedPenaltyBp / 100;
-        return $"ระยะตี {weapon.AttackRange} · {weapon.PAtkStat.ToString().ToUpperInvariant()} ให้ P.atk แทน STR"
+        // STR giving P.atk is the usual case and needs no saying.
+        return $"ระยะตี {weapon.AttackRange}"
+            + (weapon.PAtkStat == StatId.Str ? "" : $" · {weapon.PAtkStat.ToString().ToUpperInvariant()} ให้ P.atk แทน STR")
             + (penalty > 0 ? $" · มีศัตรูติดตัว ตีตรงแบบ P แรงลง {penalty}%" : string.Empty);
     }
 

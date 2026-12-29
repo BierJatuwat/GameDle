@@ -61,7 +61,10 @@ public sealed class BattleService
 
     /// <summary>Skill ids to their English names.</summary>
     public IReadOnlyDictionary<string, string> SkillNames =>
-        _data.Skills.Select(s => (s.Id, s.Name))
+        _data.Skills.Concat(_data.ItemSkills).Select(s => (s.Id, s.Name))
+            // What an item or a set does in a fight is logged under these.
+            .Concat(_data.Items.Items.Select(i => (Id: "item:" + i.Id, i.Name)))
+            .Concat(_data.Items.Sets.Select(s => (Id: "set:" + s.Id, Name: "ชุด" + s.Name)))
             .Concat(_data.Enemies.SelectMany(e => e.Skills).Select(s => (s.Id, Name: Title(s.Id))))
             .Concat(_data.Companions.Types.SelectMany(t => t.Skills).Select(s => (s.Id, s.Name)))
             .DistinctBy(s => s.Id)
@@ -83,7 +86,8 @@ public sealed class BattleService
             return null;
         }
 
-        var party = _units.CreateParty(build!.Build, build.StartCell);
+        var worn = Wearing.Of(_data.Items, build!.Build).Effects;
+        var party = _units.CreateParty(build.Build, build.StartCell, worn);
         var result = BattleEngine.Run(
             _stages.Create(request.Stage, request.Preset!, party, (ulong)request.Seed));
         return new BattleResponse(
@@ -92,8 +96,8 @@ public sealed class BattleService
             result.DurationMs, _data.Combat.Board,
             result.Events.Select(e => EventJson.Write(e, _data.Combat.Tags)).ToList(), BattleSummary.From(result))
         {
-            Weapon = build.Build.Weapon,
-            FormNames = FormNames(build.Build),
+            Weapon = EquipmentRules.Worn(build.Build, worn).Weapon,
+            FormNames = FormNames(EquipmentRules.Worn(build.Build, worn)),
             Counters = party[0].Skills.Where(s => s.Def.Effects.Any(e => e is TriggerEffect { On: "meleeEvade" }))
                 .Select(s => s.Def.Id)
                 .ToList(),
@@ -121,8 +125,9 @@ public sealed class BattleService
         }
 
         var errors = new BuildValidator(
-                _data.Skills, _data.ClassTiers, _data.Combat, _data.Companions, _data.Stats, _data.Weapons)
-            .Validate(build);
+                _data.Skills, _data.ClassTiers, _data.Combat, _data.Companions, _data.Stats, _data.Weapons,
+                _data.ItemSkills)
+            .Validate(build, Wearing.Of(_data.Items, build).Effects);
         if (errors.Count > 0)
         {
             problem = string.Join("; ", errors.Select(e => e.Code + ": " + e.Message));

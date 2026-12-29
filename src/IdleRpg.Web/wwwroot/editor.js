@@ -22,6 +22,9 @@ const CODES = {
   CHARACTER_LEVEL_INVALID: 'character level ผิด',
   CAPACITY_EXCEEDED: 'ความจุเกิน', RANK_NOT_UNLOCKED: 'ขั้นยังไม่เปิด',
   UNKNOWN_WEAPON: 'ไม่รู้จักอาวุธ',
+  UNKNOWN_SLOT: 'ไม่มีช่องนี้', UNKNOWN_ITEM: 'ไม่รู้จักไอเทม', UNKNOWN_ROW: 'ไม่มีแถวนี้แล้ว',
+  WRONG_SLOT: 'ใส่ผิดช่อง', DAMAGED_ITEM: 'ข้อมูลชิ้นเสีย', REQUIREMENT_NOT_MET: 'stat ที่ลงเองไม่ถึง',
+  TWO_HANDED: 'อาวุธสองมือกินช่องนี้', DUPLICATE_ITEM: 'ใส่ชิ้นเดียวกันซ้ำ',
 };
 const CONDITIONS = [
   ['selfHpBelowBp', 'HP ตัวเองต่ำกว่า %', 'percent'], ['allyHpBelowBp', 'HP เพื่อนต่ำกว่า %', 'percent'],
@@ -133,8 +136,13 @@ function forget(id) {
 // ---- panels ----
 
 function renderProblems() {
-  const count = report.errors.length;
-  $('problems').replaceChildren(...report.errors.map((e, i) => el('div', { className: 'problem' },
+  // A piece that cannot be worn is shown beside the build's own errors: it does nothing until put right.
+  const all = [
+    ...report.errors,
+    ...report.equipment.problems.map((p) => ({ code: p.code, message: `ช่อง ${positionName(p.key)}: ${p.message}` })),
+  ];
+  const count = all.length;
+  $('problems').replaceChildren(...all.map((e, i) => el('div', { className: 'problem' },
     icon('error'),
     el('p', {},
       el('b', { textContent: i ? `${i + 1}.` : `พบ ${count} ปัญหา:` }),
@@ -353,7 +361,7 @@ function card(entry, treeClass, unlock) {
   line.title = brief(entry);
   const foot = locked ? el('footer', {}, span('lv', `0/${entry.cap}`)) : el('footer', {},
     button('−1', () => remove(entry.id, treeClass), { disabled: !mine, title: mine ? 'ลด' : 'ไม่มีแต้มจากคลาสนี้' }),
-    span('lv', `Lv ${entry.level}/${entry.cap}`),
+    span('lv', `Lv ${entry.level}${entry.bonus ? `+${entry.bonus}` : ''}/${entry.cap}`),
     el('span', { className: 'more' },
       button('+1', () => add(entry.id, treeClass, 1), { disabled: !option || !!blocked, title: blocked ?? 'เพิ่ม 1' }),
       button('+5', () => add(entry.id, treeClass, 5), { disabled: !option || !!blocked, title: blocked ?? 'เพิ่มสูงสุด 5' })));
@@ -379,11 +387,125 @@ function card(entry, treeClass, unlock) {
   return node;
 }
 
+// ---- items ----
+
+const ITEMS = 'items';
+const UNIT_SHOWN = [
+  ['HP', 'maxHp'], ['P.atk', 'pAtk'], ['M.atk', 'mAtk'], ['ตีทุก (ms)', 'attackIntervalMs'],
+  ['เดินช่องละ (ms)', 'moveMsPerHex'], ['ระยะตี', 'attackRange'], ['หลบ', 'evasionBp', true],
+  ['คริ', 'critChanceBp', true], ['armor', 'armor'], ['magicResist', 'magicResist'],
+];
+let rollSeed = 1;
+
+const positionName = (key) => data.equipment.positions.find((p) => p.key === key)?.name ?? key;
+const itemOf = (id) => data.equipment.items.find((i) => i.id === id);
+
+function wear(key, piece) {
+  return change(() => {
+    const worn = { ...(build.equipment ?? {}) };
+    if (piece) worn[key] = piece;
+    else delete worn[key];
+    if (Object.keys(worn).length) build.equipment = worn;
+    else delete build.equipment;
+  });
+}
+
+async function roll(key, itemId, tier) {
+  rollSeed += 1;
+  const seed = Date.now() % 1000000000 + rollSeed;
+  try {
+    await wear(key, await json(`/api/editor/roll?item=${encodeURIComponent(itemId)}&seed=${seed}${tier ? `&tier=${tier}` : ''}`));
+  } catch (error) {
+    $('error').textContent = error.message;
+  }
+}
+
+// The roll position is what a piece stores; the text beside it is what that position is worth now.
+function positionInput(value, label, apply) {
+  const input = el('input', {
+    type: 'number', min: 0, max: 9999, value, ariaLabel: `ตำแหน่งสุ่มของ ${label}`, title: 'ตำแหน่งสุ่ม 0–9999',
+    onchange: () => change(() => apply(Math.min(9999, Math.max(0, Math.round(Number(input.value) || 0))))),
+  });
+  return input;
+}
+
+function pieceCard(position) {
+  const worn = build.equipment?.[position.key];
+  const shown = report.equipment.pieces.find((p) => p.key === position.key);
+  const problem = report.equipment.problems.find((p) => p.key === position.key);
+  const choices = data.equipment.items.filter((i) => i.slot === position.slot);
+  const item = worn && itemOf(worn.item);
+  const pick = select(['', ...choices.map((i) => i.id), ...(worn && !item ? [worn.item] : [])], worn?.item ?? '',
+    (v) => (v ? roll(position.key, v) : wear(position.key, null)),
+    (v) => (v ? itemOf(v)?.name ?? v : 'ไม่ใส่'));
+  pick.ariaLabel = `ไอเทมช่อง ${position.name}`;
+  const card = el('article', { className: `piece${problem ? ' bad' : ''}${worn ? ' worn' : ''}` },
+    el('header', {}, span('eyebrow', position.name), item && span('tag', item.rolled ? `${item.kind} · ${worn.tier} แถว` : item.kind)),
+    pick);
+  if (!worn) return card;
+  if (problem) card.append(el('p', { className: 'why', textContent: `${CODES[problem.code] ?? problem.code} (${problem.code})` }));
+  if (item) {
+    card.append(el('p', { className: 'muted', textContent: item.description }));
+    if (item.weapon) card.append(el('p', { className: 'muted', textContent: item.weapon }));
+    if (item.requires.length) card.append(el('p', { className: 'muted', textContent: `ต้องลง ${item.requires.join(', ')}` }));
+  }
+  const line = (kind, text, input) => el('div', { className: `effect ${kind}` }, span('', text), input);
+  if (shown) {
+    shown.base.forEach((b, i) => card.append(line('base', b.text,
+      positionInput(b.position, b.text, (v) => { build.equipment[position.key].base[i] = v; }))));
+    shown.rows.forEach((r, i) => card.append(line(r.group, r.text,
+      positionInput(r.position, r.text, (v) => { build.equipment[position.key].rows[i].position = v; }))));
+    shown.powers.forEach((text) => card.append(line('power', text)));
+  }
+  if (item) {
+    card.append(el('details', {}, el('summary', { textContent: `แถวที่ออกได้ (${item.possible.length})` }),
+      ...item.possible.map((r) => el('p', { className: `muted ${r.group}`, textContent: `${r.group === 'rare' ? '★ ' : ''}${r.text}` }))));
+    const actions = el('div', { className: 'actions' }, button('สุ่มใหม่', () => roll(position.key, item.id), { className: 'mini' }));
+    if (item.rolled) {
+      const tier = select(['', ...data.equipment.tiers.map(String)], '', (v) => { if (v) roll(position.key, item.id, v); },
+        (v) => (v ? `${v} แถว` : 'สุ่มที่ระดับ…'));
+      tier.ariaLabel = `สุ่ม ${item.name} ที่ระดับ`;
+      actions.append(tier);
+    }
+    card.append(actions);
+  }
+  return card;
+}
+
+function itemsView() {
+  const { before, after, sets } = report.equipment;
+  const rows = [];
+  if (before && after) {
+    rows.push(el('div', { className: 'sheet' }, el('h4', { textContent: 'ค่าตัวละคร: ไม่ใส่ → ใส่' }),
+      ...UNIT_SHOWN.map(([label, key, share]) => {
+        const write = (v) => (share ? percent(v) : String(v));
+        return el('div', { className: before[key] === after[key] ? 'value' : 'value changed' },
+          span('', label), span('', write(before[key])), span('', '→'), span('', write(after[key])));
+      }),
+      el('p', { className: 'muted', textContent: 'โบนัส % ผลติดตัว และชุด ทำงานระหว่างสู้ ไม่รวมในตารางนี้' })));
+  }
+  if (sets.length) {
+    rows.push(el('div', { className: 'sheet' }, ...sets.flatMap((s) => [
+      el('h4', { textContent: `ชุด${s.name} ${s.count}/${s.total} ชิ้น` }),
+      ...s.bonuses.map((b) => el('p', { className: b.active ? 'on' : 'off', textContent: `${b.active ? '✓' : '·'} ${b.count} ชิ้น: ${b.text.join(', ')}` })),
+    ])));
+  }
+  rows.push(el('div', { className: 'pieces' }, ...data.equipment.positions.map(pieceCard)));
+  return rows;
+}
+
 function renderTree() {
   const classes = report.classes.map((c) => c.id);
-  if (!classes.includes(tab)) tab = classes[0] ?? data.classes[0];
-  $('tabs').replaceChildren(...report.classes.map((c) => button(`${c.id} (${c.level})`,
-    () => { tab = c.id; renderTree(); }, { className: c.id === tab ? 'on' : '' })));
+  if (tab !== ITEMS && !classes.includes(tab)) tab = classes[0] ?? data.classes[0];
+  const tabButton = (id, label) => button(label, () => { tab = id; renderTree(); }, { className: id === tab ? 'on' : '' });
+  const worn = Object.keys(build.equipment ?? {}).length;
+  $('tabs').replaceChildren(...report.classes.map((c) => tabButton(c.id, `${c.id} (${c.level})`)),
+    tabButton(ITEMS, `ไอเทม (${worn})`));
+  if (tab === ITEMS) {
+    $('lines').replaceChildren();
+    $('rows').replaceChildren(...itemsView());
+    return;
+  }
 
   const own = data.skills.map((s) => ({ s, tree: s.trees.find((t) => t.classId === tab) })).filter((x) => x.tree && info(x.s.id));
   const unlocks = [...new Set(own.map((x) => x.tree.unlock))].sort((a, b) => a - b);
@@ -469,7 +591,7 @@ function renderDetail() {
   const entry = detail && info(detail);
   const head = el('header', {}, el('div', {}, span('eyebrow', 'รายละเอียดสกิล'),
     el('h3', { textContent: entry ? nameOf(entry.id) : '—' })),
-  entry ? span('tag', `Lv ${entry.level}/${entry.cap}`) : null);
+  entry ? span('tag', `Lv ${entry.level}/${entry.cap}${entry.bonus ? ` +${entry.bonus} จากไอเทม` : ''}`) : null);
   const rows = [head];
   if (!entry) {
     rows.push(el('p', { className: 'muted', textContent: 'กดการ์ดสกิลเพื่อดู' }));
@@ -601,12 +723,12 @@ function ordered(list, key, label, problem, redraw, withConditions) {
   });
 }
 
-function capacitySources({ base, fromLevel, fromInt, fromPassives }) {
-  return `พื้นฐาน ${base} + เลเวล ${fromLevel} + INT ${fromInt} + passive ${fromPassives}`;
+function capacitySources({ base, fromLevel, fromInt, fromPassives, fromItems }) {
+  return `พื้นฐาน ${base} + เลเวล ${fromLevel} + INT ${fromInt} + passive ${fromPassives}${fromItems ? ` + ไอเทม ${fromItems}` : ''}`;
 }
 
 function renderLoadout() {
-  const learned = report.skills.filter((s) => s.level > 0 && !skill(s.id).passive && !build.loadout.includes(s.id));
+  const learned = report.skills.filter((s) => (s.level > 0 || s.bonus > 0) && !skill(s.id).passive && !build.loadout.includes(s.id));
   const { used, pool } = report.capacity;
   $('loadout').replaceChildren(
     heading(`สกิลที่ใส่ (${build.loadout.length}/${data.maxActive})`, span('muted', 'เรียงลำดับใช้ก่อน')),

@@ -183,3 +183,24 @@ dialog form > div { display: flex; justify-content: flex-end; gap: 8px; }
 .ranks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
 .ranks button { min-width: 32px; }
 .card .room { font-size: 12px; }
+
+.pieces { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; align-items: start; }
+.piece, .sheet { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line); border-radius: 6px; padding: 12px; background: var(--container); min-width: 0; }
+.sheet { margin-bottom: 12px; max-width: 560px; }
+.sheet h4 { margin: 0; }
+.sheet p.on { color: var(--success); }
+.sheet p.off { color: var(--ink-soft); }
+.sheet .value { display: grid; grid-template-columns: 1fr 70px 20px 70px; font-size: 12px; }
+.sheet .value.changed span:last-child { color: var(--success); }
+.piece.worn { border-color: var(--outline); }
+.piece.bad { border-color: var(--error); }
+.piece header { display: flex; justify-content: space-between; gap: 6px; }
+.piece select { width: 100%; }
+.piece p { margin: 0; }
+.piece .why { color: var(--error); font-size: 12px; }
+.piece .effect { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; border-top: 1px solid var(--line); padding-top: 4px; }
+.piece .effect input { width: 76px; min-height: 26px; flex: none; }
+.piece .effect.rare span::before { content: "★ "; color: var(--warning); }
+.piece .effect.power { color: var(--cobalt-soft); }
+.piece .actions { display: flex; gap: 6px; align-items: center; }
+.piece .actions select { width: auto; }
