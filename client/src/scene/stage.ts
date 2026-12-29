@@ -210,6 +210,7 @@ export class FightStage {
 
   // A small picture has no room for the finest, and is there to leave the machine to other things.
   private settle(): void {
+    this.mood.shrink(this.compact);
     if (this.mood.set(this.compact && this.quality === 'high' ? 'medium' : this.quality)) this.changing = performance.now();
   }
 

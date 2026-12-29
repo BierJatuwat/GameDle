@@ -129,6 +129,12 @@ export class Mood {
     return true;
   }
 
+  /** A small picture is lit more. */
+  shrink(small: boolean): void {
+    const { exposure, small: more } = this.theme.grading;
+    this.scene.imageProcessingConfiguration.exposure = exposure * (small ? more : 1);
+  }
+
   /** Lets the candles waver, and holds back the bloom for those who ask for calm. */
   begin(t: number, calm: boolean): void {
     this.flames.forEach(({ light, power, flicker }, i) => {

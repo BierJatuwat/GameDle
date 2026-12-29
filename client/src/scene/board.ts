@@ -68,7 +68,7 @@ export function buildBoard(
     mesh.parent = around;
     casters.push(mesh);
   }
-  const mist = theme.fog.mist > 0 ? haze.lay(theme.fog.color, theme.fog.mist, ground, around) : null;
+  const mist = theme.fog.mist > 0 ? haze.lay(theme.fog.mistColor, theme.fog.mist, ground, around) : null;
 
   const lights = theme.lights.flames.map((flame) => {
     const light = new PointLight('flame', new Vector3(flame.at[0], 2.4, flame.at[1]), scene);

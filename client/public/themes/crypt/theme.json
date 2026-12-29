@@ -47,10 +47,10 @@
     "skill": 2.4
   },
   "board": {
-    "player": "#7b8496",
-    "playerAlt": "#6a7384",
-    "enemy": "#83655c",
-    "enemyAlt": "#735750",
+    "player": "#5f6777",
+    "playerAlt": "#525a69",
+    "enemy": "#694f47",
+    "enemyAlt": "#5a433d",
     "line": "#25252a",
     "rim": "#57544f"
   },
@@ -66,6 +66,7 @@
   "shadow": 0.85,
   "grading": {
     "exposure": 1.15,
+    "small": 1.45,
     "contrast": 1.2,
     "filmic": true,
     "bloom": 0.45,
@@ -76,13 +77,14 @@
   "fog": {
     "color": "#3d4a5c",
     "density": 0.01,
-    "mist": 0.9
+    "mist": 0.9,
+    "mistColor": "#8496b0"
   },
   "models": {
-    "shade": "#c4c0be",
+    "shade": "#efe9e2",
     "rough": 0.8,
     "rim": "#a9c0ea",
-    "rimPower": 0.9
+    "rimPower": 1.5
   },
   "table": {
     "color": "#4a4a4c",

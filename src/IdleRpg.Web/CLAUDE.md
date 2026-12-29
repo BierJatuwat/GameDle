@@ -31,6 +31,10 @@ dotnet test tests/IdleRpg.Ui.Tests -c Release
 - `enemies.js` และ `names.js` ใช้ร่วมกับกระดาน 3D แก้แล้วต้อง build ใน `client/`
 - `?stats=1` แสดงความเร็วการวาด และเปิด `window.hexbound` ให้ `client/tools/check-in-chrome.mjs`
 
+## สีของทุกหน้า (งาน 38)
+- เขียนค่าสีได้เฉพาะตัวแปรบนสุดของ `style.css` และสีศัตรูใน `enemies.js` (มี test ใน `client/`) กระดาน 2D อ่านจากตัวแปรชุดเดียวกันผ่าน `paint('ชื่อ')`
+- ตัวอักษรต้องตัดกับพื้นอย่างน้อย 4.5 ต่อ 1 ตรวจด้วย `client/tools/check-mood.mjs`
+
 ## ข้อผิดพลาดที่พบบ่อย
 - เว็บที่เปิดค้างไว้ล็อกไฟล์ Debug ให้ build ด้วย `-c Release`
 - trigger หรือ stat ใหม่ต้องเพิ่มคำอธิบายใน `SkillText.cs`

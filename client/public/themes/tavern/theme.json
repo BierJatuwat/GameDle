@@ -56,6 +56,7 @@
   "shadow": 0,
   "grading": {
     "exposure": 1,
+    "small": 1,
     "contrast": 1,
     "filmic": false,
     "bloom": 0,
@@ -66,7 +67,8 @@
   "fog": {
     "color": "#000000",
     "density": 0,
-    "mist": 0
+    "mist": 0,
+    "mistColor": "#000000"
   },
   "models": {
     "shade": "#ffffff",

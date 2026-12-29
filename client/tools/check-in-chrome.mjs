@@ -150,17 +150,17 @@ async function direct() {
     await page.waitForTimeout(40);
     counts.push(await page.evaluate(() => ({ ...window.hexbound.counts(), canvases: document.querySelectorAll('.board-3d').length })));
   }
-  for (const kind of ['meshes', 'materials', 'textures', 'canvases']) {
+  for (const kind of ['meshes', 'materials', 'textures', 'buffers', 'canvases']) {
     check(counts[0][kind] === counts[19][kind], `${kind} stay the same over 20 switches (${counts[0][kind]} to ${counts[19][kind]})`);
   }
   const rounds = [];
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 20; i++) {
     await go(page, { build: i % 2 ? 'fighter-aoe' : 'sorcerer-aoe', seed: 1 + (i % 2) });
     for (const t of [500, 4000, 9000]) await page.evaluate((time) => { window.hexbound.pause(time); window.hexbound.view.draw(time); }, t);
     rounds.push(await page.evaluate(() => window.hexbound.counts()));
   }
-  for (const kind of ['meshes', 'materials', 'textures']) {
-    check(rounds[8][kind] === rounds[10][kind] && rounds[9][kind] === rounds[11][kind], `${kind} do not grow from fight to fight (${rounds.map((r) => r[kind]).join(' ')})`);
+  for (const kind of ['meshes', 'materials', 'textures', 'buffers']) {
+    check(rounds[8][kind] === rounds[18][kind] && rounds[9][kind] === rounds[19][kind], `${kind} do not grow from fight to fight (${rounds.map((r) => r[kind]).join(' ')})`);
   }
   check(seen.outside.length === 0, `3D loads nothing from elsewhere${seen.outside.length ? `: ${seen.outside[0]}` : ''}`);
 

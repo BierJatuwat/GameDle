@@ -41,12 +41,14 @@ export interface Theme {
   /** What is done to the finished picture. */
   grading: {
     exposure: number; contrast: number; filmic: boolean;
+    /** How much brighter a small picture is made, where the dark would swallow the units. */
+    small: number;
     /** How much bright things glow, and how bright they must be for it. */
     bloom: number; bloomFrom: number;
     vignette: number; grain: number;
   };
-  /** Far things fade into the colour; `mist` is how thick it lies on the ground around the board. */
-  fog: { color: string; density: number; mist: number };
+  /** Far things fade into the colour; `mist` is how thick it lies on the ground around the board, in a colour of its own. */
+  fog: { color: string; density: number; mist: number; mistColor: string };
   /** How the models are toned: what they are darkened by, how dull they are (null as they come), and the light on their edges. */
   models: { shade: string; rough: number | null; rim: string; rimPower: number };
   /** What the board stands on, and how far below its face that is. */

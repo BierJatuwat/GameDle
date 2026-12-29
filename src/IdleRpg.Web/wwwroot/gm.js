@@ -455,7 +455,7 @@ function encounterEditor(group) {
     requestPreview();
   }, { min: 1, max: 100 }));
   const cards = el('div', { className: 'cards' }, ...server.enemies.map((e) => {
-    const look = ENEMIES[e.id] ?? { mark: '●', stroke: '#dee2e6' };
+    const look = ENEMIES[e.id] ?? { mark: '●', stroke: 'var(--unknown-line)' };
     const mark = el('span', { textContent: look.mark });
     mark.style.color = look.stroke;
     const role = { Frontline: 'แนวหน้า', KeepDistance: 'ยืนยิง', Flanker: 'ตีข้าง', GuardBack: 'คุ้มกัน' }[e.behavior] ?? e.behavior;
@@ -552,7 +552,7 @@ function board(group, wave, w) {
   wave.enemies.forEach((entry, i) => (entry.cells ?? []).forEach((cell, n) => {
     if (!ENEMY_ROWS.includes(cell.row)) return;
     const { x, y } = centre(cell.col, cell.row);
-    const look = ENEMIES[entry.enemy] ?? { fill: '#495057', stroke: '#dee2e6' };
+    const look = ENEMIES[entry.enemy] ?? { fill: 'var(--unknown)', stroke: 'var(--unknown-line)' };
     const label = svg('text', { x, y });
     label.textContent = enemyName(entry.enemy).slice(0, 3);
     const token = svg('g', { class: i === sel.entry ? 'token' : 'token other' },

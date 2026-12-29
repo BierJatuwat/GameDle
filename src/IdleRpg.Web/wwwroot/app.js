@@ -100,19 +100,26 @@ function paintCells(cells, fill, stroke, dashed) {
   }
 }
 
+// The board is painted in the colours of the page, looked up once in style.css.
+const paints = new Map();
+function paint(name) {
+  if (!paints.has(name)) paints.set(name, getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim());
+  return paints.get(name);
+}
+
 function text(value, x, y, size, color, family = MONO) {
   ctx.font = `bold ${size}px ${family}, ${THAI}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineWidth = 3;
-  ctx.strokeStyle = '#000a';
+  ctx.strokeStyle = paint('board-outline');
   ctx.strokeText(value, x, y);
   ctx.fillStyle = color;
   ctx.fillText(value, x, y);
 }
 
 function bar(x, y, width, part, color, height) {
-  ctx.fillStyle = '#0c0e15';
+  ctx.fillStyle = paint('lowest');
   ctx.fillRect(x - width / 2, y, width, height);
   ctx.fillStyle = color;
   ctx.fillRect(x - width / 2, y, width * Math.max(0, Math.min(1, part)), height);
@@ -124,7 +131,7 @@ function drawUnit(unit) {
   const r = enemy?.boss ? 22 : 16;
   const companion = unit.side === 'player' && companions.includes(unit.name);
   const [fill, stroke] = enemy ? [enemy.fill, enemy.stroke]
-    : companion ? ['#2b8a3e', '#b2f2bb'] : ['#3b5bdb', '#b8c3ff'];
+    : companion ? [paint('pet'), paint('pet-line')] : [paint('own'), paint('own-line')];
   if (enemy) {
     enemyPath(ctx, enemy.shape, x, y, enemy.boss ? r : r - 2);
   } else {
@@ -136,19 +143,19 @@ function drawUnit(unit) {
   ctx.strokeStyle = stroke;
   ctx.lineWidth = 2;
   ctx.stroke();
-  text(unit.side === 'player' ? unit.name[0].toUpperCase() : unit.name[0].toUpperCase(), x, y, 14, '#fff');
+  text(unit.side === 'player' ? unit.name[0].toUpperCase() : unit.name[0].toUpperCase(), x, y, 14, paint('board-mark'));
 
   const width = 34;
-  bar(x, y - r - 10, width, unit.hp / unit.maxHp, unit.hp * 100 > unit.maxHp * 35 ? '#51cf66' : '#ff6b6b', 5);
+  bar(x, y - r - 10, width, unit.hp / unit.maxHp, unit.hp * 100 > unit.maxHp * 35 ? paint('hp') : paint('hp-low'), 5);
   if (unit.shield > 0) {
-    ctx.fillStyle = '#f4f6f9';
+    ctx.fillStyle = paint('shield');
     ctx.fillRect(x - width / 2, y - r - 14, width * Math.min(1, unit.shield / unit.maxHp), 3);
   }
 
   let i = 0;
   for (const [status, stacks] of unit.statuses) {
     const label = (STATUS[status] ?? status) + (stacks > 1 ? stacks : '');
-    text(label, x, y + r + 8 + i++ * 12, 11, '#ffd43b', THAI);
+    text(label, x, y + r + 8 + i++ * 12, 11, paint('crit'), THAI);
   }
 }
 
@@ -175,7 +182,7 @@ function drawArrows(recent) {
     ctx.save();
     ctx.translate(tip.x, tip.y);
     ctx.rotate(angle);
-    ctx.strokeStyle = '#ffe8a3';
+    ctx.strokeStyle = paint('arrow');
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(-18, 0);
@@ -195,8 +202,8 @@ function drawMove(e) {
   ctx.save();
   ctx.globalAlpha = Math.max(0, 1 - age);
   // A jump by an enemy is an attack on the back line: drawn in red.
-  ctx.strokeStyle = e.style === 'blink' ? '#da77f2'
-    : state.units.get(e.unitId)?.side === 'enemy' ? '#ff6b6b' : '#66d9e8';
+  ctx.strokeStyle = e.style === 'blink' ? paint('blink')
+    : state.units.get(e.unitId)?.side === 'enemy' ? paint('hp-low') : paint('moved');
   ctx.lineWidth = e.style === 'dash' ? 8 : 3;
   if (e.style === 'blink') {
     for (const at of [from, to]) {
@@ -226,7 +233,7 @@ function drawHeals(recent) {
     const b = position(to, time);
     ctx.save();
     ctx.globalAlpha = Math.max(0, 1 - (time - e.t) / FLASH_MS);
-    ctx.strokeStyle = '#8ce99a';
+    ctx.strokeStyle = paint('mend');
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(a.x, a.y);
@@ -245,9 +252,9 @@ function draw() {
     for (let col = 0; col < board.cols; col++) {
       const { x, y } = centre({ col, row });
       hexPath(x, y, HEX - 1);
-      ctx.fillStyle = row < board.playerRows ? '#131d2e' : '#2a161d';
+      ctx.fillStyle = row < board.playerRows ? paint('board-own') : paint('board-foe');
       ctx.fill();
-      ctx.strokeStyle = '#2d303d';
+      ctx.strokeStyle = paint('board-line');
       ctx.lineWidth = 1;
       ctx.stroke();
     }
@@ -256,20 +263,20 @@ function draw() {
 
   for (const area of state.areas.values()) {
     // An enemy's area hurts: red, dashed. The player's own is blue.
-    if (area.side === 'player') paintCells(area.cells, '#17324d', '#74c0fc');
-    else paintCells(area.cells, '#5c1a1a', '#ff6b6b', true);
+    if (area.side === 'player') paintCells(area.cells, paint('area-own'), paint('area-own-line'));
+    else paintCells(area.cells, paint('area-foe'), paint('area-foe-line'), true);
   }
 
   // Skill areas that just went off, then warnings for casts still in progress (e.g. Slam).
   const recent = fight.events.filter((e) => e.t <= time && e.t > time - FLASH_MS);
   for (const e of recent.filter((e) => e.type === 'cast')) {
     const side = state.units.get(e.unitId)?.side;
-    paintCells(e.cells, side === 'player' ? '#74c0fc44' : FRIENDLY_SKILLS.includes(e.skillId) ? '#8ce99a44' : '#ff6b6b55');
+    paintCells(e.cells, side === 'player' ? paint('lit-own') : FRIENDLY_SKILLS.includes(e.skillId) ? paint('lit-help') : paint('lit-foe'));
   }
   for (const cast of state.casts.values()) {
     const progress = Math.min(1, (time - cast.start) / cast.ms);
-    const colour = FRIENDLY_SKILLS.includes(cast.skillId) ? '81, 207, 102' : '250, 82, 82';
-    paintCells(cast.cells, `rgba(${colour}, ${0.15 + 0.35 * progress})`, '#ffd43b', true);
+    const colour = FRIENDLY_SKILLS.includes(cast.skillId) ? paint('cast-help') : paint('cast-foe');
+    paintCells(cast.cells, `rgba(${colour}, ${0.15 + 0.35 * progress})`, paint('crit'), true);
   }
 
   // Where a mobility skill or a jump moved someone: a trail, or two rings for a blink.
@@ -285,13 +292,13 @@ function draw() {
   for (const area of state.areas.values()) {
     if (area.side === 'player' || !area.cells.length || area.end <= time) continue;
     const { x, y } = centre(area.cells[0]);
-    text(`⚠ ${seconds(area.end - time)}`, x, y + HEX * 0.55, 12, '#ff8787');
+    text(`⚠ ${seconds(area.end - time)}`, x, y + HEX * 0.55, 12, paint('area-foe-line'));
   }
 
   for (const [unitId, cast] of state.casts) {
     if (cast.cells.length) {
       const { x, y } = centre(cast.cells[0]);
-      text(`⚠ ${skillName(cast.skillId, unitId)}`, x, y - 24, 13, '#ffd43b');
+      text(`⚠ ${skillName(cast.skillId, unitId)}`, x, y - 24, 13, paint('crit'));
     }
   }
 
@@ -304,13 +311,13 @@ function draw() {
     const n = stacked.get(unit.id) ?? 0;
     const rise = 18 * age + n * 12;
     if (e.type === 'damage') {
-      text(e.crit ? `${e.amount}!` : `${e.amount}`, x + 14, y - 14 - rise, e.crit ? 17 : 13, e.crit ? '#ffd43b' : '#fff');
+      text(e.crit ? `${e.amount}!` : `${e.amount}`, x + 14, y - 14 - rise, e.crit ? 17 : 13, e.crit ? paint('crit') : paint('board-mark'));
     } else if (e.type === 'heal') {
-      text(`+${e.amount}`, x - 14, y - 14 - rise, 13, '#8ce99a');
+      text(`+${e.amount}`, x - 14, y - 14 - rise, 13, paint('mend'));
     } else if (e.type === 'miss') {
-      text('พลาด', x + 14, y - 14 - rise, 12, '#adb5bd');
+      text('พลาด', x + 14, y - 14 - rise, 12, paint('missed'));
     } else if (e.type === 'cast') {
-      text(skillName(e.skillId, e.unitId), x, y - 36, 13, '#a5d8ff');
+      text(skillName(e.skillId, e.unitId), x, y - 36, 13, paint('skill'));
       continue;
     } else {
       continue;
