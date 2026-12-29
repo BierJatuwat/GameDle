@@ -33,11 +33,12 @@ async function enemyList() {
 }
 
 /** A number that may have changed: colour and an arrow, never colour alone. */
-function change(before, after, write = String) {
+// Colour says whether it is good for us, the arrow which way the number went.
+function change(before, after, write = String, lowerIsBetter = false) {
   if (before === undefined || before === null || before === after) return span('now', write(after));
   const up = after > before;
   return el('span', {}, span('was', write(before)), ' → ',
-    el('span', { className: `now ${up ? 'up' : 'down'}`, title: up ? 'เพิ่มขึ้น' : 'ลดลง' }, `${up ? '▲' : '▼'} ${write(after)}`));
+    el('span', { className: `now ${up !== lowerIsBetter ? 'up' : 'down'}`, title: up ? 'เพิ่มขึ้น' : 'ลดลง' }, `${up ? '▲' : '▼'} ${write(after)}`));
 }
 
 export function formulaPanel(root) {
@@ -126,9 +127,9 @@ export function formulaPanel(root) {
   }
 
   // One line of the sum: what it is, the numbers, a sentence, and where they come from.
-  function line(key, title, before, after, write, explain, from = []) {
+  function line(key, title, before, after, write, explain, from = [], lowerIsBetter = false) {
     const row = el('div', { className: 'formula-line' },
-      el('b', { textContent: title }), change(before, after, write));
+      el('b', { textContent: title }), change(before, after, write, lowerIsBetter));
     if (settings.collapsed) return row;
     const details = el('details', { open: open.has(key) },
       el('summary', { textContent: explain, title: from.join('\n') }),
@@ -177,7 +178,7 @@ export function formulaPanel(root) {
       line('taken', 'โดนจริง', before.taken, after.taken, String,
         `ก่อนเกราะ ${after.raw}${after.other ? ` → โบนัส${after.other > 0 ? 'ลด' : 'เพิ่ม'} ${Math.abs(after.other)}` : ''}`
           + ` → สุ่มได้สูงสุด ${after.rolled} → เกราะหัก ${after.armor} → เหลือสูงสุด ${after.rolled - after.armor} (เฉลี่ย ${after.taken})`,
-        after.blows.flatMap((b) => [...b.dealt.map((x) => `ผู้โจมตี ${x.name}: ${signed(x.value)}`), ...b.taken.map((x) => `เรา ${x.name}: ${signed(x.value)}`)])),
+        after.blows.flatMap((b) => [...b.dealt.map((x) => `ผู้โจมตี ${x.name}: ${signed(x.value)}`), ...b.taken.map((x) => `เรา ${x.name}: ${signed(x.value)}`)]), true),
       line('points', 'เกราะที่ใช้', before.points, after.points, String, `ลดดาเมจ ${percent(after.reducedByArmorBp)}`),
       line('hp', 'HP', before.hp, after.hp, String, `โล่เริ่มต้น ${after.shield}, หลบ ${percent(after.evasionBp)}`),
       line('hits', 'โดนได้กี่ครั้ง', before.hits, after.hits, String, '(HP + โล่) ÷ ดาเมจที่โดน ปัดขึ้น ไม่นับการหลบและการรักษา'),
