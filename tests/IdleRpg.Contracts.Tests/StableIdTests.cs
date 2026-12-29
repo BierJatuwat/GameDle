@@ -39,7 +39,8 @@ public sealed class StableIdTests : IDisposable
     [Fact]
     public void A_new_id_names_the_command_that_locks_it()
     {
-        var lines = _store.Read(StableIds.LockKey).Text.Split('\n').Where(l => l != "enemy grunt");
+        // A checkout on Windows may end the lines with CRLF.
+        var lines = _store.Read(StableIds.LockKey).Text.ReplaceLineEndings("\n").Split('\n').Where(l => l != "enemy grunt");
         Put(StableIds.LockKey, string.Join('\n', lines));
 
         Assert.Contains(StableIds.Command, Assert.Single(Problems()));
