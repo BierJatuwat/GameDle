@@ -35,7 +35,8 @@ public static class Awakening
         return skill;
     }
 
-    private static SkillDef Apply(SkillDef skill, AwakePatch patch)
+    /// <summary>One patch on a skill, from an awake or from an item.</summary>
+    public static SkillDef Apply(SkillDef skill, AwakePatch patch)
     {
         var effects = skill.Effects.Select(e => Change(e, patch)).Concat(patch.Effects).ToList();
         return skill with
@@ -45,8 +46,19 @@ public static class Awakening
             Traits = skill.Traits.Concat(patch.Traits).ToList(),
             Targeting = patch.Targeting ?? skill.Targeting,
             Category = patch.Category ?? skill.Category,
+            CooldownMs = patch.CooldownScaleBp is { } cooldown ? (int)Bp.Mul(skill.CooldownMs, cooldown) : skill.CooldownMs,
+            CooldownStepMs = patch.CooldownScaleBp is { } step ? (int)Bp.Mul(skill.CooldownStepMs, step) : skill.CooldownStepMs,
+            Copies = Combine(skill.Copies, patch.Copies),
         };
     }
+
+    // Extra copies add up; their scales multiply.
+    private static CopiesDef? Combine(CopiesDef? first, CopiesDef? second) =>
+        first is null ? second
+        : second is null ? first
+        : new CopiesDef(
+            first.Count + second.Count - 1, (int)Bp.Mul(first.DamageScaleBp, second.DamageScaleBp),
+            first.RepeatTargets || second.RepeatTargets);
 
     private static EffectDef Change(EffectDef effect, AwakePatch patch) => effect switch
     {

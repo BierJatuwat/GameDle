@@ -5,7 +5,11 @@ using System.Linq;
 namespace IdleRpg.Core;
 
 /// <summary>Code is stable; Message is for people.</summary>
-public sealed record BuildError(string Code, string Message, string? SkillId = null);
+public sealed record BuildError(string Code, string Message, string? SkillId = null)
+{
+    /// <summary>The skills involved, when a rule is about several.</summary>
+    public IReadOnlyList<string> Skills { get; init; } = Array.Empty<string>();
+}
 
 public static class BuildErrorCodes
 {
@@ -57,11 +61,16 @@ public sealed class BuildValidator
     private readonly StatConfig? _statRules;
     private readonly IReadOnlyList<WeaponDef> _weapons;
 
+    private readonly IReadOnlyList<SkillDef> _itemSkills;
+
+    /// <param name="itemSkills">Lets a skill left over from a removed item be named for what it is.</param>
     /// <param name="statRules">Needed for any build that has a character level above 1 or stat points.</param>
     public BuildValidator(
         IReadOnlyList<SkillDef> skills, ClassTiers tiers, CombatConfig config, CompanionRules? companions = null,
-        StatConfig? statRules = null, IReadOnlyList<WeaponDef>? weapons = null)
+        StatConfig? statRules = null, IReadOnlyList<WeaponDef>? weapons = null,
+        IReadOnlyList<SkillDef>? itemSkills = null)
     {
+        _itemSkills = itemSkills ?? Array.Empty<SkillDef>();
         _weapons = weapons ?? Array.Empty<WeaponDef>();
         _statRules = statRules;
         _companions = companions ?? CompanionRules.None;
@@ -71,8 +80,10 @@ public sealed class BuildValidator
         _progression = new Progression(skills, config.Progression, tiers);
     }
 
-    public IReadOnlyList<BuildError> Validate(CharacterBuild build)
+    /// <param name="equipment">What the worn items come to; the items themselves are checked by Wearing.</param>
+    public IReadOnlyList<BuildError> Validate(CharacterBuild build, EquipmentEffects? equipment = null)
     {
+        var worn = equipment ?? EquipmentEffects.None;
         var errors = new List<BuildError>();
         void Add(string code, string message, string? skill = null) =>
             errors.Add(new BuildError(code, message, skill));
@@ -110,9 +121,9 @@ public sealed class BuildValidator
         Points(build, Add);
         Secrets(build, Add);
         Skills(build, Add);
-        Loadout(build, Add);
+        Loadout(build, worn, Add);
         Weapon(build, Add);
-        Capacity(build, Add);
+        Capacity(build, worn, errors);
         Subclasses(build, Add);
         Gauges(build, Add);
         Companion(build, Add);
@@ -290,12 +301,17 @@ public sealed class BuildValidator
         }
     }
 
-    private void Capacity(CharacterBuild build, Action<string, string, string?> add)
+    private void Capacity(CharacterBuild build, EquipmentEffects worn, List<BuildError> errors)
     {
-        var use = CapacityRules.Use(_config.Capacity, _skills, _config.Progression.AwakeLevels, build);
+        var use = CapacityRules.Use(
+            _config.Capacity, _skills, _config.Progression.AwakeLevels, build, worn, _config.Tags);
         if (use.Used > use.Pool)
         {
-            add(BuildErrorCodes.CapacityExceeded, $"{use.Used} capacity used, the character has {use.Pool}", null);
+            errors.Add(new BuildError(
+                BuildErrorCodes.CapacityExceeded, $"{use.Used} capacity used, the character has {use.Pool}")
+            {
+                Skills = use.Lines.Select(l => l.SkillId).ToList(),
+            });
         }
     }
 
@@ -334,8 +350,9 @@ public sealed class BuildValidator
         }
     }
 
-    private void Loadout(CharacterBuild build, Action<string, string, string?> add)
+    private void Loadout(CharacterBuild build, EquipmentEffects worn, Action<string, string, string?> add)
     {
+        var granted = EquipmentRules.Granted(worn);
         if (build.Loadout.Count > _config.MaxActiveSlots)
         {
             add(BuildErrorCodes.TooManyActive,
@@ -345,16 +362,25 @@ public sealed class BuildValidator
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var entry in build.Loadout)
         {
-            var skill = Find(entry.SkillId);
+            var skill = Find(entry.SkillId) ?? granted.FirstOrDefault(s => s.Id == entry.SkillId);
+            var lent = skill != null && (granted.Any(s => s.Id == skill.Id)
+                || EquipmentRules.LevelBonus(_config.Tags, worn, skill) > 0);
             if (skill is null)
             {
-                add(BuildErrorCodes.UnknownSkill, $"there is no skill '{entry.SkillId}'", entry.SkillId);
+                if (_itemSkills.Any(s => s.Id == entry.SkillId))
+                {
+                    add(BuildErrorCodes.NotEquippable, $"'{entry.SkillId}' needs its item worn", entry.SkillId);
+                }
+                else
+                {
+                    add(BuildErrorCodes.UnknownSkill, $"there is no skill '{entry.SkillId}'", entry.SkillId);
+                }
             }
             else if (!seen.Add(skill.Id))
             {
                 add(BuildErrorCodes.DuplicateSkill, $"'{skill.Id}' is equipped twice", skill.Id);
             }
-            else if (skill.Kind != SkillKind.Active || build.LevelOf(skill.Id) < 1)
+            else if (skill.Kind != SkillKind.Active || (build.LevelOf(skill.Id) < 1 && !lent))
             {
                 add(BuildErrorCodes.NotEquippable, $"'{skill.Id}' is not a learned active skill", skill.Id);
             }
@@ -370,7 +396,7 @@ public sealed class BuildValidator
     private void Weapon(CharacterBuild build, Action<string, string, string?> add)
     {
         var weapon = WeaponRules.Held(_weapons, build);
-        if (build.Weapon is { } id && weapon is null)
+        if (build.Weapon is { } id && (weapon is null || weapon.ItemOnly))
         {
             add(BuildErrorCodes.UnknownWeapon, $"there is no weapon '{id}'", null);
             return;

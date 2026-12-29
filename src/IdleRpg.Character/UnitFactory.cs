@@ -35,26 +35,34 @@ public sealed class UnitFactory
         _progression = new Progression(skills, config.Progression, tiers);
     }
 
-    public UnitSpec Create(CharacterBuild build, HexCell startCell)
+    /// <param name="equipment">What the build wears comes to; null or None is nothing worn.</param>
+    public UnitSpec Create(CharacterBuild build, HexCell startCell, EquipmentEffects? equipment = null)
     {
-        var errors = _validator.Validate(build);
+        var worn = equipment ?? EquipmentEffects.None;
+        var errors = _validator.Validate(build, worn);
         if (errors.Count > 0)
         {
             throw new ArgumentException(
                 "Invalid build: " + string.Join("; ", errors.Select(e => e.Code + ": " + e.Message)) + ".");
         }
 
+        build = EquipmentRules.Worn(build, worn);
         var stats = _stats.Calculate(build.ClassLevels);
         var weapon = WeaponRules.Held(_weapons, build);
         if (weapon is not null)
         {
             stats = stats with { AttackRange = weapon.AttackRange };
         }
-        if (build.Stats != StatAllocation.None)
+        if (build.Stats != StatAllocation.None || EquipmentRules.Converts(worn))
         {
             // The validator above has refused a build with stats when there are no rules for them.
-            stats = StatRules.Apply(_statRules!, stats, build.Stats, weapon?.PAtkStat ?? StatId.Str);
+            stats = StatRules.Apply(
+                _statRules!, stats, build.Stats,
+                EquipmentRules.Attack(worn, ItemStats.PAtk, weapon?.PAtkStat ?? StatId.Str),
+                EquipmentRules.Attack(worn, ItemStats.MAtk, StatId.Int));
         }
+
+        stats = EquipmentRules.Flats(worn, stats);
         var first = _classes.Classes[build.ClassLevels[0]];
         return new UnitSpec(
             Side.Player, build.Name, stats, build.Behavior ?? weapon?.DefaultBehavior ?? first.DefaultBehavior,
@@ -62,15 +70,16 @@ public sealed class UnitFactory
         {
             CrowdedPenaltyBp = weapon?.CrowdedPenaltyBp ?? 0,
             WeaponGroup = weapon?.Group,
-            Skills = Skills(build),
+            Skills = Skills(build, worn),
             Gauges = Gauges(build),
         };
     }
 
     /// <summary>The character and, when the build brings one, its companion.</summary>
-    public IReadOnlyList<UnitSpec> CreateParty(CharacterBuild build, HexCell startCell)
+    public IReadOnlyList<UnitSpec> CreateParty(
+        CharacterBuild build, HexCell startCell, EquipmentEffects? equipment = null)
     {
-        var owner = Create(build, startCell);
+        var owner = Create(build, startCell, equipment);
         return build.Companion is null ? new[] { owner } : new[] { owner, Companion(build.Companion, owner) };
     }
 
@@ -117,17 +126,18 @@ public sealed class UnitFactory
             c.Col >= 0 && c.Col < _config.Board.Cols && c.Row >= 0 && c.Row < _config.Board.PlayerRows);
     }
 
-    private IReadOnlyList<EquippedSkill> Skills(CharacterBuild build)
+    private IReadOnlyList<EquippedSkill> Skills(CharacterBuild build, EquipmentEffects worn)
     {
+        var tags = _config.Tags;
+        var granted = EquipmentRules.Granted(worn);
         var equipped = new List<EquippedSkill>();
         foreach (var entry in build.Loadout)
         {
-            var skill = Find(entry.SkillId);
+            var skill = granted.FirstOrDefault(s => s.Id == entry.SkillId) ?? Find(entry.SkillId);
             // The rank caps everything the skill does; synergy still counts what was learned.
-            var learned = build.LevelOf(skill.Id);
             var awakeLevels = _config.Progression.AwakeLevels;
-            var level = Awakening.LevelAtRank(
-                learned, entry.Rank ?? Awakening.UnlockedRank(learned, awakeLevels), awakeLevels);
+            // Awakes and upcast ranks go by what was learned; what the skill does, by the items too.
+            var level = EquipmentRules.OwnLevel(build, worn, skill, entry.Rank, awakeLevels);
             var choice = build.AwakeChoices.TryGetValue(skill.Id, out var picked) ? picked : (int?)null;
             var held = WeaponRules.Held(_weapons, build);
             var awake = WeaponRules.Resolve(skill, held, level, choice, awakeLevels);
@@ -144,7 +154,9 @@ public sealed class UnitFactory
                 awake = awake with { Traits = awake.Traits.Append(trait).ToList() };
             }
 
-            equipped.Add(new EquippedSkill(awake, level, entry.Conditions) { SynergyBp = Synergy(build, skill) });
+            awake = EquipmentRules.Patch(tags, worn, awake);
+            var fought = level + EquipmentRules.LevelBonus(tags, worn, skill);
+            equipped.Add(new EquippedSkill(awake, fought, entry.Conditions) { SynergyBp = Synergy(build, skill) });
         }
 
         // Every learned passive is always on, in data order.
@@ -157,8 +169,13 @@ public sealed class UnitFactory
             }
 
             var needsElement = skill.Effects.Any(e => e is ModifierEffect { Choice: "element" });
-            equipped.Add(new EquippedSkill(skill, level) { Element = needsElement ? build.Element : null });
+            equipped.Add(new EquippedSkill(skill, level + EquipmentRules.LevelBonus(tags, worn, skill))
+            {
+                Element = needsElement ? build.Element : null,
+            });
         }
+
+        equipped.AddRange(EquipmentRules.Passives(tags, worn));
 
         return equipped;
     }
