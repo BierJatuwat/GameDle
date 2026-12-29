@@ -268,3 +268,36 @@ public sealed class ItemWorkshopOnDiskTests : ItemWorkshopTests
         Assert.Equal(numbers, store.Read("balance/items/items.csv").Text);
     }
 }
+
+public class ItemTryTests
+{
+    [Fact]
+    public void A_fight_can_be_had_with_an_item_that_was_never_saved()
+    {
+        var content = new FileContentSource(TestPaths.GameData);
+        var items = new TextItemStore(new ScratchStore(content));
+        var sword = items.Live().Single(i => TextItemStore.Id(i) == "veteran-sword");
+        var definition = (System.Text.Json.Nodes.JsonObject)sword.Definition.DeepClone();
+        definition["id"] = "tried-blade";
+        var draft = new ItemDraft(
+            definition, sword.Numbers.Select(n => n with { Id = "tried-blade" + n.Id["veteran-sword".Length..] }).ToList());
+        var (data, errors) = new ItemWorkshop(items, GameData.Load(content)).With(draft);
+        Assert.Empty(errors);
+        using var build = System.Text.Json.JsonDocument.Parse(BuildJson.Write(
+            BuildFile.Load(content, "definitions/character/builds/test-builds.json")[0].Build));
+        var request = new TryRequest(
+            draft.Definition, draft.Numbers.ToList(), build.RootElement, "weapon",
+            new PreviewPiece("tried-blade", 3, new[] { 5000 }, new[]
+            {
+                new PreviewRow("str", 0), new PreviewRow("hp", 0), new PreviewRow("armor", 0),
+            }), 5, "swarm", 1);
+
+        var battles = new BattleService(data!, Array.Empty<NamedBuild>());
+        var response = battles.Run(
+            new BattleRequest(null, 5, "swarm", 1, WorkshopEndpoints.Wearing(request)), out var problem);
+
+        Assert.True(response != null, problem);
+        Assert.Null(items.Draft("tried-blade"));
+        Assert.Equal("", items.Revision("tried-blade"));
+    }
+}

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using IdleRpg.Core;
 using IdleRpg.Data;
 
 namespace IdleRpg.Web;
@@ -11,12 +12,30 @@ public sealed record RetireRequest(string Revision, string? Note);
 
 public sealed record RevertRequest(int Entry, string Revision);
 
+/// <summary>Build is the character without the piece; Position and Piece put the draft item on it.</summary>
 public sealed record TryRequest(
-    JsonObject Definition, List<DraftNumber> Numbers, JsonElement Build, int Stage, string? Preset, long Seed);
+    JsonObject Definition, List<DraftNumber> Numbers, JsonElement Build, string Position, PreviewPiece Piece, int Stage,
+    string? Preset, long Seed);
 
 /// <summary>The routes of the page for making items. Those that write ask what the GM page asks.</summary>
 public static class WorkshopEndpoints
 {
+    /// <summary>The build with the tried piece on, written as a build is.</summary>
+    public static JsonElement Wearing(TryRequest request)
+    {
+        var build = BuildJson.Read(request.Build.GetRawText());
+        var equipment = build.Equipment.ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
+        var piece = request.Piece;
+        equipment[request.Position] = new ItemInstance("tried", piece.Item)
+        {
+            Tier = piece.Tier,
+            Base = piece.Base,
+            Rows = piece.Rows.Select(r => new ItemRowRoll(r.Row, r.Position)).ToList(),
+        };
+        using var written = JsonDocument.Parse(BuildJson.Write(build with { Equipment = equipment }));
+        return written.RootElement.Clone();
+    }
+
     public static void MapItemWorkshop(this WebApplication app, LiveGame live, bool gm, bool own, string actor, int port)
     {
         // One write and the reading again that follows it are not mixed with another.
@@ -103,7 +122,17 @@ public static class WorkshopEndpoints
             }
 
             var battles = new BattleService(data, live.Builds(live.Content));
-            return battles.Run(new BattleRequest(null, body.Stage, body.Preset, body.Seed, body.Build), out var problem)
+            JsonElement worn;
+            try
+            {
+                worn = Wearing(body);
+            }
+            catch (GameDataException e)
+            {
+                return Results.BadRequest(new { error = e.Message });
+            }
+
+            return battles.Run(new BattleRequest(null, body.Stage, body.Preset, body.Seed, worn), out var problem)
                 is { } response
                 ? Results.Ok(response)
                 : Results.BadRequest(new { error = problem });

@@ -26,6 +26,7 @@ const REASON = {
 
 let board = { cols: 7, rows: 8, playerRows: 4 };
 let custom = null; // a build sent over from the editor
+let tried = null; // an item not in the game, worn by that build for one look
 let skillNames = {};
 let companions = [];
 let presets = [];
@@ -707,6 +708,9 @@ function request() {
   const seed = Number($('seed').value);
   if (sample?.play) return ['/api/gm/play', { ...sample.play, seed }];
   const own = sample ? sample.custom : build === '__custom' ? custom : null;
+  if (build === '__custom' && tried) {
+    return ['/api/workshop/try', { ...tried, build: custom, stage: Number($('stage').value), preset: $('preset').value, seed }];
+  }
   return ['/api/battle', { build, custom: own, stage: Number($('stage').value), preset: $('preset').value, seed }];
 }
 
@@ -853,6 +857,7 @@ async function init() {
     $('error').textContent = 'เปิด build ไม่ได้: เก็บไว้ในรูปแบบเก่า ให้กดสู้จากหน้าจัด Build ใหม่';
   } else if (sent) {
     custom = sent.custom;
+    tried = sent.draft ?? null;
     const levels = new Map();
     for (const c of custom.classHistory) levels.set(c, (levels.get(c) ?? 0) + 1);
     const classes = [...levels].map(([c, n]) => `${c} ${n}`).join(' / ');

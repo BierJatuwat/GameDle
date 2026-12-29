@@ -19,7 +19,7 @@ public sealed record Named(string Id, string Name);
 public sealed record WorkshopCatalogue(
     IReadOnlyList<Named> Slots, IReadOnlyList<Named> Weapons, IReadOnlyList<string> Stats,
     IReadOnlyList<Named> Events, IReadOnlyList<Named> Tags, IReadOnlyList<Named> Skills,
-    IReadOnlyList<LineTemplate> Base, IReadOnlyList<LineTemplate> Rows);
+    IReadOnlyList<LineTemplate> Base, IReadOnlyList<LineTemplate> Rows, IReadOnlyList<int> Tiers);
 
 /// <summary>An item as the list shows it: "live", "draft" or "retired".</summary>
 public sealed record WorkshopItem(string Id, string Name, string Slot, string Kind, string Status, bool HasDraft);
@@ -115,10 +115,20 @@ public sealed class ItemWorkshop
             _data.Weapons.Select(w => new Named(w.Id, w.Name)).ToList(),
             Enum.GetNames<StatId>().Select(n => n.ToLowerInvariant()).ToList(),
             _data.Combat.Events.Events.Select(e => new Named(e.Id, e.Name)).ToList(),
-            _data.Combat.Tags.Tags.Select(t => new Named(t.Id, t.Name)).ToList(),
+            Conditions(live, text),
             _data.Skills.Concat(_data.ItemSkills).Select(s => new Named(s.Id, s.Name)).ToList(),
-            bases.Values.ToList(), rows.Values.ToList());
+            bases.Values.ToList(), rows.Values.ToList(), _data.Items.Tiers.Select(t => t.Rows).ToList());
     }
+
+    // A condition is written as a tag. Those items already use come first, spelled as they spell them.
+    private IReadOnlyList<Named> Conditions(IReadOnlyList<ItemDraft> live, ItemText text) =>
+        live.SelectMany(i => i.Definition["rows"] as JsonArray ?? new JsonArray())
+            .SelectMany(r => r?["effect"]?["filter"]?["all"] as JsonArray ?? new JsonArray())
+            .Select(t => t!.ToString())
+            .Concat(_data.Combat.Tags.Tags.Select(t => t.Id))
+            .GroupBy(text.TagName, StringComparer.Ordinal)
+            .Select(g => new Named(g.First(), g.Key))
+            .ToList();
 
     public WorkshopCheck Check(ItemDraft item)
     {
