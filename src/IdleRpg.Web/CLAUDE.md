@@ -39,6 +39,12 @@ dotnet test tests/IdleRpg.Ui.Tests -c Release
 - `LiveGame` อ่านข้อมูลใหม่หลังใช้จริง route ใหม่ต้องใช้ `live.Now` ไม่เก็บของจาก `GameData` ไว้ข้ามคำขอ
 - เปิดแก้: `--gm --content <data/content/stages ของ repo> [--as ชื่อ]`
 
+## โหมดทีม (งาน 41)
+- เปิดด้วย `--team <team.json>` ไม่ใส่ = เครื่องตัวเองเหมือนเดิม ตัวอย่างค่าปลอมอยู่ที่ `team.example.json` ค่าจริงห้ามเข้า repo
+- route ใหม่ที่ไม่ใช่การอ่านต้องมี `.Needs(Role.…)` และเพิ่มในตารางของ `TeamTests` ไม่อย่างนั้น test ล้มและ server ปฏิเสธ
+- เชื่อตัวตนจาก JWT (`Cf-Access-Jwt-Assertion`) เท่านั้น ห้ามอ่าน email จาก header อื่น
+- `deploy/` เป็นของ node นี้ สคริปต์ `.ps1` ต้องเป็น UTF-8 มี BOM และ `update.ps1` ห้าม push
+
 ## สีของทุกหน้า (งาน 38)
 - เขียนค่าสีได้เฉพาะตัวแปรบนสุดของ `style.css` และสีศัตรูใน `enemies.js` (มี test ใน `client/`) กระดาน 2D อ่านจากตัวแปรชุดเดียวกันผ่าน `paint('ชื่อ')`
 - ตัวอักษรต้องตัดกับพื้นอย่างน้อย 4.5 ต่อ 1 ตรวจด้วย `client/tools/check-mood.mjs`

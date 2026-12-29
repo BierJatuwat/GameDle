@@ -12,6 +12,8 @@ dotnet run -c Release --project src/IdleRpg.Web -- --gm --content "$PWD/data/con
 
 แล้วเปิด http://localhost:5228/gm.html
 
+ถ้าเข้าผ่านเว็บของทีม (ไม่ใช่เครื่องเจ้าของ) ไม่ต้องเริ่มโปรแกรมเอง ดู [team-server.md](../team-server.md) สิทธิ์ที่บันทึกได้ขึ้นกับ role
+
 - `--content` ต้องเป็นโฟลเดอร์ใน repo ไม่ใช่สำเนาในโฟลเดอร์ build บันทึกแล้วใช้ได้ทันที
 - ไม่ใส่ `--gm` เปิดดูและลองเล่นได้ แต่บันทึกและลบไม่ได้
 - หน้าเว็บไม่สั่ง git ดูด้วย `git diff data/content` แล้ว commit เอง
