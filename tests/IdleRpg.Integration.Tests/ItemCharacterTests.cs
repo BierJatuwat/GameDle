@@ -59,6 +59,25 @@ public class ItemCharacterTests
 
     private static EquippedSkill Skill(UnitSpec spec, string id) => spec.Skills.Single(s => s.Def.Id == id);
 
+    // A base value and a row of the same stat are two bonuses, not one replacing the other.
+    [Fact]
+    public void Two_bonuses_of_one_stat_on_one_item_add_up()
+    {
+        var worn = new EquipmentEffects(new[]
+        {
+            new EquipmentSource("item:x", "x", new[]
+            {
+                (ItemEffect)new ModifierBonus("damageDealtBp") { Value = 1000 },
+                new ModifierBonus("damageDealtBp") { Value = 500 },
+            }),
+        });
+
+        var passive = Assert.Single(EquipmentRules.Passives(Game.Combat.Tags, worn));
+
+        var modifier = Assert.IsType<ModifierEffect>(Assert.Single(passive.Def.Effects));
+        Assert.Equal(1500, modifier.Value.At(1));
+    }
+
     [Fact]
     public void Wearing_nothing_changes_nothing()
     {

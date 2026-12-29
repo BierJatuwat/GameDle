@@ -154,10 +154,24 @@ public static class EquipmentRules
         foreach (var source in equipment.Sources)
         {
             var effects = new List<EffectDef>();
+            var always = new List<(string Stat, int Value)>();
             foreach (var effect in source.Effects)
             {
                 switch (effect)
                 {
+                    // The engine holds one value of a stat for each source, so the lasting ones are summed.
+                    case ModifierBonus { Filter: null, While: null } m:
+                        var at = always.FindIndex(a => a.Stat == m.Stat);
+                        if (at < 0)
+                        {
+                            always.Add((m.Stat, m.Value));
+                        }
+                        else
+                        {
+                            always[at] = (m.Stat, always[at].Value + m.Value);
+                        }
+
+                        break;
                     case ModifierBonus m:
                         effects.Add(Modifier(m.Stat, m.Value, m.Filter, m.While));
                         break;
@@ -178,6 +192,7 @@ public static class EquipmentRules
                 }
             }
 
+            effects.AddRange(always.Select(a => Modifier(a.Stat, a.Value, null, null)));
             if (effects.Count == 0)
             {
                 continue;
