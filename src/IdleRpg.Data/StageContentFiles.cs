@@ -36,7 +36,11 @@ public static class StageContentFiles
 
     public const string Campaigns = "campaigns";
 
-    public static (StageContent Content, IReadOnlyList<BrokenContent> Broken) Load(string directory)
+    public static (StageContent Content, IReadOnlyList<BrokenContent> Broken) Load(string directory) =>
+        Load(new FileContentSource(directory), "");
+
+    /// <param name="under">Where the content lies in the source, "" or ending in "/".</param>
+    public static (StageContent Content, IReadOnlyList<BrokenContent> Broken) Load(IContentSource source, string under)
     {
         var broken = new List<BrokenContent>();
 
@@ -44,17 +48,18 @@ public static class StageContentFiles
             where T : class
         {
             var found = new List<T>();
-            var full = Path.Combine(directory, folder);
-            if (!Directory.Exists(full))
+            var prefix = under + folder + "/";
+            foreach (var key in source.Keys(under + folder))
             {
-                return found;
-            }
+                var file = key.Substring(prefix.Length);
+                if (file.IndexOf('/') >= 0 || !file.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
 
-            foreach (var path in Directory.GetFiles(full, "*.json").OrderBy(p => p, StringComparer.Ordinal))
-            {
-                var name = folder + "/" + Path.GetFileName(path);
-                var (value, errors) = ReadFile(path, name, read);
-                if (value != null && id(value) != Path.GetFileNameWithoutExtension(path))
+                var name = folder + "/" + file;
+                var (value, errors) = ReadDocument(source, key, name, read);
+                if (value != null && id(value) != file.Substring(0, file.Length - ".json".Length))
                 {
                     errors = new[] { new DataError(name, id(value), "id", "must be the name of the file") };
                     value = null;
@@ -76,10 +81,9 @@ public static class StageContentFiles
         var encounters = Folder<Encounter>(Encounters, ReadEncounter, e => e.Id);
         var campaigns = Folder<Campaign>(Campaigns, ReadCampaign, c => c.Id);
         Route? route = null;
-        var routePath = Path.Combine(directory, RouteFile);
-        if (File.Exists(routePath))
+        if (source.Has(under + RouteFile))
         {
-            var (value, errors) = ReadFile(routePath, RouteFile, ReadRoute);
+            var (value, errors) = ReadDocument(source, under + RouteFile, RouteFile, ReadRoute);
             route = value;
             if (value == null)
             {
@@ -196,15 +200,15 @@ public static class StageContentFiles
     private static RouteChoice Choice(JsonObject o) =>
         new RouteChoice(o.String("name"), o.String("encounter"), o.OptionalInt("levelOffset"));
 
-    private static (T?, IReadOnlyList<DataError>) ReadFile<T>(
-        string path, string name, Func<string, string, (T?, IReadOnlyList<DataError>)> read)
+    private static (T?, IReadOnlyList<DataError>) ReadDocument<T>(
+        IContentSource source, string key, string name, Func<string, string, (T?, IReadOnlyList<DataError>)> read)
         where T : class
     {
         try
         {
-            return read(File.ReadAllText(path), name);
+            return read(source.Read(key).Text, name);
         }
-        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+        catch (ContentUnreadableException e)
         {
             return (null, new[] { new DataError(name, "", "", e.Message) });
         }

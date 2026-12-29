@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -72,7 +71,10 @@ public sealed class GameData
     /// Throws with every problem found, not just the first.
     /// </summary>
     /// <param name="rules">Item rules besides the built-in ones, whose handlers the caller registers.</param>
-    public static GameData Load(string path, IReadOnlyList<RuleDef>? rules = null)
+    public static GameData Load(string path, IReadOnlyList<RuleDef>? rules = null) =>
+        Load(new FileContentSource(path), rules);
+
+    public static GameData Load(IContentSource source, IReadOnlyList<RuleDef>? rules = null)
     {
         var errors = new List<DataError>();
         var read = new HashSet<string>(StringComparer.Ordinal);
@@ -80,7 +82,7 @@ public sealed class GameData
         BalanceTable Table(params string[] files)
         {
             read.UnionWith(files);
-            return new BalanceTable(path, files, errors);
+            return new BalanceTable(source, files, errors);
         }
 
         T? Parse<T>(
@@ -103,20 +105,20 @@ public sealed class GameData
         {
             try
             {
-                return JsonNode.Parse(File.ReadAllText(Path.Combine(path, Definitions, relative)));
+                return JsonNode.Parse(source.Read(Definitions + "/" + relative).Text);
             }
-            catch (Exception e) when (e is IOException || e is JsonException || e is UnauthorizedAccessException)
+            catch (Exception e) when (e is ContentUnreadableException || e is JsonException)
             {
-                errors.Add(new DataError(Path.GetFileName(relative), "", "", e.Message));
+                errors.Add(new DataError(NameOf(relative), "", "", e.Message));
                 return null;
             }
         }
 
-        var skillTables = CsvFiles(path, Balance + "/character")
-            .Where(f => !CharacterTables.Contains(Path.GetFileName(f)))
+        var skillTables = CsvFiles(source, Balance + "/character")
+            .Where(f => !CharacterTables.Contains(NameOf(f)))
             .ToArray();
         var skills = Parse(
-            "skills.json", SkillParser.ParseSkills, Table(skillTables), () => ReadSkills(path, errors));
+            "skills.json", SkillParser.ParseSkills, Table(skillTables), () => ReadSkills(source, errors));
         var enemies = Parse(
             "enemies.json", EnemyParser.ParseEnemies, Table("balance/stages/enemies.csv"),
             () => Json("stages/enemies.json"));
@@ -165,11 +167,10 @@ public sealed class GameData
         var events = Shared("events.json", TagParser.ParseEvents);
 
         // Items are read after the skills are settled; their numbers are claimed here.
-        var hasItems = Directory.Exists(Path.Combine(path, Definitions, "items"))
-            && Directory.GetFiles(Path.Combine(path, Definitions, "items"), "*.json").Length > 0;
-        var itemTables = Table(CsvFiles(path, Balance + "/items"));
+        var hasItems = Own(source, Definitions + "/items", ".json").Count > 0;
+        var itemTables = Table(CsvFiles(source, Balance + "/items"));
 
-        foreach (var stray in CsvFiles(path, Balance).Where(f => !read.Contains(f)))
+        foreach (var stray in CsvFiles(source, Balance).Where(f => !read.Contains(f)))
         {
             errors.Add(new DataError(stray, "", "", "nothing reads this balance file"));
         }
@@ -211,7 +212,7 @@ public sealed class GameData
         if (hasItems)
         {
             (items, itemSkills) = ReadItems(
-                path, itemTables, skills, weapons!, rules == null ? ItemRules.Known : ItemRules.Known.Concat(rules).ToList(),
+                source, itemTables, skills, weapons!, rules == null ? ItemRules.Known : ItemRules.Known.Concat(rules).ToList(),
                 errors, typed => Typed(typed.Tags, typed.Category, typed.Effects, tags!));
             Validator.ValidateItems(items, itemSkills, skills, tags!, events!, errors);
             if (errors.Count > 0)
@@ -226,23 +227,22 @@ public sealed class GameData
 
     // The files of definitions/items, each one a part of one object.
     private static (ItemCatalog, IReadOnlyList<SkillDef>) ReadItems(
-        string path, BalanceTable table, IReadOnlyList<SkillDef> skills, IReadOnlyList<WeaponDef> weapons,
+        IContentSource source, BalanceTable table, IReadOnlyList<SkillDef> skills, IReadOnlyList<WeaponDef> weapons,
         IReadOnlyList<RuleDef> rules, List<DataError> errors, Func<SkillDef, IReadOnlyList<string>> typed)
     {
-        var directory = Path.Combine(path, Definitions, "items");
         JsonNode Part(string name, Func<JsonNode> missing)
         {
-            var file = Path.Combine(directory, name);
-            if (!File.Exists(file))
+            var key = Definitions + "/items/" + name;
+            if (!source.Has(key))
             {
                 return missing();
             }
 
             try
             {
-                return JsonNode.Parse(File.ReadAllText(file)) ?? missing();
+                return JsonNode.Parse(source.Read(key).Text) ?? missing();
             }
-            catch (Exception e) when (e is IOException || e is JsonException || e is UnauthorizedAccessException)
+            catch (Exception e) when (e is ContentUnreadableException || e is JsonException)
             {
                 errors.Add(new DataError(name, "", "", e.Message));
                 return missing();
@@ -346,28 +346,35 @@ public sealed class GameData
         _ => false,
     });
 
-    private static string[] CsvFiles(string root, string directory)
-    {
-        var full = Path.Combine(root, directory);
-        return Directory.Exists(full)
-            ? Directory.GetFiles(full, "*.csv", SearchOption.AllDirectories)
-                .Select(f => directory + f.Substring(full.Length).Replace('\\', '/'))
-                .OrderBy(f => f, StringComparer.Ordinal)
-                .ToArray()
-            : Array.Empty<string>();
-    }
+    private static string[] CsvFiles(IContentSource source, string under) =>
+        source.Keys(under).Where(k => k.EndsWith(".csv", StringComparison.OrdinalIgnoreCase)).ToArray();
+
+    // The documents directly under a key, not those further down.
+    private static IReadOnlyList<string> Own(IContentSource source, string under, string extension) =>
+        source.Keys(under)
+            .Where(k => k.IndexOf('/', under.Length + 1) < 0 && k.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+    private static string NameOf(string key) => key.Substring(key.LastIndexOf('/') + 1);
 
     // One file per class. "order" puts the skills back in one list; it is not part of a skill.
-    private static JsonNode? ReadSkills(string root, List<DataError> errors)
+    private static JsonNode? ReadSkills(IContentSource source, List<DataError> errors)
     {
-        var directory = Path.Combine(root, Definitions, "character", "skills");
+        const string under = Definitions + "/character/skills";
         var found = new List<(int Order, string Id, JsonNode Skill)>();
         try
         {
-            foreach (var file in Directory.GetFiles(directory, "*.json").OrderBy(f => f, StringComparer.Ordinal))
+            var documents = Own(source, under, ".json");
+            if (documents.Count == 0)
             {
-                var name = Path.GetFileName(file);
-                if (!(JsonNode.Parse(File.ReadAllText(file)) is JsonArray list))
+                errors.Add(new DataError("skills.json", "", "", $"there is nothing under {under}"));
+                return null;
+            }
+
+            foreach (var key in documents)
+            {
+                var name = NameOf(key);
+                if (!(JsonNode.Parse(source.Read(key).Text) is JsonArray list))
                 {
                     errors.Add(new DataError(name, "", "", "must be a list of skills"));
                     continue;
@@ -397,7 +404,7 @@ public sealed class GameData
                 }
             }
         }
-        catch (Exception e) when (e is IOException || e is JsonException || e is UnauthorizedAccessException)
+        catch (Exception e) when (e is ContentUnreadableException || e is JsonException)
         {
             errors.Add(new DataError("skills.json", "", "", e.Message));
             return null;

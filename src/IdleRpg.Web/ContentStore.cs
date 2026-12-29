@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using IdleRpg.Core;
 using IdleRpg.Data;
 
@@ -17,18 +16,26 @@ public sealed record SaveResult(SaveStatus Status, string Revision = "", string 
 }
 
 /// <summary>
-/// The content folder. Read from disk every time, so a save or a pull is seen at once. A save names
-/// the revision it started from and is refused when the file is no longer that.
+/// The game master's content. Read anew every time, so a save or a pull is seen at once. A save names
+/// the revision it started from and is refused when the content is no longer that.
 /// </summary>
 public sealed class ContentStore
 {
-    private readonly string _directory;
+    private readonly IContentStore _store;
+    private readonly string _under;
     private readonly ContentValidator _validator;
     private readonly object _writing = new();
 
     public ContentStore(string directory, GameData data)
+        : this(new FileContentStore(directory), "", data)
     {
-        _directory = Path.GetFullPath(directory);
+    }
+
+    /// <param name="under">Where the content lies in the store, "" or ending in "/".</param>
+    public ContentStore(IContentStore store, string under, GameData data)
+    {
+        _store = store;
+        _under = under;
         _validator = new ContentValidator(data.Enemies, data.Combat.Board, data.Stage.MaxEnemiesOnBoard);
     }
 
@@ -36,7 +43,7 @@ public sealed class ContentStore
 
     public ContentSnapshot Read()
     {
-        var (content, broken) = StageContentFiles.Load(_directory);
+        var (content, broken) = StageContentFiles.Load(_store, _under);
         var revisions = new Dictionary<string, string>();
         foreach (var file in content.Encounters.Select(e => EncounterFile(e.Id))
             .Concat(content.Campaigns.Select(c => CampaignFile(c.Id)))
@@ -141,28 +148,17 @@ public sealed class ContentStore
         new(SaveStatus.Invalid, Message: string.Join("; ", errors.Select(e => e.ToString())));
 
     // "" is the revision of a file that is not there.
-    private string Revision(string file)
-    {
-        var path = Path.Combine(_directory, file);
-        return File.Exists(path) ? Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path))) : "";
-    }
+    private string Revision(string file) => _store.Revision(_under + file);
 
     private SaveResult Write(string file, string text, string revision)
     {
         lock (_writing)
         {
-            var now = Revision(file);
-            if (now != revision)
-            {
-                return new SaveResult(SaveStatus.Conflict, now, "ไฟล์ถูกแก้จากที่อื่นหลังเปิดหน้านี้");
-            }
-
-            var path = Path.Combine(_directory, file);
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            var temporary = path + ".tmp";
-            File.WriteAllText(temporary, text);
-            File.Move(temporary, path, overwrite: true);
-            return new SaveResult(SaveStatus.Saved, Revision(file));
+            var commit = _store.Apply(new[] { new ContentChange(_under + file, text, revision) });
+            var now = commit.Revisions[_under + file];
+            return commit.Saved
+                ? new SaveResult(SaveStatus.Saved, now)
+                : new SaveResult(SaveStatus.Conflict, now, "ไฟล์ถูกแก้จากที่อื่นหลังเปิดหน้านี้");
         }
     }
 
@@ -170,14 +166,10 @@ public sealed class ContentStore
     {
         lock (_writing)
         {
-            var now = Revision(file);
-            if (now != revision || now.Length == 0)
-            {
-                return new SaveResult(SaveStatus.Conflict, now, "ไฟล์ถูกแก้หรือลบจากที่อื่นแล้ว");
-            }
-
-            File.Delete(Path.Combine(_directory, file));
-            return new SaveResult(SaveStatus.Saved);
+            var commit = _store.Apply(new[] { new ContentChange(_under + file, null, revision) });
+            return commit.Saved
+                ? new SaveResult(SaveStatus.Saved)
+                : new SaveResult(SaveStatus.Conflict, commit.Revisions[_under + file], "ไฟล์ถูกแก้หรือลบจากที่อื่นแล้ว");
         }
     }
 }

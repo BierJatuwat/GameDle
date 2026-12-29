@@ -20,11 +20,12 @@ var port = builder.Configuration.GetValue("port", 5228);
 builder.WebHost.ConfigureKestrel(options => options.ListenLocalhost(port));
 
 var dataPath = Path.Combine(AppContext.BaseDirectory, "data");
-var data = GameData.Load(dataPath);
+var content = new FileContentSource(dataPath);
+var data = GameData.Load(content);
 var battles = new BattleService(
     data,
-    BuildFile.Load(Path.Combine(dataPath, "definitions", "character", "builds", "test-builds.json"))
-        .Concat(BuildFile.Load(Path.Combine(dataPath, "definitions", "character", "builds", "companion-builds.json")))
+    BuildFile.Load(content, "definitions/character/builds/test-builds.json")
+        .Concat(BuildFile.Load(content, "definitions/character/builds/companion-builds.json"))
         .ToList());
 var store = new ContentStore(contentPath ?? Path.Combine(dataPath, "content", "stages"), data);
 var master = new GmService(data, battles, store);
