@@ -31,7 +31,7 @@ internal sealed partial class Battle
 
         var filter = modifier.Filter is { } written ? _config.Tags.Compile(written) : (TagFilter?)null;
         unit.Holds ??= when => _conditions.CasterAllows(unit, when, _units);
-        unit.Conditional.Add(new ConditionalModifier(modifier.Stat, value, filter, modifier.While));
+        unit.Conditional.Add(new ConditionalModifier(modifier.Stat, value, filter, modifier.While, sourceId));
         _events.Add(new ModifierApplyEvent(_now, unit.Id, unit.Id, sourceId, modifier.Stat, value, 0));
     }
 

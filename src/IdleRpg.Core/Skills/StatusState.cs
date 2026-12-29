@@ -20,7 +20,8 @@ internal sealed record ActiveModifier(string Stat, int ValueBp, int ExpiresAt, i
     public bool Permanent => ExpiresAt == Never;
 }
 
-internal sealed record ConditionalModifier(string Stat, int ValueBp, TagFilter? Filter, SkillConditions? While);
+internal sealed record ConditionalModifier(
+    string Stat, int ValueBp, TagFilter? Filter, SkillConditions? While, string SourceId);
 
 /// <summary>Damage or healing delivered in equal beats; the last beat carries the remainder.</summary>
 internal sealed class ActiveOverTime

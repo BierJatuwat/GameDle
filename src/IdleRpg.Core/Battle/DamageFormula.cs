@@ -24,18 +24,38 @@ public static class DamageFormula
         bool crit,
         int critDamageBp,
         int varianceBp,
+        int defense) =>
+        Explain(config, atk, skillBp, damageDealtBp, damageTakenBp, crit, critDamageBp, varianceBp, defense).Result;
+
+    /// <summary>The same sum as <see cref="Damage"/>, with what it came to after each step.</summary>
+    public static DamageSteps Explain(
+        CombatConfig config,
+        int atk,
+        int skillBp,
+        int damageDealtBp,
+        int damageTakenBp,
+        bool crit,
+        int critDamageBp,
+        int varianceBp,
         int defense)
     {
-        var d = Bp.Mul(atk, skillBp);
-        d = Bp.Mul(d, Bp.One + Math.Max(config.DamageModifierMinBp, damageDealtBp));
-        d = Bp.Mul(d, Bp.One + Math.Max(config.DamageModifierMinBp, damageTakenBp));
-        if (crit)
-        {
-            d = Bp.Mul(d, critDamageBp);
-        }
-
-        d = Bp.Mul(d, varianceBp);
-        d = checked(d * config.ArmorConstant) / (config.ArmorConstant + Math.Max(0, defense));
-        return (int)Math.Max(1, Math.Min(int.MaxValue, d));
+        var dealt = Math.Max(config.DamageModifierMinBp, damageDealtBp);
+        var taken = Math.Max(config.DamageModifierMinBp, damageTakenBp);
+        var armor = Math.Max(0, defense);
+        var skill = Bp.Mul(atk, skillBp);
+        var afterDealt = Bp.Mul(skill, Bp.One + dealt);
+        var afterTaken = Bp.Mul(afterDealt, Bp.One + taken);
+        var afterCrit = crit ? Bp.Mul(afterTaken, critDamageBp) : afterTaken;
+        var rolled = Bp.Mul(afterCrit, varianceBp);
+        var reduced = checked(rolled * config.ArmorConstant) / (config.ArmorConstant + armor);
+        return new DamageSteps(
+            atk, skillBp, skill, dealt, afterDealt, taken, afterTaken, crit, critDamageBp, afterCrit, varianceBp,
+            rolled, armor, config.ArmorConstant, (int)Math.Max(1, Math.Min(int.MaxValue, reduced)));
     }
 }
+
+/// <summary>One damage sum, step by step. Each number after a bp is what stands after applying it.</summary>
+public readonly record struct DamageSteps(
+    int Atk, int SkillBp, long AfterSkill, int DealtBp, long AfterDealt, int TakenBp, long AfterTaken, bool Crit,
+    int CritDamageBp, long AfterCrit, int VarianceBp, long AfterVariance, int Defense, int ArmorConstant,
+    int Result);
