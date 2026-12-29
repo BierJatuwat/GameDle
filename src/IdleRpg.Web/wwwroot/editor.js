@@ -402,6 +402,8 @@ let rollSeed = 1;
 // The formula panel lives on while the items tab is drawn again around it.
 let formula;
 let formulaSlot = null;
+// For each slot, a piece kept to compare what is worn now with; none compares with an empty slot.
+const kept = {};
 
 /** The build without the piece in the chosen slot, and then with it: what that piece is worth. */
 function formulaView() {
@@ -410,7 +412,7 @@ function formulaView() {
     formula = { panel: formulaPanel(root), root, pick: el('select', { ariaLabel: 'ช่องที่เทียบ' }) };
     formula.pick.addEventListener('change', () => { formulaSlot = formula.pick.value; showFormula(); });
     formula.node = el('div', { className: 'compare-slot' },
-      el('label', {}, span('', 'ดูว่าชิ้นในช่องนี้ให้อะไร (ไม่ใส่ → ใส่) '), formula.pick), root);
+      el('label', {}, span('', 'ช่องที่เทียบ '), formula.pick), formula.against = el('p', { className: 'muted' }), root);
   }
   showFormula();
   return formula.node;
@@ -424,7 +426,13 @@ function showFormula() {
     : [option('', 'ยังไม่ได้ใส่อะไร', true)]));
   const equipment = { ...(build.equipment ?? {}) };
   const piece = equipment[formulaSlot];
-  delete equipment[formulaSlot];
+  const old = kept[formulaSlot];
+  if (old) equipment[formulaSlot] = old;
+  else delete equipment[formulaSlot];
+  formula.against.replaceChildren(old
+    ? el('span', {}, `เทียบ: ${itemOf(old.item)?.name ?? old.item} ที่เก็บไว้ → ชิ้นที่ใส่อยู่ `,
+      button('เทียบกับช่องว่างแทน', () => { delete kept[formulaSlot]; showFormula(); }, { className: 'mini' }))
+    : 'เทียบ: ช่องว่าง → ชิ้นที่ใส่อยู่');
   formula.panel.show(piece
     ? { build: { ...build, equipment }, position: formulaSlot, piece }
     : { build });
@@ -454,13 +462,79 @@ async function roll(key, itemId, tier) {
   }
 }
 
-// The roll position is what a piece stores; the text beside it is what that position is worth now.
-function positionInput(value, label, apply) {
-  const input = el('input', {
-    type: 'number', min: 0, max: 9999, value, ariaLabel: `ตำแหน่งสุ่มของ ${label}`, title: 'ตำแหน่งสุ่ม 0–9999',
-    onchange: () => change(() => apply(Math.min(9999, Math.max(0, Math.round(Number(input.value) || 0))))),
+// The values each item can have, asked once.
+const choices = new Map();
+function choicesOf(id) {
+  if (!choices.has(id)) {
+    choices.set(id, null);
+    json(`/api/items/values?item=${encodeURIComponent(id)}`)
+      .then((all) => { choices.set(id, all); render(); })
+      .catch((error) => { choices.delete(id); $('error').textContent = error.message; });
+  }
+  return choices.get(id);
+}
+
+// The listed value a roll position gives: the last one that starts at or below it.
+const at = (values, position) => values.reduce((found, v, i) => (v.position <= position ? i : found), 0);
+const nearest = (values, number) => values.reduce((best, v, i) => (Math.abs(v.number - number) < Math.abs(values[best].number - number) ? i : best), 0);
+
+/** A value of a line, typed or slid. Only values the piece can roll; what is stored is their position. */
+function valueInput(values, position, label, apply) {
+  const index = at(values, position);
+  const set = (i) => change(() => apply(values[i].position));
+  const slide = el('input', { type: 'range', min: 0, max: values.length - 1, value: index, ariaLabel: `เลื่อนค่า ${label}`, disabled: values.length < 2 });
+  slide.addEventListener('change', () => set(Number(slide.value)));
+  const typed = el('input', {
+    type: 'number', step: 'any', value: values[index].number, ariaLabel: `ค่าของ ${label}`,
+    min: Math.min(values[0].number, values.at(-1).number), max: Math.max(values[0].number, values.at(-1).number),
   });
-  return input;
+  typed.addEventListener('change', () => set(nearest(values, Number(typed.value))));
+  return el('span', { className: 'value-input' }, slide, typed);
+}
+
+function everyValue(key, all, pick) {
+  return change(() => {
+    const piece = build.equipment[key];
+    piece.base = all.base.map(pick);
+    piece.rows = piece.rows.map((r) => ({ row: r.row, position: pick(all.rows.find((x) => x.id === r.row).values) }));
+  });
+}
+
+// Rows are added at their lowest and taken from the end, so the number of rows is always the tier.
+function setTier(key, all, tier) {
+  return change(() => {
+    const piece = build.equipment[key];
+    piece.tier = tier;
+    piece.rows = piece.rows.slice(0, tier);
+    for (const row of all.rows) {
+      if (piece.rows.length >= tier) break;
+      if (!piece.rows.some((r) => r.row === row.id)) piece.rows.push({ row: row.id, position: 0 });
+    }
+  });
+}
+
+function valueLines(position, worn, all) {
+  const key = position.key;
+  const lines = [];
+  all.base.forEach((values, i) => lines.push(el('div', { className: 'effect base' },
+    span('', values[at(values, worn.base[i])].text),
+    valueInput(values, worn.base[i], values[0].text, (p) => { build.equipment[key].base[i] = p; }))));
+  worn.rows.forEach((roll, i) => {
+    const row = all.rows.find((r) => r.id === roll.row);
+    if (!row) return;
+    const text = row.values[at(row.values, roll.position)].text;
+    let name = span('', text);
+    if (all.rolled) {
+      const taken = worn.rows.map((r) => r.row);
+      name = select(all.rows.map((r) => r.id).filter((id) => id === row.id || !taken.includes(id)), row.id,
+        (id) => change(() => { build.equipment[key].rows[i] = { row: id, position: roll.position }; }),
+        (id) => (id === row.id ? text : all.rows.find((r) => r.id === id).range));
+      name.ariaLabel = `แถวที่ ${i + 1}`;
+    }
+    lines.push(el('div', { className: `effect ${row.group}` }, name,
+      valueInput(row.values, roll.position, text, (p) => { build.equipment[key].rows[i].position = p; })));
+  });
+  return lines;
 }
 
 function pieceCard(position) {
@@ -485,24 +559,24 @@ function pieceCard(position) {
     if (item.weapon) card.append(el('p', { className: 'muted', textContent: item.weapon }));
     if (item.requires.length) card.append(el('p', { className: 'muted', textContent: `ต้องลง ${item.requires.join(', ')}` }));
   }
-  const line = (kind, text, input) => el('div', { className: `effect ${kind}` }, span('', text), input);
-  if (shown) {
-    shown.base.forEach((b, i) => card.append(line('base', b.text,
-      positionInput(b.position, b.text, (v) => { build.equipment[position.key].base[i] = v; }))));
-    shown.rows.forEach((r, i) => card.append(line(r.group, r.text,
-      positionInput(r.position, r.text, (v) => { build.equipment[position.key].rows[i].position = v; }))));
-    shown.powers.forEach((text) => card.append(line('power', text)));
-  }
+  const all = item && choicesOf(item.id);
+  if (all) card.append(...valueLines(position, worn, all));
+  if (shown) shown.powers.forEach((text) => card.append(el('div', { className: 'effect power' }, span('', text))));
   if (item) {
     card.append(el('details', {}, el('summary', { textContent: `แถวที่ออกได้ (${item.possible.length})` }),
       ...item.possible.map((r) => el('p', { className: `muted ${r.group}`, textContent: `${r.group === 'rare' ? '★ ' : ''}${r.text}` }))));
     const actions = el('div', { className: 'actions' }, button('สุ่มใหม่', () => roll(position.key, item.id), { className: 'mini' }));
-    if (item.rolled) {
-      const tier = select(['', ...data.equipment.tiers.map(String)], '', (v) => { if (v) roll(position.key, item.id, v); },
-        (v) => (v ? `${v} แถว` : 'สุ่มที่ระดับ…'));
-      tier.ariaLabel = `สุ่ม ${item.name} ที่ระดับ`;
+    if (all) {
+      actions.append(
+        button('สูงสุดทุกแถว', () => everyValue(position.key, all, (v) => v.at(-1).position), { className: 'mini' }),
+        button('ต่ำสุดทุกแถว', () => everyValue(position.key, all, (v) => v[0].position), { className: 'mini' }));
+    }
+    if (item.rolled && all) {
+      const tier = select(all.tiers.map(String), String(worn.tier), (v) => setTier(position.key, all, Number(v)), (v) => `${v} แถว`);
+      tier.ariaLabel = `จำนวนแถวของ ${item.name}`;
       actions.append(tier);
     }
+    actions.append(button('ใช้ชิ้นนี้เป็นตัวเทียบ', () => { kept[position.key] = structuredClone(worn); formulaSlot = position.key; showFormula(); }, { className: 'mini' }));
     card.append(actions);
   }
   return card;

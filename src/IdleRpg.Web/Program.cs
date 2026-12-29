@@ -35,6 +35,7 @@ var master = new GmService(data, battles, store);
 var demo = new SkillDemo(data, battles);
 var itemDemo = new ItemDemo(data, battles);
 var preview = new ItemPreview(data, content);
+var choices = new ItemChoices(data);
 builder.Services.AddSingleton(battles);
 
 builder.Services.AddSingleton(services => services.GetRequiredService<BattleService>().Editor);
@@ -125,6 +126,10 @@ app.MapGet("/api/item-demo/{id}", (string id) =>
         : Results.BadRequest(new { error = problem }));
 
 app.MapGet("/api/items", (BattleService battles) => battles.Items.All());
+
+// Every value each line of an item can have, so that the page asks for values and not rolls.
+app.MapGet("/api/items/values", (string item) =>
+    choices.Of(item) is { } report ? Results.Ok(report) : Results.BadRequest(new { error = "no such item" }));
 
 // What an item would change, for the formula panel. It only reads.
 app.MapPost("/api/items/preview", (ItemPreviewRequest request) =>
