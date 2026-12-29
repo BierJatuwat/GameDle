@@ -47,6 +47,7 @@ public sealed class Editor
     /// <summary>Class names are sent as the build JSON spells them.</summary>
     public IResult Data() => Results.Json(new
     {
+        buildFormat = BuildFormat.Current,
         classes = Enum.GetNames<ClassId>(),
         maxClassLevel = _data.Combat.Progression.MaxClassLevel,
         maxJobLevel = _data.Combat.Progression.JobLevelsPerClassLevel,

@@ -23,7 +23,7 @@ public static class BuildJson
         CharacterBuild? build = null;
         try
         {
-            using var document = JsonDocument.Parse(json);
+            using var document = JsonDocument.Parse(BuildFormat.ToCurrent(json, File));
             var root = JsonObject.From(new JsonContext(File, errors), document.RootElement, "", "");
             if (root != null)
             {
@@ -50,6 +50,7 @@ public static class BuildJson
         using (var json = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
         {
             json.WriteStartObject();
+            json.WriteNumber("formatVersion", BuildFormat.Current);
             json.WriteString("name", build.Name);
             var unknown = 0;
             Strings(json, "classHistory", build.ClassLevels.Select(c =>
@@ -316,6 +317,7 @@ public static class BuildJson
 
     private static CharacterBuild Parse(JsonObject o)
     {
+        o.OptionalInt("formatVersion", BuildFormat.Current);
         var unknown = new List<string>();
         ClassId Class(string name)
         {

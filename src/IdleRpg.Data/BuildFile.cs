@@ -30,15 +30,21 @@ public static class BuildFile
     /// <summary>Loads a list of builds; throws with every problem found.</summary>
     public static IReadOnlyList<NamedBuild> Load(string path)
     {
+        var full = Path.GetFullPath(path);
+        return Load(new FileContentSource(Path.GetDirectoryName(full)!), Path.GetFileName(full));
+    }
+
+    public static IReadOnlyList<NamedBuild> Load(IContentSource source, string key)
+    {
         var errors = new List<DataError>();
-        var file = Path.GetFileName(path);
+        var file = key.Substring(key.LastIndexOf('/') + 1);
         var builds = new List<NamedBuild>();
         try
         {
-            using var document = JsonDocument.Parse(File.ReadAllText(path));
+            using var document = JsonDocument.Parse(BuildFormat.ToCurrent(source.Read(key).Text, file));
             builds = JsonObject.RootList(new JsonContext(file, errors), document.RootElement, Parse);
         }
-        catch (Exception e) when (e is IOException || e is JsonException || e is UnauthorizedAccessException)
+        catch (Exception e) when (e is ContentUnreadableException || e is JsonException)
         {
             errors.Add(new DataError(file, "", "", e.Message));
         }
@@ -58,6 +64,7 @@ public static class BuildFile
 
     private static NamedBuild Parse(JsonObject o)
     {
+        o.OptionalInt("formatVersion", BuildFormat.Current);
         var id = o.String("id");
         var build = new CharacterBuild(
             id,

@@ -16,6 +16,9 @@ public sealed record BattleResponse(
     /// <summary>The character's weapon id, null for its class's own.</summary>
     public string? Weapon { get; init; }
 
+    /// <summary>The version of the game data it was fought with. It is not part of the event log.</summary>
+    public string ContentVersion { get; init; } = "";
+
     /// <summary>The names the build's skills go by with its weapon, where they differ.</summary>
     public IReadOnlyDictionary<string, string> FormNames { get; init; } = new Dictionary<string, string>();
 
@@ -43,6 +46,9 @@ public sealed class BattleService
     }
 
     public IReadOnlyList<NamedBuild> Builds { get; }
+
+    /// <summary>Of the data the game loaded; see IdleRpg.Data.ContentVersion.</summary>
+    public string ContentVersion { get; init; } = "";
 
     public Editor Editor => new(_data);
 
@@ -174,6 +180,7 @@ public sealed class BattleService
             result.DurationMs, _data.Combat.Board,
             result.Events.Select(e => EventJson.Write(e, _data.Combat.Tags)).ToList(), BattleSummary.From(result))
         {
+            ContentVersion = ContentVersion,
             Weapon = builds.Count > 0 ? builds[0].Weapon : null,
             FormNames = builds.SelectMany(FormNames).DistinctBy(p => p.Key).ToDictionary(p => p.Key, p => p.Value),
             Counters = builds.SelectMany(b => b.Loadout.Select(l => l.SkillId)).Distinct()

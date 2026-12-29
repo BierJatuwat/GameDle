@@ -14,6 +14,7 @@ const string Help = """
       enemies [--out <file>] [--study-builds N] [--fights N] [--seed N] [--threads N]
       compare --before <balance.json> --after <balance.json> [--out <file>]
       snapshot [--out <file>]
+      ids [--data <dir>]
 
     run prints a table, or csv/json with --out. Defaults: stage 1, 100 fights, seed 1,
     one thread per processor. Results do not depend on the thread count.
@@ -23,6 +24,7 @@ const string Help = """
     random builds stats on one to three of them; the default, none, compares with older reports.
     enemies measures only the presets with counted enemies and the control skills, as markdown.
     compare shows what changed between two balance.json files.
+    ids adds the new ids of the data to ids.lock (default folder: data).
     snapshot prints a hash of the event log of a fixed set of fights, to prove behaviour did not change.
     """;
 
@@ -43,6 +45,7 @@ try
         "enemies" => new[] { "--out", "--study-builds", "--fights", "--seed", "--threads" },
         "compare" => new[] { "--before", "--after", "--out" },
         "snapshot" => new[] { "--out" },
+        "ids" => new[] { "--data" },
         _ => throw new ArgumentException($"Unknown command '{command}'."),
     };
 
@@ -86,6 +89,21 @@ try
         }
 
         return 0;
+    }
+
+    if (command == "ids")
+    {
+        var store = new FileContentStore(options.GetValueOrDefault("--data", "data"));
+        var text = StableIds.Lock(store);
+        store.Apply(new[] { new ContentChange(StableIds.LockKey, text, store.Revision(StableIds.LockKey)) });
+        Console.WriteLine($"{StableIds.LockKey} holds {text.Count(c => c == '\n')} ids.");
+        var problems = StableIds.Check(store);
+        foreach (var problem in problems)
+        {
+            Console.Error.WriteLine(problem);
+        }
+
+        return problems.Count == 0 ? 0 : 1;
     }
 
     var dataPath = Path.Combine(AppContext.BaseDirectory, "data");

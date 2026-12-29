@@ -109,8 +109,11 @@ function head(item, ...more) {
 }
 
 async function choose(item) {
-  const build = stored() ?? {};
+  const before = stored();
+  const build = before ?? {};
   try {
+    // A stored build this game cannot read is not written over.
+    if (before) await json('/api/items/wearable', { method: 'POST', body: JSON.stringify(before) });
     const piece = await json(`/api/editor/roll?item=${encodeURIComponent(item.id)}&seed=${Date.now() % 1000000000}`);
     build.equipment = { ...(build.equipment ?? {}), [pick]: piece };
     localStorage.setItem(STORE, JSON.stringify(build));

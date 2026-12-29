@@ -33,9 +33,8 @@ internal sealed class BalanceTable
 
     private readonly List<DataError> _errors;
 
-    /// <param name="root">The data directory.</param>
-    /// <param name="files">CSV paths relative to root, with forward slashes.</param>
-    public BalanceTable(string root, IEnumerable<string> files, List<DataError> errors)
+    /// <param name="files">The keys of the CSV documents.</param>
+    public BalanceTable(IContentSource source, IEnumerable<string> files, List<DataError> errors)
     {
         _errors = errors;
         var seen = new HashSet<(string, string)>();
@@ -44,9 +43,9 @@ internal sealed class BalanceTable
             string[] lines;
             try
             {
-                lines = File.ReadAllLines(Path.Combine(root, file));
+                lines = Lines(source.Read(file).Text);
             }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            catch (ContentUnreadableException e)
             {
                 errors.Add(new DataError(file, "", "", e.Message));
                 continue;
@@ -93,6 +92,18 @@ internal sealed class BalanceTable
                 Add(file, (id, param, true), parts[3]);
             }
         }
+    }
+
+    private static string[] Lines(string text)
+    {
+        var lines = new List<string>();
+        using var reader = new StringReader(text);
+        while (reader.ReadLine() is { } line)
+        {
+            lines.Add(line);
+        }
+
+        return lines.ToArray();
     }
 
     /// <summary>A copy of the definition with every reference replaced by its number.</summary>
