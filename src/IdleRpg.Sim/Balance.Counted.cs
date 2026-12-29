@@ -29,10 +29,18 @@ public sealed partial class Balance
     private IReadOnlyList<string> CountedPresets =>
         _data.Stage.Presets.Where(p => p.Composition.Any(c => c.Count > 0)).Select(p => p.Id).ToList();
 
-    public IEnumerable<StudyRow> CountedStudies(BalanceOptions options) =>
-        CountedPresets.Count == 0
-            ? Enumerable.Empty<StudyRow>()
-            : ByClassAndPreset(options).Concat(CountedStats(options)).Concat(Controls(options));
+    public IEnumerable<StudyRow> CountedStudies(BalanceOptions options)
+    {
+        if (CountedPresets.Count == 0)
+        {
+            return Enumerable.Empty<StudyRow>();
+        }
+
+        options = options with { Queue = Work(options) };
+        // Each of the three queues all its work before the first row is waited for.
+        var parts = new[] { ByClassAndPreset(options), CountedStats(options), Controls(options) };
+        return parts.SelectMany(part => part.Select(row => row()));
+    }
 
     private List<CharacterBuild> PureBuilds(BalanceOptions options, int level, int classIndex)
     {
@@ -44,8 +52,16 @@ public sealed partial class Balance
         }).ToList();
     }
 
-    private IEnumerable<StudyRow> ByClassAndPreset(BalanceOptions options)
+    // A row that waits, when asked for, for the work already queued for it.
+    private static Func<StudyRow> Row(Task<int[][]> stages, string study, string group, int preset) => () =>
     {
+        var found = stages.GetAwaiter().GetResult();
+        return new StudyRow(study, group, found.Length, Mean(found.Select(s => s[preset])));
+    };
+
+    private List<Func<StudyRow>> ByClassAndPreset(BalanceOptions options)
+    {
+        var rows = new List<Func<StudyRow>>();
         var presets = CountedPresets.Prepend(Reference).ToList();
         foreach (var level in CountedLevels)
         {
@@ -54,17 +70,18 @@ public sealed partial class Balance
                 var stages = Stages(options, PureBuilds(options, level, c), presets);
                 for (var p = 0; p < presets.Count; p++)
                 {
-                    yield return new StudyRow(
-                        $"{CountedStudy}-L{level}", $"{BuildGenerator.Classes[c]}:{presets[p]}", stages.Length,
-                        Mean(stages.Select(s => s[p])));
+                    rows.Add(Row(stages, $"{CountedStudy}-L{level}", $"{BuildGenerator.Classes[c]}:{presets[p]}", p));
                 }
             }
         }
+
+        return rows;
     }
 
     // Every point in one stat, on each counted preset.
-    private IEnumerable<StudyRow> CountedStats(BalanceOptions options)
+    private List<Func<StudyRow>> CountedStats(BalanceOptions options)
     {
+        var rows = new List<Func<StudyRow>>();
         const int level = 10;
         var presets = CountedPresets;
         for (var c = 0; c < BuildGenerator.Classes.Count; c++)
@@ -79,15 +96,17 @@ public sealed partial class Balance
                 for (var p = 0; p < presets.Count; p++)
                 {
                     var group = $"{BuildGenerator.Classes[c]}:{presets[p]}:{stat?.ToString().ToLowerInvariant() ?? NoStat}";
-                    yield return new StudyRow(
-                        $"{CountedStatStudy}-L{level}", group, stages.Length, Mean(stages.Select(s => s[p])));
+                    rows.Add(Row(stages, $"{CountedStatStudy}-L{level}", group, p));
                 }
             }
         }
+
+        return rows;
     }
 
-    private IEnumerable<StudyRow> Controls(BalanceOptions options)
+    private List<Func<StudyRow>> Controls(BalanceOptions options)
     {
+        var rows = new List<Func<StudyRow>>();
         var known = _data.Stage.Presets.Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
         var presets = ControlReference.Where(known.Contains).Concat(CountedPresets).ToList();
         for (var s = 0; s < ControlSkills.Count; s++)
@@ -130,22 +149,20 @@ public sealed partial class Balance
                 var stages = Stages(options, builds, presets);
                 for (var p = 0; p < presets.Count; p++)
                 {
-                    yield return new StudyRow(
-                        ControlStudy, $"{skill}:{presets[p]}:{mode}", stages.Length, Mean(stages.Select(x => x[p])));
+                    rows.Add(Row(stages, ControlStudy, $"{skill}:{presets[p]}:{mode}", p));
                 }
             }
         }
+
+        return rows;
     }
 
     // The highest stage of every build on every preset asked for.
-    private int[][] Stages(BalanceOptions options, IReadOnlyList<CharacterBuild> builds, IReadOnlyList<string> presets)
-    {
-        var stages = new int[builds.Count][];
-        Parallel.For(0, builds.Count, new ParallelOptions { MaxDegreeOfParallelism = options.Threads }, i =>
+    private Task<int[][]> Stages(
+        BalanceOptions options, IReadOnlyList<CharacterBuild> builds, IReadOnlyList<string> presets) =>
+        Work(options).Add(builds.Count, i =>
         {
             var party = _units.CreateParty(builds[i], builds[i].StartCell!.Value);
-            stages[i] = presets.Select(p => MaxStage(options, party, p)).ToArray();
+            return presets.Select(p => MaxStage(options, party, p)).ToArray();
         });
-        return stages;
-    }
 }

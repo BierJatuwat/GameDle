@@ -13,7 +13,9 @@ public sealed partial class Balance
     /// <summary>Pure builds that spend their points toward a heavy or a light loadout.</summary>
     public IEnumerable<StudyRow> PlannedStyles(BalanceOptions options)
     {
+        options = options with { Queue = Work(options) };
         var classes = BuildGenerator.Classes;
+        var queued = new List<(string Study, string Group, IReadOnlyList<int> Skills, Task<BuildResult[]> Results)>();
         foreach (var level in new[] { 5, 10 })
         {
             for (var c = 0; c < classes.Count; c++)
@@ -27,21 +29,24 @@ public sealed partial class Balance
                         // Its own stream, so both styles of a number get the same stats.
                         return ("planned", level, Statted(options, Rng(options, 1900 + (level * 20) + c, i), level, build));
                     }).ToList();
-                    var results = Measure(options, builds);
-                    var study = $"{PlannedStudy}-L{level}";
-                    var group = $"{classes[c]}:{style.ToString().ToLowerInvariant()}";
-                    yield return new StudyRow(study, $"{group}:score", builds.Count, Mean(results.Select(r => r.Score)));
-                    for (var p = 0; p < Presets.Count; p++)
-                    {
-                        yield return new StudyRow(
-                            study, $"{group}:{Presets[p]}", builds.Count, Mean(results.Select(r => r.MaxStages[p])));
-                    }
-
-                    yield return new StudyRow(
-                        study, $"{group}:skills", builds.Count,
-                        Mean(builds.Select(b => b.Item3.Loadout.Count)));
+                    queued.Add((
+                        $"{PlannedStudy}-L{level}", $"{classes[c]}:{style.ToString().ToLowerInvariant()}",
+                        builds.Select(b => b.Item3.Loadout.Count).ToList(), MeasureAsync(options, builds)));
                 }
             }
+        }
+
+        foreach (var (study, group, skills, measured) in queued)
+        {
+            var results = measured.GetAwaiter().GetResult();
+            yield return new StudyRow(study, $"{group}:score", skills.Count, Mean(results.Select(r => r.Score)));
+            for (var p = 0; p < Presets.Count; p++)
+            {
+                yield return new StudyRow(
+                    study, $"{group}:{Presets[p]}", skills.Count, Mean(results.Select(r => r.MaxStages[p])));
+            }
+
+            yield return new StudyRow(study, $"{group}:skills", skills.Count, Mean(skills));
         }
     }
 }

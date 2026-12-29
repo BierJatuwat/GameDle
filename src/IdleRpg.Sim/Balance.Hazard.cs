@@ -21,12 +21,12 @@ public sealed partial class Balance
             yield break;
         }
 
-        var stages = new int[sample.Count];
-        Parallel.For(0, sample.Count, new ParallelOptions { MaxDegreeOfParallelism = options.Threads }, i =>
+        options = options with { Queue = Work(options) };
+        var stages = Work(options).Add(sample.Count, i =>
         {
             var build = sample[i].Build;
-            stages[i] = MaxStage(options, _units.CreateParty(build, build.StartCell!.Value), HazardPreset);
-        });
+            return MaxStage(options, _units.CreateParty(build, build.StartCell!.Value), HazardPreset);
+        }).GetAwaiter().GetResult();
 
         foreach (var level in sample.Select(s => s.Level).Distinct().OrderBy(l => l))
         {

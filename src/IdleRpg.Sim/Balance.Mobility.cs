@@ -93,7 +93,9 @@ public sealed partial class Balance
         BalanceOptions options, IReadOnlyList<(string Id, int Level, CharacterBuild Build)> sample,
         IReadOnlyList<BuildResult> results)
     {
+        options = options with { Queue = Work(options) };
         var presets = Presets;
+        var queued = new List<(string Skill, Task<(int Fights, int Used, int Uses, int Dodges, int Back, int BackSingle)[]> Counts)>();
         foreach (var skill in MobilitySkills)
         {
             var having = Enumerable.Range(0, sample.Count)
@@ -104,8 +106,7 @@ public sealed partial class Balance
                 continue;
             }
 
-            var counts = new (int Fights, int Used, int Uses, int Dodges, int Back, int BackSingle)[having.Count];
-            Parallel.For(0, having.Count, new ParallelOptions { MaxDegreeOfParallelism = options.Threads }, i =>
+            queued.Add((skill, Work(options).Add(having.Count, i =>
             {
                 var build = sample[having[i]].Build;
                 var party = _units.CreateParty(build, build.StartCell!.Value);
@@ -115,6 +116,7 @@ public sealed partial class Balance
                     var stage = Math.Max(1, results[having[i]].MaxStages[p]);
                     for (var f = 0; f < options.Fights; f++)
                     {
+                        options.Queue?.Cancel.ThrowIfCancellationRequested();
                         var events = Fight(party, presets[p], stage, options.Seed + (ulong)f).Events;
                         // The character has id 1.
                         var uses = events.OfType<CastEvent>().Count(c => c.UnitId == 1 && c.SkillId == skill);
@@ -126,17 +128,22 @@ public sealed partial class Balance
                     }
                 }
 
-                counts[i] = total;
-            });
+                return total;
+            })));
+        }
 
+        foreach (var (skill, task) in queued)
+        {
+            var counts = task.GetAwaiter().GetResult();
+            var having = counts.Length;
             var fights = counts.Sum(c => c.Fights);
             decimal Per(int value, int scale) => decimal.Round((decimal)value * scale / fights, 2);
-            yield return new StudyRow(MobilityStudy, $"{skill}:uses", having.Count, Per(counts.Sum(c => c.Uses), 1));
-            yield return new StudyRow(MobilityStudy, $"{skill}:used", having.Count, Per(counts.Sum(c => c.Used), 100));
-            yield return new StudyRow(MobilityStudy, $"{skill}:dodges", having.Count, Per(counts.Sum(c => c.Dodges), 1));
-            yield return new StudyRow(MobilityStudy, $"{skill}:walkedBack", having.Count, counts.Sum(c => c.Back));
+            yield return new StudyRow(MobilityStudy, $"{skill}:uses", having, Per(counts.Sum(c => c.Uses), 1));
+            yield return new StudyRow(MobilityStudy, $"{skill}:used", having, Per(counts.Sum(c => c.Used), 100));
+            yield return new StudyRow(MobilityStudy, $"{skill}:dodges", having, Per(counts.Sum(c => c.Dodges), 1));
+            yield return new StudyRow(MobilityStudy, $"{skill}:walkedBack", having, counts.Sum(c => c.Back));
             yield return new StudyRow(
-                MobilityStudy, $"{skill}:walkedBackSingle", having.Count, counts.Sum(c => c.BackSingle));
+                MobilityStudy, $"{skill}:walkedBackSingle", having, counts.Sum(c => c.BackSingle));
         }
     }
 }

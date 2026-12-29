@@ -10,10 +10,11 @@ const string Help = """
            [--out csv|json] [--threads N]
       gate [--builds <file>] [--seed N] [--threads N]
       balance [--out <dir>] [--notes <file>] [--builds-per-level N] [--fights N] [--seed N] [--threads N]
-              [--stats none|random]
+              [--stats none|random] [--study-builds N] [--only <name,name>] [--quick]
       enemies [--out <file>] [--study-builds N] [--fights N] [--seed N] [--threads N]
       compare --before <balance.json> --after <balance.json> [--out <file>]
       snapshot [--out <file>]
+      bench [--seed N] [--threads N]
       ids [--data <dir>]
 
     run prints a table, or csv/json with --out. Defaults: stage 1, 100 fights, seed 1,
@@ -22,6 +23,10 @@ const string Help = """
     balance looks for builds that are too strong or weak and writes report.md and balance.json
     (defaults: docs/balance, 400 builds per level, 20 fights per stage). --stats random gives the
     random builds stats on one to three of them; the default, none, compares with older reports.
+    --study-builds sets the size of the targeted studies (30). --only runs just those studies and
+    what they need. --quick leaves a stage once its first five fights agree; compare refuses to set
+    a quick report against a thorough one. Ctrl+C stops a run without writing anything.
+    bench times a fixed set of fights and counts the memory they take.
     enemies measures only the presets with counted enemies and the control skills, as markdown.
     compare shows what changed between two balance.json files.
     ids adds the new ids of the data to ids.lock (default folder: data).
@@ -41,7 +46,12 @@ try
     {
         "run" => new[] { "--builds", "--preset", "--stage", "--fights", "--seed", "--out", "--threads" },
         "gate" => new[] { "--builds", "--seed", "--threads" },
-        "balance" => new[] { "--out", "--notes", "--builds-per-level", "--fights", "--seed", "--threads", "--stats" },
+        "balance" => new[]
+        {
+            "--out", "--notes", "--builds-per-level", "--fights", "--seed", "--threads", "--stats", "--study-builds",
+            "--only", "--quick",
+        },
+        "bench" => new[] { "--seed", "--threads" },
         "enemies" => new[] { "--out", "--study-builds", "--fights", "--seed", "--threads" },
         "compare" => new[] { "--before", "--after", "--out" },
         "snapshot" => new[] { "--out" },
@@ -52,6 +62,14 @@ try
     var options = new Dictionary<string, string>(StringComparer.Ordinal);
     for (var i = 1; i < args.Length; i += 2)
     {
+        // The one switch that takes no value.
+        if (args[i] == "--quick" && known.Contains(args[i]))
+        {
+            options[args[i]] = "";
+            i--;
+            continue;
+        }
+
         if (!known.Contains(args[i]) || i + 1 >= args.Length)
         {
             throw new ArgumentException($"Unknown option or missing value: '{args[i]}'.");
@@ -124,10 +142,41 @@ try
         var settings = new BalanceOptions(seed, Number("--builds-per-level", 400), Number("--fights", 20), threads)
         {
             RandomStats = stats == "random",
+            StudyBuilds = Number("--study-builds", 30),
+            Quick = options.ContainsKey("--quick"),
+            Only = options.TryGetValue("--only", out var only)
+                ? only.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                : null,
+        };
+        if (settings.Only is { Count: 0 })
+        {
+            throw new ArgumentException($"--only needs names from: {string.Join(", ", Balance.StudyNames)}.");
+        }
+
+        using var stop = new CancellationTokenSource();
+        Console.CancelKeyPress += (_, e) =>
+        {
+            e.Cancel = true;
+            stop.Cancel();
         };
         var watch = Stopwatch.StartNew();
-        var result = new Balance(GameData.Load(dataPath))
-            .Run(settings, step => Console.Error.WriteLine($"{watch.Elapsed.TotalSeconds:0}s {step}"));
+        var said = TimeSpan.Zero;
+        var result = new Balance(GameData.Load(dataPath)).Run(
+            settings,
+            step =>
+            {
+                // A study that finishes is always said; otherwise the count, every few seconds.
+                if (step.Finished is null && watch.Elapsed - said < TimeSpan.FromSeconds(10))
+                {
+                    return;
+                }
+
+                said = watch.Elapsed;
+                Console.Error.WriteLine(
+                    $"{watch.Elapsed.TotalSeconds:0}s {step.Done}/{step.Total}"
+                    + (step.Finished is null ? "" : $" {step.Finished} done"));
+            },
+            stop.Token);
         Directory.CreateDirectory(directory);
         File.WriteAllText(Path.Combine(directory, "balance.json"), BalanceReport.Save(result));
         File.WriteAllText(Path.Combine(directory, "report.md"), BalanceReport.Markdown(result, notes));
@@ -177,6 +226,14 @@ try
         return 0;
     }
 
+    if (command == "bench")
+    {
+        var fixedBuilds = BuildFile.Load(
+            Path.Combine(dataPath, "definitions", "character", "builds", "test-builds.json"));
+        Console.Write(Bench.Run(simulator, fixedBuilds, seed, threads));
+        return 0;
+    }
+
     var builds = BuildFile.Load(options.TryGetValue("--builds", out var file)
         ? file
         : command == "gate"
@@ -223,6 +280,11 @@ try
     Console.Error.WriteLine(
         $"{all.Count * Gate.Fights} fights in {clock.ElapsedMilliseconds} ms on {threads} threads");
     return checks.All(c => c.Passed) ? 0 : 1;
+}
+catch (OperationCanceledException)
+{
+    Console.Error.WriteLine("Stopped. Nothing was written.");
+    return 130;
 }
 catch (Exception e) when (e is ArgumentException or GameDataException)
 {
