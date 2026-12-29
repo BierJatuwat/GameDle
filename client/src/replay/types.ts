@@ -83,5 +83,6 @@ export interface Fight {
   units: Record<string, UnitLook>;
   looks: Record<string, SourceLook>;
   formNames?: Record<string, string>;
+  formNamesByUnit?: Record<string, Record<string, string>>;
   counters?: string[];
 }

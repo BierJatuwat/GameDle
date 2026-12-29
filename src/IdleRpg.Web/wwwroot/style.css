@@ -88,7 +88,13 @@ main.replay { display: grid; grid-template-columns: minmax(0, 1fr) 440px; min-he
 .dot i { width: 10px; height: 10px; border-radius: 50%; background: var(--dot); }
 .dot.square i { border-radius: 3px; }
 .arena { background-color: var(--lowest); border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: flex; justify-content: center; }
-canvas { display: block; width: 100%; max-width: 672px; max-height: calc(100vh - 240px); min-height: 320px; object-fit: contain; }
+#board { display: block; width: 100%; max-width: 672px; max-height: calc(100vh - 240px); min-height: 320px; object-fit: contain; }
+#board3d { width: 100%; height: max(320px, min(calc(100vh - 270px), 90vw)); }
+.arena > [hidden] { display: none !important; }
+#away { margin: 0; padding: 120px 16px; color: var(--ink-soft); text-align: center; }
+.viewbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 12px; }
+#viewNote { color: var(--ink-soft); }
+#viewNote.trouble { color: var(--warning); }
 #controls {
   display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px;
   background: var(--container); border: 1px solid var(--line); border-radius: 6px;
@@ -126,6 +132,9 @@ aside { display: flex; flex-direction: column; gap: 16px; background: var(--low)
 #log .whiff { color: var(--ink-soft); }
 #log li.castStart { color: var(--warning); }
 #log li.tagged { cursor: pointer; }
+#log .jump { flex: none; align-self: start; height: 18px; min-height: 0; padding: 0 4px; border: 0; background: none; color: var(--ink-soft); line-height: 1; }
+#log .jump .icon { font-size: 16px; }
+#log .jump:hover, #log .jump:focus-visible { color: var(--cobalt-soft); }
 .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .tag { font-size: 11px; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; color: var(--ink-soft); }
 #log li.end { color: var(--success); font-weight: 600; }
@@ -140,7 +149,7 @@ td:first-child { font-family: var(--body); }
   main.replay { grid-template-columns: 1fr; }
   aside { border-left: 0; border-top: 1px solid var(--line); }
   .stage { padding: 8px; }
-  canvas { max-height: none; min-height: 0; }
+  #board { max-height: none; min-height: 0; }
 }
 
 .hint { margin: 0; font-size: 12px; color: var(--primary); }

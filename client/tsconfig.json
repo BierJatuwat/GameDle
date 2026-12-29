@@ -5,6 +5,7 @@
     "moduleResolution": "bundler",
     "lib": ["ES2023", "DOM"],
     "strict": true,
+    "allowJs": true,
     "noImplicitOverride": true,
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,

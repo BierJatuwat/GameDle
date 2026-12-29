@@ -22,6 +22,13 @@ public sealed record BattleResponse(
     /// <summary>The names the build's skills go by with its weapon, where they differ.</summary>
     public IReadOnlyDictionary<string, string> FormNames { get; init; } = new Dictionary<string, string>();
 
+    /// <summary>
+    /// For each character of the party, by unit id, the names its skills go by with the weapon it holds, where
+    /// they differ. Two who use one skill with different weapons each have their own.
+    /// </summary>
+    public IReadOnlyDictionary<int, IReadOnlyDictionary<string, string>> FormNamesByUnit { get; init; } =
+        new Dictionary<int, IReadOnlyDictionary<string, string>>();
+
     /// <summary>Skills that strike back on their own, so their hits come with no cast.</summary>
     public IReadOnlyList<string> Counters { get; init; } = Array.Empty<string>();
 
@@ -130,6 +137,7 @@ public sealed class BattleService
             Looks = FightLooks.Looks(_data, result, units),
             Weapon = EquipmentRules.Worn(build.Build, worn).Weapon,
             FormNames = FormNames(EquipmentRules.Worn(build.Build, worn)),
+            FormNamesByUnit = NamesByUnit(units, new[] { EquipmentRules.Worn(build.Build, worn) }),
             Counters = party[0].Skills.Where(s => s.Def.Effects.Any(e => e is TriggerEffect { On: "meleeEvade" }))
                 .Select(s => s.Def.Id)
                 .ToList(),
@@ -182,6 +190,13 @@ public sealed class BattleService
         }
     }
 
+    // Characters are placed in the order of the party, so their ids run in that order too.
+    private IReadOnlyDictionary<int, IReadOnlyDictionary<string, string>> NamesByUnit(
+        IReadOnlyDictionary<int, UnitLook> units, IReadOnlyList<CharacterBuild> builds) =>
+        units.Where(u => u.Value.Kind == "character").OrderBy(u => u.Key)
+            .Zip(builds, (unit, build) => (unit.Key, Names: FormNames(build)))
+            .ToDictionary(p => p.Key, p => p.Names);
+
     /// <summary>A fight as the replay page takes it.</summary>
     public BattleResponse Respond(BattleInput input, BattleResult result, IReadOnlyList<Fielded> party)
     {
@@ -197,6 +212,7 @@ public sealed class BattleService
             Units = units,
             Looks = FightLooks.Looks(_data, result, units),
             Weapon = builds.Count > 0 ? builds[0].Weapon : null,
+            FormNamesByUnit = NamesByUnit(units, builds),
             FormNames = builds.SelectMany(FormNames).DistinctBy(p => p.Key).ToDictionary(p => p.Key, p => p.Value),
             Counters = builds.SelectMany(b => b.Loadout.Select(l => l.SkillId)).Distinct()
                 .Where(id => _data.Skills.Any(s => s.Id == id

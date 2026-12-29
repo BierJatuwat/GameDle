@@ -35,7 +35,7 @@ describe('models.json', () => {
   it('draws what it does not know as a pawn rather than failing', () => {
     for (const unknown of [
       { ...look, kind: 'enemy' as const, ref: 'dragon' },
-      { ...look, kind: 'companion' as const, ref: 'guardian' },
+      { ...look, kind: 'companion' as const, ref: 'wolf' },
       { ...look, kind: 'character' as const, class: 'constructor' },
       { ...look, kind: 'enemy' as const, ref: 'toString', weapon: 'banjo' },
     ]) {
@@ -62,7 +62,7 @@ describe('models.json', () => {
   });
 
   it('every character file has every animation the page plays', () => {
-    const units = [...Object.values(models.character), ...Object.values(models.enemy)];
+    const units = [models.character, models.enemy, models.companion].flatMap((table) => Object.values(table));
     for (const name of new Set(units.map((unit) => unit.model))) {
       const bytes = readFileSync(file(`../public/models/${name}.glb`));
       const json = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString('utf8'));

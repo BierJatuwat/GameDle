@@ -13,16 +13,18 @@ export class Assets {
   private readonly loaded = new Map<string, AssetContainer>();
   private readonly tinted = new Map<string, PBRMaterial>();
 
-  constructor(private readonly scene: Scene) {}
+  constructor(private readonly scene: Scene, private readonly base: string) {}
 
   async load(names: Iterable<string>): Promise<void> {
     await Promise.all([...names].map(async (name) => {
       let pending = this.loading.get(name);
       if (!pending) {
-        pending = LoadAssetContainerAsync(`models/${name}.glb`, this.scene, {
+        pending = LoadAssetContainerAsync(new URL(`models/${name}.glb`, this.base).href, this.scene, {
           pluginOptions: { gltf: { animationStartMode: 0 } },
         });
         this.loading.set(name, pending);
+        // One that failed is asked for again the next time.
+        pending.catch(() => this.loading.delete(name));
       }
       this.loaded.set(name, await pending);
     }));

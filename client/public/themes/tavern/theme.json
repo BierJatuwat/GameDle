@@ -46,6 +46,8 @@
   },
   "sides": {
     "player": "#4aa8b5",
+    "own": "#5c7cff",
+    "companion": "#62c96f",
     "enemy": "#c2604a"
   },
   "bars": {

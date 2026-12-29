@@ -34,7 +34,23 @@
         <span class="dot" style="--dot: #51cf66"><i></i>คู่หู</span>
       </div>
       <p id="hint" class="hint"></p>
-      <div class="arena reticle"><canvas id="board"></canvas></div>
+      <div class="viewbar">
+        <div id="views" class="segmented" role="group" aria-label="แบบของกระดาน">
+          <button type="button" data-view="2d">2D</button>
+          <button type="button" data-view="3d">3D</button>
+        </div>
+        <button id="mini" type="button" hidden><span class="icon" aria-hidden="true">picture_in_picture_alt</span>หน้าต่างเล็ก</button>
+        <button id="calm" type="button" hidden>ลดการสั่นและแสงวาบ</button>
+        <span id="viewNote" role="status"></span>
+        <span class="spacer"></span>
+        <a href="play/?view=effects" target="_blank">ดูเอฟเฟกต์ทีละสกิล</a>
+      </div>
+      <div class="arena reticle">
+        <canvas id="board"></canvas>
+        <div id="board3d" hidden></div>
+        <p id="away" hidden>กระดานอยู่ในหน้าต่างเล็ก ปิดหน้าต่างเล็กเพื่อเอากลับมา</p>
+      </div>
+      <p id="stats" class="hint mono"></p>
       <ul id="roster" class="roster" aria-label="ชนิดศัตรูในไฟต์นี้"></ul>
       <div id="controls">
         <button id="play" type="button" class="primary" disabled></button>

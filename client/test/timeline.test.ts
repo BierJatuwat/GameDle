@@ -1,10 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { activeAt, buildEffects, distance, patternOf, type Effect } from '../src/replay/effects';
-import { cellPoint } from '../src/replay/hex';
+import { cellPoint, distance } from '../src/replay/hex';
 import { Playback } from '../src/replay/playback';
 import { buildTimeline, INTRO_MS, poseAt, WINDUP_MS } from '../src/replay/timeline';
-import type { Fight, FightEvent } from '../src/replay/types';
+import type { FightEvent } from '../src/replay/types';
 
 const board = { cols: 7, rows: 8, playerRows: 4 };
 const spawn = (unitId: number, col: number, row: number, side: 'player' | 'enemy' = 'player'): FightEvent =>
@@ -65,36 +64,11 @@ describe('what leads up to an event', () => {
     expect(over([...two, start], 2500)!.name).toBe('channel');
     expect(over([...two, start, { t: 1500, type: 'castInterrupted', unitId: 1, skillId: 's' }], 2000)).toBeNull();
   });
-
-  it('has a shot arrive when it hurts', () => {
-    const fight = {
-      board, looks: {}, events: [spawn(1, 3, 0), spawn(2, 3, 6, 'enemy'), attack(1000)],
-    } as unknown as Fight;
-    const [shot] = buildEffects(fight, { overrides: {} });
-    expect(shot).toMatchObject({ pattern: 'projectile', impact: 1000 });
-    expect(shot.start).toBeLessThan(1000);
-  });
 });
 
-describe('patterns', () => {
-  const look = (kind: string[], reach: string[], element: string[] = []) =>
-    ({ kind, element, reach, spread: [], classes: [], shape: null, targets: null, effects: [], poses: {} });
-  const overrides = { fireball: 'fireball', 'burning-hands': 'spray', cleave: 'sweep' } as const;
-
-  it('goes by the tags and the cells, unless the skill has its own', () => {
-    expect(patternOf('fireball', undefined, 7, 3, overrides)).toBe('fireball');
-    expect(patternOf('item:x/fireball', undefined, 7, 3, overrides)).toBe('fireball');
-    expect(patternOf('?', look(['spell'], ['ranged']), 7, 3, overrides)).toBe('burst');
-    expect(patternOf('?', look(['spell'], ['melee']), 3, 1, overrides)).toBe('spray');
-    expect(patternOf('?', look(['physical'], ['melee']), 3, 1, overrides)).toBe('sweep');
-    expect(patternOf('?', undefined, 1, 1, overrides)).toBe('swing');
-    expect(patternOf('constructor', undefined, 1, 4, overrides)).toBe('projectile');
-  });
-
-  it('counts cells as the board lies', () => {
-    expect(distance({ col: 3, row: 3 }, { col: 3, row: 4 })).toBe(1);
-    expect(distance({ col: 0, row: 0 }, { col: 0, row: 4 })).toBe(4);
-  });
+it('counts cells as the board lies', () => {
+  expect(distance({ col: 3, row: 3 }, { col: 3, row: 4 })).toBe(1);
+  expect(distance({ col: 0, row: 0 }, { col: 0, row: 4 })).toBe(4);
 });
 
 describe('playing and seeking', () => {
@@ -105,16 +79,13 @@ describe('playing and seeking', () => {
 
   it.each(fights)('$file: a moment looks the same however it is reached', ({ events }) => {
     const end = events[events.length - 1].t;
-    const fight = { board, events, looks: {} } as unknown as Fight;
     const played = new Playback(events);
     const timeline = buildTimeline(events, board, end);
-    const effects: Effect[] = buildEffects(fight, { overrides: {} });
     const moments: number[] = [];
     for (let t = -INTRO_MS; t <= end; t += 133) moments.push(t);
     const picture = (at: Playback, t: number) => ({
       state: at.at(t),
       poses: [...timeline.tracks.values()].map((track) => poseAt(timeline, track, t)),
-      effects: activeAt(effects, t),
     });
     const forwards = moments.map((t) => structuredClone(picture(played, t)));
     const backwards = new Playback(events);

@@ -38,11 +38,28 @@ builder.Services.AddSingleton(battles);
 builder.Services.AddSingleton(services => services.GetRequiredService<BattleService>().Editor);
 
 var app = builder.Build();
+// Fights are watched on the replay page. What is left at /play/ itself is the page for looking at effects.
+app.Use((context, next) =>
+{
+    if (context.Request.Path.Value is "/play" or "/play/" or "/play/index.html"
+        && !context.Request.Query.ContainsKey("view"))
+    {
+        context.Response.Redirect("/index.html" + context.Request.QueryString.Add("view", "3d"));
+        return Task.CompletedTask;
+    }
+
+    return next(context);
+});
 app.UseDefaultFiles();
 // The 3D page's models have an extension the server does not know of by itself.
 var types = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
 types.Mappings[".glb"] = "model/gltf-binary";
-app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = types });
+app.UseStaticFiles(new StaticFileOptions
+{
+    ContentTypeProvider = types,
+    // Asked about each time, so that a page never goes with a part of itself from before a change.
+    OnPrepareResponse = file => file.Context.Response.Headers.CacheControl = "no-cache",
+});
 // After the files, so that the catch-all below does not stand in front of them.
 app.UseRouting();
 

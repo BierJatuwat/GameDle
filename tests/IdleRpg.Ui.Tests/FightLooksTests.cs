@@ -196,4 +196,23 @@ public sealed class FightLooksTests
 
     private static bool Casts(ItemEffect effect) =>
         effect is ItemTrigger item && item.Trigger.Effects.Any(e => e is CastSkillEffect);
+
+    // Task 37: one name for each skill of a fight is not enough when two hold different weapons.
+    [Fact]
+    public void Two_who_use_one_skill_with_different_weapons_each_have_its_name()
+    {
+        CharacterBuild Rainer(string name, string? weapon) => Build(
+            name, Enumerable.Repeat(ClassId.Fighter, 5),
+            new[] { new SkillLevel("power-strike", 3), new SkillLevel("piercing-shot", 3), new SkillLevel("arrow-rain", 1) },
+            new[] { "arrow-rain" }) with { Weapon = weapon };
+
+        var response = Fight(Waves("grunt"), 1, Member(Rainer("a", null), 2), Member(Rainer("b", "bow"), 4));
+
+        var characters = response.Units.Where(u => u.Value.Kind == "character").Select(u => u.Key).Order().ToList();
+        Assert.Equal(characters, response.FormNamesByUnit.Keys.Order());
+        Assert.Equal("Blade Flurry", response.FormNamesByUnit[characters[0]]["arrow-rain"]);
+        // Its own name with the weapon it was made for.
+        Assert.False(response.FormNamesByUnit[characters[1]].ContainsKey("arrow-rain"));
+        Assert.Equal("Blade Flurry", response.FormNames["arrow-rain"]);
+    }
 }

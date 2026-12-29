@@ -23,7 +23,7 @@
       </ul>
     </aside>
     <div class="stage">
-      <div class="board" #board [class.small]="small()"><canvas #canvas aria-label="กระดานการสู้"></canvas></div>
+      <div class="board" #board [class.small]="small()"></div>
       @if (loading()) { <p class="notice">กำลังโหลด…</p> }
       @if (problem()) { <p class="notice" role="alert">{{ problem() }}</p> }
       <p class="pieces">{{ pieces() }}</p>
@@ -45,6 +45,6 @@
     <button type="button" [class.on]="small()" [attr.aria-pressed]="small()" (click)="small.set(!small())">ขนาดหน้าต่างเล็ก</button>
     <button type="button" [class.on]="calm()" [attr.aria-pressed]="calm()" (click)="toggleCalm()">ลดการสั่นและแสงวาบ</button>
     <button type="button" (click)="copyLink()">คัดลอกลิงก์</button>
-    <a href="./">กลับหน้าดูการสู้</a>
+    <a href="../index.html">กลับหน้าดูการสู้</a>
   </div>
 </main>

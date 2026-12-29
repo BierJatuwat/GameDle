@@ -32,13 +32,13 @@ export class UnitView {
   constructor(
     scene: Scene, paint: Paint, assets: Assets, private readonly models: Models, readonly outfit: Outfit,
     sideColor: string, pawnColor: string,
-    /** For our own characters: the colour of the second ring that picks them out in a small picture. */
+    /** For our own character: the colour of the second ring that picks it out in a small picture. */
     haloColor: string | null = null,
   ) {
     this.root = new TransformNode('unit', scene);
     const scale = outfit.unit?.scale ?? 1;
     this.head = models.height * scale + 0.35;
-    this.ring = CreateTorus('ring', { diameter: 1.35 * Math.min(scale, 1.25), thickness: 0.11, tessellation: 32 }, scene);
+    this.ring = CreateTorus('ring', { diameter: 1.35 * Math.min(scale, 1.25), thickness: haloColor === null ? 0.11 : 0.2, tessellation: 32 }, scene);
     this.ring.material = paint.of(sideColor, true);
     this.ring.isPickable = false;
     this.halo = haloColor === null ? null
@@ -118,7 +118,7 @@ export class UnitView {
     return { x, y, z, shown: this.root.isEnabled() };
   }
 
-  /** The extra ring of our characters, shown only when the picture is small. */
+  /** The extra ring of our own character, shown only when the picture is small. */
   mark(on: boolean): void {
     this.halo?.setEnabled(on && this.root.isEnabled());
     this.halo?.position.set(this.root.position.x, 0.05, this.root.position.z);

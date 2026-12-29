@@ -25,7 +25,8 @@ export interface Theme {
   };
   board: { player: string; playerAlt: string; enemy: string; enemyAlt: string; line: string; rim: string };
   table: { color: string; groove: string } | null;
-  sides: { player: string; enemy: string };
+  /** The rings under the feet: our own character, a companion, others of the party, and enemies. */
+  sides: { own: string; companion: string; player: string; enemy: string };
   bars: { back: string; hp: string; hpEnemy: string; shield: string };
   warning: { player: string; enemy: string };
   props: Prop[];

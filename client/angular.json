@@ -23,7 +23,13 @@
               "node_modules/@fontsource/noto-sans-thai/latin-700.css",
               "src/styles.css"
             ],
-            "assets": [{ "glob": "**/*", "input": "public" }]
+            "assets": [
+              { "glob": "**/*", "input": "public" },
+              {
+                "glob": "noto-sans-thai-{thai,latin}-{400,700}-normal.woff2",
+                "input": "node_modules/@fontsource/noto-sans-thai/files", "output": "fonts"
+              }
+            ]
           },
           "configurations": {
             "production": { "outputHashing": "all", "optimization": { "fonts": false } },
