@@ -27,3 +27,5 @@ body { font-family: 'Noto Sans Thai', system-ui, sans-serif; background: var(--u
 .overlay.compact .note { font-size: 14px; }
 .overlay.compact .note.crit { font-size: 17px; }
 .overlay.compact .note.skill { font-size: 11px; padding: 0 5px; }
+.tag .big { display: block; font-size: 17px; line-height: 1.1; }
+.overlay.compact .tag .big { font-size: 13px; }

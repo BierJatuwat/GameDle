@@ -9,11 +9,13 @@ import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Scene } from '@babylonjs/core/scene';
-import { activeAt, buildEffects, type Effect } from '../replay/effects';
+import { buildPlan, type Plan } from '../replay/kit/plan';
+import { render } from '../replay/kit/render';
+import type { Scripts } from '../replay/kit/script';
 import { cellPoint } from '../replay/hex';
 import { between, Playback } from '../replay/playback';
 import type { FightState } from '../replay/state';
-import { buildTimeline, poseAt, positionAt, type Clip, type Timeline } from '../replay/timeline';
+import { buildTimeline, poseAt, type Clip, type Timeline } from '../replay/timeline';
 import type { Fight, FightEvent } from '../replay/types';
 import { Assets } from './assets';
 import { buildBoard, type Built } from './board';
@@ -30,6 +32,8 @@ import { filesOf, UnitView } from './units';
 const PITCH = Math.PI / 4;
 const FOV = 0.6;
 const NOTE_MS = 900;
+/** What stops a unit acting: shown large over its head for as long as it lasts. */
+const CONTROLS = new Set(['stun', 'sleep', 'hold', 'root', 'taunt', 'blind', 'daze', 'dance', 'knockdown']);
 const SKILL_MS = 1100;
 /** The middle and the six corners of a cell, from its middle. */
 const HEX: [number, number][] = [
@@ -55,7 +59,9 @@ export class FightStage {
   private readonly overlay: Overlay;
   private board: Built | null = null;
   private effects: EffectLayer | null = null;
-  private planned: Effect[] = [];
+  private plan: Plan | null = null;
+  /** Less shaking and flashing. */
+  calm = false;
   private units = new Map<number, UnitView>();
   private fight: Fight | null = null;
   private timeline: Timeline | null = null;
@@ -66,6 +72,7 @@ export class FightStage {
   constructor(
     private readonly canvas: HTMLCanvasElement, container: HTMLElement, private readonly theme: Theme,
     private readonly models: Models, private readonly looks: EffectLooks, private readonly words: Words,
+    private readonly scripts: Scripts,
   ) {
     this.engine = new Engine(canvas, true, { stencil: true }, true);
     this.scene = new Scene(this.engine);
@@ -104,8 +111,8 @@ export class FightStage {
     this.timeline = buildTimeline(fight.events, fight.board, fight.durationMs);
     this.playback = new Playback(fight.events);
     this.board ??= buildBoard(this.scene, this.paint, this.assets, this.theme, fight.board);
-    this.effects ??= new EffectLayer(this.scene, this.paint, this.theme, this.looks, fight.board);
-    this.planned = buildEffects(fight, this.looks);
+    this.effects ??= new EffectLayer(this.scene, this.paint, this.theme, fight.board, this.scripts.tints);
+    this.plan = buildPlan(fight, this.scripts, this.looks);
     for (const track of this.timeline.tracks.values()) {
       const worn = outfits.get(track.id) ?? outfit(this.models, undefined);
       this.units.set(track.id, new UnitView(
@@ -137,13 +144,20 @@ export class FightStage {
     const state = this.state(t)!;
     this.compact = isCompact(this.canvas.clientWidth, this.canvas.clientHeight);
     this.board!.around.setEnabled(!this.compact);
+    this.aim();
+    const effects = this.effects!;
+    effects.begin(this.camera.position, PITCH, this.calm);
+    render(this.plan!, t, effects, { calm: this.calm, still: this.compact });
     for (const [id, view] of this.units) {
       const pose = poseAt(timeline, timeline.tracks.get(id)!, t);
       view.pose(pose, (clip) => this.sample(view, clip));
+      view.nudge(effects.nudges.get(id));
       view.mark(this.compact);
     }
-    this.effects!.draw(activeAt(this.planned, t), t, (id, at) => positionAt(timeline, timeline.tracks.get(id)!, at));
-    this.aim();
+    if (effects.shaking > 0) {
+      this.camera.position.x += Math.sin(t * 0.09) * effects.shaking;
+      this.camera.position.y += Math.cos(t * 0.12) * effects.shaking;
+    }
     this.scene.render();
     this.write(t, state);
   }
@@ -200,22 +214,25 @@ export class FightStage {
   }
 
   private write(t: number, state: FightState): void {
-    const { fight, timeline } = this;
+    const { fight } = this;
     const tags: Tag[] = [];
     const above = (id: number, lift = 0) => {
       const view = this.units.get(id)!;
-      const pose = poseAt(timeline!, timeline!.tracks.get(id)!, t);
-      return { pose, at: this.project(pose.x, pose.y + view.head + lift, pose.z) };
+      const { x, y, z, shown } = view.spot;
+      return { shown, at: this.project(x, y + view.head + lift, z) };
     };
     for (const unit of state.units.values()) {
       if (unit.dead) continue;
-      const { pose, at } = above(unit.id);
-      if (!pose.visible) continue;
+      const { shown, at } = above(unit.id);
+      if (!shown) continue;
       const look = fight!.units[unit.id];
       const { statuses, symbols } = this.words;
       tags.push({
         x: at.x, y: at.y, hp: unit.hp / unit.maxHp, shield: unit.shield / unit.maxHp, enemy: unit.side === 'enemy',
+        big: [...unit.statuses.keys()].filter((status) => CONTROLS.has(status))
+          .map((status) => symbols[status] ?? '•').join(''),
         statuses: [...unit.statuses]
+          .filter(([status]) => !CONTROLS.has(status))
           .map(([status, stacks]) =>
             (this.compact ? symbols[status] ?? '•' : statuses[status] ?? status) + (stacks > 1 ? `×${stacks}` : ''))
           .join(this.compact ? '' : ' '),

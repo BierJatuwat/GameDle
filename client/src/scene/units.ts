@@ -7,6 +7,7 @@ import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
+import type { Nudge } from '../replay/kit/draw';
 import type { Clip, Pose } from '../replay/timeline';
 import type { Assets } from './assets';
 import type { ClipData, Models, Outfit, WeaponModel } from './models';
@@ -85,6 +86,35 @@ export class UnitView {
       for (const piece of root.getChildren() as TransformNode[]) piece.parent = slot;
       root.dispose(true);
     }
+  }
+
+  /** What an effect does to the body for this frame, on top of its pose. */
+  nudge(by: Nudge | undefined): void {
+    this.root.scaling.setAll(1);
+    this.root.rotation.z = 0;
+    this.root.rotation.x = 0;
+    if (!by) return;
+    if (by.hidden) {
+      this.root.setEnabled(false);
+      this.ring.setEnabled(false);
+      return;
+    }
+    if (by.at) {
+      this.root.position.x = by.at.x;
+      this.root.position.z = by.at.z;
+    }
+    this.root.position.x += by.dx ?? 0;
+    this.root.position.y += by.dy ?? 0;
+    this.root.position.z += by.dz ?? 0;
+    this.ring.position.set(this.root.position.x, 0.03, this.root.position.z);
+    this.root.scaling.y = by.squash ?? 1;
+    this.root.rotation.x = by.tilt ?? 0;
+  }
+
+  /** Where the body stands, after any nudge. */
+  get spot(): { x: number; y: number; z: number; shown: boolean } {
+    const { x, y, z } = this.root.position;
+    return { x, y, z, shown: this.root.isEnabled() };
   }
 
   /** The extra ring of our characters, shown only when the picture is small. */

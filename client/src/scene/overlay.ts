@@ -10,6 +10,8 @@ export interface Tag {
   shield: number;
   enemy: boolean;
   statuses: string;
+  /** Signs of what stops it acting, over its head. */
+  big: string;
   name: string | null;
 }
 
@@ -35,14 +37,15 @@ export class Overlay {
   draw(tags: Tag[], notes: Note[], compact = false): void {
     this.root.classList.toggle('compact', compact);
     this.fill(this.tags, tags.length, () => {
-      const element = this.make('tag', '<span class="name"></span><div class="bar"><i class="hp"></i>' +
+      const element = this.make('tag', '<span class="big"></span><span class="name"></span><div class="bar"><i class="hp"></i>' +
         '<i class="shield"></i></div><span class="statuses"></span>');
       (element.querySelector('.bar') as HTMLElement).style.background = this.theme.bars.back;
       (element.querySelector('.shield') as HTMLElement).style.background = this.theme.bars.shield;
       return element;
     });
     tags.forEach((tag, i) => {
-      const [name, bar, statuses] = this.tags[i].children as unknown as HTMLElement[];
+      const [big, name, bar, statuses] = this.tags[i].children as unknown as HTMLElement[];
+      big.textContent = tag.big;
       const [hp, shield] = bar.children as unknown as HTMLElement[];
       this.tags[i].style.transform = `translate(${tag.x}px, ${tag.y}px) translate(-50%, -100%)`;
       name.textContent = tag.name ?? '';

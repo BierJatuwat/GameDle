@@ -1,0 +1,155 @@
+{
+ "note": "How each skill is drawn. A skill named under \"skills\" has a script of its own; the rest take one of \"generic\" by what they aim at and do. Pieces are in src/replay/kit/pieces.ts.",
+ "classColors": {"Fighter": "#ff9a3c", "Rogue": "#9a5cff", "Cleric": "#ffe9a8", "Bard": "#4fc8ff", "Sorcerer": "#9a8cff"},
+ "tints": {"white": "#ffffff", "smoke": "#b59a78", "shadow": "#2a1440", "ember": "#ffd27a", "gold": "#ffd98a", "amber": "#ffb84d", "up": "#8dff8a", "down": "#ff8a70", "black": "#000000", "char": "#120804", "rock": "#6b5038", "rockLight": "#8f7355", "wood": "#efe2c0"},
+ "generic": {
+  "basic-melee": {
+   "any": [
+    {"p": "lunge", "on": "caster", "at": -150, "ms": 300, "size": 0.6},
+    {"p": "slash", "on": "target", "at": -60, "ms": 300, "size": 0.55, "turn": 0.7, "color": "#f4efe2"},
+    {"p": "flinch", "on": "targets", "at": 0, "ms": 320, "stagger": 0, "size": 0.7},
+    {"p": "sparkle", "on": "targets", "at": 0, "ms": 360, "stagger": 0, "size": 0.5599999999999999}
+   ]
+  },
+  "basic-ranged": {
+   "any": [
+    {"p": "arrow", "on": "target", "at": -220, "ms": 220, "height": 0.4},
+    {"p": "flinch", "on": "targets", "at": 0, "ms": 320, "stagger": 0, "size": 0.7},
+    {"p": "sparkle", "on": "targets", "at": 0, "ms": 360, "stagger": 0, "size": 0.5599999999999999}
+   ]
+  },
+  "strike": {
+   "any": [
+    {"p": "gather", "on": "caster", "at": -350, "ms": 350, "size": 0.7},
+    {"p": "lunge", "on": "caster", "at": -180, "ms": 360},
+    {"p": "slash", "on": "target", "at": -70, "ms": 420, "size": 1.15, "turn": 0.5},
+    {"p": "flash", "on": "target", "at": 0, "ms": 200},
+    {"p": "flinch", "on": "targets", "at": 0, "ms": 320, "stagger": 0, "size": 1.2},
+    {"p": "sparkle", "on": "targets", "at": 0, "ms": 360, "stagger": 0, "size": 0.96},
+    {"p": "wave", "on": "target", "at": 0, "ms": 350, "size": 0.45}
+   ]
+  },
+  "sweep": {
+   "any": [
+    {"p": "gather", "on": "caster", "at": -350, "ms": 350},
+    {"p": "slash", "on": "caster", "at": -90, "ms": 460, "size": 1.7, "turn": 1.57},
+    {"p": "wave", "on": "caster", "at": 0, "ms": 450, "size": 0.8},
+    {"p": "flinch", "on": "targets", "at": 0, "ms": 320, "stagger": 60, "size": 1},
+    {"p": "sparkle", "on": "targets", "at": 0, "ms": 360, "stagger": 60, "size": 0.8},
+    {"p": "dust", "on": "targets", "at": 0, "ms": 600, "stagger": 60, "size": 0.7}
+   ],
+   "ripple": 60
+  },
+  "shot": {
+   "any": [
+    {"p": "gather", "on": "caster", "at": -400, "ms": 400},
+    {"p": "bolt", "on": "target", "at": -260, "ms": 260, "size": 0.8, "height": 0.6},
+    {"p": "flash", "on": "target", "at": 0, "ms": 200},
+    {"p": "wave", "on": "target", "at": 0, "ms": 320, "size": 0.4},
+    {"p": "flinch", "on": "targets", "at": 0, "ms": 320, "stagger": 0, "size": 1},
+    {"p": "sparkle", "on": "targets", "at": 0, "ms": 360, "stagger": 0, "size": 0.8}
+   ]
+  },
+  "blast": {
+   "any": [
+    {"p": "gather", "on": "caster", "at": -400, "ms": 400},
+    {"p": "bolt", "on": "center", "at": -300, "ms": 300, "size": 1.1, "height": 1.1},
+    {"p": "blast", "on": "center", "at": 0, "ms": 450, "size": 1},
+    {"p": "wave", "on": "center", "at": 0, "ms": 500},
+    {"p": "flash", "on": "center", "at": 0, "ms": 280, "size": 1.3},
+    {"p": "flinch", "on": "targets", "at": 0, "ms": 320, "stagger": 70, "size": 1},
+    {"p": "sparkle", "on": "targets", "at": 0, "ms": 360, "stagger": 70, "size": 0.8},
+    {"p": "rise", "on": "cells", "at": 0, "ms": 500, "stagger": 60, "size": 0.5}
+   ],
+   "ripple": 60
+  },
+  "line": {
+   "any": [
+    {"p": "gather", "on": "caster", "at": -400, "ms": 400},
+    {"p": "pierce", "on": "caster", "at": -40, "ms": 550, "size": 1},
+    {"p": "flinch", "on": "targets", "at": 0, "ms": 320, "stagger": 90, "size": 1},
+    {"p": "sparkle", "on": "targets", "at": 0, "ms": 360, "stagger": 90, "size": 0.8},
+    {"p": "flash", "on": "target", "at": 0, "ms": 200}
+   ],
+   "ripple": 80
+  },
+  "cone": {
+   "any": [
+    {"p": "gather", "on": "caster", "at": -400, "ms": 400},
+    {"p": "bolt", "on": "cells", "at": -180, "ms": 220, "height": 0.1, "size": 0.6},
+    {"p": "flames", "on": "cells", "at": 0, "ms": 600, "stagger": 70, "size": 0.8},
+    {"p": "flinch", "on": "targets", "at": 0, "ms": 320, "stagger": 70, "size": 1},
+    {"p": "sparkle", "on": "targets", "at": 0, "ms": 360, "stagger": 70, "size": 0.8}
+   ],
+   "ripple": 70
+  },
+  "chain": {
+   "any": [
+    {"p": "gather", "on": "caster", "at": -400, "ms": 400},
+    {"p": "lightning", "on": "chain", "at": 0, "ms": 380, "stagger": 90},
+    {"p": "flash", "on": "target", "at": 0, "ms": 220},
+    {"p": "flinch", "on": "targets", "at": 0, "ms": 300, "stagger": 90}
+   ],
+   "ripple": 90
+  },
+  "hex": {
+   "any": [
+    {"p": "gather", "on": "caster", "at": -400, "ms": 400},
+    {"p": "notes", "on": "targets", "at": -300, "ms": 300, "count": 1},
+    {"p": "rune", "on": "targets", "at": 0, "ms": 650, "size": 0.9},
+    {"p": "smoke", "on": "targets", "at": 0, "ms": 550, "size": 0.5}
+   ]
+  },
+  "area": {
+   "any": [
+    {"p": "gather", "on": "caster", "at": -400, "ms": 400},
+    {"p": "wave", "on": "center", "at": 0, "ms": 500},
+    {"p": "flash", "on": "center", "at": 0, "ms": 220}
+   ],
+   "area": [
+    {"p": "cloud", "on": "cells", "at": 0, "ms": 1000}
+   ]
+  },
+  "heal": {
+   "any": [
+    {"p": "rune", "on": "caster", "at": -350, "ms": 600, "size": 1},
+    {"p": "gather", "on": "caster", "at": -350, "ms": 350, "size": 0.6},
+    {"p": "rise", "on": "targets", "at": 0, "ms": 800, "stagger": 80},
+    {"p": "sparkle", "on": "targets", "at": 0, "ms": 400, "stagger": 80, "size": 0.6}
+   ],
+   "ripple": 80
+  },
+  "shield": {
+   "any": [
+    {"p": "gather", "on": "caster", "at": -350, "ms": 350},
+    {"p": "shell", "on": "targets", "at": 0, "ms": 800, "stagger": 80},
+    {"p": "sparkle", "on": "targets", "at": 0, "ms": 350, "stagger": 80, "size": 0.6}
+   ],
+   "ripple": 60
+  },
+  "buff": {
+   "any": [
+    {"p": "gather", "on": "caster", "at": -350, "ms": 350},
+    {"p": "wave", "on": "caster", "at": 0, "ms": 500},
+    {"p": "rise", "on": "targets", "at": 0, "ms": 650, "stagger": 70, "size": 0.7}
+   ],
+   "ripple": 60
+  },
+  "summon": {
+   "any": [
+    {"p": "gather", "on": "caster", "at": -400, "ms": 400},
+    {"p": "rune", "on": "land", "at": -200, "ms": 800, "size": 1.1},
+    {"p": "rise", "on": "caster", "at": 0, "ms": 700},
+    {"p": "smoke", "on": "caster", "at": 0, "ms": 600, "size": 0.7}
+   ]
+  },
+  "move": {
+   "any": [
+    {"p": "smoke", "on": "caster", "at": 0, "ms": 500, "size": 0.5, "color": "#c9bda4"},
+    {"p": "ghosts", "on": "caster", "at": 0, "ms": 450},
+    {"p": "dust", "on": "land", "at": 120, "ms": 450, "size": 0.6}
+   ]
+  }
+ },
+ "skills": {}
+}

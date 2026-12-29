@@ -2,6 +2,7 @@ import {
   afterNextRender, ChangeDetectionStrategy, Component, ElementRef, OnDestroy, signal, viewChild,
 } from '@angular/core';
 import { describe } from '../replay/describe';
+import { problems, type Scripts } from '../replay/kit/script';
 import { between } from '../replay/playback';
 import type { Fight } from '../replay/types';
 import type { EffectLooks } from '../scene/effects';
@@ -22,6 +23,16 @@ const json = async <T>(path: string, body?: unknown): Promise<T> => {
   if (!response.ok) throw new Error(answer.error ?? response.statusText);
   return answer as T;
 };
+
+function calmFirst(): boolean {
+  try {
+    const kept = window.localStorage.getItem('calm');
+    if (kept !== null) return kept === '1';
+  } catch {
+    // Nothing kept.
+  }
+  return matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
 
 interface Row {
   id: number;
@@ -68,6 +79,8 @@ export class AppComponent implements OnDestroy {
   readonly lines = signal<string[]>([]);
   readonly stats = signal('');
   readonly inMini = signal(false);
+  /** Less shaking and flashing; on from the start when the machine asks for less motion. */
+  readonly calm = signal(calmFirst());
   /** Bumped whenever a window changes, so that the page looks at them again. */
   readonly layout = signal(0);
 
@@ -95,14 +108,18 @@ export class AppComponent implements OnDestroy {
   private async begin(): Promise<void> {
     try {
       const theme = await loadTheme(themeId(location.search, ngDevMode !== false));
-      const [models, looks, words, presets, list] = await Promise.all([
+      const [models, looks, words, scripts, presets, list] = await Promise.all([
         json<Models>('models.json'), json<EffectLooks>('effects.json'), json<Words>('words.json'),
+        json<Scripts>('skill-scripts.json'),
         json<{ skillNames: Record<string, string> }>('/api/presets'), json<{ fights: FightChoice[] }>('fights.json'),
       ]);
+      const wrong = problems(scripts);
+      if (wrong.length > 0) throw new Error(`skill-scripts.json: ${wrong.join('; ')}`);
       this.words = words;
       this.skillNames = presets.skillNames;
       this.stage = new FightStage(
-        this.canvas().nativeElement, this.board().nativeElement, theme, models, looks, words);
+        this.canvas().nativeElement, this.board().nativeElement, theme, models, looks, words, scripts);
+      this.stage.calm = this.calm();
       this.fights.set(list.fights);
       await this.load();
       this.screenChanged();
@@ -223,6 +240,16 @@ export class AppComponent implements OnDestroy {
       if (line) lines.push(`${(events[i].t / 1000).toFixed(1)}  ${line}`);
     }
     return lines;
+  }
+
+  toggleCalm(): void {
+    this.calm.update((on) => !on);
+    if (this.stage) this.stage.calm = this.calm();
+    try {
+      window.localStorage.setItem('calm', this.calm() ? '1' : '0');
+    } catch {
+      // Not kept; it still works until the page is closed.
+    }
   }
 
   playPause(): void {
