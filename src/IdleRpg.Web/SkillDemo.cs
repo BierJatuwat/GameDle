@@ -110,7 +110,11 @@ public sealed class SkillDemo
                 var at = heals
                     ? result.Events.OfType<HealEvent>().First(h => h.SourceId == skillId && h.Amount > 0).T
                     : used.T;
-                return new SkillDemoResponse(skillId, weapon, caster, at, _battles.Respond(input, result, fielded!));
+                // The page has one name for each skill in a fight: here it is the one the caster's weapon gives it,
+                // not a friend's who carries something else.
+                var response = _battles.Respond(input, result, fielded!);
+                return new SkillDemoResponse(
+                    skillId, weapon, caster, at, response with { FormNames = _battles.FormNames(EquipmentRules.Worn(fielded![0].Build, fielded[0].Worn)) });
             }
         }
 

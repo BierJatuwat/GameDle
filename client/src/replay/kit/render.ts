@@ -1,7 +1,7 @@
 // Draws a plan at a moment. Nothing is kept from one call to the next: the same moment always asks for the
 // same things in the same places.
 
-import { CELL_MS, timeOf, type Plan, type Scene } from './plan';
+import { CELL_MS, delayOf, timeOf, type Plan, type Scene } from './plan';
 import type { Draw } from './draw';
 import { part } from './math';
 import { PIECES } from './pieces';
@@ -31,7 +31,7 @@ export function render(plan: Plan, t: number, draw: Draw, options: Calm = {}): v
       if (dur <= 0) return;
       if (scene.cut !== null && (t >= scene.cut || step.at >= 0)) return;
       for (const [index, spot] of scene.spots[step.on].entries()) {
-        const ms = t - begin - spot.order * (step.stagger ?? 0);
+        const ms = t - begin - delayOf(scene, spot, step);
         if (ms < 0 || ms >= dur) continue;
         const extra: Record<string, number> = {};
         for (const [key, value] of Object.entries(step)) if (typeof value === 'number') extra[key] = value;

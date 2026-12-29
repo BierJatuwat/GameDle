@@ -4,7 +4,7 @@ import type { Draw } from '../src/replay/kit/draw';
 import { BLADES } from '../src/replay/kit/pieces';
 import { buildPlan, CELL_MS, FLASH_GAP_MS, type Plan } from '../src/replay/kit/plan';
 import { render } from '../src/replay/kit/render';
-import { GENERIC_KINDS, HELPING, problems, type Scripts } from '../src/replay/kit/script';
+import { GENERIC_KINDS, HELPING, problems, stepsFor, type Scripts } from '../src/replay/kit/script';
 import type { Cell, Fight, FightEvent, SourceLook } from '../src/replay/types';
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
@@ -60,6 +60,25 @@ describe('the file of scripts', () => {
 
   it('has a plain script for every kind', () => {
     for (const kind of GENERIC_KINDS) expect(scripts.generic[kind].any!.length, kind).toBeGreaterThan(0);
+  });
+});
+
+describe('the first twelve', () => {
+  const twelve = [
+    'earthshaker', 'battle-cry', 'shadow-step', 'toxic-cloud', 'arrow-rain', 'piercing-shot', 'flame-strike',
+    'mass-cure-wounds', 'shatter', 'heroism', 'fireball', 'chain-lightning',
+  ];
+
+  it('each have a script for either weapon', () => {
+    for (const id of twelve) {
+      for (const pose of ['melee', 'ranged'] as const) expect(stepsFor(scripts.skills[id], pose), id).not.toBeNull();
+    }
+  });
+
+  it('are drawn differently with a bow where the act is different', () => {
+    for (const id of ['earthshaker', 'arrow-rain', 'piercing-shot', 'shadow-step']) {
+      expect(scripts.skills[id].ranged, id).not.toEqual(scripts.skills[id].melee);
+    }
   });
 });
 

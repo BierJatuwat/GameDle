@@ -96,8 +96,12 @@ export const PIECES: Record<string, Piece> = {
   crouch(draw, f) {
     if (f.unitId !== null) draw.unit(f.unitId, { squash: 1 - 0.28 * easeOut(f.u) });
   },
+  // Up fast, held there, and down fast at the end.
   raise(draw, f) {
-    if (f.unitId !== null) draw.unit(f.unitId, { dy: 0.55 * swell(f.u * 0.85), tilt: -0.3 * swell(f.u * 0.7) });
+    if (f.unitId === null) return;
+    const up = easeOut(part(f.u, 0, 0.35)) * (1 - easeIn(part(f.u, 0.82, 1)));
+    draw.unit(f.unitId, { dy: 0.6 * up * f.size, tilt: -0.35 * up });
+    draw.sprite('glow', f.at.x, 2.1, f.at.z, 1.1 * up * f.size, f.color, 0.7 * up);
   },
   // A step forward and back with the blow.
   lunge(draw, f) {
@@ -113,15 +117,15 @@ export const PIECES: Record<string, Piece> = {
     const away = Math.hypot(dx, dz) ? [dx, dz] : [0, 1];
     const k = 0.3 * swell(f.u) * f.size;
     draw.unit(f.unitId, {
-      dx: away[0] * k, dz: away[1] * k, dy: (f.extra.hop ?? 0.2) * swell(f.u), tilt: -0.3 * swell(f.u),
+      dx: away[0] * k, dz: away[1] * k, dy: (f.extra.hop ?? 0.2) * swell(f.u), tilt: -(f.extra.tilt ?? 0.3) * swell(f.u),
     });
   },
   vanish(draw, f) {
     draw.unit(f.casterId, { hidden: true });
   },
-  // Stands where it is going before the walk there would have arrived.
+  // Already where it is going, though the walk there would still be on its way.
   arrive(draw, f) {
-    draw.unit(f.casterId, { at: f.from, dx: 0 });
+    draw.unit(f.casterId, { at: f.at });
   },
 
   // A curved cut across the target. `turn` is the angle of the cut.
@@ -138,6 +142,20 @@ export const PIECES: Record<string, Piece> = {
           (0.18 * (1 - g) + 0.04) * f.size, i % 2 ? f.color : f.tints.white, 1 - g);
       }
     }
+  },
+  // A heavy cut: a wide crescent with a hard bright edge along it, so that it reads at a glance.
+  cross(draw, f) {
+    const turn = f.extra.turn ?? 0.8;
+    const grow = easeOut(part(f.u, 0, 0.3));
+    const fade = 1 - easeIn(part(f.u, 0.35, 1));
+    const reach = 1.35 * f.size * grow;
+    const dx = Math.cos(turn) * reach;
+    const dy = Math.sin(turn) * reach * 0.75;
+    const z = f.at.z - 0.45;
+    draw.beam(f.at.x - dx, 1 - dy, z, f.at.x + dx, 1 + dy, z, 0.75 * f.size * (1 - 0.6 * part(f.u, 0.3, 1)), f.color, fade);
+    draw.beam(f.at.x - dx, 1 - dy, z - 0.02, f.at.x + dx, 1 + dy, z - 0.02, 0.2 * f.size, f.tints.white, fade);
+    draw.slash(f.at.x, 0.95, f.at.z - 0.3, turn + 1.57, 2.4 * f.size, grow * 1.7, f.color, fade * 0.8);
+    draw.sprite('glow', f.at.x, 1, z, 1.2 * f.size, f.color, 0.7 * (1 - part(f.u, 0.05, 0.4)));
   },
   // A thrust: a short hard streak going through.
   stab(draw, f) {
@@ -241,7 +259,7 @@ export const PIECES: Record<string, Piece> = {
       const x = f.at.x + (noise(f.seed + i * 3) - 0.5) * 1.1;
       const z = f.at.z + (noise(f.seed + i * 7) - 0.5) * 1;
       const y = 0.25 + (1 - k) * 4.5;
-      if (f.u < 0.85) draw.arrow(x, y, z + (1 - k) * 0.6, 0, -1, -0.14, 0.85);
+      if (f.u < 0.85) draw.arrow(x, y, z + (1 - k) * 0.6, 0, -1, -0.14, 1.05);
       if (k < 1) draw.beam(x, y + 1.3, z + (1 - k) * 0.7, x, y + 0.4, z + (1 - k) * 0.65, 0.09, f.color, 0.7);
       else draw.sprite('spark', x, 0.15, z, 0.45 * (1 - part(f.u, start + 0.16, start + 0.4)), f.color,
         1 - part(f.u, start + 0.16, start + 0.4));
@@ -316,7 +334,7 @@ export const PIECES: Record<string, Piece> = {
       const a = noise(f.seed + i) * TAU + f.ms / (1400 + 500 * noise(f.seed + i + 1));
       const r = (0.25 + 0.45 * noise(f.seed + i + 2)) * born;
       draw.sprite('smoke', f.at.x + Math.cos(a) * r, 0.28 + 0.22 * noise(f.seed + i + 3), f.at.z + Math.sin(a) * r * 0.8,
-        (1 + 0.5 * noise(f.seed + i + 4)) * f.size, f.color, 0.34 * born * fade, a * 0.4, false);
+        (1.1 + 0.5 * noise(f.seed + i + 4)) * f.size, f.color, 0.55 * born * fade, a * 0.4, false);
     }
     for (let i = 0; i < 2; i++) {
       const phase = (f.ms / 900 + noise(f.seed + i * 9)) % 1;
@@ -335,16 +353,16 @@ export const PIECES: Record<string, Piece> = {
   },
   // Shapes left along the way, bowed out to one side.
   ghosts(draw, f) {
-    const [dx, dz] = heading(f.from, f.to);
+    const [dx, dz] = heading(f.from, f.at);
     for (let i = 0; i < 4; i++) {
       const q = part(f.u, i * 0.1, 0.55 + i * 0.1);
       if (q <= 0 || q >= 1) continue;
       const k = (i + 0.5) / 4;
       const bow = Math.sin(k * Math.PI) * 0.9;
-      const p = between(f.from, f.to, k);
+      const p = between(f.from, f.at, k);
       draw.ghost(p.x - dz * bow, 0.5 * Math.sin(k * Math.PI), p.z + dx * bow, f.color, 0.55 * (1 - q));
     }
-    draw.beam(f.from.x, 0.7, f.from.z, f.to.x, 0.7, f.to.z, 0.5 * (1 - f.u), f.color, 0.45 * (1 - f.u));
+    draw.beam(f.from.x, 0.7, f.from.z, f.at.x, 0.7, f.at.z, 0.5 * (1 - f.u), f.color, 0.45 * (1 - f.u));
   },
   // Notes flying from the caster to the anchor.
   notes(draw, f) {
@@ -391,7 +409,7 @@ export const PIECES: Record<string, Piece> = {
       const a = (i / 12) * TAU;
       const phase = (f.ms / 430 + noise(f.seed + i)) % 1;
       draw.sprite('glow', f.at.x + Math.cos(a) * 0.6, 0.1 + phase * 0.9, f.at.z + Math.sin(a) * 0.5,
-        0.4 * (1 - phase) + 0.08, f.color, (1 - phase) * out * clamp(f.u * 6));
+        (0.55 * (1 - phase) + 0.1) * f.size, f.color, (1 - phase) * out * clamp(f.u * 6));
     }
   },
   // A clear shell that closes round someone.
@@ -420,4 +438,4 @@ export const PIECES: Record<string, Piece> = {
 };
 
 /** The pieces that cut or thrust: not for what helps. */
-export const BLADES = ['slash', 'stab'];
+export const BLADES = ['slash', 'stab', 'cross'];

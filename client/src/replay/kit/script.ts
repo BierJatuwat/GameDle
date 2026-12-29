@@ -19,6 +19,8 @@ export interface Step {
   ms: number;
   /** Milliseconds later for each step away from the caster, or for each one hit. */
   stagger?: number;
+  /** Milliseconds later for each unit of distance from the caster: what a ring going out reaches. */
+  spread?: number;
   size?: number;
   count?: number;
   /** A colour of its own; without it the element's, or the class's. */

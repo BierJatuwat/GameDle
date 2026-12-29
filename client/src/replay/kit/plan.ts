@@ -149,7 +149,7 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
     let start = impact;
     let end = impact + (spotsOfCells.length > 0 ? CELL_MS : 0);
     for (const step of steps) {
-      const last = Math.max(0, ...scene.spots[step.on].map((s) => s.order)) * (step.stagger ?? 0);
+      const last = Math.max(0, ...scene.spots[step.on].map((spot) => delayOf(scene, spot, step)));
       start = Math.min(start, timeOf(scene, step.at));
       end = Math.max(end, timeOf(scene, step.at + step.ms) + last);
     }
@@ -221,7 +221,9 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
   function arrows(): void {
     const seen = new Set<string>();
     for (const e of events) {
-      if (e.type !== 'modifierApply' || e.t <= 0) continue;
+      // At the very first moment only what a skill cast then gave: the rest is carried into the fight.
+      if (e.type !== 'modifierApply' || (e.t <= 0 && !events.some((c) =>
+        c.type === 'cast' && c.t === e.t && c.unitId === e.unitId && c.skillId === e.sourceId))) continue;
       const key = `${e.t}/${e.targetId}/${e.sourceId}`;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -308,7 +310,8 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
         break;
       case 'heal':
       case 'shieldGain': {
-        if (here.has(`${e.unitId}/${e.sourceId}`)) break;
+        // What a unit walks into the fight already carrying is not an effect to watch.
+        if (here.has(`${e.unitId}/${e.sourceId}`) || e.t <= 0) break;
         const kind = e.type === 'heal' ? 'heal' : 'shield';
         make(e.targetId!, e.sourceId!, e.t, plain(kind), {
           targets: [e.targetId!], generic: kind, color: colorOf(e.sourceId!, kind), wind: 0,
@@ -344,6 +347,11 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
   }
   return { tints: scripts.tints, scenes, waits };
 }
+
+/** How much later than the step says a place is reached. */
+export const delayOf = (scene: Pick<Scene, 'from'>, spot: Spot, step: Step): number =>
+  spot.order * (step.stagger ?? 0) +
+  Math.hypot(spot.place.x - scene.from.x, spot.place.z - scene.from.z) * (step.spread ?? 0);
 
 /** The time of a moment of a script, the wind-up squeezed into the room there is. */
 export const timeOf = (scene: Pick<Scene, 'impact' | 'windup'>, at: number): number =>

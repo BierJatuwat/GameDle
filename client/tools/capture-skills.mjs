@@ -45,7 +45,7 @@ for (const spec of wanted) {
     const box = await board.boundingBox();
     // The middle of the board, where the one looked at and those it reaches stand.
     const clip = {
-      x: box.x + box.width * 0.16, y: box.y + box.height * 0.08, width: box.width * 0.68, height: box.height * 0.7,
+      x: box.x + box.width * 0.05, y: box.y + box.height * 0.08, width: box.width * 0.9, height: box.height * 0.7,
     };
     pictures.push({ ms, data: (await page.screenshot({ clip })).toString('base64') });
   }

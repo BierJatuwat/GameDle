@@ -101,6 +101,7 @@ export class UnitView {
     }
     if (by.at) {
       this.root.position.x = by.at.x;
+      this.root.position.y = 0;
       this.root.position.z = by.at.z;
     }
     this.root.position.x += by.dx ?? 0;

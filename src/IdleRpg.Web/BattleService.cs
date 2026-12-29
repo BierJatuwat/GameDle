@@ -78,7 +78,7 @@ public sealed class BattleService
 
     public IReadOnlyList<CompanionDef> Companions => _data.Companions.Types;
 
-    private IReadOnlyDictionary<string, string> FormNames(CharacterBuild build)
+    public IReadOnlyDictionary<string, string> FormNames(CharacterBuild build)
     {
         var group = WeaponRules.Group(WeaponRules.Held(_data.Weapons, build));
         return _data.Skills
