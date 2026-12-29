@@ -34,7 +34,7 @@ function Save-Work {
 
 function Test-Data([string]$At) {
     Invoke-Step 'ตรวจว่าโหลดข้อมูลได้' $Docker @('run', '--rm', '-v', "$(Join-Path $At 'data'):/team/data:ro",
-        'hexbound-web:next', '--check', '--content=/team/data/content/stages')
+        'hexbound-web:next', '--check', '--content', '/team/data/content/stages')
 }
 
 $switching = $false

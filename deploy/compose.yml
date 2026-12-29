@@ -7,7 +7,8 @@ services:
     restart: unless-stopped
     command:
       - --gm
-      - --content=/team/data/content/stages
+      - --content
+      - /team/data/content/stages
       - --team=/team/config/team.json
       - --records=/team/records
       - --port=5228
