@@ -1,0 +1,2 @@
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { font-family: 'Noto Sans Thai', system-ui, sans-serif; background: var(--ui-back); color: var(--ui-text); }

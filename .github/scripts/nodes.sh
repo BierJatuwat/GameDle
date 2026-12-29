@@ -8,6 +8,6 @@ while IFS= read -r path; do
     src/IdleRpg.Items/*|data/definitions/items/*|data/balance/items/*) echo item ;;
     src/IdleRpg.Stages/*|data/definitions/stages/*|data/balance/stages/*|data/content/stages/*|tests/IdleRpg.Stages.Tests/*|docs/stages/*) echo stage ;;
     src/IdleRpg.Sim/*|data/balance/*|tests/IdleRpg.Balance.Tests/*|docs/balance/*) echo balance ;;
-    src/IdleRpg.Web/*|tests/IdleRpg.Ui.Tests/*) echo ui ;;
+    src/IdleRpg.Web/*|tests/IdleRpg.Ui.Tests/*|client/*) echo ui ;;
   esac
 done | sort -u

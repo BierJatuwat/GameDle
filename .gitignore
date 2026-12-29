@@ -480,3 +480,7 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# The 3D page: built from client/
+src/IdleRpg.Web/wwwroot/play/
+client/.angular/

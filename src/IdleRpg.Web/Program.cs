@@ -39,6 +39,16 @@ builder.Services.AddSingleton(services => services.GetRequiredService<BattleServ
 var app = builder.Build();
 app.UseDefaultFiles();
 app.UseStaticFiles();
+// After the files, so that the catch-all below does not stand in front of them.
+app.UseRouting();
+
+// The 3D page is built from client/ and is not in the repository; without it, say how to get it.
+app.MapGet("/play/{**rest}", (string? rest, IWebHostEnvironment web) =>
+    web.WebRootFileProvider.GetFileInfo("play/index.html").Exists
+        ? Results.NotFound()
+        : Results.Text(
+            "หน้า 3D ยังไม่ได้ build ให้รันในโฟลเดอร์ client/ (ต้องมี Node):\n\n    npm ci\n    npm run build\n",
+            "text/plain; charset=utf-8", statusCode: StatusCodes.Status404NotFound));
 
 app.MapGet("/api/version", (BattleService battles) => new { content = battles.ContentVersion });
 
