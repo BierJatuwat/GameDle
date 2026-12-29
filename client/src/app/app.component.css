@@ -1,5 +1,6 @@
 :host { display: block; height: 100%; }
 main { display: flex; flex-direction: column; height: 100%; }
+.board { height: 100%; }
 .stage { position: relative; flex: 1; min-height: 0; }
 .notice, .away, .stats { position: absolute; margin: 0; padding: 6px 10px; background: var(--ui-panel);
   border: 1px solid var(--ui-border); border-radius: 6px; }

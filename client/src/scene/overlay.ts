@@ -28,7 +28,7 @@ export class Overlay {
   private readonly tags: HTMLDivElement[] = [];
   private readonly notes: HTMLDivElement[] = [];
 
-  constructor(container: HTMLElement, private readonly theme: Theme) {
+  constructor(container: ShadowRoot, private readonly theme: Theme) {
     this.root = container.ownerDocument.createElement('div');
     this.root.className = 'overlay';
     container.appendChild(this.root);

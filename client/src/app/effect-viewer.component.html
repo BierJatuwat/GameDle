@@ -23,7 +23,7 @@
       </ul>
     </aside>
     <div class="stage">
-      <div class="board" #board [class.small]="small()"><canvas #canvas aria-label="กระดานการสู้"></canvas></div>
+      <div class="board" #board [class.small]="small()"></div>
       @if (loading()) { <p class="notice">กำลังโหลด…</p> }
       @if (problem()) { <p class="notice" role="alert">{{ problem() }}</p> }
       <p class="pieces">{{ pieces() }}</p>

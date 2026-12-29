@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "ng serve",
-    "build": "ng build",
+    "build": "ng build && npm run build:board",
+    "build:board": "node tools/build-board.mjs",
     "test": "vitest run",
     "lint": "eslint . && tsc -p tsconfig.check.json"
   },
@@ -29,6 +30,7 @@
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
     "@types/node": "^24.19.5",
+    "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "playwright-core": "^1.66.1",
     "typescript": "~6.0",

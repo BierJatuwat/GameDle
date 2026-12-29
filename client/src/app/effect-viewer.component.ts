@@ -3,15 +3,12 @@
 import {
   afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, OnDestroy, signal, viewChild,
 } from '@angular/core';
-import { problems, type Scripts } from '../replay/kit/script';
 import type { Fight } from '../replay/types';
-import type { EffectLooks } from '../scene/effects';
-import type { Models } from '../scene/models';
-import { FightStage, type Words } from '../scene/stage';
-import { calmFirst, keepCalm } from '../ui/calm';
+import { createBoard, type Board } from '../ui/board';
+import { calmFirst } from '../ui/calm';
 import { Clock } from '../ui/clock';
 import { json } from '../ui/json';
-import { loadTheme, themeId } from '../ui/theme';
+import { dress, loadTheme, themeId } from '../ui/theme';
 
 interface Skill {
   id: string;
@@ -42,8 +39,7 @@ const AFTER_MS = 250;
   host: { '(window:keydown)': 'key($event)' },
 })
 export class EffectViewerComponent implements OnDestroy {
-  private readonly board = viewChild.required<ElementRef<HTMLDivElement>>('board');
-  private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
+  private readonly box = viewChild.required<ElementRef<HTMLDivElement>>('board');
 
   readonly speeds = [0.25, 1] as const;
   readonly skills = signal<Skill[]>([]);
@@ -73,7 +69,7 @@ export class EffectViewerComponent implements OnDestroy {
     .map((s) => ({ ...s, own: this.scripted().has(s.id) })));
 
   private readonly clock = new Clock();
-  private stage: FightStage | null = null;
+  private stage: Board | null = null;
   private skillNames: Record<string, string> = {};
   /** The moment of the blow, which all times here are counted from. */
   private impact = 0;
@@ -86,20 +82,17 @@ export class EffectViewerComponent implements OnDestroy {
 
   private async begin(): Promise<void> {
     try {
-      const theme = await loadTheme(themeId(location.search, ngDevMode !== false));
-      const [models, looks, words, scripts, presets, skills] = await Promise.all([
-        json<Models>('models.json'), json<EffectLooks>('effects.json'), json<Words>('words.json'),
-        json<Scripts>('skill-scripts.json'), json<{ skillNames: Record<string, string> }>('/api/presets'),
-        json<Skill[]>('/api/skill-demo'),
+      const theme = themeId(location.search, ngDevMode !== false);
+      const base = document.baseURI;
+      dress(document.documentElement, await loadTheme(theme, base));
+      const [stage, presets, skills] = await Promise.all([
+        createBoard(this.box().nativeElement, { base, theme }),
+        json<{ skillNames: Record<string, string> }>('/api/presets'), json<Skill[]>('/api/skill-demo'),
       ]);
-      const wrong = problems(scripts);
-      if (wrong.length > 0) throw new Error(`skill-scripts.json: ${wrong.join('; ')}`);
+      this.stage = stage;
       this.skillNames = presets.skillNames;
-      this.scripted.set(new Set(Object.keys(scripts.skills)));
+      this.scripted.set(new Set(stage.scripted));
       this.skills.set([...skills].sort((a, b) => a.name.localeCompare(b.name)));
-      this.stage = new FightStage(
-        this.canvas().nativeElement, this.board().nativeElement, theme, models, looks, words, scripts);
-      this.stage.calm = this.calm();
 
       const asked = new URLSearchParams(location.search);
       this.weapon.set(asked.get('weapon') === 'ranged' ? 'ranged' : 'melee');
@@ -171,7 +164,6 @@ export class EffectViewerComponent implements OnDestroy {
         this.clock.playing = true;
         t = this.clock.t;
       }
-      stage.resize();
       if (!this.loading() && !this.problem()) stage.draw(t);
       this.tell();
       this.schedule();
@@ -216,7 +208,6 @@ export class EffectViewerComponent implements OnDestroy {
   toggleCalm(): void {
     this.calm.update((on) => !on);
     this.stage!.calm = this.calm();
-    keepCalm(this.calm());
   }
 
   link(): string {

@@ -1,6 +1,6 @@
 <main>
   <div class="stage">
-    <div class="board" #board><canvas #canvas aria-label="กระดานการสู้"></canvas></div>
+    <div class="board" #board></div>
     @if (inMini()) { <p class="away">กระดานอยู่ในหน้าต่างเล็ก ปิดหน้าต่างเล็กเพื่อเอากลับมา</p> }
     @if (loading()) { <p class="notice">กำลังโหลด…</p> }
     @if (problem()) { <p class="notice" role="alert">{{ problem() }}</p> }

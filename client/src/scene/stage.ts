@@ -35,6 +35,8 @@ const NOTE_MS = 900;
 /** What stops a unit acting: shown large over its head for as long as it lasts. */
 const CONTROLS = new Set(['stun', 'sleep', 'hold', 'root', 'taunt', 'blind', 'daze', 'dance', 'knockdown']);
 const SKILL_MS = 1100;
+/** The longest to wait for materials before showing what there is. */
+const READY_MS = 3000;
 /** The middle and the six corners of a cell, from its middle. */
 const HEX: [number, number][] = [
   [0, 0], [0, 0.94], [0, -0.94], [0.81, 0.47], [0.81, -0.47], [-0.81, 0.47], [-0.81, -0.47],
@@ -73,13 +75,15 @@ export class FightStage {
   private playback: Playback | null = null;
   private skillNames: Record<string, string> = {};
   private compact = false;
+  /** Counts the fights asked for, so that only the latest is put on the board. */
+  private asked = 0;
 
   constructor(
-    private readonly canvas: HTMLCanvasElement, container: HTMLElement, private readonly theme: Theme,
+    private readonly canvas: HTMLCanvasElement, container: ShadowRoot, private readonly theme: Theme,
     private readonly models: Models, private readonly looks: EffectLooks, private readonly words: Words,
-    private readonly scripts: Scripts,
+    private readonly scripts: Scripts, base: string,
   ) {
-    this.engine = new Engine(canvas, true, { stencil: true }, true);
+    this.engine = new Engine(canvas, true, { stencil: true, loseContextOnDispose: true }, true);
     this.scene = new Scene(this.engine);
     this.scene.clearColor = Color4.FromColor3(Color3.FromHexString(theme.background), 1);
     this.scene.skipPointerMovePicking = true;
@@ -98,18 +102,23 @@ export class FightStage {
     sun.intensity = lights.sunIntensity;
 
     this.paint = new Paint(this.scene);
-    this.assets = new Assets(this.scene);
+    this.assets = new Assets(this.scene, base);
     this.overlay = new Overlay(container, theme);
   }
 
-  /** Takes on a fight: loads what its units need and stands them on a fresh board. */
-  async show(fight: Fight, skillNames: Record<string, string>): Promise<void> {
+  /**
+   * Takes on a fight: loads what its units need and stands them on a fresh board. False when another was
+   * asked for, or the stage was taken down, before that was done.
+   */
+  async show(fight: Fight, skillNames: Record<string, string>): Promise<boolean> {
+    const turn = ++this.asked;
     const outfits = new Map(
       Object.entries(fight.units).map(([id, look]) => [Number(id), outfit(this.models, look)]));
     await this.assets.load([
       ...[...outfits.values()].flatMap(filesOf),
       ...this.theme.props.flatMap((p) => (p.model ? [p.model] : [])),
     ]);
+    if (turn !== this.asked) return false;
     this.clear();
     this.fight = fight;
     this.skillNames = { ...skillNames, ...fight.formNames };
@@ -125,6 +134,9 @@ export class FightStage {
         this.theme.sides[track.side], this.theme.board.rim,
         track.side === 'player' && fight.units[track.id]?.kind === 'character' ? this.theme.ui['--ui-crit'] : null));
     }
+    // The board appears whole, not piece by piece as its materials are made ready.
+    await Promise.race([this.scene.whenReadyAsync(), new Promise((done) => setTimeout(done, READY_MS))]);
+    return turn === this.asked;
   }
 
   get start(): number {
@@ -314,6 +326,7 @@ export class FightStage {
   }
 
   dispose(): void {
+    this.asked++;
     this.clear();
     this.overlay.dispose();
     this.scene.dispose();

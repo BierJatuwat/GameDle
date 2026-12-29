@@ -2,19 +2,16 @@ import {
   afterNextRender, ChangeDetectionStrategy, Component, ElementRef, OnDestroy, signal, viewChild,
 } from '@angular/core';
 import { describe } from '../replay/describe';
-import { problems, type Scripts } from '../replay/kit/script';
 import { between } from '../replay/playback';
 import type { Fight } from '../replay/types';
-import type { EffectLooks } from '../scene/effects';
-import type { Models } from '../scene/models';
-import { FightStage, type Words } from '../scene/stage';
+import type { Words } from '../scene/stage';
+import { createBoard, type Board } from '../ui/board';
 import { Clock, SPEEDS } from '../ui/clock';
-import { calmFirst, keepCalm } from '../ui/calm';
+import { calmFirst } from '../ui/calm';
 import { requestOf, type FightChoice } from '../ui/fights';
 import { json } from '../ui/json';
 import { FrameComponent } from '../ui/frame.component';
-import { miniSupported, openMini } from '../ui/mini';
-import { loadTheme, themeId } from '../ui/theme';
+import { dress, loadTheme, themeId } from '../ui/theme';
 import { keepOn, typing, Windows, type WindowId } from '../ui/windows';
 
 
@@ -45,11 +42,10 @@ const TEXT_MS = 100;
   },
 })
 export class AppComponent implements OnDestroy {
-  private readonly board = viewChild.required<ElementRef<HTMLDivElement>>('board');
-  private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
+  private readonly box = viewChild.required<ElementRef<HTMLDivElement>>('board');
 
   readonly speeds = SPEEDS;
-  readonly miniAvailable = miniSupported();
+  readonly miniAvailable = 'documentPictureInPicture' in window;
   readonly statsWanted = new URLSearchParams(location.search).get('stats') === '1';
   readonly windows = new Windows(() => window.localStorage);
 
@@ -69,7 +65,7 @@ export class AppComponent implements OnDestroy {
   readonly layout = signal(0);
 
   private readonly clock = new Clock();
-  private stage: FightStage | null = null;
+  private stage: Board | null = null;
   private fight: Fight | null = null;
   private words: Words | null = null;
   private skillNames: Record<string, string> = {};
@@ -91,19 +87,16 @@ export class AppComponent implements OnDestroy {
 
   private async begin(): Promise<void> {
     try {
-      const theme = await loadTheme(themeId(location.search, ngDevMode !== false));
-      const [models, looks, words, scripts, presets, list] = await Promise.all([
-        json<Models>('models.json'), json<EffectLooks>('effects.json'), json<Words>('words.json'),
-        json<Scripts>('skill-scripts.json'),
+      const theme = themeId(location.search, ngDevMode !== false);
+      const base = document.baseURI;
+      dress(document.documentElement, await loadTheme(theme, base));
+      const [stage, words, presets, list] = await Promise.all([
+        createBoard(this.box().nativeElement, { base, theme }), json<Words>('words.json'),
         json<{ skillNames: Record<string, string> }>('/api/presets'), json<{ fights: FightChoice[] }>('fights.json'),
       ]);
-      const wrong = problems(scripts);
-      if (wrong.length > 0) throw new Error(`skill-scripts.json: ${wrong.join('; ')}`);
       this.words = words;
       this.skillNames = presets.skillNames;
-      this.stage = new FightStage(
-        this.canvas().nativeElement, this.board().nativeElement, theme, models, looks, words, scripts);
-      this.stage.calm = this.calm();
+      this.stage = stage;
       this.fights.set(list.fights);
       await this.load();
       this.screenChanged();
@@ -168,7 +161,6 @@ export class AppComponent implements OnDestroy {
     this.frames.push(now - this.drawn);
     this.drawn = now;
     const before = performance.now();
-    stage.resize();
     stage.draw(t);
     const cost = performance.now() - before;
     if (now - this.told >= TEXT_MS) {
@@ -213,7 +205,7 @@ export class AppComponent implements OnDestroy {
   private logLines(t: number): string[] {
     const names = {
       unit: (id: number) => this.unitName(id),
-      source: (id: string) => this.words!.sources[id] ?? this.stage!.nameOf(id),
+      source: (id: string) => this.words!.sources[id] ?? this.skillNames[id] ?? id,
       status: (id: string) => this.words!.statuses[id] ?? id,
     };
     const lines: string[] = [];
@@ -229,7 +221,6 @@ export class AppComponent implements OnDestroy {
   toggleCalm(): void {
     this.calm.update((on) => !on);
     if (this.stage) this.stage.calm = this.calm();
-    keepCalm(this.calm());
   }
 
   playPause(): void {
@@ -301,7 +292,7 @@ export class AppComponent implements OnDestroy {
   async openSmall(): Promise<void> {
     const host = window;
     try {
-      const small = await openMini(this.board().nativeElement, this.stage!.shape, () => {
+      const small = await this.stage!.openSmall(() => {
         small.cancelAnimationFrame(this.frame);
         this.mini = null;
         this.inMini.set(false);
@@ -322,7 +313,7 @@ export class AppComponent implements OnDestroy {
       counts: () => this.stage!.counts(),
       time: () => this.clock.t,
       events: () => this.fight!.events,
-      cells: () => this.stage!.cellsOnScreen(),
+      cells: () => this.stage!.cells(),
       seek: (t: number) => {
         this.clock.playing = false;
         this.seek(t);
