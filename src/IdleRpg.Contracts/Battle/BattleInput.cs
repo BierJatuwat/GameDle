@@ -66,6 +66,17 @@ public sealed record UnitSpec(
     /// <summary>The group of the weapon held, for tags; null to go by the attack range.</summary>
     public string? WeaponGroup { get; init; }
 
+    /// <summary>The weapon's own tag; null to go by the group.</summary>
+    public string? WeaponTag { get; init; }
+
+    public BasicPattern BasicPattern { get; init; }
+
+    /// <summary>The share the units a basic attack hits besides its target take.</summary>
+    public int SecondaryDamageBp { get; init; }
+
+    /// <summary>Armor the basic attack ignores.</summary>
+    public int BasicArmorPierceBp { get; init; }
+
     /// <summary>Set for a companion; the fight works its stats out from the owner's.</summary>
     public CompanionLink? Companion { get; init; }
 

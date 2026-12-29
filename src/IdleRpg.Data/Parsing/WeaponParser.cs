@@ -17,5 +17,9 @@ internal static class WeaponParser
             CrowdedPenaltyBp = o.Int("crowdedPenaltyBp"),
             Group = o.String("group"),
             ItemOnly = o.OptionalBool("itemOnly"),
+            Tag = o.OptionalString("tag") ?? o.String("group"),
+            Pattern = o.OptionalString("pattern") is null ? BasicPattern.Single : o.Enum<BasicPattern>("pattern"),
+            SecondaryDamageBp = o.OptionalInt("secondaryDamageBp"),
+            ArmorPierceBp = o.OptionalInt("armorPierceBp"),
         };
 }

@@ -196,7 +196,7 @@ build (ไม่ใส่ก็ได้): `characterLevel` (ค่าปริ�
 - สถานะ `root`: เดินและใช้ท่าเคลื่อนที่ไม่ได้ แต่ยังตีและร่ายได้
 
 ## อาวุธ
-`definitions/character/weapons.json` + `balance/character/weapons.csv`: `id`, `name`, `group`, `twoHanded`, `attackRange`, `basicAttackAtk`, `behavior` (นิสัยปริยาย), `pAtkStat` (stat ที่ให้ P.atk แทน STR), `crowdedPenaltyBp` (ตีตรงแบบ `P` แรงลงเมื่อมีศัตรูติดตัว)
+`definitions/character/weapons.json` + `balance/character/weapons.csv`: `id`, `name`, `group`, `twoHanded`, `attackRange`, `basicAttackAtk`, `behavior` (นิสัยปริยาย), `pAtkStat` (stat ที่ให้ P.atk แทน STR), `crowdedPenaltyBp` (ตีตรงแบบ `P` แรงลงเมื่อมีศัตรูติดตัว), `tag` (tag หมวด `weapon` ของชนิดนี้ ไม่ใส่คือ `group`), `pattern` (`single` ปริยาย, `adjacent` = โดนศัตรูที่ติดทั้งเป้าและผู้ตีด้วย, `line` = โดนตัวข้างหลังเป้าในแนวตรงจนสุดระยะ), `secondaryDamageBp` (แรงของเป้ารอง), `armorPierceBp` (ตีปกติทะลุเกราะ)
 
 - build มี `weapon` (ไม่ใส่หรือว่าง = อาวุธเดิมของคลาส)
 - สกิลทุกตัวใส่กับอาวุธไหนก็ได้ สกิล active มี `usesWeaponRange` (ระยะตามอาวุธเมื่อไกลกว่าระยะของสกิล)

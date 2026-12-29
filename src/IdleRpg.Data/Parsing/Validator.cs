@@ -128,6 +128,11 @@ internal static class Validator
             {
                 errors.Add(new DataError("weapons.json", weapon.Id, "group", $"no weapon tag '{weapon.Group}'"));
             }
+
+            if (tags.IndexOf("weapon", weapon.Tag) < 0)
+            {
+                errors.Add(new DataError("weapons.json", weapon.Id, "tag", $"no weapon tag '{weapon.Tag}'"));
+            }
         }
 
         foreach (StatusId status in Enum.GetValues(typeof(StatusId)))
