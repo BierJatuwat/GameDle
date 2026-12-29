@@ -30,7 +30,7 @@ public sealed class ItemText
         FlatBonus f => $"{Name(f.Stat)} {Amount(f.Stat, f.Value)}",
         ModifierBonus m => $"{Name(m.Stat)} {(m.Value >= 0 ? "+" : "")}{Percent(m.Value)}{Only(m.Filter)}",
         CapacityGrant c => $"ความจุ {Signed(c.Value)}",
-        SkillLevelBonus l => $"{Picked(l.Skills)} {Signed(l.Value)} เลเวล",
+        SkillLevelBonus l => $"{Picked(l.Skills)}{(l.Skills.SkillId is null ? "ที่เรียนแล้ว" : "")} {Signed(l.Value)} เลเวล",
         SkillGrant g => $"ใช้สกิล {g.Skill.Name} ได้: {SkillText.Describe(g.Skill, 1)}",
         ItemTrigger t => Trigger(t),
         SkillPatchBonus p => $"{Picked(p.Skills)}: {Patch(p.Patch)}",

@@ -89,7 +89,7 @@ public sealed class BuildAdvisor
         var secrets = _data.Skills.Where(s => _progression.CanBeSecret(build, s)).Select(s => s.Id).ToList();
         var skills = _data.Skills
             .Where(s => s.Classes.Any(t => classes.Contains(t.Class))
-                || build.LevelOf(s.Id) > 0 || build.MagicalSecrets.Contains(s.Id) || Bonus(worn, s) > 0)
+                || build.LevelOf(s.Id) > 0 || build.MagicalSecrets.Contains(s.Id) || Bonus(build, worn, s) > 0)
             .Concat(EquipmentRules.Granted(worn))
             .Select(s => Skill(build, worn, s, classes))
             .ToList();
@@ -111,8 +111,8 @@ public sealed class BuildAdvisor
         };
     }
 
-    private int Bonus(EquipmentEffects worn, SkillDef skill) =>
-        EquipmentRules.LevelBonus(_data.Combat.Tags, worn, skill);
+    private int Bonus(CharacterBuild build, EquipmentEffects worn, SkillDef skill) =>
+        EquipmentRules.LevelBonus(_data.Combat.Tags, worn, build, skill);
 
     private CapacityReport Capacity(CharacterBuild build, EquipmentEffects worn)
     {
@@ -213,7 +213,7 @@ public sealed class BuildAdvisor
             _data.Combat.Tags, worn,
             WeaponRules.Reach(WeaponRules.Resolve(skill, with, at, picked, awakeLevels), with));
         // Items raise a learned skill past its cap and lend an unlearned active one.
-        var bonus = Bonus(worn, skill);
+        var bonus = Bonus(build, worn, skill);
         var fights = level > 0 || skill.Kind == SkillKind.Active ? level + bonus : 0;
         string Text(int at) => skill.OffHand is { } hands
             ? SkillText.OffHand(hands, at, _data.Weapons)

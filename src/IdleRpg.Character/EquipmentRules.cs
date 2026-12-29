@@ -32,8 +32,18 @@ public static class EquipmentRules
 
     public static int Capacity(EquipmentEffects equipment) => All(equipment).OfType<CapacityGrant>().Sum(c => c.Value);
 
-    public static int LevelBonus(TagRegistry tags, EquipmentEffects equipment, SkillDef skill) =>
-        All(equipment).OfType<SkillLevelBonus>().Where(b => Selects(tags, b.Skills, skill)).Sum(b => b.Value);
+    /// <summary>
+    /// What the items add to a skill's level. A bonus that names the skill raises it learned or not; one for
+    /// every skill with some tags raises only what the build already has, so it opens nothing.
+    /// </summary>
+    public static int LevelBonus(
+        TagRegistry tags, EquipmentEffects equipment, CharacterBuild build, SkillDef skill)
+    {
+        var has = build.LevelOf(skill.Id) > 0 || Granted(equipment).Any(s => s.Id == skill.Id);
+        return All(equipment).OfType<SkillLevelBonus>()
+            .Where(b => (has || b.Skills.SkillId != null) && Selects(tags, b.Skills, skill))
+            .Sum(b => b.Value);
+    }
 
     /// <summary>
     /// The level a skill fights at, or 0 when the build does not have it. An item raises a learned skill past
@@ -49,7 +59,7 @@ public static class EquipmentRules
             return 0;
         }
 
-        return learned + LevelBonus(tags, equipment, skill);
+        return learned + LevelBonus(tags, equipment, build, skill);
     }
 
     /// <summary>

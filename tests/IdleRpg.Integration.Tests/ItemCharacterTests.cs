@@ -155,10 +155,40 @@ public class ItemCharacterTests
     }
 
     [Fact]
+    public void A_bonus_by_tag_raises_what_is_learned_and_opens_nothing()
+    {
+        var fire = new EquipmentEffects(new[]
+        {
+            new EquipmentSource("item:x", "x", new ItemEffect[]
+            {
+                new SkillLevelBonus(new SkillSelector(
+                    null, new TagFilterDef(new[] { "element:fire" }, Array.Empty<string>(), Array.Empty<string>())))
+                {
+                    Value = 2,
+                },
+            }),
+        });
+        var fireball = Game.Skills.Single(s => s.Id == "fireball");
+
+        Assert.Equal(2, EquipmentRules.LevelBonus(Game.Combat.Tags, fire, Fireballer(), fireball));
+        var fighter = Build(ClassId.Fighter, Array.Empty<(string, int)>(), new[] { "fireball" });
+        Assert.Equal(0, EquipmentRules.LevelBonus(Game.Combat.Tags, fire, fighter, fireball));
+        Assert.NotEmpty(Validator.Validate(fighter, fire));
+    }
+
+    [Fact]
     public void A_bonus_lends_an_unlearned_skill_to_any_class_at_full_cost()
     {
-        var build = Build(ClassId.Fighter, Array.Empty<(string, int)>(), new[] { "fireball" }, ("head", "test-tome"));
-        var (spec, worn) = Make(build);
+        // Only a bonus that names the skill lends it.
+        var build = Build(ClassId.Fighter, Array.Empty<(string, int)>(), new[] { "fireball" });
+        var worn = new EquipmentEffects(new[]
+        {
+            new EquipmentSource("item:x", "x", new ItemEffect[]
+            {
+                new SkillLevelBonus(new SkillSelector("fireball", null)) { Value = 1 },
+            }),
+        });
+        var spec = Factory.Create(build, At(3, 3), worn);
 
         Assert.Equal(1, Skill(spec, "fireball").Level);
         var use = CapacityRules.Use(

@@ -364,7 +364,7 @@ public sealed class BuildValidator
         {
             var skill = Find(entry.SkillId) ?? granted.FirstOrDefault(s => s.Id == entry.SkillId);
             var lent = skill != null && (granted.Any(s => s.Id == skill.Id)
-                || EquipmentRules.LevelBonus(_config.Tags, worn, skill) > 0);
+                || EquipmentRules.LevelBonus(_config.Tags, worn, build, skill) > 0);
             if (skill is null)
             {
                 if (_itemSkills.Any(s => s.Id == entry.SkillId))

@@ -93,7 +93,7 @@ public sealed class UnitFactory
             var level = build.LevelOf(skill.Id);
             if (level > 0)
             {
-                var bonus = EquipmentRules.LevelBonus(_config.Tags, worn, skill);
+                var bonus = EquipmentRules.LevelBonus(_config.Tags, worn, build, skill);
                 scale = Math.Max(scale, skill.OffHand!.ScaleBp.At(level + bonus));
             }
         }
@@ -181,7 +181,7 @@ public sealed class UnitFactory
             }
 
             awake = EquipmentRules.Patch(tags, worn, awake);
-            var fought = level + EquipmentRules.LevelBonus(tags, worn, skill);
+            var fought = level + EquipmentRules.LevelBonus(tags, worn, build, skill);
             equipped.Add(new EquippedSkill(awake, fought, entry.Conditions) { SynergyBp = Synergy(build, skill) });
         }
 
@@ -195,7 +195,7 @@ public sealed class UnitFactory
             }
 
             var needsElement = skill.Effects.Any(e => e is ModifierEffect { Choice: "element" });
-            equipped.Add(new EquippedSkill(skill, level + EquipmentRules.LevelBonus(tags, worn, skill))
+            equipped.Add(new EquippedSkill(skill, level + EquipmentRules.LevelBonus(tags, worn, build, skill))
             {
                 Element = needsElement ? build.Element : null,
             });
