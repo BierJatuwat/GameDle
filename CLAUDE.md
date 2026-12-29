@@ -11,7 +11,7 @@
 | engine | `src/IdleRpg.Core` | `data/definitions/engine/`, `data/balance/engine/` | `docs/engine/` |
 | character | `src/IdleRpg.Character` | `data/definitions/character/`, `data/balance/character/` | `docs/character/` |
 | item | `src/IdleRpg.Items` | `data/definitions/items/`, `data/balance/items/` | `docs/items/` |
-| stage | `src/IdleRpg.Stages` | `data/definitions/stages/`, `data/balance/stages/` | `docs/stages/` |
+| stage | `src/IdleRpg.Stages` | `data/definitions/stages/`, `data/balance/stages/`, `data/content/stages/` | `docs/stages/` |
 | balance | `src/IdleRpg.Sim` | `data/balance/` | `docs/balance/` |
 | ui | `src/IdleRpg.Web` | – | – |
 

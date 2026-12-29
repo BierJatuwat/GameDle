@@ -5,7 +5,7 @@
 
 ## ไฟล์ที่เป็นเจ้าของ
 - `src/IdleRpg.Stages/`
-- `data/definitions/stages/`, `data/balance/stages/`
+- `data/definitions/stages/`, `data/balance/stages/`, `data/content/stages/`
 - `tests/IdleRpg.Stages.Tests/`, `docs/stages/`
 
 ## ห้ามแตะ
