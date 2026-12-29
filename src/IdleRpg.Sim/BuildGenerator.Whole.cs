@@ -93,21 +93,33 @@ public sealed partial class BuildGenerator
 
     /// <summary>
     /// The build with its skills equipped for the room it has now, its start cell set, and checked. Used
-    /// after the stats, items or companion of a build change.
+    /// after the stats, items or companion of a build change. The room is what the worst item values give,
+    /// so that the same loadout is allowed whatever the pieces roll.
     /// </summary>
     public CharacterBuild Refit(Pcg32 rng, CharacterBuild build)
     {
         build = build with { Loadout = Array.Empty<LoadoutEntry>() };
-        build = build with { Loadout = WholeLoadout(rng, build) };
+        var worst = ItemRolls.With(_data.Items, build, RollMode.Low);
+        build = build with { Loadout = WholeLoadout(rng, worst) };
         build = build with { StartCell = StartCell(build) };
 
-        var outfit = Wearing.Of(_data.Items, build, _data.Skills);
-        var errors = outfit.Problems.Select(p => $"{p.Code}: {p.Message}")
-            .Concat(_validator.Validate(build, outfit.Effects).Select(e => $"{e.Code}: {e.Message}"))
+        var errors = Problems(build)
+            .Concat(Problems(ItemRolls.With(_data.Items, build, RollMode.Low)))
+            .Concat(Problems(ItemRolls.With(_data.Items, build, RollMode.High)))
+            .Distinct()
             .ToList();
         return errors.Count == 0
             ? build
             : throw new InvalidOperationException($"Generated an illegal build {build.Name}: {string.Join("; ", errors)}");
+    }
+
+    /// <summary>Everything the item rules and the build rules say against a build as it is worn.</summary>
+    public IReadOnlyList<string> Problems(CharacterBuild build)
+    {
+        var outfit = Wearing.Of(_data.Items, build, _data.Skills);
+        return outfit.Problems.Select(p => $"{p.Code}: {p.Message}")
+            .Concat(_validator.Validate(build, outfit.Effects).Select(e => $"{e.Code}: {e.Message}"))
+            .ToList();
     }
 
     // One time in three, for a build whose classes have a passive that allows a second weapon.
