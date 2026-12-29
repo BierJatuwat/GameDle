@@ -24,17 +24,17 @@ export const SHAPES = {
   glow: (u, v) => step(1, 0, Math.hypot(u - 0.5, v - 0.5) * 2) ** 2,
   // A tongue of flame: broad low down, torn into points higher up.
   flame: (u, v) => {
-    const bend = (layered(u * 3, v * 3, 5, 64, 3) - 0.5) * 0.45 * v;
+    const bend = (layered(u * 3, v * 3, 5, 64, 3) - 0.5) * 0.7 * v;
     const x = Math.abs(u - 0.5 + bend) * 2;
     const wide = 0.62 * Math.sin(Math.PI * Math.min(1, 0.16 + v * 0.95)) ** 0.8 * (1 - v * 0.55);
     const tear = layered(u * 7, v * 3.2, 23, 64, 4);
-    return step(0, 0.34, wide - x) * step(v * 0.92 - 0.3, v * 0.92 + 0.02, tear) * step(0, 0.08, v) * step(1, 0.86, v);
+    return step(0, 0.26, wide - x) * step(v * 0.8 - 0.12, v * 0.8 + 0.08, tear) * step(0, 0.08, v) * step(1, 0.86, v);
   },
   // Billows with torn edges and holes in them.
   smoke: (u, v) => {
     const r = Math.hypot(u - 0.5, v - 0.5) * 2;
     const billow = layered(u * 4, v * 4, 61, 64, 5);
-    return step(0.02, 0.5, billow * 1.5 - 0.28 - r * 0.72) * step(1, 0.78, r) * (0.55 + 0.45 * layered(u * 9, v * 9, 83, 64, 3));
+    return step(0, 0.36, billow * 1.7 - 0.22 - r * 0.72) * step(1, 0.8, r) * (0.45 + 0.75 * step(0.3, 0.7, layered(u * 7, v * 7, 83, 64, 4)));
   },
   // Thin mist that can be laid side by side.
   mist: (u, v) => step(0.42, 0.78, layered(u * 4, v * 4, 101, 4, 5)),

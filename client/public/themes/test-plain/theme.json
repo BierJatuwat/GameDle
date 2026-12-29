@@ -12,7 +12,8 @@
       0.3
     ],
     "flames": [],
-    "reach": 4
+    "reach": 4,
+    "skill": 1
   },
   "board": {
     "player": "#b9bcc2",

@@ -33,7 +33,8 @@
         "flicker": 0
       }
     ],
-    "reach": 4
+    "reach": 4,
+    "skill": 1
   },
   "board": {
     "player": "#8c6b45",

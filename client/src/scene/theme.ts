@@ -28,6 +28,8 @@ export interface Theme {
     flames: { at: [number, number]; color: string; intensity: number; range: number; flicker: number }[];
     /** How many lights may fall on one surface at once, those of skills included. */
     reach: number;
+    /** How strongly skills light what is around them. */
+    skill: number;
   };
   board: { player: string; playerAlt: string; enemy: string; enemyAlt: string; line: string; rim: string };
   /** What the board is made of: plain colours, or stone whose face and worn edges are worked out. */

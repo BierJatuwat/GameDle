@@ -29,9 +29,9 @@ const FRAGMENTS = {
   ring: `void main() {
     vec2 q = (u - 0.5) * 2.0; float r = length(q), g = atan(q.y, q.x);
     float e = 0.86 + 0.05 * ns(vec2(g * 4.0, t * 4.0)) - 0.025; float d = r - e;
-    float g0 = exp(-abs(d) * 34.0) + 0.45 * smoothstep(-0.5, 0.0, d) * step(d, 0.0);
-    g0 *= 0.75 + 0.4 * ns(vec2(g * 9.0, r * 5.0 - t * 6.0));
-    gl_FragColor = lit(vec4(mix(c, vec3(1.0), exp(-abs(d) * 60.0) * 0.8), g0 * a * step(r, 1.0)));
+    float g0 = exp(-abs(d) * 26.0) + 0.4 * smoothstep(-0.55, 0.0, d) * step(d, 0.0);
+    g0 *= 0.35 + 0.9 * ns(vec2(g * 7.0, r * 5.0 - t * 5.0)) * (0.6 + 0.6 * ns(vec2(g * 23.0, r * 9.0)));
+    gl_FragColor = lit(vec4(mix(c, vec3(1.0), exp(-abs(d) * 60.0) * 0.35), g0 * a * step(r, 1.0)));
   }`,
   // Along u.x the split runs; branches leave it to either side. It opens as far as p.
   crack: `void main() {
@@ -49,8 +49,8 @@ const FRAGMENTS = {
     d = min(d, b + 0.03);
     float open = step(x, p); float core = smoothstep(wide * 0.55, wide * 0.3, d);
     float hot = exp(-d * 7.0) * (0.7 + 0.5 * ns(vec2(x * 20.0, t * 3.0)));
-    vec3 col = mix(c * 1.5 + vec3(0.35, 0.2, 0.0) * hot, vec3(0.06, 0.02, 0.01), core * smoothstep(0.0, 0.25, p - x + 0.1));
-    float al = max(core, hot * a * 1.3) * open * smoothstep(0.0, 0.03, x) * smoothstep(1.0, 0.92, x);
+    vec3 col = mix(c * (0.6 + 1.1 * hot) + vec3(0.3, 0.12, 0.0) * hot * hot * a, vec3(0.012, 0.01, 0.01), core * smoothstep(0.0, 0.25, p - x + 0.1));
+    float al = max(core, hot * a * 1.05) * open * smoothstep(0.0, 0.03, x) * smoothstep(1.0, 0.92, x);
     gl_FragColor = lit(vec4(col, al * min(1.0, a * 1.6)));
   }`,
   // A crescent with a white-hot outer edge, swept from one end to the other.
@@ -62,23 +62,25 @@ const FRAGMENTS = {
     float streak = 0.7 + 0.5 * ns(vec2(g * 3.0, o * 50.0));
     float k = inside * head * step(abs(s), 1.0);
     float rim = exp(-abs(o) * 22.0) * head * step(abs(s), 1.0);
-    gl_FragColor = lit(vec4(mix(c * streak, vec3(1.0), smoothstep(wide * 0.6, 0.0, o) * 0.95), max(k, rim * 0.6) * a));
+    gl_FragColor = lit(vec4(mix(c * streak, vec3(1.0), smoothstep(wide * 0.45, 0.0, o) * 0.75), max(k, rim * 0.6) * a));
   }`,
   beam: `void main() {
     float d = abs(u.y - 0.5) * 2.0;
     float g0 = exp(-d * d * 5.0) * smoothstep(0.0, 0.08, u.x) * smoothstep(1.0, 0.92, u.x);
-    gl_FragColor = lit(vec4(mix(c, vec3(1.0), exp(-d * d * 40.0) * 0.7), g0 * a));
+    gl_FragColor = lit(vec4(mix(c, vec3(1.0), exp(-d * d * 40.0) * 0.55), g0 * a));
   }`,
   pillar: `void main() {
     float flow = ns(vec2(u.x * 14.0, u.y * 5.0 + t * 7.0)) * 0.6 + ns(vec2(u.x * 31.0, u.y * 11.0 + t * 11.0)) * 0.4;
     float face = abs(dot(normalize(n), normalize(eye - w)));
-    float al = (0.25 + 0.75 * flow) * pow(face, 1.4) * smoothstep(1.0, 0.35, u.y);
-    gl_FragColor = lit(vec4(mix(c, vec3(1.0, 0.97, 0.85), smoothstep(0.55, 1.0, flow * face)), al * a));
+    // Torn, and thinner through the middle, where whoever it strikes stands.
+    float al = (0.12 + 0.95 * smoothstep(0.3, 0.85, flow)) * pow(face, 1.2) * smoothstep(1.0, 0.3, u.y);
+    al *= 1.0 - 0.6 * smoothstep(0.7, 1.0, face) * smoothstep(0.42, 0.1, u.y);
+    gl_FragColor = lit(vec4(mix(c, vec3(1.0, 0.86, 0.6), 0.75 * smoothstep(0.55, 1.0, flow * face)), al * a));
   }`,
   dome: `void main() {
     float f = 1.0 - abs(dot(normalize(n), normalize(eye - w)));
-    float swirl = 0.75 + 0.5 * ns(vec2(w.x * 4.0 + t, w.y * 4.0 + w.z * 4.0));
-    gl_FragColor = lit(vec4(c + pow(f, 6.0), pow(f, 2.5) * a * swirl));
+    float swirl = 0.15 + 1.5 * ns(vec2(w.x * 2.6 + t, w.y * 3.0 + w.z * 2.6)) * (0.5 + ns(vec2(w.x * 9.0, w.y * 9.0 - t)));
+    gl_FragColor = lit(vec4(c + 0.35 * pow(f, 7.0), pow(f, 3.0) * a * swirl));
   }`,
 } as const;
 

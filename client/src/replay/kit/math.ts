@@ -12,5 +12,20 @@ export function noise(index: number): number {
   return s - Math.floor(s);
 }
 
+const mixed = new Map<string, string>();
+
+/** The colour `k` of the way from one to another. Meant for a few fixed values of k: each is remembered. */
+export function blend(a: string, b: string, k: number): string {
+  const key = a + b + k;
+  let made = mixed.get(key);
+  if (!made) {
+    const at = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+    made = '#' + [0, 1, 2].map((i) =>
+      Math.round(at(a, i) + (at(b, i) - at(a, i)) * k).toString(16).padStart(2, '0')).join('');
+    mixed.set(key, made);
+  }
+  return made;
+}
+
 /** Up and back down again over 0 to 1. */
 export const swell = (v: number): number => Math.sin(Math.PI * clamp(v));

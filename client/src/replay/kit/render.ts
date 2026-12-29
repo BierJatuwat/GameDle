@@ -41,6 +41,7 @@ export function render(plan: Plan, t: number, draw: Draw, options: Calm = {}): v
           to: scene.spots.end[0].place,
           u: ms / dur, ms, dur,
           color: step.color ?? scene.color,
+          nature: scene.nature,
           size: step.size ?? 1,
           count: step.count ?? 1,
           extra,
@@ -66,7 +67,7 @@ function lightCells(active: readonly Scene[], t: number, draw: Draw): void {
       const key = `${spot.cell!.col},${spot.cell!.row}`;
       const under = taken.get(key) ?? 0;
       taken.set(key, under + 1);
-      draw.tile(spot.cell!, scene.color, 0.55 * (1 - part(t, on, on + CELL_MS)) * 0.5 ** under);
+      draw.tile(spot.cell!, scene.color, 0.95 * (1 - part(t, on, on + CELL_MS)) * 0.5 ** under);
     }
   }
 }
