@@ -40,7 +40,7 @@ node tools/check-in-chrome.mjs <โฟลเดอร์ภาพ>   # ลอง
 - ตัวละคร: `crouch` `raise` `lunge` `flinch` `vanish` `arrive`
 - รอยฟันและแทง: `slash` `cross` `stab`
 - พื้นและแรงกระแทก: `crack` `debris` `dust` `smoke` `wave` `dome` `shards` `scorch`
-- ของพุ่ง: `bolt` `arrow` `skyward` `rain` `shade` `pierce` `lightning`
+- ของพุ่ง: `flask` `bolt` `arrow` `skyward` `rain` `shade` `pierce` `lightning`
 - ไฟและแสง: `flames` `blast` `pillar` `gather` `flash` `shake` `sparkle`
 - พื้นที่ค้างและเงา: `cloud` `shadow` `ghosts`
 - เพลง ช่วย และรักษา: `notes` `orbit` `rise` `rune` `fervor` `shell` `up` `down`

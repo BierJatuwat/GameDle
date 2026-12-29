@@ -213,6 +213,19 @@ export const PIECES: Record<string, Piece> = {
     }
   },
 
+  // A bottle turning over as it is thrown, trailing drops.
+  flask(draw, f) {
+    const height = f.extra.height ?? 1.8;
+    for (let i = 1; i < 7; i++) {
+      const k = f.u - i * 0.05;
+      if (k < 0) continue;
+      const p = arc(f, k, height);
+      draw.sprite('bubble', p.x, p.y, p.z, (0.34 - i * 0.03) * f.size, f.color, 0.9 - i * 0.12);
+    }
+    const p = arc(f, f.u, height);
+    draw.sprite('glow', p.x, p.y, p.z, 1.3 * f.size, f.color, 0.5);
+    draw.sprite('flask', p.x, p.y, p.z, 0.75 * f.size, f.color, 1, -f.u * 7, false);
+  },
   // A ball of the element with a tail, from the caster to the anchor over its time.
   bolt(draw, f) {
     const height = f.extra.height ?? 0.8;
@@ -267,12 +280,17 @@ export const PIECES: Record<string, Piece> = {
   },
   // A dark patch that warns of what is coming down.
   shade(draw, f) {
-    draw.stain(f.at.x, f.at.z, 0.9 * (0.4 + 0.6 * f.u), f.tints.black, 0.55 * clamp(f.u * 2));
+    const near = clamp(f.u * 2);
+    const out = 1 - part(f.u, 0.75, 1);
+    draw.stain(f.at.x, f.at.z, 0.9 * (0.5 + 0.5 * near), f.tints.black, 0.9 * near * out);
+    // Its edge closes in as the arrows come down.
+    draw.ring(f.at.x, f.at.z, 1.5 - 0.6 * near, f.color, 0.9 * near * out, f.ms / 1000);
   },
-  // A thin line of light right through, from the caster to the far end.
+  // A thin line of light right through, from the caster to the far end and `past` it.
   pierce(draw, f) {
     const [dx, dz] = heading(f.from, f.to);
-    const head = between(f.from, { x: f.to.x + dx * 0.9, z: f.to.z + dz * 0.9 }, easeOut(part(f.u, 0, 0.25)));
+    const past = f.extra.past ?? 0.9;
+    const head = between(f.from, { x: f.to.x + dx * past, z: f.to.z + dz * past }, easeOut(part(f.u, 0, 0.25)));
     const fade = 1 - part(f.u, 0.35, 1);
     draw.beam(f.from.x + dx * 0.5, 1, f.from.z + dz * 0.5, head.x, 1, head.z, 0.5 * fade * f.size, f.color, fade, true);
     draw.beam(f.from.x + dx * 0.5, 1, f.from.z + dz * 0.5, head.x, 1, head.z, 0.14 * f.size, f.tints.white, fade, true);
@@ -330,11 +348,14 @@ export const PIECES: Record<string, Piece> = {
   cloud(draw, f) {
     const born = clamp(f.ms / 700);
     const fade = 1 - part(f.ms, f.dur - 500, f.dur);
-    for (let i = 0; i < 4 * f.count; i++) {
-      const a = noise(f.seed + i) * TAU + f.ms / (1400 + 500 * noise(f.seed + i + 1));
-      const r = (0.25 + 0.45 * noise(f.seed + i + 2)) * born;
-      draw.sprite('smoke', f.at.x + Math.cos(a) * r, 0.28 + 0.22 * noise(f.seed + i + 3), f.at.z + Math.sin(a) * r * 0.8,
-        (1.1 + 0.5 * noise(f.seed + i + 4)) * f.size, f.color, 0.55 * born * fade, a * 0.4, false);
+    // A sheet on the ground wide enough to run into the next cell's, and slow billows low over it.
+    draw.stain(f.at.x, f.at.z, 1.25 * born * f.size, f.color, 0.36 * born * fade);
+    for (let i = 0; i < 5 * f.count; i++) {
+      const a = (i / 5) * TAU + noise(f.seed + i) + f.ms / 1500;
+      const r = (0.4 + 0.45 * noise(f.seed + i + 2)) * born;
+      draw.sprite('smoke', f.at.x + Math.cos(a) * r, 0.2 + 0.2 * noise(f.seed + i + 3), f.at.z + Math.sin(a) * r * 0.85,
+        (1.5 + 0.5 * noise(f.seed + i + 4)) * f.size, i % 5 === 4 ? f.tints.black : f.color,
+        (i % 5 === 4 ? 0.3 : 0.42) * born * fade, a * 0.4, false);
     }
     for (let i = 0; i < 2; i++) {
       const phase = (f.ms / 900 + noise(f.seed + i * 9)) % 1;
@@ -388,15 +409,17 @@ export const PIECES: Record<string, Piece> = {
     }
   },
   // Motes of light floating up.
+  // With `solid` the motes cover what is behind them, so that their colour holds on bright wood.
   rise(draw, f) {
+    const add = !f.extra.solid;
     for (let i = 0; i < 10 * f.count; i++) {
       const k = part(f.u * 1.5 - i * 0.05, 0, 1);
       if (k <= 0 || k >= 1) continue;
       const a = i * 2.4 + f.seed;
       draw.sprite(i % 3 ? 'glow' : 'spark', f.at.x + Math.cos(a) * 0.55, 0.15 + k * 2 * f.size,
-        f.at.z + Math.sin(a) * 0.45, 0.2 * f.size, i % 4 ? f.color : f.tints.white, swell(k));
+        f.at.z + Math.sin(a) * 0.45, (add ? 0.2 : 0.36) * f.size, i % 4 ? f.color : f.tints.white, swell(k), 0, add || i % 4 === 0);
     }
-    draw.sprite('glow', f.at.x, 0.6, f.at.z, 1.6 * f.size, f.color, 0.45 * swell(f.u));
+    draw.sprite('glow', f.at.x, 0.6, f.at.z, 1.6 * f.size, f.color, 0.45 * swell(f.u), 0, add);
   },
   rune(draw, f) {
     draw.rune(f.at.x, f.at.z, (0.7 + 0.35 * easeOut(f.u)) * f.size, f.ms / 500, f.color,
@@ -415,7 +438,8 @@ export const PIECES: Record<string, Piece> = {
   // A clear shell that closes round someone.
   shell(draw, f) {
     const grow = easeOut(part(f.u, 0, 0.25));
-    draw.dome(f.at.x, 0.8, f.at.z, (1.5 - 0.55 * grow) * f.size, f.color, 0.8 * clamp(f.u * 6) * (1 - part(f.u, 0.6, 1)));
+    draw.dome(f.at.x, 0.8, f.at.z, (1.5 - 0.55 * grow) * f.size, f.color,
+      (f.extra.glow ?? 0.8) * clamp(f.u * 6) * (1 - part(f.u, 0.6, 1)));
     draw.ring(f.at.x, f.at.z, 0.95 * f.size, f.color, 0.6 * (1 - f.u), f.ms / 1000);
   },
   sparkle(draw, f) {

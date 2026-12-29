@@ -413,6 +413,22 @@ function picture(paint: CanvasRenderingContext2D, kind: Sprite | 'rune'): void {
   } else if (kind === 'bubble') {
     soft(64, 64, 56, [[0, 0], [0.7, 0.15], [0.9, 0.9], [1, 0]]);
     soft(46, 46, 16, [[0, 1], [1, 0]]);
+  } else if (kind === 'flask') {
+    // Round below, a neck and a stopper above, with a lit side.
+    paint.fillRect(50, 8, 28, 14);
+    paint.fillRect(55, 20, 18, 34);
+    paint.beginPath();
+    paint.arc(64, 82, 38, 0, 2 * Math.PI);
+    paint.fill();
+    paint.strokeStyle = `${Color3.Black().toHexString()}8c`;
+    paint.lineWidth = 6;
+    paint.beginPath();
+    paint.arc(64, 82, 36, -1.25, 1.25 + Math.PI);
+    paint.stroke();
+    paint.fillStyle = `${Color3.Black().toHexString()}59`;
+    paint.beginPath();
+    paint.arc(64, 82, 32, 0.1, Math.PI - 0.1);
+    paint.fill();
   } else if (kind === 'up' || kind === 'down') {
     if (kind === 'down') {
       paint.translate(64, 64);
