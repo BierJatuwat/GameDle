@@ -1,5 +1,6 @@
 // The few surfaces that need more than a flat picture: soft edges, a pattern that flows, a core brighter
-// than the rim. Each takes its colour (c), strength (a), how far it has got (p) and a time (t).
+// than the rim. Each takes its colour (c), strength (a), how far it has got (p) and a time (t); l is 1 when
+// the picture is put together in linear light and finished afterwards.
 
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import { Constants } from '@babylonjs/core/Engines/constants';
@@ -15,8 +16,9 @@ void main() {
 }`;
 
 const HEAD = `precision highp float;
-uniform float a; uniform float p; uniform float t; uniform vec3 c; uniform vec3 eye;
+uniform float a; uniform float p; uniform float t; uniform float l; uniform vec3 c; uniform vec3 eye;
 varying vec2 u; varying vec3 n; varying vec3 w;
+vec4 lit(vec4 v) { return l > 0.5 ? vec4(pow(max(v.rgb, 0.0), vec3(2.2)), v.a) : v; }
 float h(vec2 v) { return fract(sin(dot(v, vec2(127.1, 311.7))) * 43758.5); }
 float ns(vec2 v) {
   vec2 i = floor(v), f = fract(v); f = f * f * (3.0 - 2.0 * f);
@@ -27,9 +29,9 @@ const FRAGMENTS = {
   ring: `void main() {
     vec2 q = (u - 0.5) * 2.0; float r = length(q), g = atan(q.y, q.x);
     float e = 0.86 + 0.05 * ns(vec2(g * 4.0, t * 4.0)) - 0.025; float d = r - e;
-    float l = exp(-abs(d) * 34.0) + 0.45 * smoothstep(-0.5, 0.0, d) * step(d, 0.0);
-    l *= 0.75 + 0.4 * ns(vec2(g * 9.0, r * 5.0 - t * 6.0));
-    gl_FragColor = vec4(mix(c, vec3(1.0), exp(-abs(d) * 60.0) * 0.8), l * a * step(r, 1.0));
+    float g0 = exp(-abs(d) * 34.0) + 0.45 * smoothstep(-0.5, 0.0, d) * step(d, 0.0);
+    g0 *= 0.75 + 0.4 * ns(vec2(g * 9.0, r * 5.0 - t * 6.0));
+    gl_FragColor = lit(vec4(mix(c, vec3(1.0), exp(-abs(d) * 60.0) * 0.8), g0 * a * step(r, 1.0)));
   }`,
   // Along u.x the split runs; branches leave it to either side. It opens as far as p.
   crack: `void main() {
@@ -49,7 +51,7 @@ const FRAGMENTS = {
     float hot = exp(-d * 7.0) * (0.7 + 0.5 * ns(vec2(x * 20.0, t * 3.0)));
     vec3 col = mix(c * 1.5 + vec3(0.35, 0.2, 0.0) * hot, vec3(0.06, 0.02, 0.01), core * smoothstep(0.0, 0.25, p - x + 0.1));
     float al = max(core, hot * a * 1.3) * open * smoothstep(0.0, 0.03, x) * smoothstep(1.0, 0.92, x);
-    gl_FragColor = vec4(col, al * min(1.0, a * 1.6));
+    gl_FragColor = lit(vec4(col, al * min(1.0, a * 1.6)));
   }`,
   // A crescent with a white-hot outer edge, swept from one end to the other.
   slash: `void main() {
@@ -60,23 +62,23 @@ const FRAGMENTS = {
     float streak = 0.7 + 0.5 * ns(vec2(g * 3.0, o * 50.0));
     float k = inside * head * step(abs(s), 1.0);
     float rim = exp(-abs(o) * 22.0) * head * step(abs(s), 1.0);
-    gl_FragColor = vec4(mix(c * streak, vec3(1.0), smoothstep(wide * 0.6, 0.0, o) * 0.95), max(k, rim * 0.6) * a);
+    gl_FragColor = lit(vec4(mix(c * streak, vec3(1.0), smoothstep(wide * 0.6, 0.0, o) * 0.95), max(k, rim * 0.6) * a));
   }`,
   beam: `void main() {
     float d = abs(u.y - 0.5) * 2.0;
-    float l = exp(-d * d * 5.0) * smoothstep(0.0, 0.08, u.x) * smoothstep(1.0, 0.92, u.x);
-    gl_FragColor = vec4(mix(c, vec3(1.0), exp(-d * d * 40.0) * 0.7), l * a);
+    float g0 = exp(-d * d * 5.0) * smoothstep(0.0, 0.08, u.x) * smoothstep(1.0, 0.92, u.x);
+    gl_FragColor = lit(vec4(mix(c, vec3(1.0), exp(-d * d * 40.0) * 0.7), g0 * a));
   }`,
   pillar: `void main() {
     float flow = ns(vec2(u.x * 14.0, u.y * 5.0 + t * 7.0)) * 0.6 + ns(vec2(u.x * 31.0, u.y * 11.0 + t * 11.0)) * 0.4;
     float face = abs(dot(normalize(n), normalize(eye - w)));
     float al = (0.25 + 0.75 * flow) * pow(face, 1.4) * smoothstep(1.0, 0.35, u.y);
-    gl_FragColor = vec4(mix(c, vec3(1.0, 0.97, 0.85), smoothstep(0.55, 1.0, flow * face)), al * a);
+    gl_FragColor = lit(vec4(mix(c, vec3(1.0, 0.97, 0.85), smoothstep(0.55, 1.0, flow * face)), al * a));
   }`,
   dome: `void main() {
     float f = 1.0 - abs(dot(normalize(n), normalize(eye - w)));
     float swirl = 0.75 + 0.5 * ns(vec2(w.x * 4.0 + t, w.y * 4.0 + w.z * 4.0));
-    gl_FragColor = vec4(c + pow(f, 6.0), pow(f, 2.5) * a * swirl);
+    gl_FragColor = lit(vec4(c + pow(f, 6.0), pow(f, 2.5) * a * swirl));
   }`,
 } as const;
 
@@ -86,7 +88,7 @@ export function shader(kind: ShaderKind, name: string, scene: Scene): ShaderMate
   const material = new ShaderMaterial(
     name, scene, { vertexSource: VERTEX, fragmentSource: `${HEAD}\n${FRAGMENTS[kind]}` }, {
       attributes: ['position', 'uv', 'normal'],
-      uniforms: ['world', 'worldViewProjection', 'a', 'p', 't', 'c', 'eye'],
+      uniforms: ['world', 'worldViewProjection', 'a', 'p', 't', 'l', 'c', 'eye'],
       needAlphaBlending: true,
     });
   material.backFaceCulling = false;

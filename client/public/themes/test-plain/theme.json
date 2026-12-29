@@ -11,7 +11,8 @@
       -1,
       0.3
     ],
-    "flames": []
+    "flames": [],
+    "reach": 4
   },
   "board": {
     "player": "#b9bcc2",
@@ -20,6 +21,36 @@
     "enemyAlt": "#979aa1",
     "line": "#55585e",
     "rim": "#6b6e75"
+  },
+  "surface": {
+    "kind": "flat",
+    "relief": 0,
+    "cracks": 0,
+    "moss": 0,
+    "mossColor": "#000000",
+    "wear": 0,
+    "gloss": 0
+  },
+  "shadow": 0,
+  "grading": {
+    "exposure": 1,
+    "contrast": 1,
+    "filmic": false,
+    "bloom": 0,
+    "bloomFrom": 1,
+    "vignette": 0,
+    "grain": 0
+  },
+  "fog": {
+    "color": "#000000",
+    "density": 0,
+    "mist": 0
+  },
+  "models": {
+    "shade": "#ffffff",
+    "rough": null,
+    "rim": "#000000",
+    "rimPower": 0
   },
   "table": null,
   "sides": {

@@ -4,8 +4,6 @@ import { Camera } from '@babylonjs/core/Cameras/camera';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation';
-import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
-import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Scene } from '@babylonjs/core/scene';
@@ -23,6 +21,7 @@ import { isCompact } from './detail';
 import { EffectLayer, type EffectLooks } from './effects';
 import { fitDistance, framing, shapeOf } from './fit';
 import { outfit, type ClipData, type Models } from './models';
+import { Mood, type Quality } from './mood';
 import { Overlay, type Card, type Kind, type Note, type Tag } from './overlay';
 import { Paint } from './paint';
 import type { Theme } from './theme';
@@ -61,6 +60,7 @@ export class FightStage {
   private readonly scene: Scene;
   private readonly camera: FreeCamera;
   private readonly measure: SceneInstrumentation;
+  private readonly mood: Mood;
   private readonly paint: Paint;
   private readonly assets: Assets;
   private readonly overlay: Overlay;
@@ -69,6 +69,7 @@ export class FightStage {
   private plan: Plan | null = null;
   /** Less shaking and flashing. */
   calm = false;
+  quality: Quality = 'high';
 
   /** The scenes drawn for a skill, for the page that shows them one at a time. */
   scenesOf(source: string): Plan['scenes'] {
@@ -87,6 +88,8 @@ export class FightStage {
   /** Those alive in the last picture. */
   private living = new Set<number>();
   private compact = false;
+  /** When the quality last changed, until its materials are ready. */
+  private changing = 0;
   /** Counts the fights asked for, so that only the latest is put on the board. */
   private asked = 0;
 
@@ -104,17 +107,11 @@ export class FightStage {
     this.camera.fov = FOV;
     this.camera.fovMode = Camera.FOVMODE_VERTICAL_FIXED;
 
-    const { lights } = theme;
-    const sky = new HemisphericLight('sky', new Vector3(0, 1, 0), this.scene);
-    sky.diffuse = Color3.FromHexString(lights.sky);
-    sky.groundColor = Color3.FromHexString(lights.ground);
-    sky.intensity = lights.ambient;
-    const sun = new DirectionalLight('sun', new Vector3(...lights.sunDirection), this.scene);
-    sun.diffuse = Color3.FromHexString(lights.sun);
-    sun.intensity = lights.sunIntensity;
-
-    this.paint = new Paint(this.scene);
-    this.assets = new Assets(this.scene, base);
+    // One that is being made anew is not drawn as it was: it would look for what is no longer there.
+    this.scene.onNewMaterialAddedObservable.add((material) => (material.allowShaderHotSwapping = false));
+    this.mood = new Mood(this.scene, this.camera, theme);
+    this.paint = new Paint(this.scene, theme.lights.reach, theme.models.shade);
+    this.assets = new Assets(this.scene, base, theme);
     this.overlay = new Overlay(container, theme);
     canvas.addEventListener('pointermove', (e) => (this.hovered = this.unitAt(e.offsetX, e.offsetY)));
     canvas.addEventListener('pointerleave', () => (this.hovered = null));
@@ -143,18 +140,26 @@ export class FightStage {
     this.hovered = this.pressed = null;
     this.timeline = buildTimeline(fight.events, fight.board, fight.durationMs);
     this.playback = new Playback(fight.events);
-    this.board ??= buildBoard(this.scene, this.paint, this.assets, this.theme, fight.board);
+    if (!this.board) {
+      this.board = buildBoard(this.scene, this.paint, this.assets, this.theme, fight.board, PITCH);
+      this.mood.tend(this.board.lights);
+      this.mood.cast(this.board.casters);
+    }
     this.effects ??= new EffectLayer(this.scene, this.paint, this.theme, fight.board, this.scripts.tints);
     this.plan = buildPlan(fight, this.scripts, this.looks);
     const kindOf = (id: number) => fight.units[id]?.kind;
     this.own = [...this.timeline.tracks.values()].find((t) => t.side === 'player' && kindOf(t.id) === 'character')?.id ?? null;
     for (const track of this.timeline.tracks.values()) {
       const worn = outfits.get(track.id) ?? outfit(this.models, undefined);
-      this.units.set(track.id, new UnitView(
+      const view = new UnitView(
         this.scene, this.paint, this.assets, this.models, worn,
         this.theme.sides[track.id === this.own ? 'own' : kindOf(track.id) === 'companion' ? 'companion' : track.side],
-        this.theme.board.rim, track.id === this.own ? this.theme.ui['--ui-crit'] : null));
+        this.theme.board.rim, track.id === this.own ? this.theme.ui['--ui-crit'] : null);
+      this.units.set(track.id, view);
+      this.mood.cast(view.meshes);
     }
+    this.compact = isCompact(this.canvas.clientWidth, this.canvas.clientHeight);
+    this.settle();
     // The board appears whole, not piece by piece as its materials are made ready.
     await Promise.race([this.scene.whenReadyAsync(), new Promise((done) => setTimeout(done, READY_MS))]);
     return turn === this.asked;
@@ -178,22 +183,34 @@ export class FightStage {
     const state = this.state(t)!;
     this.compact = isCompact(this.canvas.clientWidth, this.canvas.clientHeight);
     this.board!.around.setEnabled(!this.compact);
+    this.settle();
+    this.mood.begin(t, this.calm);
+    this.board!.waver(t);
     this.aim();
     const effects = this.effects!;
-    effects.begin(this.camera.position, PITCH, this.calm);
+    effects.begin(this.camera.position, PITCH, this.calm, this.mood.linear);
     render(this.plan!, t, effects, { calm: this.calm, still: this.compact });
     for (const [id, view] of this.units) {
       const pose = poseAt(timeline, timeline.tracks.get(id)!, t);
       view.pose(pose, (clip) => this.sample(view, clip));
       view.nudge(effects.nudges.get(id));
-      view.mark(this.compact);
+      view.mark(this.compact, this.mood.patches);
     }
     if (effects.shaking > 0) {
       this.camera.position.x += Math.sin(t * 0.09) * effects.shaking;
       this.camera.position.y += Math.cos(t * 0.12) * effects.shaking;
     }
+    // While the materials are made ready for another quality the last picture stays: half of them would
+    // still be looking for shadows that are gone.
+    if (this.changing > 0 && !this.scene.isReady() && performance.now() - this.changing < READY_MS) return;
+    this.changing = 0;
     this.scene.render();
     this.write(t, state);
+  }
+
+  // A small picture has no room for the finest, and is there to leave the machine to other things.
+  private settle(): void {
+    if (this.mood.set(this.compact && this.quality === 'high' ? 'medium' : this.quality)) this.changing = performance.now();
   }
 
   private sample(view: UnitView, { name, time, phase }: Clip): { data: ClipData; part: number } {
@@ -364,17 +381,23 @@ export class FightStage {
   }
 
   /** Numbers for ?stats=1 and for checking that nothing piles up from fight to fight. */
-  counts(): { meshes: number; materials: number; textures: number; drawCalls: number } {
+  counts(): { meshes: number; materials: number; textures: number; buffers: number; drawCalls: number; quality: Quality } {
     return {
       meshes: this.scene.meshes.length,
       materials: this.scene.materials.length,
       textures: this.scene.textures.length,
+      // Everything held by the graphics card, shadows and the steps of the finished picture included.
+      buffers: this.engine.getLoadedTexturesCache().length,
+      quality: this.mood.level,
       drawCalls: this.measure.drawCallsCounter.current,
     };
   }
 
   private clear(): void {
-    for (const view of this.units.values()) view.dispose();
+    for (const view of this.units.values()) {
+      this.mood.release(view.meshes);
+      view.dispose();
+    }
     this.units.clear();
   }
 
@@ -382,6 +405,7 @@ export class FightStage {
     this.asked++;
     this.clear();
     this.overlay.dispose();
+    this.mood.dispose();
     this.scene.dispose();
     this.engine.dispose();
   }

@@ -79,6 +79,7 @@ export class EffectLayer implements Draw {
   private facing = 0;
   private eye = Vector3.Zero();
   private calm = false;
+  private linear = false;
 
   constructor(
     private readonly scene: Scene, private readonly paint: Paint, theme: Theme, private readonly board: Board,
@@ -133,7 +134,8 @@ export class EffectLayer implements Draw {
   }
 
   /** Puts everything away before a frame is drawn. `eye` is where the camera is and `pitch` how it tips. */
-  begin(eye: Vector3, pitch: number, calm: boolean): void {
+  begin(eye: Vector3, pitch: number, calm: boolean, linear: boolean): void {
+    this.linear = linear;
     for (const pool of this.pools) pool.rest();
     this.nudges.clear();
     this.shaking = 0;
@@ -174,6 +176,7 @@ export class EffectLayer implements Draw {
       material.opacityTexture = this.texture(kind);
       material.backFaceCulling = false;
       material.disableDepthWrite = true;
+      material.fogEnabled = false;
       material.alphaMode = add ? Constants.ALPHA_ADD : Constants.ALPHA_COMBINE;
       this.sprites.set(key, material);
     }
@@ -227,6 +230,7 @@ export class EffectLayer implements Draw {
     material.setColor3('c', this.color(color));
     material.setFloat('a', Math.min(1.2, alpha));
     material.setFloat('p', progress);
+    material.setFloat('l', this.linear ? 1 : 0);
     material.setFloat('t', time);
     material.setVector3('eye', this.eye);
     return mesh;

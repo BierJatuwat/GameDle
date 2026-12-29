@@ -19,7 +19,8 @@
         ],
         "color": "#ff9a3c",
         "intensity": 0.45,
-        "range": 12
+        "range": 12,
+        "flicker": 0
       },
       {
         "at": [
@@ -28,9 +29,11 @@
         ],
         "color": "#ff9a3c",
         "intensity": 0.35,
-        "range": 12
+        "range": 12,
+        "flicker": 0
       }
-    ]
+    ],
+    "reach": 4
   },
   "board": {
     "player": "#8c6b45",
@@ -39,6 +42,36 @@
     "enemyAlt": "#694833",
     "line": "#2a1a0e",
     "rim": "#4a2d17"
+  },
+  "surface": {
+    "kind": "flat",
+    "relief": 0,
+    "cracks": 0,
+    "moss": 0,
+    "mossColor": "#000000",
+    "wear": 0,
+    "gloss": 0
+  },
+  "shadow": 0,
+  "grading": {
+    "exposure": 1,
+    "contrast": 1,
+    "filmic": false,
+    "bloom": 0,
+    "bloomFrom": 1,
+    "vignette": 0,
+    "grain": 0
+  },
+  "fog": {
+    "color": "#000000",
+    "density": 0,
+    "mist": 0
+  },
+  "models": {
+    "shade": "#ffffff",
+    "rough": null,
+    "rim": "#000000",
+    "rimPower": 0
   },
   "table": {
     "color": "#5a3a22",

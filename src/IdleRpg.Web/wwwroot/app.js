@@ -506,12 +506,13 @@ function showView() {
   $('away').hidden = !ready || !small;
   $('viewNote').textContent = view.status === 'loading' ? 'กำลังโหลด 3D…' : view.note;
   $('viewNote').classList.toggle('trouble', view.status === 'failed');
-  $('mini').hidden = $('calm').hidden = wanted !== '3d';
+  $('mini').hidden = $('calm').hidden = $('quality').hidden = wanted !== '3d';
   const canFloat = 'documentPictureInPicture' in window && window.top === window;
   $('mini').disabled = !ready || !!small || !canFloat;
   $('mini').title = canFloat ? 'กระดานลอยอยู่บนสุดของจอ'
     : 'ใช้ได้เมื่อเปิดหน้านี้ตรงๆ ใน Chrome หรือ Edge บนคอมพิวเตอร์';
-  $('calm').disabled = !view.board;
+  $('calm').disabled = $('quality').disabled = !view.board;
+  $('quality').value = view.board?.quality ?? 'auto';
   const calm = view.board?.calm ?? false;
   $('calm').classList.toggle('on', calm);
   $('calm').setAttribute('aria-pressed', calm);
@@ -606,7 +607,7 @@ function showStats(cost) {
   const recent = gaps.splice(0).filter((ms) => ms < 1000);
   const mean = recent.reduce((sum, ms) => sum + ms, 0) / Math.max(1, recent.length);
   const n = view.board.counts();
-  $('stats').textContent = `${Math.round(1000 / Math.max(1, mean))} fps · วาด ${cost.toFixed(1)} ms · draw call ${n.drawCalls} · `
+  $('stats').textContent = `${Math.round(1000 / Math.max(1, mean))} fps · วาด ${cost.toFixed(1)} ms · ภาพ ${n.quality} · draw call ${n.drawCalls} · `
     + `mesh ${n.meshes} · material ${n.materials} · texture ${n.textures}`;
 }
 
@@ -789,6 +790,7 @@ async function init() {
     view.board.calm = !view.board.calm;
     showView();
   });
+  $('quality').addEventListener('change', (e) => { view.board.quality = e.target.value; });
   if (asked.get('stats') === '1') expose();
   showView();
   playLabel();

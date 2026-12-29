@@ -4,6 +4,8 @@ import type { InstantiatedEntries } from '@babylonjs/core/assetContainer';
 import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
+import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
@@ -24,6 +26,8 @@ export class UnitView {
   private readonly root: TransformNode;
   private readonly ring: Mesh;
   private readonly halo: Mesh | null;
+  /** The dark under its feet, for when there are no shadows. */
+  private readonly patch: Mesh;
   private readonly copies: InstantiatedEntries[] = [];
   private readonly clips = new Map<string, AnimationGroup>();
   /** How high above the ground the unit's bars sit. */
@@ -48,6 +52,12 @@ export class UnitView {
       this.halo.isPickable = false;
       this.halo.setEnabled(false);
     }
+
+    this.patch = CreatePlane('patch', { size: 1.7 * Math.min(scale, 1.25) }, scene);
+    this.patch.material = paint.patch();
+    this.patch.rotation.x = Math.PI / 2;
+    this.patch.isPickable = false;
+    this.patch.setEnabled(false);
 
     if (!outfit.unit) {
       pawn(scene, paint, pawnColor).parent = this.root;
@@ -88,6 +98,11 @@ export class UnitView {
     }
   }
 
+  /** What is seen of the body and what it holds. */
+  get meshes(): AbstractMesh[] {
+    return this.root.getChildMeshes();
+  }
+
   /** What an effect does to the body for this frame, on top of its pose. */
   nudge(by: Nudge | undefined): void {
     this.root.scaling.setAll(1);
@@ -118,8 +133,10 @@ export class UnitView {
     return { x, y, z, shown: this.root.isEnabled() };
   }
 
-  /** The extra ring of our own character, shown only when the picture is small. */
-  mark(on: boolean): void {
+  /** The extra ring of our own character, shown only when the picture is small, and the dark under the feet. */
+  mark(on: boolean, dark: boolean): void {
+    this.patch.setEnabled(dark && this.root.isEnabled());
+    this.patch.position.set(this.root.position.x, 0.02, this.root.position.z);
     this.halo?.setEnabled(on && this.root.isEnabled());
     this.halo?.position.set(this.root.position.x, 0.05, this.root.position.z);
   }
@@ -167,5 +184,6 @@ export class UnitView {
     this.root.dispose(false);
     this.ring.dispose();
     this.halo?.dispose();
+    this.patch.dispose();
   }
 }

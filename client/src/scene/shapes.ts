@@ -31,7 +31,7 @@ export function weaponShape(
 ): TransformNode {
   const root = new TransformNode(shape, scene);
   const give = (mesh: Mesh, rgb: number[]): Mesh => {
-    mesh.material = paint.of(hex(rgb));
+    mesh.material = paint.thing(hex(rgb));
     mesh.parent ??= root;
     return mesh;
   };
