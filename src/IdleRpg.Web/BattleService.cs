@@ -149,7 +149,7 @@ public sealed class BattleService
                 var build = named.Build.Companion is { } pet
                     ? named.Build with { Companion = pet with { StartCell = null } }
                     : named.Build;
-                var worn = Wearing.Of(_data.Items, build).Effects;
+                var worn = Wearing.Of(_data.Items, build, _data.Skills).Effects;
                 units.Add(_units.CreateParty(build, HexCell.FromOffset(member.Col, member.Row), worn));
                 found.Add(EquipmentRules.Worn(build, worn));
             }
