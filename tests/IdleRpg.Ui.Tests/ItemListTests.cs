@@ -28,6 +28,16 @@ public class ItemListTests
     }
 
     [Fact]
+    public void A_weapons_card_says_whose_attack_it_waits_for()
+    {
+        var sword = Report.Items.Single(i => i.Id == "veteran-sword");
+
+        Assert.Contains(sword.Rows, r => r.Text.StartsWith("เมื่อตีปกติโดนด้วยอาวุธนี้", StringComparison.Ordinal));
+        Assert.Contains("triple-flame-staff", Report.Items.Where(i => i.Search.Contains("fireball")).Select(i => i.Id));
+        Assert.Contains("blaze-staff", Report.Items.Where(i => i.Search.Contains("fireball")).Select(i => i.Id));
+    }
+
+    [Fact]
     public void Every_answer_of_an_item_is_a_choice_of_its_filter()
     {
         foreach (var item in Report.Items)
