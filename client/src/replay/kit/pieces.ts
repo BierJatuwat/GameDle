@@ -771,11 +771,21 @@ export const PIECES: Record<string, Piece> = {
   // Stars going round the head of someone who does not know where they are.
   dizzy(draw, f) {
     const on = clamp(f.ms / 180);
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * TAU + f.ms / 260;
-      const near = Math.sin(a) < 0;
-      draw.sprite('star', f.at.x + Math.cos(a) * 0.52, 2 + 0.05 * Math.sin(f.ms / 130 + i), f.at.z + Math.sin(a) * 0.3 - 0.1,
-        (near ? 0.34 : 0.25) * f.size, i % 2 ? f.tints.gold : f.tints.core, (near ? 1 : 0.7) * on, Math.sin(f.ms / 200 + i) * 0.4, false);
+    // Round the brow and wider than the head: above it are the bar and the names, which would hide them.
+    const [y, wide, deep] = [1.62, 0.78, 0.42];
+    const big = 0.6 + 0.4 * f.size;
+    const at = (a: number): Point => [f.at.x + Math.cos(a) * wide, y + Math.cos(a) * 0.1, f.at.z + Math.sin(a) * deep - 0.15];
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * TAU + f.ms / 300;
+      const near = 0.5 - 0.5 * Math.sin(a);
+      for (let n = 0; n < 5; n++) {
+        strand(draw, at(a - n * 0.17), at(a - (n + 1) * 0.17), 0.13 * big, f.tints.gold, on * (0.3 + 0.5 * near) * (1 - n / 5), true);
+      }
+      const [x, high, z] = at(a);
+      const size = (0.4 + 0.2 * near) * big;
+      const turn = Math.sin(f.ms / 200 + i) * 0.4;
+      draw.sprite('glow', x, high, z, size * 1.5, f.tints.gold, 0.45 * on * (0.5 + 0.5 * near));
+      draw.sprite('star', x, high, z - 0.03, size, i % 2 ? f.tints.gold : f.tints.core, (0.75 + 0.25 * near) * on, turn, false);
     }
   },
   // A knife from the hand to the target, on a way of its own, that stays stuck for a while. `fly` is how much of
@@ -811,17 +821,26 @@ export const PIECES: Record<string, Piece> = {
   },
   // A short level cut, there and gone, and the thin line it leaves.
   slit(draw, f) {
-    const y = 1.5;
+    const y = 1.68;
     // A thin line is lost first when all is made smaller, so it gives up less than the rest.
     const wide = 0.5 + 0.5 * f.size;
     // The blade goes away from whoever holds it, so that nothing of it is lost behind them.
     const away = toward(f)[0] < 0 ? -1 : 1;
     const g = easeOut(part(f.u, 0, 0.16));
-    const out = 1 - easeIn(part(f.u, 0.16, 0.5));
-    const half = 0.95 * wide;
+    const out = 1 - easeIn(part(f.u, 0.22, 0.62));
+    const half = 1.2 * wide;
     const z = f.at.z - 0.5;
-    const at = (k: number): Point => [f.at.x - away * (half - 2 * half * k), y + 0.16 - 0.3 * k + 0.12 * Math.sin(k * Math.PI), z];
-    trail(draw, { ...f, color: f.tints.steel }, at, g, 0.34 * wide, out);
+    const at = (k: number): Point => [f.at.x - away * (half - 2 * half * k), y + 0.2 - 0.42 * k + 0.12 * Math.sin(k * Math.PI), z];
+    // Dark behind it, for much of what is cut is as pale as the blade.
+    for (let i = 0; i < 8; i++) {
+      strand(draw, at((i / 8) * g), at(((i + 1) / 8) * g), 0.62 * wide * (0.3 + 0.7 * (i / 8)), f.tints.black, 0.75 * out, true);
+    }
+    trail(draw, { ...f, color: f.tints.steel }, at, g, 0.5 * wide, out);
+    const [tx, ty, tz] = at(g);
+    draw.sprite('spark', tx, ty, tz - 0.05, 0.6 * wide * out, f.tints.white, 1 - part(f.u, 0.12, 0.4), f.u * 4);
+    // What is left where it went through.
+    const left = part(f.u, 0.1, 0.25) * (1 - easeIn(part(f.u, 0.6, 1)));
+    if (left > 0) strand(draw, at(0.36), at(0.66), 0.17 * wide, f.tints.down, left, true);
     // Drops in one thin arc after the blade, few and small.
     const v = part(f.u, 0.06, 0.8);
     if (v <= 0 || v >= 1) return;
@@ -830,7 +849,7 @@ export const PIECES: Record<string, Piece> = {
       const k = i / 8;
       const go = v * (0.5 + 1.1 * k);
       const next: Point = [f.at.x + away * half * (0.2 + 1.1 * go), y + 0.05 + 0.6 * go - 0.75 * go * go * v, z];
-      if (last) strand(draw, last, next, 0.24 * wide * (1 - 0.5 * k), f.tints.down, 1 - easeIn(v), true);
+      if (last) strand(draw, last, next, 0.32 * wide * (1 - 0.5 * k), f.tints.down, 1 - easeIn(v), true);
       last = next;
     }
   },
