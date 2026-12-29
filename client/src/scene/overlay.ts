@@ -32,7 +32,8 @@ export class Overlay {
     container.appendChild(this.root);
   }
 
-  draw(tags: Tag[], notes: Note[]): void {
+  draw(tags: Tag[], notes: Note[], compact = false): void {
+    this.root.classList.toggle('compact', compact);
     this.fill(this.tags, tags.length, () => {
       const element = this.make('tag', '<span class="name"></span><div class="bar"><i class="hp"></i>' +
         '<i class="shield"></i></div><span class="statuses"></span>');

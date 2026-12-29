@@ -20,6 +20,11 @@
     "exposed": "เปิดช่อง",
     "root": "ติดราก"
   },
+  "symbols": {
+    "stun": "💫", "knockdown": "⤵", "hold": "⛓", "sleep": "💤", "daze": "❔", "dance": "🎵", "blind": "🙈",
+    "slow": "🐌", "taunt": "💢", "stealth": "👻", "poison": "☠", "bleed": "🩸", "burn": "🔥",
+    "phantasm": "🌀", "curse": "🔮", "deathMark": "🎯", "exposed": "🎈", "root": "🌿"
+  },
   "miss": "พลาด",
   "sources": {
     "basic": "ตีปกติ",

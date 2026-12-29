@@ -1,5 +1,8 @@
 // How far back the camera must be for everything to be in view, whatever the shape of the window.
 
+import { boardExtent } from '../replay/hex';
+import type { Board } from '../replay/types';
+
 export type Vec = [number, number, number];
 
 const dot = (a: Vec, b: Vec): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -22,4 +25,22 @@ export function fitDistance(
     distance = Math.max(distance, Math.abs(from[0]) / wide - along, Math.abs(dot(from, up)) / tall - along);
   }
   return distance;
+}
+
+/** The corners that must be in view: the board, with room for what stands on it and is written over it. */
+export function framing(board: Board, tight: boolean): Vec[] {
+  const extent = boardExtent(board);
+  const { x } = extent;
+  const points: Vec[] = [];
+  for (const side of [-x, x]) {
+    points.push([side, 0, -extent.z], [side, 0, extent.z], [side, tight ? 2.2 : 2.6, extent.z], [side, 2.2, -extent.z]);
+  }
+  return points;
+}
+
+/** Height over width of the flat outline of the points seen from that pitch, leaving perspective aside. */
+export function shapeOf(points: readonly Vec[], pitch: number): number {
+  const up = points.map(([, y, z]) => y * Math.cos(pitch) + z * Math.sin(pitch));
+  const across = points.map(([x]) => x);
+  return (Math.max(...up) - Math.min(...up)) / (Math.max(...across) - Math.min(...across));
 }

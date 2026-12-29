@@ -143,7 +143,6 @@ export class AppComponent implements OnDestroy {
       this.clock.end = this.stage!.end;
       this.clock.seek(this.clock.start);
       this.clock.playing = true;
-      if (this.mini) this.stage!.follow = this.first();
       this.problem.set(null);
       this.loading.set(false);
       this.told = 0;
@@ -292,24 +291,17 @@ export class AppComponent implements OnDestroy {
     event.preventDefault();
   }
 
-  private first(): number | null {
-    const found = Object.entries(this.fight?.units ?? {}).find(([, look]) => look.kind === 'character');
-    return found ? Number(found[0]) : null;
-  }
-
   async openSmall(): Promise<void> {
     const host = window;
     try {
-      const small = await openMini(this.board().nativeElement, () => {
+      const small = await openMini(this.board().nativeElement, this.stage!.shape, () => {
         small.cancelAnimationFrame(this.frame);
         this.mini = null;
-        this.stage!.follow = null;
         this.inMini.set(false);
         this.schedule();
       });
       host.cancelAnimationFrame(this.frame);
       this.mini = small;
-      this.stage!.follow = this.first();
       this.inMini.set(true);
       this.schedule();
     } catch (error) {
@@ -323,6 +315,7 @@ export class AppComponent implements OnDestroy {
       counts: () => this.stage!.counts(),
       time: () => this.clock.t,
       events: () => this.fight!.events,
+      cells: () => this.stage!.cellsOnScreen(),
       seek: (t: number) => {
         this.clock.playing = false;
         this.seek(t);

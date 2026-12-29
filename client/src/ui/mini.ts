@@ -9,8 +9,9 @@ const api = (): PictureInPicture | undefined =>
 
 export const miniSupported = (): boolean => !!api();
 
-export async function openMini(board: HTMLElement, returned: () => void): Promise<Window> {
-  const small = await api()!.requestWindow({ width: 420, height: 320 });
+/** `shape` is height over width of the board, so that the window starts out with no empty bands. */
+export async function openMini(board: HTMLElement, shape: number, returned: () => void): Promise<Window> {
+  const small = await api()!.requestWindow({ width: 480, height: Math.round(480 * shape) });
   const home = board.parentElement!;
   const after = board.nextSibling;
   small.document.documentElement.style.cssText = document.documentElement.style.cssText;

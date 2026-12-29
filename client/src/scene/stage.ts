@@ -10,15 +10,16 @@ import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Scene } from '@babylonjs/core/scene';
 import { activeAt, buildEffects, type Effect } from '../replay/effects';
-import { boardExtent } from '../replay/hex';
+import { cellPoint } from '../replay/hex';
 import { between, Playback } from '../replay/playback';
 import type { FightState } from '../replay/state';
 import { buildTimeline, poseAt, positionAt, type Clip, type Timeline } from '../replay/timeline';
 import type { Fight, FightEvent } from '../replay/types';
 import { Assets } from './assets';
 import { buildBoard, type Built } from './board';
+import { isCompact } from './detail';
 import { EffectLayer, type EffectLooks } from './effects';
-import { fitDistance, type Vec } from './fit';
+import { fitDistance, framing, shapeOf } from './fit';
 import { outfit, type ClipData, type Models } from './models';
 import { Overlay, type Note, type Tag } from './overlay';
 import { Paint } from './paint';
@@ -30,9 +31,15 @@ const PITCH = Math.PI / 4;
 const FOV = 0.6;
 const NOTE_MS = 900;
 const SKILL_MS = 1100;
+/** The middle and the six corners of a cell, from its middle. */
+const HEX: [number, number][] = [
+  [0, 0], [0, 0.94], [0, -0.94], [0.81, 0.47], [0.81, -0.47], [-0.81, 0.47], [-0.81, -0.47],
+];
 
 export interface Words {
   statuses: Record<string, string>;
+  /** One sign per status, for where there is no room for the word. */
+  symbols: Record<string, string>;
   miss: string;
   /** Damage and healing that no skill's name goes with. */
   sources: Record<string, string>;
@@ -54,8 +61,7 @@ export class FightStage {
   private timeline: Timeline | null = null;
   private playback: Playback | null = null;
   private skillNames: Record<string, string> = {};
-  /** When set, the camera stays near this unit instead of showing the whole board. */
-  follow: number | null = null;
+  private compact = false;
 
   constructor(
     private readonly canvas: HTMLCanvasElement, container: HTMLElement, private readonly theme: Theme,
@@ -104,7 +110,8 @@ export class FightStage {
       const worn = outfits.get(track.id) ?? outfit(this.models, undefined);
       this.units.set(track.id, new UnitView(
         this.scene, this.paint, this.assets, this.models, worn,
-        this.theme.sides[track.side], this.theme.board.rim));
+        this.theme.sides[track.side], this.theme.board.rim,
+        track.side === 'player' && fight.units[track.id]?.kind === 'character' ? this.theme.ui['--ui-crit'] : null));
     }
   }
 
@@ -128,12 +135,15 @@ export class FightStage {
     const { fight, timeline } = this;
     if (!fight || !timeline) return;
     const state = this.state(t)!;
+    this.compact = isCompact(this.canvas.clientWidth, this.canvas.clientHeight);
+    this.board!.around.setEnabled(!this.compact);
     for (const [id, view] of this.units) {
       const pose = poseAt(timeline, timeline.tracks.get(id)!, t);
       view.pose(pose, (clip) => this.sample(view, clip));
+      view.mark(this.compact);
     }
     this.effects!.draw(activeAt(this.planned, t), t, (id, at) => positionAt(timeline, timeline.tracks.get(id)!, at));
-    this.aim(t);
+    this.aim();
     this.scene.render();
     this.write(t, state);
   }
@@ -155,28 +165,30 @@ export class FightStage {
     return { data, part };
   }
 
-  private aim(t: number): void {
-    const { fight, timeline, canvas } = this;
-    const extent = boardExtent(fight!.board);
+  // The whole board, always, seen from the same side.
+  private aim(): void {
+    const { fight, canvas } = this;
     const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
-    let target = new Vector3(0, 0.6, 0);
-    let distance: number;
-    const followed = this.follow !== null ? timeline!.tracks.get(this.follow) : undefined;
-    if (followed) {
-      const pose = poseAt(timeline!, followed, t);
-      target = new Vector3(pose.x, 0.8, pose.z);
-      distance = fitDistance(
-        [[-3, 0, -2], [3, 0, -2], [-3, 2.5, 3], [3, 2.5, 3]], [0, 0.8, 0], PITCH, FOV, aspect);
-    } else {
-      const points: Vec[] = [];
-      for (const x of [-extent.x, extent.x]) {
-        points.push([x, 0, -extent.z], [x, 0, extent.z], [x, 2.6, extent.z], [x, 2.2, -extent.z]);
-      }
-      distance = fitDistance(points, [target.x, target.y, target.z], PITCH, FOV, aspect);
-    }
+    const target = new Vector3(0, 0.6, 0);
+    const distance = fitDistance(
+      framing(fight!.board, this.compact), [target.x, target.y, target.z], PITCH, FOV, aspect,
+      this.compact ? 0.01 : 0.04);
     this.camera.position.set(
       target.x, target.y + distance * Math.sin(PITCH), target.z - distance * Math.cos(PITCH));
     this.camera.setTarget(target);
+  }
+
+  /** Where every cell's middle and corners are on the page, for checking that all of them are in view. */
+  cellsOnScreen(): { x: number; y: number }[] {
+    const points: { x: number; y: number }[] = [];
+    const { board } = this.fight!;
+    for (let row = 0; row < board.rows; row++) {
+      for (let col = 0; col < board.cols; col++) {
+        const at = cellPoint({ col, row }, board);
+        for (const [dx, dz] of HEX) points.push(this.project(at.x + dx, 0, at.z + dz));
+      }
+    }
+    return points;
   }
 
   /** Where a point of the board is on the page, in CSS pixels. */
@@ -200,15 +212,17 @@ export class FightStage {
       const { pose, at } = above(unit.id);
       if (!pose.visible) continue;
       const look = fight!.units[unit.id];
+      const { statuses, symbols } = this.words;
       tags.push({
         x: at.x, y: at.y, hp: unit.hp / unit.maxHp, shield: unit.shield / unit.maxHp, enemy: unit.side === 'enemy',
         statuses: [...unit.statuses]
-          .map(([status, stacks]) => (this.words.statuses[status] ?? status) + (stacks > 1 ? `×${stacks}` : ''))
-          .join(' '),
-        name: this.units.get(unit.id)!.outfit.unit ? null : look?.ref ?? unit.name,
+          .map(([status, stacks]) =>
+            (this.compact ? symbols[status] ?? '•' : statuses[status] ?? status) + (stacks > 1 ? `×${stacks}` : ''))
+          .join(this.compact ? '' : ' '),
+        name: this.compact || this.units.get(unit.id)!.outfit.unit ? null : look?.ref ?? unit.name,
       });
     }
-    this.overlay.draw(tags, this.notes(t, fight!.events, above));
+    this.overlay.draw(tags, this.notes(t, fight!.events, above), this.compact);
   }
 
   private notes(
@@ -223,6 +237,10 @@ export class FightStage {
       const id = e.type === 'cast' || e.type === 'castStart' ? e.unitId! : e.type === 'miss' || e.type === 'damage' ||
         e.type === 'heal' ? e.targetId! : null;
       if (id === null || !this.units.has(id)) continue;
+      const side = this.timeline!.tracks.get(id)!.side;
+      // A small picture keeps the names of our own skills, and of numbers only critical hits and healing.
+      if (this.compact && (e.type === 'cast' || e.type === 'castStart') && side !== 'player') continue;
+      if (this.compact && (e.type === 'miss' || (e.type === 'damage' && !e.crit))) continue;
       if (e.type === 'cast' || e.type === 'castStart') {
         const { at } = above(id, 0.75);
         notes.push({ x: at.x, y: at.y, text: this.nameOf(e.skillId!), kind: 'skill', fade: 1 });
@@ -232,7 +250,7 @@ export class FightStage {
       const nth = stacked.get(id) ?? 0;
       stacked.set(id, nth + 1);
       const { at } = above(id, 0.2);
-      const enemy = this.timeline!.tracks.get(id)!.side === 'enemy';
+      const enemy = side === 'enemy';
       const x = at.x + ((nth % 3) - 1) * 34;
       let y = at.y - Math.round((age / NOTE_MS) * 34) - Math.floor(nth / 3) * 16;
       // Units stand close: a number that would lie on another goes above it.
@@ -246,6 +264,12 @@ export class FightStage {
       });
     }
     return notes;
+  }
+
+  /** Height over width of a picture that the board fills. */
+  get shape(): number {
+    const board = this.fight?.board;
+    return board ? shapeOf(framing(board, true), PITCH) : 0.75;
   }
 
   resize(): void {
