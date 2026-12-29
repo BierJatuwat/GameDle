@@ -43,8 +43,8 @@ public sealed class FightLooksTests
             Equipment = worn.ToDictionary(w => w.Slot, w => Piece(w.Item)),
         };
 
-    private static PartyMember Member(CharacterBuild build, int col) =>
-        new(null, col, 1, JsonDocument.Parse(BuildJson.Write(build)).RootElement.Clone());
+    private static PartyMember Member(CharacterBuild build, int col, int row = 1) =>
+        new(null, col, row, JsonDocument.Parse(BuildJson.Write(build)).RootElement.Clone());
 
     private static BattleResponse Fight(Encounter encounter, ulong seed, params PartyMember[] members)
     {
@@ -144,6 +144,54 @@ public sealed class FightLooksTests
 
         Assert.NotNull(found);
         Assert.NotEmpty(found.Value.Look.Kind.Concat(found.Value.Look.Element));
+    }
+
+    [Fact]
+    public void Two_who_use_one_skill_with_different_weapons_each_have_their_own_pose()
+    {
+        var learned = new List<SkillLevel>();
+        Learn("earthshaker", learned);
+        var classes = Enumerable.Repeat(ClassId.Fighter, Game.Combat.Progression.MaxClassLevel);
+        var sword = Build("a", classes, learned, new[] { "earthshaker" }, ("weapon", "veteran-sword"));
+        var bow = Build("b", classes, learned, new[] { "earthshaker" }, ("weapon", "hunter-bow"));
+
+        // Where each stands decides whether anything is in line with it: places and seeds are tried until
+        // both get to use it.
+        var poses = (
+            from seed in Enumerable.Range(1, 6)
+            from first in new[] { 1, 3 }
+            from second in new[] { 0, 2, 4, 5, 6 }
+            where first != second
+            let fight = Fight(
+                Waves("brute", "brute", "brute", "grunt", "grunt", "grunt"), (ulong)seed,
+                Member(sword, first, 3), Member(bow, second, 3))
+            where fight.Looks.TryGetValue("earthshaker", out var look) && look.Poses.Count == 2
+            select fight.Looks["earthshaker"].Poses).First();
+
+        Assert.Equal("melee", poses[1]);
+        Assert.Equal("ranged", poses[2]);
+    }
+
+    // The skill and whatever it asks for first, each at the level asked. None of these asks for "any one of".
+    private static void Learn(string id, List<SkillLevel> learned, int level = 1)
+    {
+        var had = learned.FindIndex(l => l.SkillId == id);
+        if (had >= 0 && learned[had].Level >= level)
+        {
+            return;
+        }
+
+        if (had >= 0)
+        {
+            learned.RemoveAt(had);
+        }
+
+        foreach (var required in Game.Skills.Single(s => s.Id == id).Classes.Single(c => c.Class == ClassId.Fighter).Requires)
+        {
+            Learn(required.SkillId!, learned, required.Level);
+        }
+
+        learned.Add(new SkillLevel(id, level));
     }
 
     private static bool Casts(ItemEffect effect) =>
