@@ -43,9 +43,12 @@ public sealed record Blow(
 public sealed record AttackReport(
     IReadOnlyList<Blow> Blows, long Average, long Least, long Most, int WaitMs, long PerSecond, ProbeUnit Target);
 
-/// <summary>One blow taken, from before armor to what is lost.</summary>
+/// <summary>
+/// One blow taken, from before armor to what is lost. Other is what bonuses take off before the roll; Rolled and
+/// Armor are at the top of the roll; Taken is over the middle of it.
+/// </summary>
 public sealed record DefenceReport(
-    IReadOnlyList<Blow> Blows, long Raw, long Armor, long Other, long Taken, int ReducedByArmorBp, int Points,
+    IReadOnlyList<Blow> Blows, long Raw, long Other, long Rolled, long Armor, long Taken, int ReducedByArmorBp, int Points,
     int EvasionBp, int Hp, int Shield, long Hits, long EffectiveHp);
 
 /// <summary>Counted says whether the sum above includes it; Note says why not, or when.</summary>
@@ -250,11 +253,12 @@ public sealed class ItemPreview
         var points = first is null ? me.Armor : first.Steps.Defense;
         var constant = data.Combat.ArmorConstant;
         long raw = result.Strikes.Sum(s => s.Steps.AfterSkill);
+        long other = raw - result.Strikes.Sum(s => s.Steps.AfterTaken);
+        long rolled = result.Strikes.Sum(s => s.Steps.AfterVariance);
         long armor = result.Strikes.Sum(s => s.Steps.AfterVariance - s.Steps.Result);
         long taken = result.Strikes.Sum(s => ((long)s.Low + s.High) / 2);
-        long rolled = result.Strikes.Sum(s => (long)s.Steps.Result);
         return new DefenceReport(
-            blows, raw, armor, raw - armor - rolled, taken,
+            blows, raw, other, rolled, armor, taken,
             (int)((long)points * Bp.One / (constant + points)), points, me.EvasionBp, me.MaxHp, me.Shield,
             taken > 0 ? (me.MaxHp + (long)me.Shield + taken - 1) / taken : 0,
             (long)me.MaxHp * (constant + points) / constant);
@@ -303,7 +307,7 @@ public sealed class ItemPreview
         foreach (var gauge in scene.Hero.Gauges)
         {
             lines.Add(new ChanceLine(
-                gauge.Def.Class.ToString(), "กลไกเกจของอาชีพ (ผลเสริมเมื่อเกจเต็ม)", Bp.One, 0, null, null,
+                gauge.Def.Class.ToString(), "กลไกเกจของอาชีพ (ผลเสริมเมื่อเกจเต็ม)", 0, 0, null, null,
                 "ทำงานเมื่อเกจเต็ม ไม่รวมในดาเมจหลัก ในสนามจริงบางครั้งจึงแรงกว่านี้"));
         }
 

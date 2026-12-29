@@ -2,6 +2,7 @@
 // says about it; every rule lives in the server.
 
 import { PRESET_HINTS } from './enemies.js';
+import { formulaPanel } from './formula.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'build';
@@ -398,11 +399,42 @@ const UNIT_SHOWN = [
   ['คริ', 'critChanceBp', true], ['armor', 'armor'], ['magicResist', 'magicResist'],
 ];
 let rollSeed = 1;
+// The formula panel lives on while the items tab is drawn again around it.
+let formula;
+let formulaSlot = null;
+
+/** The build without the piece in the chosen slot, and then with it: what that piece is worth. */
+function formulaView() {
+  if (!formula) {
+    const root = el('div');
+    formula = { panel: formulaPanel(root), root, pick: el('select', { ariaLabel: 'ช่องที่เทียบ' }) };
+    formula.pick.addEventListener('change', () => { formulaSlot = formula.pick.value; showFormula(); });
+    formula.node = el('div', { className: 'compare-slot' },
+      el('label', {}, span('', 'ดูว่าชิ้นในช่องนี้ให้อะไร (ไม่ใส่ → ใส่) '), formula.pick), root);
+  }
+  showFormula();
+  return formula.node;
+}
+
+function showFormula() {
+  const worn = data.equipment.positions.filter((p) => build.equipment?.[p.key]);
+  if (!worn.some((p) => p.key === formulaSlot)) formulaSlot = worn[0]?.key ?? '';
+  formula.pick.replaceChildren(...(worn.length
+    ? worn.map((p) => option(p.key, `${p.name}: ${itemOf(build.equipment[p.key].item)?.name ?? build.equipment[p.key].item}`, p.key === formulaSlot))
+    : [option('', 'ยังไม่ได้ใส่อะไร', true)]));
+  const equipment = { ...(build.equipment ?? {}) };
+  const piece = equipment[formulaSlot];
+  delete equipment[formulaSlot];
+  formula.panel.show(piece
+    ? { build: { ...build, equipment }, position: formulaSlot, piece }
+    : { build });
+}
 
 const positionName = (key) => data.equipment.positions.find((p) => p.key === key)?.name ?? key;
 const itemOf = (id) => data.equipment.items.find((i) => i.id === id);
 
 function wear(key, piece) {
+  formulaSlot = key;
   return change(() => {
     const worn = { ...(build.equipment ?? {}) };
     if (piece) worn[key] = piece;
@@ -494,6 +526,7 @@ function itemsView() {
       ...s.bonuses.map((b) => el('p', { className: b.active ? 'on' : 'off', textContent: `${b.active ? '✓' : '·'} ${b.count} ชิ้น: ${b.text.join(', ')}` })),
     ])));
   }
+  rows.push(formulaView());
   rows.push(el('div', { className: 'pieces' }, ...data.equipment.positions.map(pieceCard)));
   return rows;
 }

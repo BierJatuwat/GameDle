@@ -173,3 +173,24 @@ td:first-child { font-family: var(--body); }
 .roster { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--ink-soft); }
 .roster li { display: flex; gap: 6px; align-items: baseline; }
 .roster strong { color: var(--ink); }
+
+/* The formula panel (formula.js), on the build page and in the item maker. */
+.formula { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); border-radius: 6px; padding: 12px; background: var(--container); min-width: 0; }
+.formula h3, .formula h4 { margin: 0; color: var(--heading); }
+.formula-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.formula-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.formula-controls fieldset { display: flex; flex-wrap: wrap; gap: 6px 10px; border: 1px solid var(--line); border-radius: 6px; margin: 0; padding: 4px 8px 8px; }
+.formula-controls label { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--ink-soft); }
+.formula-controls select { max-width: 200px; }
+.formula-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.formula-columns section { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.formula-line { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; border-top: 1px solid var(--line); padding-top: 4px; font-size: 13px; }
+.formula-line > span { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+.formula-line details { grid-column: 1 / -1; font-size: 12px; color: var(--ink-soft); }
+.formula-line summary { cursor: pointer; }
+.formula .was { color: var(--ink-soft); }
+.formula .up { color: var(--success); font-weight: 600; }
+.formula .down { color: var(--error); font-weight: 600; }
+.formula ul { margin: 2px 0; padding-left: 18px; font-size: 12px; }
+.formula li.uncounted { color: var(--warning); }
+.formula .why { color: var(--error); margin: 0; }

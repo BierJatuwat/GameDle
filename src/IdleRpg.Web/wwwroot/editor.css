@@ -204,3 +204,4 @@ dialog form > div { display: flex; justify-content: flex-end; gap: 8px; }
 .piece .effect.power { color: var(--accent-soft); }
 .piece .actions { display: flex; gap: 6px; align-items: center; }
 .piece .actions select { width: auto; }
+.compare-slot { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; }
