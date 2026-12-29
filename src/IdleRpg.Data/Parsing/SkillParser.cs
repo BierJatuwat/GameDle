@@ -41,6 +41,18 @@ internal static class SkillParser
         return result;
     }
 
+    private static OffHandDef? OffHand(JsonObject owner)
+    {
+        if (!owner.Has("offHand") || owner.Object("offHand") is not { } o)
+        {
+            return null;
+        }
+
+        var allowed = new OffHandDef(o.StringList("main"), o.StringList("weapons"), Scaled(o, "scaleBp")!);
+        o.Finish();
+        return allowed;
+    }
+
     private static SkillDef Skill(JsonObject o)
     {
         var id = o.String("id");
@@ -73,6 +85,7 @@ internal static class SkillParser
                 CapacityPerRank = capacityPerRank,
                 CapacityDiscountBp = o.Has("capacityDiscount") ? Scaled(o, "capacityDiscount") : null,
                 CapacityBonus = o.Has("capacityBonus") ? Scaled(o, "capacityBonus") : null,
+                OffHand = OffHand(o),
             };
         }
 

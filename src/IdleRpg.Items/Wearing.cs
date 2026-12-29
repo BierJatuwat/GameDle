@@ -17,6 +17,7 @@ public static class EquipProblemCodes
     public const string RequirementNotMet = "REQUIREMENT_NOT_MET";
     public const string TwoHanded = "TWO_HANDED";
     public const string DuplicateItem = "DUPLICATE_ITEM";
+    public const string OffHandNotAllowed = "OFFHAND_NOT_ALLOWED";
 }
 
 /// <summary>A worn piece with its values worked out. Def is null when the game no longer has the item.</summary>
@@ -46,7 +47,7 @@ public static class Wearing
         catalog.Weapons.Any(w => w.Id == item.Weapon && w.TwoHanded);
 
     /// <summary>Requirements look only at the stat points the player put in, never at what items add.</summary>
-    public static Outfit Of(ItemCatalog catalog, CharacterBuild build)
+    public static Outfit Of(ItemCatalog catalog, CharacterBuild build, IReadOnlyList<SkillDef> skills)
     {
         var problems = new List<EquipProblem>();
         var worn = new List<WornItem>();
@@ -60,6 +61,8 @@ public static class Wearing
 
         var twoHanded = false;
         var seen = new HashSet<(string Slot, string Item)>();
+        // What the first hand holds, which says what the other may.
+        var mainHand = build.Weapon;
         // Weapons first, so that what a two-handed one takes is known.
         foreach (var (key, slot) in positions.OrderBy(p => p.Slot.HoldsWeapon ? 0 : 1))
         {
@@ -70,12 +73,18 @@ public static class Wearing
 
             var item = catalog.Find(instance.DefId);
             var found = Problem(catalog, build, key, slot, instance, item);
+            if (found == null && Second(catalog, slot, item!))
+            {
+                found = OffHandProblem(build, skills, mainHand, key, item!);
+            }
+
             if (found == null && slot.TakenByTwoHanded && twoHanded)
             {
                 found = new EquipProblem(EquipProblemCodes.TwoHanded, key, "both hands hold the weapon");
             }
 
-            if (found == null && !seen.Add((slot.Id, item!.Id)))
+            // By the item's own slot, so one weapon cannot be in both hands.
+            if (found == null && !seen.Add((item!.Slot, item.Id)))
             {
                 found = new EquipProblem(EquipProblemCodes.DuplicateItem, key, $"'{item.Id}' is already worn");
             }
@@ -89,6 +98,10 @@ public static class Wearing
 
             var heavy = slot.HoldsWeapon && TwoHanded(catalog, item!);
             twoHanded |= heavy;
+            if (slot.HoldsWeapon)
+            {
+                mainHand = item!.Weapon ?? mainHand;
+            }
             worn.Add(new WornItem(
                 key, instance, item, true,
                 item!.Base.Select((e, i) => ItemValues.Base(catalog.Rolls, e, instance.Base[i])).ToList(),
@@ -102,8 +115,17 @@ public static class Wearing
         var items = worn.OrderBy(w => order.IndexOf(w.Key) is var at && at < 0 ? int.MaxValue : at).ToList();
 
         var sets = new List<WornSet>();
+        var slotOf = positions.ToDictionary(p => p.Key, p => p.Slot, StringComparer.Ordinal);
+        var main = items.FirstOrDefault(w => w.Usable && slotOf[w.Key].HoldsWeapon && w.Def!.Weapon != null);
+        var other = items.FirstOrDefault(w => w.Usable && Second(catalog, slotOf[w.Key], w.Def!));
         var sources = items.Where(w => w.Usable)
-            .Select(w => new EquipmentSource("item:" + w.Def!.Id, w.Def.Name, w.Effects))
+            .Select(w => new EquipmentSource(
+                "item:" + w.Def!.Id, w.Def.Name,
+                // The other hand's own values are only its swing's.
+                w == other ? w.Effects.Skip(w.Base.Count).ToList() : w.Effects)
+            {
+                Hand = w == other ? 2 : w == main ? 1 : 0,
+            })
             .ToList();
         foreach (var set in catalog.Sets)
         {
@@ -127,8 +149,37 @@ public static class Wearing
             }
         }
 
-        var held = items.FirstOrDefault(w => w.Usable && w.Def!.Weapon != null);
-        return new Outfit(new EquipmentEffects(sources) { Weapon = held?.Def!.Weapon }, items, sets, problems);
+        var effects2 = new EquipmentEffects(sources)
+        {
+            Weapon = main?.Def!.Weapon,
+            OffHandWeapon = other?.Def!.Weapon,
+            WeaponBase = main?.Base ?? Array.Empty<ItemEffect>(),
+            OffHandBase = other?.Base ?? Array.Empty<ItemEffect>(),
+        };
+        return new Outfit(effects2, items, sets, problems);
+    }
+
+    // A weapon worn where a second one goes, rather than in the weapon slot.
+    private static bool Second(ItemCatalog catalog, SlotDef slot, ItemDef item) =>
+        slot.TakesSecondWeapon && item.Slot != slot.Id && item.Weapon != null;
+
+    // Which weapons may be held together is written on the passives that allow it.
+    private static EquipProblem? OffHandProblem(
+        CharacterBuild build, IReadOnlyList<SkillDef> skills, string? mainHand, string key, ItemDef item)
+    {
+        var allowing = skills.Where(s => s.OffHand != null && s.OffHand.Weapons.Contains(item.Weapon!)).ToList();
+        var learned = allowing.Where(s => build.LevelOf(s.Id) > 0).ToList();
+        if (learned.Any(s => mainHand != null && s.OffHand!.Main.Contains(mainHand)))
+        {
+            return null;
+        }
+
+        var missing = learned.Count > 0
+            ? "the first hand must hold " + string.Join(" or ", learned.SelectMany(s => s.OffHand!.Main).Distinct())
+            : allowing.Count > 0
+                ? "it needs the passive " + string.Join(" or ", allowing.Select(s => s.Name))
+                : "no passive lets this weapon be held there";
+        return new EquipProblem(EquipProblemCodes.OffHandNotAllowed, key, $"'{item.Id}' cannot be the second weapon: {missing}");
     }
 
     private static WornItem Unusable(string key, ItemInstance instance, ItemDef? item) =>
@@ -145,7 +196,9 @@ public static class Wearing
             return Say(EquipProblemCodes.UnknownItem, $"the game has no item '{instance.DefId}'");
         }
 
-        if (item.Slot != slot.Id)
+        var secondWeapon = Second(catalog, slot, item)
+            && catalog.Slots.Any(s => s.Id == item.Slot && s.HoldsWeapon) && !TwoHanded(catalog, item);
+        if (item.Slot != slot.Id && !secondWeapon)
         {
             return Say(EquipProblemCodes.WrongSlot, $"'{item.Id}' is worn on {item.Slot}");
         }

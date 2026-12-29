@@ -117,7 +117,7 @@ public sealed class BuildGenerator
         }
 
         var passives = _data.Skills
-            .Where(s => s.Kind == SkillKind.Passive && s.Classes.Any(c => c.Class == classId && c.UnlockLevel <= level))
+            .Where(s => s.Kind == SkillKind.Passive && s.OffHand is null && s.Classes.Any(c => c.Class == classId && c.UnlockLevel <= level))
             .Select(s => s.Id)
             .ToList();
         foreach (var id in Shuffle(rng, passives))
@@ -440,7 +440,8 @@ public sealed class BuildGenerator
         while (true)
         {
             var open = _progression.LearnableNow(build)
-                .Where(o => o.SkillId != never)
+                // Random builds never hold two weapons.
+                .Where(o => o.SkillId != never && Def(o.SkillId).OffHand is null)
                 .ToList();
             if (open.Count == 0)
             {
