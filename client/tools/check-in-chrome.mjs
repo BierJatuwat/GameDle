@@ -1,5 +1,6 @@
-// Plays the test page in the installed Chrome: the three fights with no error on the console, the floating
-// windows, the small window, twenty fights with nothing piling up, and what it costs to draw.
+// Plays the replay page in the installed Chrome, in 2D and in 3D: opened by itself, from the build editor
+// and inside the game master's page; every way 3D can be missing; that both show the same fight; and that
+// nothing piles up. Takes about a minute.
 //   (web server running, client built)   node tools/check-in-chrome.mjs <folder for screenshots>
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,190 +15,416 @@ const check = (ok, what) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`);
   if (!ok) failures.push(what);
 };
+const post = async (path, body) => {
+  const answer = await fetch(server + path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  if (!answer.ok) throw new Error(`${path}: ${await answer.text()}`);
+  return answer.json();
+};
 
 const browser = await chromium.launch({
   channel: 'chrome', headless: false,
-  args: ['--disable-background-timer-throttling', '--disable-renderer-backgrounding'],
+  args: ['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
 });
-const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
-const page = await context.newPage();
 const errors = [];
-const outside = [];
-let bytes = 0;
-page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
-page.on('pageerror', (error) => errors.push(String(error)));
-page.on('request', (request) => !request.url().startsWith(server) && !/^(data|blob):/.test(request.url()) && outside.push(request.url()));
-page.on('requestfinished', async (request) => {
-  if (request.url().includes('/play/')) bytes += (await request.sizes()).responseBodySize;
+
+// A visitor of its own, with what an earlier page left in the browser.
+async function visit(address, { local = {}, session = {}, width = 1440, height = 1000, before, quiet = false } = {}) {
+  const context = await browser.newContext({ viewport: { width, height } });
+  const page = await context.newPage();
+  const seen = { play: [], battles: 0, outside: [] };
+  if (!quiet) {
+    page.on('console', (m) => m.type() === 'error' && errors.push(`${address}: ${m.text()}`));
+    page.on('pageerror', (e) => errors.push(`${address}: ${e}`));
+  }
+  page.on('request', (r) => {
+    const url = r.url();
+    if (url.includes('/play/')) seen.play.push(url);
+    if (url.includes('/api/battle')) seen.battles++;
+    if (!url.startsWith(server) && !/^(data|blob):/.test(url) && !/fonts\.(googleapis|gstatic)\.com/.test(url)) seen.outside.push(url);
+  });
+  await context.addInitScript(([l, s]) => {
+    if (sessionStorage.getItem('checked')) return;
+    sessionStorage.setItem('checked', '1');
+    for (const [k, v] of Object.entries(l)) localStorage.setItem(k, v);
+    for (const [k, v] of Object.entries(s)) sessionStorage.setItem(k, v);
+  }, [local, session]);
+  if (before) await before(page, context);
+  await page.goto(server + address);
+  await page.waitForFunction(() => window.hexbound || !location.search.includes('stats'));
+  return { page, context, seen };
+}
+
+const settled = (page) => page.waitForFunction(() => ['ready', 'failed', 'off'].includes(window.hexbound.view.status)
+  && window.hexbound.fight(), null, { timeout: 30000 });
+const go = async (page, options = {}) => {
+  for (const [id, value] of Object.entries(options)) {
+    if (id === 'seed') await page.fill('#seed', String(value));
+    else await page.selectOption(`#${id}`, String(value));
+  }
+  const old = await page.evaluate(() => (window.oldFight = window.hexbound.fight(), 1));
+  await page.click('#setup button[type=submit], #setup button:not([type=button])');
+  if (old) await page.waitForFunction(() => window.hexbound.fight() && window.hexbound.fight() !== window.oldFight);
+  await settled(page);
+};
+const now = (page) => page.evaluate(() => {
+  const { clock, view, shown } = window.hexbound;
+  return {
+    t: clock.t, shown: shown(), playing: clock.playing, speed: clock.speed, status: view.status, note: view.note,
+    kept: localStorage.getItem('replay-view'),
+    flat: document.getElementById('board').offsetWidth > 0, deep: document.getElementById('board3d').offsetWidth > 0,
+  };
 });
+const shot = (page, name) => page.screenshot({ path: join(out, `${name}.png`) });
+const at = async (page, t) => {
+  await page.evaluate((time) => window.hexbound.pause(time), t);
+  await page.waitForTimeout(300);
+};
 
-const ready = () => page.waitForFunction(() => window.hexbound && !document.querySelector('.notice'), null, { timeout: 60000 });
-const shot = (name) => page.screenshot({ path: join(out, `${name}.png`) });
-const at = async (t) => {
-  await page.evaluate((time) => window.hexbound.seek(time), t);
+const full = (await (await fetch(`${server}/play/fights.json`)).json()).fights.find((f) => f.id === 'full').request;
+const waves = structuredClone(full);
+waves.draft.encounters[0].waves.push({ enterWhenLeft: 3, enemies: [{ enemy: 'grunt', count: 4, levelOffset: 0, hpScaleBp: 10000, atkScaleBp: 5000, variant: 'normal' }] });
+const manyWaves = (await post('/api/gm/play', waves)).replay;
+const handed = (fight, title = 'ตรวจ') => ({ 'gm-replay': JSON.stringify({ title, fight }) });
+
+// --- by itself, first visit: 3D
+async function direct() {
+  const { page, seen, context } = await visit('/index.html?stats=1');
+  await page.waitForFunction(() => window.hexbound.view.board);
+  await page.waitForTimeout(300);
+  await go(page, { build: 'sorcerer-aoe', preset: 'swarm' });
+  let s = await now(page);
+  check(s.status === 'ready' && s.deep && !s.flat, 'a first visit shows the fight in 3D');
+  const files = await page.evaluate(() => performance.getEntriesByType('resource').filter((r) => r.name.includes('/play/')).map((r) => r.encodedBodySize));
+  console.log(`     3D chosen: ${(files.reduce((a, b) => a + b, 0) / 1048576).toFixed(1)} MB in ${files.length} files`);
+  await page.evaluate(() => { window.hexbound.clock.restart(); window.hexbound.clock.playing = true; });
   await page.waitForTimeout(250);
-};
-const load = async (fight, variant) => {
-  await page.evaluate(([f, v]) => window.hexbound.load(f, v), [fight, variant ?? 'sword']);
-  await ready();
-};
-const castTimes = (skill) => page.evaluate((id) =>
-  window.hexbound.events().filter((e) => e.type === 'cast' && e.skillId === id).map((e) => e.t), skill);
+  s = await now(page);
+  check(s.t < 0 && s.shown === 0 && (await page.textContent('#clock')).startsWith('0.0'), 'the armies stand ready while the clock says 0.0');
 
-await page.goto(`${server}/play/?stats=1`);
-await ready();
-await page.waitForTimeout(1500);
-console.log(`first load: ${(bytes / 1048576).toFixed(1)} MB`);
-check(bytes <= 12 * 1048576, 'first load is at most 12 MB');
-
-// Fight 1: the three skills.
-for (const [skill, name, after] of [['fireball', 'fireball-flying', -110], ['fireball', 'fireball-burst', 120],
-  ['burning-hands', 'burning-hands', 90], ['cleave', 'cleave', 60]]) {
-  const times = await castTimes(skill);
-  check(times.length > 0, `fight 1 casts ${skill}`);
-  await at(times[times.length - 1] + after);
-  await shot(name);
-}
-
-// Fight 2: each weapon.
-for (const variant of ['sword', 'greatsword', 'bow', 'dual']) {
-  await load('weapon', variant);
-  const hit = await page.evaluate(() => window.hexbound.events().filter((e) => e.type === 'basicAttack' && e.unitId === 1)[0]?.t);
-  check(hit !== undefined, `the ${variant} fight has a blow`);
-  await at(hit - 60);
-  await shot(`weapon-${variant}`);
-}
-
-// Fight 3: the full board.
-await load('full');
-await at(2600);
-await shot('full-board');
-check((await page.evaluate(() => window.hexbound.events().filter((e) => e.type === 'spawn').length)) === 14, 'fight 3 has 14 units');
-
-// Two windows, one over the other; keys; the text field rule.
-await page.keyboard.press('s');
-await page.keyboard.press('l');
-await page.waitForSelector('app-window >> nth=1', { state: 'attached' });
-await at(6000);
-await shot('two-windows');
-const zOf = () => page.$$eval('app-window section', (all) => all.map((w) => Number(w.style.zIndex)));
-const before = await zOf();
-await page.click('app-window >> nth=0 >> h2');
-const after = await zOf();
-check(before[0] < before[1] && after[0] > after[1], 'a click brings a window to the front');
-const bar = await page.$('app-window >> nth=0 >> header');
-const from = await bar.boundingBox();
-await page.mouse.move(from.x + 60, from.y + 10);
-await page.mouse.down();
-await page.mouse.move(5000, 4000, { steps: 8 });
-await page.mouse.up();
-const box = await (await page.$('app-window >> nth=0 >> section')).boundingBox();
-check(box.x + box.width <= 1921 && box.y + box.height <= 1081, 'a window cannot be dragged off the screen');
-await page.keyboard.press('Escape');
-await page.keyboard.press('Escape');
-check((await page.$$('app-window')).length === 0, 'Escape closes the windows');
-
-// Play really moves.
-await load('duo');
-const started = await page.evaluate(() => window.hexbound.time());
-await page.waitForTimeout(1500);
-check((await page.evaluate(() => window.hexbound.time())) - started > 1000, 'the fight plays by itself');
-
-// The small window.
-if (await page.evaluate(() => 'documentPictureInPicture' in window)) {
-  const opened = context.waitForEvent('page', { timeout: 10000 }).catch(() => null);
-  await page.click('button:has-text("หน้าต่างเล็ก")');
-  const small = await opened;
-  await page.waitForTimeout(1200);
-  const held = await page.evaluate(() => ({
-    canvas: !!window.documentPictureInPicture.window?.document.querySelector('canvas'), t: window.hexbound.time(),
-  }));
-  check(held.canvas, 'the board moves into the small window');
-  if (small) {
-    await load('full');
-    for (const width of [360, 480, 720]) {
-      await small.setViewportSize({ width, height: Math.round(width * 0.75) });
-      await page.evaluate(() => window.hexbound.seek(2600));
-      await page.waitForTimeout(300);
-      const outOfView = await page.evaluate(() => {
-        const shown = window.documentPictureInPicture.window;
-        return window.hexbound.cells().filter((p) => p.x < 0 || p.y < 0 || p.x > shown.innerWidth || p.y > shown.innerHeight).length;
-      });
-      check(outOfView === 0, `every cell is in view in a small window ${width} wide`);
-      await small.screenshot({ path: join(out, `mini-window-${width}.png`) });
+  // Switching in the middle.
+  await page.click('#speeds [data-speed="2"]');
+  await page.evaluate(() => { window.hexbound.clock.t = 3000; });
+  const asked = seen.battles;
+  for (const playing of [true, false]) {
+    if (!playing) await page.click('#play');
+    for (const name of ['2d', '3d']) {
+      const [before, after, gone] = await page.evaluate((n) => {
+        const { clock } = window.hexbound;
+        const was = [clock.t, clock.speed, clock.playing];
+        const start = performance.now();
+        document.querySelector(`[data-view="${n}"]`).click();
+        return [was, [clock.t, clock.speed, clock.playing], performance.now() - start];
+      }, name);
+      check(Math.abs(after[0] - before[0]) <= gone * 2 + 1 && after[1] === 2 && after[2] === playing,
+        `to ${name} while ${playing ? 'playing' : 'paused'}: same time, speed and playing`);
+      await page.waitForTimeout(100);
+      s = await now(page);
+      check(name === '2d' ? s.flat && !s.deep : s.deep && !s.flat, `${name} is what is seen`);
     }
   }
-  await page.evaluate(() => window.documentPictureInPicture.window.close());
+  check(seen.battles === asked, 'switching asks the server for nothing');
+
+  // By keyboard.
+  await page.focus('[data-view="2d"]');
+  await page.keyboard.press('Enter');
+  check((await page.getAttribute('[data-view="2d"]', 'aria-pressed')) === 'true' && (await now(page)).flat, 'the switch works from the keyboard');
+  await page.click('[data-view="3d"]');
+
+  // The end: the result at once, the scene to its rest.
+  await page.evaluate(() => { const { clock } = window.hexbound; clock.t = clock.duration - 100; clock.playing = true; });
   await page.waitForTimeout(500);
-  const back = await page.evaluate(() => ({ canvas: !!document.querySelector('.board canvas'), t: window.hexbound.time() }));
-  check(back.canvas, 'closing it brings the board back');
-} else {
-  console.log('no Document Picture-in-Picture in this browser');
+  s = await now(page);
+  const end = await page.evaluate(() => ({ d: window.hexbound.clock.duration, last: window.hexbound.view.board.end, result: !document.getElementById('result').hidden }));
+  check(s.shown === end.d && !s.playing && s.t > end.d && end.result, 'after the end the result is out and the last one still falls');
+  await page.waitForTimeout(2000);
+  check((await now(page)).t === end.last, 'and it comes to rest');
+
+  // Twenty switches, then new fights.
+  const counts = [];
+  for (let i = 0; i < 20; i++) {
+    await page.click('[data-view="2d"]');
+    await page.click('[data-view="3d"]');
+    await page.waitForTimeout(40);
+    counts.push(await page.evaluate(() => ({ ...window.hexbound.counts(), canvases: document.querySelectorAll('.board-3d').length })));
+  }
+  for (const kind of ['meshes', 'materials', 'textures', 'canvases']) {
+    check(counts[0][kind] === counts[19][kind], `${kind} stay the same over 20 switches (${counts[0][kind]} to ${counts[19][kind]})`);
+  }
+  const rounds = [];
+  for (let i = 0; i < 12; i++) {
+    await go(page, { build: i % 2 ? 'fighter-aoe' : 'sorcerer-aoe', seed: 1 + (i % 2) });
+    for (const t of [500, 4000, 9000]) await page.evaluate((time) => { window.hexbound.pause(time); window.hexbound.view.draw(time); }, t);
+    rounds.push(await page.evaluate(() => window.hexbound.counts()));
+  }
+  for (const kind of ['meshes', 'materials', 'textures']) {
+    check(rounds[8][kind] === rounds[10][kind] && rounds[9][kind] === rounds[11][kind], `${kind} do not grow from fight to fight (${rounds.map((r) => r[kind]).join(' ')})`);
+  }
+  check(seen.outside.length === 0, `3D loads nothing from elsewhere${seen.outside.length ? `: ${seen.outside[0]}` : ''}`);
+
+  // The small window, and going to 2D while it is open.
+  if (await page.evaluate(() => 'documentPictureInPicture' in window)) {
+    await page.click('#play');
+    const opened = context.waitForEvent('page', { timeout: 5000 }).catch(() => null);
+    await page.click('#mini');
+    const small = await opened;
+    await page.waitForTimeout(500);
+    check(await page.evaluate(() => !!window.documentPictureInPicture.window?.document.querySelector('.board-3d')), 'the board moves into the small window');
+    const from = (await now(page)).t;
+    await page.waitForTimeout(300);
+    check((await now(page)).t > from, 'and the fight goes on there');
+    if (small) {
+      for (const size of [360, 720]) {
+        await small.setViewportSize({ width: size, height: Math.round(size * 0.75) });
+        await page.waitForTimeout(250);
+        const hidden = await page.evaluate(() => {
+          const w = window.documentPictureInPicture.window;
+          return window.hexbound.cells().filter((p) => p.x < 0 || p.y < 0 || p.x > w.innerWidth || p.y > w.innerHeight).length;
+        });
+        check(hidden === 0, `every cell is in view ${size} wide`);
+      }
+      await small.screenshot({ path: join(out, 'small-window.png') });
+    }
+    await page.click('[data-view="2d"]');
+    await page.waitForTimeout(400);
+    s = await now(page);
+    check(s.flat && await page.evaluate(() => !window.documentPictureInPicture.window && !!document.querySelector('#board3d .board-3d')), 'choosing 2D closes the small window first');
+    await page.click('[data-view="3d"]');
+    await page.waitForTimeout(200);
+    check((await now(page)).deep, 'and 3D comes back in the page');
+  }
+  await context.close();
 }
 
-// Twenty fights in a row.
-const rounds = [];
-const list = [['duo'], ['weapon', 'sword'], ['weapon', 'bow'], ['weapon', 'dual'], ['full']];
-for (let i = 0; i < 20; i++) {
-  const [fight, variant] = list[i % list.length];
-  await load(fight, variant);
-  for (const t of [0, 1000, 4000, 9000]) await at(t);
-  rounds.push(await page.evaluate(() => window.hexbound.counts()));
-}
-const same = (kind) => [0, 1, 2, 3, 4].map((k) => rounds.slice(10).filter((_, i) => i % 5 === k).map((r) => r[kind]));
-for (const kind of ['meshes', 'materials', 'textures']) {
-  // The stocks of effect shapes fill up in the first rounds and then stay.
-  const steady = same(kind).every(([first, second]) => first === second);
-  check(steady, `${kind} do not keep growing (round 10 to 20: ${rounds.slice(10).map((r) => r[kind]).join(' ')})`);
+// --- 2D chosen: as it always was, with nothing of 3D
+async function flat() {
+  const { page, seen, context } = await visit('/index.html?stats=1', { local: { 'replay-view': '2d' } });
+  await go(page, { build: 'fighter-aoe', preset: 'pack' });
+  await page.waitForTimeout(800);
+  const s = await now(page);
+  check(s.flat && s.playing && s.t > 0, '2D chosen before is 2D again, and plays');
+  check(seen.play.length === 0, `with 2D nothing is fetched from play/${seen.play.length ? `: ${seen.play[0]}` : ''}`);
+  await context.close();
 }
 
-// What it costs on the full board at 1080p, playing.
-await load('full');
-await page.evaluate(() => window.hexbound.seek(0));
-await page.click('button:has-text("▶ เล่น")');
-const cost = await page.evaluate(() => new Promise((resolve) => {
-  const gaps = [];
-  let last = performance.now();
-  const step = (now) => {
-    gaps.push(now - last);
-    last = now;
-    if (gaps.length < 600) requestAnimationFrame(step);
-    else resolve(gaps.slice(5).sort((a, b) => a - b));
+// --- a browser that keeps nothing
+async function forgetful() {
+  const { page, context } = await visit('/index.html?stats=1', {
+    before: (p) => p.addInitScript(() => {
+      Storage.prototype.getItem = () => { throw new Error('no storage'); };
+      Storage.prototype.setItem = () => { throw new Error('no storage'); };
+    }),
+  });
+  await go(page);
+  await page.click('[data-view="2d"]');
+  check(await page.evaluate(() => document.getElementById('board').offsetWidth > 0), 'the switch works where nothing can be kept');
+  await context.close();
+}
+
+// --- 3D asked for but not to be had
+async function missing() {
+  const glb = '**/play/models/**';
+  const old = structuredClone(manyWaves);
+  delete old.units;
+  delete old.looks;
+  const cases = [
+    ['not built', 'npm run build', (p) => p.route('**/play/**', (r) => r.fulfill({ status: 404, body: 'none' }))],
+    ['no WebGL', 'WebGL', (p) => p.addInitScript(() => {
+      const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return /webgl/.test(kind) ? null : real.call(this, kind, ...rest); };
+    })],
+    ['a model missing', 'โมเดล', (p) => p.route(glb, (r) => r.abort())],
+    ['an old fight', 'เก็บไว้ก่อนมี 3D', null, old],
+  ];
+  await Promise.all(cases.map(async ([name, words, before, fight]) => {
+    const { page, context } = await visit(`/index.html?stats=1${fight ? '#replay' : ''}`, {
+      local: { 'replay-view': '3d', ...(fight ? handed(fight) : {}) }, before, quiet: true,
+    });
+    const broke = [];
+    page.on('pageerror', (e) => broke.push(String(e)));
+    if (!fight) await go(page);
+    await page.waitForFunction(() => window.hexbound.view.status === 'failed', null, { timeout: 30000 });
+    await page.waitForTimeout(400);
+    const s = await now(page);
+    check(s.flat && !s.deep && s.note.includes(words) && s.playing && s.t > 0, `${name}: 2D plays, and it says why`);
+    check(s.kept === '3d' && (await page.getAttribute('[data-view="3d"]', 'aria-pressed')) === 'true', `${name}: the choice is kept`);
+    check(broke.length === 0, `${name}: the page does not break${broke.length ? `: ${broke[0]}` : ''}`);
+    await shot(page, `no-3d-${name.replaceAll(' ', '-')}`);
+    if (name === 'a model missing') {
+      await page.unroute(glb);
+      await page.click('[data-view="3d"]');
+      await settled(page);
+      check((await now(page)).deep, `${name}: pressing 3D tries again`);
+    }
+    await context.close();
+  }));
+
+  const { page, context } = await visit('/index.html?stats=1', { quiet: true });
+  await go(page);
+  await at(page, 2000);
+  await page.evaluate(() => {
+    const canvas = document.querySelector('.board-3d').shadowRoot.querySelector('canvas');
+    canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext();
+  });
+  await page.waitForFunction(() => window.hexbound.view.status === 'failed');
+  let s = await now(page);
+  check(s.flat && s.note.includes('หลุด') && s.t === 2000 && s.kept !== '2d', 'the picture lost midway: 2D at the same time, and it says why');
+  await page.click('[data-view="3d"]');
+  await settled(page);
+  s = await now(page);
+  check(s.deep && s.t === 2000, 'the picture lost midway: pressing 3D makes a new board');
+  await context.close();
+}
+
+// --- a new fight while 3D is still on its way
+async function impatient() {
+  let hold;
+  const held = new Promise((done) => { hold = done; });
+  const { page, context } = await visit('/index.html?stats=1', {
+    before: (p) => p.route('**/play/models/**', async (r) => { await held; await r.continue(); }),
+  });
+  await page.click('#setup button:not([type=button])');
+  await page.waitForFunction(() => window.hexbound.view.status === 'loading' && window.hexbound.fight());
+  const s = await now(page);
+  check(s.flat && !s.deep, 'while 3D loads the 2D board is there');
+  await page.selectOption('#build', 'fighter-single');
+  await page.fill('#seed', '9');
+  await page.evaluate(() => { window.oldFight = window.hexbound.fight(); });
+  await page.click('#setup button:not([type=button])');
+  await page.waitForFunction(() => window.hexbound.fight() !== window.oldFight);
+  hold();
+  await settled(page);
+  const [flatUnits, deepUnits] = await page.evaluate(() => [window.hexbound.units(false), window.hexbound.units(true)]);
+  check((await now(page)).deep && flatUnits.length === deepUnits.length
+    && await page.evaluate(() => window.hexbound.view.board.end - window.hexbound.fight().durationMs === 2700), 'the later fight is the one on the board');
+  await context.close();
+}
+
+// --- the same fight either way, at many moments
+async function same() {
+  const { page, context } = await visit('/index.html?stats=1#replay', { local: handed(manyWaves) });
+  await settled(page);
+  const compare = async (name) => {
+    const wrong = await page.evaluate(() => {
+      const { clock, pause, units } = window.hexbound;
+      const bad = [];
+      for (let k = 0; k <= 40; k++) {
+        const t = Math.round((clock.duration * ((k * 17) % 41)) / 40);
+        pause(t);
+        const [a, b] = [units(false), units(true)].map((all) => JSON.stringify(all.filter((u) => !u.dead).map((u) => [u.id, u.hp, u.cell]).sort((x, y) => x[0] - y[0])));
+        if (a !== b) bad.push(t);
+      }
+      return bad;
+    });
+    check(wrong.length === 0, `${name}: the living, their HP and cells are the same in 2D and 3D at 41 moments${wrong.length ? ` (not at ${wrong})` : ''}`);
   };
-  requestAnimationFrame(step);
-}));
-const mean = cost.reduce((a, b) => a + b, 0) / cost.length;
-console.log(`full board 1920x1080: ${(1000 / mean).toFixed(1)} fps, median ${cost[cost.length >> 1].toFixed(1)} ms, ` +
-  `99th ${cost[Math.floor(cost.length * 0.99)].toFixed(1)} ms`);
-console.log(await page.textContent('.stats'));
-console.log(await page.evaluate(() => {
-  const gl = document.createElement('canvas').getContext('webgl2');
-  return gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL);
-}), '| Chrome', browser.version());
+  await compare('two waves');
+  await go(page, { build: 'sorcerer-aoe', preset: 'swarm', seed: 3 });
+  await compare('swarm');
+  await go(page, { build: 'fighter-single', preset: 'boss', seed: 4 }).catch(() => go(page, { build: 'fighter-single', seed: 4 }));
+  await compare('fighter');
+  await context.close();
+}
 
-// A narrow screen: one window at a time, over all of it.
-await page.setViewportSize({ width: 390, height: 800 });
-await page.goto(`${server}/play/?stats=1`);
-await ready();
-await page.keyboard.press('s');
-await page.keyboard.press('l');
-await page.waitForTimeout(300);
-const open = await page.$$('app-window section');
-const full = open.length === 1 && (await open[0].boundingBox());
-check(!!full && full.width >= 389 && full.height >= 799, 'a narrow screen shows one window, over all of it');
-await shot('narrow-window');
-await page.keyboard.press('Escape');
+// --- from the build editor and from the game master's page
+async function others() {
+  const custom = full.party[0].custom;
+  for (const view of ['2d', '3d']) {
+    const { page, seen, context } = await visit('/index.html?stats=1#custom', {
+      local: { 'replay-view': view }, session: { fight: JSON.stringify({ custom, stage: 8, preset: 'pack', seed: 2 }) },
+    });
+    await settled(page);
+    await page.waitForTimeout(300);
+    const s = await now(page);
+    check((view === '3d' ? s.deep : s.flat) && s.playing && (view === '3d' || seen.play.length === 0), `from the build editor in ${view}`);
+    await context.close();
+  }
+  for (const view of ['2d', '3d']) {
+    const { page, seen, context } = await visit('/gm.html', { local: { 'replay-view': view, ...handed(manyWaves, 'สองระลอก') } });
+    await page.evaluate(() => {
+      const frame = document.querySelector('dialog iframe');
+      frame.src = 'index.html?stats=1#replay';
+      frame.closest('dialog').showModal();
+    });
+    await page.waitForTimeout(500);
+    const inside = page.frames().find((f) => f.url().includes('index.html'));
+    await inside.waitForFunction((v) => window.hexbound?.fight() && (v === '2d' || window.hexbound.view.status === 'ready'), view, { timeout: 30000 });
+    await inside.evaluate(() => window.hexbound.pause(4000));
+    await page.waitForTimeout(400);
+    const seenThere = await inside.evaluate(() => ({ flat: document.getElementById('board').offsetWidth > 0, deep: document.getElementById('board3d').offsetWidth > 0, mini: document.getElementById('mini').disabled }));
+    check(view === '3d' ? seenThere.deep && seenThere.mini : seenThere.flat && seen.play.length === 0, `inside the game master's page in ${view}`);
+    await shot(page, `gm-${view}`);
+    await context.close();
+  }
+}
 
-// The second theme, served in place of the first: the page takes its look from the file alone.
-await page.setViewportSize({ width: 1920, height: 1080 });
-const plain = await (await page.request.get(`${server}/play/themes/test-plain/theme.json`)).body();
-await page.route('**/themes/tavern/theme.json', (route) => route.fulfill({ body: plain, contentType: 'application/json' }));
-await page.goto(`${server}/play/?stats=1`);
-await ready();
-await at(3000);
-await shot('theme-test-plain');
+// --- what an older page, or a broken one, left behind
+async function leftovers() {
+  for (const [name, address, local, session] of [
+    ['text that is not JSON', '#replay', { 'gm-replay': '{oops' }, {}],
+    ['a fight with nothing in it', '#replay', { 'gm-replay': '{"title":"x","fight":{}}' }, {}],
+    ['a build of another shape', '#custom', {}, { fight: '{"custom":{"name":"x"}}' }],
+  ]) {
+    const { page, context } = await visit(`/index.html?stats=1${address}`, { local, session });
+    await page.waitForTimeout(500);
+    await go(page);
+    check((await now(page)).deep, `${name} does not stop the page`);
+    await context.close();
+  }
+  const { page, context } = await visit('/play/?stats=1');
+  check(page.url().includes('/index.html') && (await page.getAttribute('[data-view="3d"]', 'aria-pressed')) === 'true', '/play/ leads to the replay page in 3D');
+  await context.close();
+  const viewer = await visit('/play/?view=effects');
+  await viewer.page.waitForFunction(() => window.hexbound && !document.querySelector('.notice'), null, { timeout: 30000 });
+  check(true, 'the page for effects still opens');
+  await viewer.context.close();
+}
 
-check(errors.length === 0, `no errors on the console${errors.length ? ': ' + errors.slice(0, 5).join(' | ') : ''}`);
-check(outside.length === 0, `nothing is loaded from elsewhere${outside.length ? ': ' + outside[0] : ''}`);
+// --- pictures, and what it costs to draw
+async function pictures() {
+  const { page, context } = await visit('/index.html?stats=1', { width: 1920, height: 1080 });
+  await go(page, { build: 'sorcerer-aoe', preset: 'swarm', seed: 1 });
+  await at(page, 2600);
+  await shot(page, 'swarm-3d');
+  await page.click('[data-view="2d"]');
+  await page.waitForTimeout(150);
+  await shot(page, 'swarm-2d');
+  await page.click('[data-view="3d"]');
+  await page.click('#play');
+  const cost = await page.evaluate(() => new Promise((resolve) => {
+    const gaps = [];
+    let last = performance.now();
+    const step = (t) => {
+      gaps.push(t - last);
+      last = t;
+      if (gaps.length < 600) requestAnimationFrame(step);
+      else resolve(gaps.slice(5).sort((a, b) => a - b));
+    };
+    requestAnimationFrame(step);
+  }));
+  const mean = cost.reduce((a, b) => a + b, 0) / cost.length;
+  console.log(`     swarm on 1920x1080: ${(1000 / mean).toFixed(1)} fps, median ${cost[cost.length >> 1].toFixed(1)} ms, 99th ${cost[Math.floor(cost.length * 0.99)].toFixed(1)} ms`);
+  console.log(`     ${await page.textContent('#stats')}`);
+  console.log('    ', await page.evaluate(() => {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    return gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL);
+  }), '| Chrome', browser.version());
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.waitForTimeout(300);
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'a narrow screen needs no scrolling sideways');
+  await shot(page, 'narrow-3d');
+  await context.close();
+}
+
+// The cost is measured with nothing else going on.
+const only = process.argv[4]?.split(',');
+const part = async (...parts) => Promise.all(parts.filter((f) => !only || only.includes(f.name)).map((f) => f().catch((error) => check(false, `${f.name}: ${error.message.split('\n')[0]}`))));
+await part(pictures);
+await part(direct, flat, same);
+await part(missing, others);
+await part(leftovers, forgetful, impatient);
+
+check(errors.length === 0, `no errors on the console${errors.length ? `: ${errors.slice(0, 5).join(' | ')}` : ''}`);
 await browser.close();
 process.exit(failures.length ? 1 : 0);

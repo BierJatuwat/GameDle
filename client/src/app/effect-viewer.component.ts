@@ -35,7 +35,7 @@ const AFTER_MS = 250;
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './effect-viewer.component.html',
-  styleUrls: ['./app.component.css', './effect-viewer.component.css'],
+  styleUrl: './effect-viewer.component.css',
   host: { '(window:keydown)': 'key($event)' },
 })
 export class EffectViewerComponent implements OnDestroy {

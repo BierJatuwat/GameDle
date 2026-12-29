@@ -28,6 +28,14 @@ export function facingYaw(facing: number): number {
   return Math.atan2(Math.cos(angle), Math.sin(angle));
 }
 
+/** Steps between two cells. */
+export function distance(a: Cell, b: Cell): number {
+  const q = (cell: Cell) => cell.col - (cell.row - (cell.row & 1)) / 2;
+  const dq = q(a) - q(b);
+  const dr = a.row - b.row;
+  return Math.max(Math.abs(dq), Math.abs(dr), Math.abs(dq + dr));
+}
+
 export function yawTowards(from: Point, to: Point): number {
   return Math.atan2(to.x - from.x, to.z - from.z);
 }

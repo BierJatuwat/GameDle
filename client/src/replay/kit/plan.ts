@@ -2,10 +2,9 @@
 // the steps that draw it. The moment of the event stays the moment of the blow; a wind-up is shortened to
 // the room there really is before it, and everything after plays in full.
 
-import { distance, elementOf } from '../effects';
-import { cellPoint } from '../hex';
+import { cellPoint, distance } from '../hex';
 import { INTRO_MS } from '../timeline';
-import type { Board, Cell, Fight, FightEvent, Side } from '../types';
+import type { Board, Cell, Fight, FightEvent, Side, SourceLook } from '../types';
 import type { Place, Tints } from './pieces';
 import { genericKind, stepsFor, type GenericKind, type Scripts, type Step } from './script';
 
@@ -70,6 +69,12 @@ export interface Colors {
 /** How long a lit cell and the last of a scene linger. */
 export const CELL_MS = 700;
 const ARROW_MS = 900;
+/** Element tags that say nothing of how a thing looks. */
+const PLAIN = new Set(['untyped', 'elemental']);
+
+const elementOf = (look: SourceLook | undefined): string | null =>
+  look?.element.find((element) => !PLAIN.has(element)) ?? null;
+
 /** The least time between one flash of light and the next. */
 export const FLASH_GAP_MS = 334;
 const MOVES = new Set(['move', 'jump', 'mobility']);

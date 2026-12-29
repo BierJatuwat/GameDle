@@ -1,4 +1,6 @@
 import { advance, emptyState, stateAt } from './replay.js';
+import { ReplayClock } from './replay-clock.js';
+import { View3d } from './view3d.js';
 import { ENEMIES, FRIENDLY_SKILLS, PRESET_HINTS, enemyPath } from './enemies.js';
 
 const $ = (id) => document.getElementById(id);
@@ -27,10 +29,19 @@ let companions = [];
 let presets = [];
 let fight = null;
 let state = emptyState();
-let time = 0;
-let playing = false;
-let speed = 1;
+let time = 0; // of the fight: what the clock shows
 let previous = 0;
+const clock = new ReplayClock();
+
+const asked = new URLSearchParams(location.search);
+const VIEW = 'replay-view';
+/** How long a new fight waits for the 3D board before it starts in 2D. */
+const WAIT_MS = 3000;
+/** The small window is drawn no oftener than this. */
+const MINI_FRAME_MS = 1000 / 30 - 2;
+let wanted = firstView(); // what the player chose, whatever can be shown
+let waiting = 0; // until when a new fight holds still for the 3D board
+const view = new View3d($('board3d'), viewChanged);
 
 // A skill an item casts is logged as "item:<id>/<skill>", so both are named.
 const skillName = (id) =>
@@ -349,7 +360,13 @@ $('log').addEventListener('pointerdown', (e) => {
   showLog();
 });
 
+let logged = '';
+
 function showLog() {
+  // Only when there is something new, so that a button in it can be reached while the fight plays.
+  const now = `${state.index}/${[...opened]}`;
+  if (now === logged) return;
+  logged = now;
   const lines = [];
   for (let i = state.index - 1; i >= 0 && lines.length < 8; i--) {
     const e = fight.events[i];
@@ -423,13 +440,88 @@ function showSummary() {
     table('สกิลที่ไม่เคยใช้', ['สกิล', 'เหตุผล'], s.unused.map((u) => [skillName(u.skill), REASON[u.reason]])));
 }
 
+// 3D unless 2D was the last choice. A link may ask for one of them, which is not a choice to remember.
+function firstView() {
+  if (['2d', '3d'].includes(asked.get('view'))) return asked.get('view');
+  try {
+    return localStorage.getItem(VIEW) === '2d' ? '2d' : '3d';
+  } catch {
+    return '3d';
+  }
+}
+
+function chooseView(name) {
+  wanted = name;
+  try {
+    localStorage.setItem(VIEW, name);
+  } catch {
+    // Not remembered; it holds until the page is closed.
+  }
+  if (name === '2d') view.leave();
+  else if (fight) view.bring(fight, skillNames);
+  else view.warm();
+  showView();
+}
+
+// The 3D board came, went or failed: the clock gets or loses the time its scene has around the fight.
+function viewChanged() {
+  if (view.status === 'ready') {
+    clock.room(-view.board.start, view.board.end - fight.durationMs);
+    if (waiting) clock.restart();
+  } else {
+    clock.room(0, 0);
+  }
+  if (view.status !== 'loading') waiting = 0;
+  showView();
+  if (fight) seekTo(clock.shown);
+}
+
+let small = null; // the small window, while it is open
+
+function showView() {
+  for (const b of $('views').children) {
+    b.classList.toggle('on', b.dataset.view === wanted);
+    b.setAttribute('aria-pressed', b.dataset.view === wanted);
+  }
+  const ready = view.status === 'ready';
+  $('board').hidden = ready;
+  $('board3d').hidden = !ready || !!small;
+  $('away').hidden = !ready || !small;
+  $('viewNote').textContent = view.status === 'loading' ? 'กำลังโหลด 3D…' : view.note;
+  $('viewNote').classList.toggle('trouble', view.status === 'failed');
+  $('mini').hidden = $('calm').hidden = wanted !== '3d';
+  const canFloat = 'documentPictureInPicture' in window && window.top === window;
+  $('mini').disabled = !ready || !!small || !canFloat;
+  $('mini').title = canFloat ? 'กระดานลอยอยู่บนสุดของจอ'
+    : 'ใช้ได้เมื่อเปิดหน้านี้ตรงๆ ใน Chrome หรือ Edge บนคอมพิวเตอร์';
+  $('calm').disabled = !view.board;
+  const calm = view.board?.calm ?? false;
+  $('calm').classList.toggle('on', calm);
+  $('calm').setAttribute('aria-pressed', calm);
+}
+
+async function openSmall() {
+  try {
+    small = await view.board.openSmall(() => {
+      small = null;
+      drawFrom(window);
+      showView();
+    });
+    drawFrom(small);
+  } catch (error) {
+    $('viewNote').textContent = `เปิดหน้าต่างเล็กไม่ได้: ${error.message}`;
+    return;
+  }
+  showView();
+}
+
 function openPanel(name) {
   for (const b of $('panels').children) b.classList.toggle('on', b.dataset.panel === name);
   for (const p of document.querySelectorAll('.panel')) p.hidden = p.id !== name;
 }
 
 function refresh() {
-  draw();
+  if (view.status !== 'ready') draw();
   if (!fight) return;
   $('seek').value = time;
   $('clock').textContent = `${seconds(time)} / ${seconds(fight.durationMs)} วิ`;
@@ -443,27 +535,79 @@ function refresh() {
 }
 
 function playLabel() {
-  const label = playing ? 'หยุด' : 'เล่น';
+  const label = clock.playing ? 'หยุด' : 'เล่น';
   if ($('play').dataset.label === label) return;
   $('play').dataset.label = label;
-  $('play').replaceChildren(icon(playing ? 'pause' : 'play_arrow'), label);
+  $('play').replaceChildren(icon(clock.playing ? 'pause' : 'play_arrow'), label);
 }
 
-function seek(t) {
-  time = Math.max(0, Math.min(fight.durationMs, t));
+// Puts the page at a moment of the fight. The clock is left alone: the scene may be before or after it.
+function seekTo(t) {
+  time = t;
   state = stateAt(fight.events, time);
   refresh();
 }
 
+function seek(t) {
+  waiting = 0;
+  clock.seek(t);
+  seekTo(clock.shown);
+}
+
+const gaps = []; // between pictures, for ?stats=1
+let drawn = 0;
+let told = 0;
+
 function frame(now) {
-  if (playing) {
-    time = Math.min(fight.durationMs, time + (now - previous) * speed);
-    advance(state, fight.events, time);
-    if (time >= fight.durationMs) playing = false;
-    refresh();
+  if (waiting && now > waiting) waiting = 0;
+  if (fight && !waiting) {
+    const moving = clock.playing;
+    clock.tick(now - previous);
+    if (moving) {
+      time = clock.shown;
+      advance(state, fight.events, time);
+      refresh();
+    }
   }
   previous = now;
-  requestAnimationFrame(frame);
+  if (view.status === 'ready' && !(small && now - drawn < MINI_FRAME_MS)) {
+    gaps.push(now - drawn);
+    drawn = now;
+    view.draw(clock.t);
+  }
+  if (asked.get('stats') === '1' && now - told > 500) {
+    told = now;
+    showStats(performance.now() - now);
+  }
+}
+
+function showStats(cost) {
+  if (view.status !== 'ready') {
+    $('stats').textContent = '';
+    return;
+  }
+  const recent = gaps.splice(0).filter((ms) => ms < 1000);
+  const mean = recent.reduce((sum, ms) => sum + ms, 0) / Math.max(1, recent.length);
+  const n = view.board.counts();
+  $('stats').textContent = `${Math.round(1000 / Math.max(1, mean))} fps · วาด ${cost.toFixed(1)} ms · draw call ${n.drawCalls} · `
+    + `mesh ${n.meshes} · material ${n.materials} · texture ${n.textures}`;
+}
+
+// Frames come from the window the board is in: a page that is covered gets none of its own.
+let host = window;
+let coming = 0;
+
+function schedule() {
+  coming = host.requestAnimationFrame(() => {
+    frame(performance.now());
+    schedule();
+  });
+}
+
+function drawFrom(next) {
+  host.cancelAnimationFrame(coming);
+  host = next;
+  schedule();
 }
 
 async function json(url, options) {
@@ -473,12 +617,14 @@ async function json(url, options) {
   return body;
 }
 
+let starts = 0; // fights asked for: an answer that comes after a later one was asked for is dropped
+
 async function start(event) {
   event.preventDefault();
   $('error').textContent = '';
+  const turn = ++starts;
   try {
-    opened.clear();
-    fight = await json('/api/battle', {
+    const answer = await json('/api/battle', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -486,18 +632,22 @@ async function start(event) {
         preset: $('preset').value, seed: Number($('seed').value),
       }),
     });
+    if (turn !== starts) return;
+    opened.clear();
+    fight = answer;
   } catch (error) {
-    $('error').textContent = `เริ่มไฟต์ไม่ได้: ${error.message}`;
+    if (turn === starts) $('error').textContent = `เริ่มไฟต์ไม่ได้: ${error.message}`;
     return;
   }
   const preset = presets.find((p) => p.id === $('preset').value);
   show(`STAGE ${$('stage').value} // SEED ${$('seed').value}`, preset ? ` · ${preset.count} ศัตรู (${preset.id})` : '');
 }
 
-// Draws the fight in hand from its start.
 const showVersion = (content) => { $('version').textContent = content ? `DATA ${content.slice(0, 12)}` : ''; };
 
+// Draws the fight in hand from its start.
 function show(where, detail) {
+  logged = '';
   board = fight.board;
   showVersion(fight.contentVersion);
   $('where').textContent = where;
@@ -507,8 +657,13 @@ function show(where, detail) {
   $('seek').max = fight.durationMs;
   $('seek').disabled = $('play').disabled = false;
   showSummary();
-  playing = true;
-  seek(0);
+  clock.room(0, 0);
+  clock.begin(fight.durationMs);
+  seekTo(0);
+  if (wanted === '3d') {
+    waiting = performance.now() + WAIT_MS;
+    view.bring(fight, skillNames);
+  }
 }
 
 // The kinds of enemy in this fight, with how each looks and what it does.
@@ -546,34 +701,52 @@ async function init() {
     if (e.target.dataset.panel) openPanel(e.target.dataset.panel);
   });
   $('play').addEventListener('click', () => {
-    if (!playing && time >= fight.durationMs) seek(0);
-    playing = !playing;
-    refresh();
+    clock.toggle();
+    seekTo(clock.shown);
   });
   $('seek').addEventListener('input', () => seek(Number($('seek').value)));
   $('speeds').addEventListener('click', (e) => {
     if (!e.target.dataset.speed) return;
-    speed = Number(e.target.dataset.speed);
+    clock.speed = Number(e.target.dataset.speed);
     for (const b of $('speeds').children) b.classList.toggle('on', b === e.target);
   });
+  $('views').addEventListener('click', (e) => {
+    if (e.target.dataset.view) chooseView(e.target.dataset.view);
+  });
+  $('mini').addEventListener('click', openSmall);
+  $('calm').addEventListener('click', () => {
+    view.board.calm = !view.board.calm;
+    showView();
+  });
+  if (asked.get('stats') === '1') expose();
+  showView();
   playLabel();
   draw();
   // The canvas is drawn again once the web fonts have arrived.
   document.fonts.ready.then(draw);
-  requestAnimationFrame(frame);
+  schedule();
 
   showVersion((await (await fetch('/api/version')).json()).content);
 
   // A test fight handed over by the game master's page.
-  const handed = location.hash === '#replay' && JSON.parse(localStorage.getItem('gm-replay') ?? 'null');
+  const handed = location.hash === '#replay' && kept(() => localStorage.getItem('gm-replay'));
   if (handed) {
-    fight = handed.fight;
-    show('GM TEST', ` · ${handed.title}`);
+    const empty = board;
+    try {
+      fight = handed.fight;
+      show('GM TEST', ` · ${handed.title}`);
+    } catch {
+      fight = null;
+      board = empty;
+      $('error').textContent = 'เปิดไฟต์จาก GM ไม่ได้: เก็บไว้ในรูปแบบเก่า ให้กดดู replay จากหน้า GM ใหม่';
+    }
     return;
   }
 
-  const sent = location.hash === '#custom' && JSON.parse(sessionStorage.getItem('fight') ?? 'null');
-  if (sent) {
+  const sent = location.hash === '#custom' && kept(() => sessionStorage.getItem('fight'));
+  if (sent && !Array.isArray(sent.custom?.classHistory)) {
+    $('error').textContent = 'เปิด build ไม่ได้: เก็บไว้ในรูปแบบเก่า ให้กดสู้จากหน้าจัด Build ใหม่';
+  } else if (sent) {
     custom = sent.custom;
     const levels = new Map();
     for (const c of custom.classHistory) levels.set(c, (levels.get(c) ?? 0) + 1);
@@ -585,7 +758,38 @@ async function init() {
     $('seed').value = sent.seed;
     showHint();
     $('setup').requestSubmit();
+    return;
   }
+
+  // Nothing to show yet, so there is time to fetch the 3D board.
+  if (wanted === '3d') view.warm();
+}
+
+// What another page left in the browser; null when there is none or it cannot be read.
+function kept(read) {
+  try {
+    return JSON.parse(read() ?? 'null');
+  } catch {
+    return null;
+  }
+}
+
+// For the automated checks, with ?stats=1.
+function expose() {
+  window.hexbound = {
+    view, clock,
+    shown: () => time,
+    fight: () => fight,
+    events: () => fight?.events,
+    counts: () => view.board?.counts(),
+    cells: () => view.board?.cells(),
+    pause(t) {
+      clock.playing = false;
+      seek(t);
+    },
+    units: (is3d) => [...(is3d ? view.board.state(clock.t) : state).units.values()]
+      .map((u) => ({ id: u.id, hp: u.hp, shield: u.shield, dead: u.dead, cell: u.cell, statuses: [...u.statuses] })),
+  };
 }
 
 init().catch((error) => { $('error').textContent = `โหลดหน้าไม่ได้: ${error.message}`; });
