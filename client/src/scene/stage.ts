@@ -188,7 +188,7 @@ export class FightStage {
     this.board!.waver(t);
     this.aim();
     const effects = this.effects!;
-    effects.begin(this.camera.position, PITCH, this.calm, this.mood.linear);
+    effects.begin(this.camera.position, PITCH, this.calm, this.mood.linear, this.quality);
     render(this.plan!, t, effects, { calm: this.calm, still: this.compact });
     for (const [id, view] of this.units) {
       const pose = poseAt(timeline, timeline.tracks.get(id)!, t);

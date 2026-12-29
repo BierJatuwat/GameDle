@@ -25,6 +25,7 @@ import { cellPoint } from '../replay/hex';
 import type { Board, Cell, Side } from '../replay/types';
 import type { Paint } from './paint';
 import { hazePicture, SHAPES } from './haze';
+import type { Quality } from './mood';
 import { shader, type ShaderKind } from './shaders';
 import type { Theme } from './theme';
 
@@ -61,6 +62,12 @@ class Pool {
 const FLAT = Math.PI / 2;
 /** How many places skills light at once: the brightest of those asked for. */
 const LAMPS = 3;
+/** One in how many specks and billows is left out where the machine is to be spared; 0 for none. */
+const SPARED: Record<Quality, { specks: number; billows: number }> = {
+  high: { specks: 0, billows: 0 }, medium: { specks: 3, billows: 4 }, low: { specks: 2, billows: 2 },
+};
+/** Fainter than this nobody sees it. */
+const UNSEEN = 0.02;
 type Picture = Sprite | 'rune' | 'cell';
 
 export class EffectLayer implements Draw {
@@ -85,6 +92,9 @@ export class EffectLayer implements Draw {
   private eye = Vector3.Zero();
   private calm = false;
   private linear = false;
+  private spared = SPARED.high;
+  private specks = 0;
+  private billows = 0;
 
   constructor(
     private readonly scene: Scene, private readonly paint: Paint, private readonly theme: Theme, private readonly board: Board,
@@ -144,8 +154,11 @@ export class EffectLayer implements Draw {
   }
 
   /** Puts everything away before a frame is drawn. `eye` is where the camera is and `pitch` how it tips. */
-  begin(eye: Vector3, pitch: number, calm: boolean, linear: boolean): void {
+  begin(eye: Vector3, pitch: number, calm: boolean, linear: boolean, quality: Quality): void {
     this.linear = linear;
+    this.spared = SPARED[quality];
+    // Counted afresh for each picture, so that the same moment always leaves out the same ones.
+    this.specks = this.billows = 0;
     for (const pool of this.pools) pool.rest();
     this.nudges.clear();
     this.shaking = 0;
@@ -214,6 +227,10 @@ export class EffectLayer implements Draw {
     kind: Sprite, x: number, y: number, z: number, size: number, color: string, alpha: number, turn = 0,
     add = true,
   ): void {
+    if (alpha < UNSEEN) return;
+    if (kind === 'smoke') {
+      if (this.spared.billows && ++this.billows % this.spared.billows === 0) return;
+    } else if (size < 0.25 && this.spared.specks && ++this.specks % this.spared.specks === 0) return;
     // Great soft glows are what dazzles most: turned down for those who ask for calm.
     const mesh = this.show(this.planes, x, y, z, this.calm && add && size > 1.4 ? alpha * 0.4 : alpha);
     if (!mesh) return;
