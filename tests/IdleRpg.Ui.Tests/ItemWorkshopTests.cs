@@ -9,7 +9,7 @@ namespace IdleRpg.Tests;
 public abstract class ItemWorkshopTests : IDisposable
 {
     private const string Sword = "veteran-sword";
-    private const string Blade = "test-blade";
+    private const string Blade = "unit-test-blade";
 
     private IContentStore? _content;
 

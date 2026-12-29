@@ -26,7 +26,7 @@ var copy = Path.Combine(AppContext.BaseDirectory, "data");
 var stages = Path.TrimEndingDirectorySeparator(Path.GetFullPath(contentPath ?? Path.Combine(copy, "content", "stages")));
 var folder = Path.GetDirectoryName(Path.GetDirectoryName(stages))!;
 var own = contentPath != null && stages == Path.Combine(folder, "content", "stages")
-    && File.Exists(Path.Combine(folder, "definitions", "items", "items.json"));
+    && new FileContentSource(folder).Has("definitions/items/items.json");
 var live = new LiveGame(own ? folder : copy, stages);
 builder.Services.AddTransient(_ => live.Now.Battles);
 builder.Services.AddTransient(_ => live.Now.Battles.Editor);
