@@ -1,0 +1,251 @@
+// The 3D picture of one fight at whatever moment it is asked for.
+
+import { Camera } from '@babylonjs/core/Cameras/camera';
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import { Engine } from '@babylonjs/core/Engines/engine';
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
+import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Scene } from '@babylonjs/core/scene';
+import { boardExtent } from '../replay/hex';
+import { between, Playback } from '../replay/playback';
+import type { FightState } from '../replay/state';
+import { buildTimeline, poseAt, type Timeline } from '../replay/timeline';
+import type { Fight, FightEvent } from '../replay/types';
+import { Assets } from './assets';
+import { buildBoard, type Built } from './board';
+import { fitDistance, type Vec } from './fit';
+import { outfit, type ClipData, type Models } from './models';
+import { Overlay, type Note, type Tag } from './overlay';
+import { Paint } from './paint';
+import type { Theme } from './theme';
+import { filesOf, UnitView } from './units';
+
+/** The camera looks down at half a right angle from behind our side, and never turns. */
+const PITCH = Math.PI / 4;
+const FOV = 0.6;
+const NOTE_MS = 900;
+const SKILL_MS = 1100;
+
+export interface Words {
+  statuses: Record<string, string>;
+  miss: string;
+}
+
+export class FightStage {
+  private readonly engine: Engine;
+  private readonly scene: Scene;
+  private readonly camera: FreeCamera;
+  private readonly paint: Paint;
+  private readonly assets: Assets;
+  private readonly overlay: Overlay;
+  private board: Built | null = null;
+  private units = new Map<number, UnitView>();
+  private fight: Fight | null = null;
+  private timeline: Timeline | null = null;
+  private playback: Playback | null = null;
+  private skillNames: Record<string, string> = {};
+  /** When set, the camera stays near this unit instead of showing the whole board. */
+  follow: number | null = null;
+
+  constructor(
+    private readonly canvas: HTMLCanvasElement, container: HTMLElement, private readonly theme: Theme,
+    private readonly models: Models, private readonly words: Words,
+  ) {
+    this.engine = new Engine(canvas, true, { stencil: true }, true);
+    this.scene = new Scene(this.engine);
+    this.scene.clearColor = Color4.FromColor3(Color3.FromHexString(theme.background), 1);
+    this.scene.skipPointerMovePicking = true;
+    this.camera = new FreeCamera('camera', Vector3.Zero(), this.scene);
+    this.camera.fov = FOV;
+    this.camera.fovMode = Camera.FOVMODE_VERTICAL_FIXED;
+
+    const { lights } = theme;
+    const sky = new HemisphericLight('sky', new Vector3(0, 1, 0), this.scene);
+    sky.diffuse = Color3.FromHexString(lights.sky);
+    sky.groundColor = Color3.FromHexString(lights.ground);
+    sky.intensity = lights.ambient;
+    const sun = new DirectionalLight('sun', new Vector3(...lights.sunDirection), this.scene);
+    sun.diffuse = Color3.FromHexString(lights.sun);
+    sun.intensity = lights.sunIntensity;
+
+    this.paint = new Paint(this.scene);
+    this.assets = new Assets(this.scene);
+    this.overlay = new Overlay(container, theme);
+  }
+
+  /** Takes on a fight: loads what its units need and stands them on a fresh board. */
+  async show(fight: Fight, skillNames: Record<string, string>): Promise<void> {
+    const outfits = new Map(
+      Object.entries(fight.units).map(([id, look]) => [Number(id), outfit(this.models, look)]));
+    await this.assets.load([
+      ...[...outfits.values()].flatMap(filesOf),
+      ...this.theme.props.flatMap((p) => (p.model ? [p.model] : [])),
+    ]);
+    this.clear();
+    this.fight = fight;
+    this.skillNames = { ...skillNames, ...fight.formNames };
+    this.timeline = buildTimeline(fight.events, fight.board, fight.durationMs);
+    this.playback = new Playback(fight.events);
+    this.board ??= buildBoard(this.scene, this.paint, this.assets, this.theme, fight.board);
+    for (const track of this.timeline.tracks.values()) {
+      const worn = outfits.get(track.id) ?? outfit(this.models, undefined);
+      this.units.set(track.id, new UnitView(
+        this.scene, this.paint, this.assets, this.models, worn,
+        this.theme.sides[track.side], this.theme.board.rim));
+    }
+  }
+
+  get start(): number {
+    return this.timeline?.start ?? 0;
+  }
+
+  get end(): number {
+    return this.timeline?.end ?? 0;
+  }
+
+  state(t: number): FightState | null {
+    return this.playback?.at(t) ?? null;
+  }
+
+  nameOf(source: string): string {
+    return this.skillNames[source.slice(source.lastIndexOf('/') + 1)] ?? this.skillNames[source] ?? source;
+  }
+
+  draw(t: number): void {
+    const { fight, timeline } = this;
+    if (!fight || !timeline) return;
+    const state = this.state(t)!;
+    for (const [id, view] of this.units) {
+      const pose = poseAt(timeline, timeline.tracks.get(id)!, t);
+      view.pose(pose, (name, time) => this.sample(view, name, time));
+    }
+    this.aim(t);
+    this.scene.render();
+    this.write(t, state);
+  }
+
+  private sample(view: UnitView, name: string, time: number): { data: ClipData; part: number } {
+    const { clips } = this.models;
+    const data = clips[name === 'idle' ? view.outfit.weapon?.idle ?? 'idle' : name] ?? clips['idle'];
+    const length = data.lengthMs ?? view.lengthOf(data.animation);
+    const part = data.loop ? (((time % length) + length) % length) / length : Math.max(0, Math.min(1, time / length));
+    return { data, part };
+  }
+
+  private aim(t: number): void {
+    const { fight, timeline, canvas } = this;
+    const extent = boardExtent(fight!.board);
+    const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+    let target = new Vector3(0, 0.6, 0);
+    let distance: number;
+    const followed = this.follow !== null ? timeline!.tracks.get(this.follow) : undefined;
+    if (followed) {
+      const pose = poseAt(timeline!, followed, t);
+      target = new Vector3(pose.x, 0.8, pose.z);
+      distance = fitDistance(
+        [[-3, 0, -2], [3, 0, -2], [-3, 2.5, 3], [3, 2.5, 3]], [0, 0.8, 0], PITCH, FOV, aspect);
+    } else {
+      const points: Vec[] = [];
+      for (const x of [-extent.x, extent.x]) {
+        points.push([x, 0, -extent.z], [x, 0, extent.z], [x, 2.6, extent.z], [x, 2.2, -extent.z]);
+      }
+      distance = fitDistance(points, [target.x, target.y, target.z], PITCH, FOV, aspect);
+    }
+    this.camera.position.set(
+      target.x, target.y + distance * Math.sin(PITCH), target.z - distance * Math.cos(PITCH));
+    this.camera.setTarget(target);
+  }
+
+  /** Where a point of the board is on the page, in CSS pixels. */
+  private project(x: number, y: number, z: number): { x: number; y: number } {
+    const at = Vector3.Project(
+      new Vector3(x, y, z), Matrix.IdentityReadOnly, this.scene.getTransformMatrix(),
+      this.camera.viewport.toGlobal(this.canvas.clientWidth, this.canvas.clientHeight));
+    return { x: Math.round(at.x), y: Math.round(at.y) };
+  }
+
+  private write(t: number, state: FightState): void {
+    const { fight, timeline } = this;
+    const tags: Tag[] = [];
+    const above = (id: number, lift = 0) => {
+      const view = this.units.get(id)!;
+      const pose = poseAt(timeline!, timeline!.tracks.get(id)!, t);
+      return { pose, at: this.project(pose.x, pose.y + view.head + lift, pose.z) };
+    };
+    for (const unit of state.units.values()) {
+      if (unit.dead) continue;
+      const { pose, at } = above(unit.id);
+      if (!pose.visible) continue;
+      const look = fight!.units[unit.id];
+      tags.push({
+        x: at.x, y: at.y, hp: unit.hp / unit.maxHp, shield: unit.shield / unit.maxHp, enemy: unit.side === 'enemy',
+        statuses: [...unit.statuses]
+          .map(([status, stacks]) => (this.words.statuses[status] ?? status) + (stacks > 1 ? `×${stacks}` : ''))
+          .join(' '),
+        name: this.units.get(unit.id)!.outfit.unit ? null : look?.ref ?? unit.name,
+      });
+    }
+    this.overlay.draw(tags, this.notes(t, fight!.events, above));
+  }
+
+  private notes(
+    t: number, events: readonly FightEvent[],
+    above: (id: number, lift?: number) => { at: { x: number; y: number } },
+  ): Note[] {
+    const notes: Note[] = [];
+    // One column per unit, so that several numbers at once do not sit on one another.
+    const stacked = new Map<number, number>();
+    for (const e of between(events, t - SKILL_MS, t)) {
+      const age = t - e.t;
+      const id = e.type === 'cast' || e.type === 'castStart' ? e.unitId! : e.type === 'miss' || e.type === 'damage' ||
+        e.type === 'heal' ? e.targetId! : null;
+      if (id === null || !this.units.has(id)) continue;
+      if (e.type === 'cast' || e.type === 'castStart') {
+        const { at } = above(id, 0.75);
+        notes.push({ x: at.x, y: at.y, text: this.nameOf(e.skillId!), kind: 'skill', fade: 1 });
+        continue;
+      }
+      if (age >= NOTE_MS) continue;
+      const nth = stacked.get(id) ?? 0;
+      stacked.set(id, nth + 1);
+      const { at } = above(id, 0.2);
+      const enemy = this.timeline!.tracks.get(id)!.side === 'enemy';
+      notes.push({
+        x: at.x + ((nth % 3) - 1) * 22,
+        y: at.y - Math.round((age / NOTE_MS) * 34) - Math.floor(nth / 3) * 16,
+        fade: Math.min(1, (NOTE_MS - age) / 300),
+        kind: e.type === 'miss' ? 'miss' : e.type === 'heal' ? 'heal' : e.crit ? 'crit' : enemy ? 'damage' : 'hurt',
+        text: e.type === 'miss' ? this.words.miss : e.type === 'heal' ? `+${e.amount}` : e.crit ? `${e.amount}!` : `${e.amount}`,
+      });
+    }
+    return notes;
+  }
+
+  resize(): void {
+    this.engine.resize();
+  }
+
+  /** Numbers for ?stats=1 and for checking that nothing piles up from fight to fight. */
+  counts(): { meshes: number; materials: number; textures: number; drawCalls: number } {
+    return {
+      meshes: this.scene.meshes.length,
+      materials: this.scene.materials.length,
+      textures: this.scene.textures.length,
+      drawCalls: (this.engine as unknown as { _drawCalls: { current: number } })._drawCalls.current,
+    };
+  }
+
+  private clear(): void {
+    for (const view of this.units.values()) view.dispose();
+    this.units.clear();
+  }
+
+  dispose(): void {
+    this.clear();
+    this.overlay.dispose();
+    this.scene.dispose();
+    this.engine.dispose();
+  }
+}

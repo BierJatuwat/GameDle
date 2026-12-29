@@ -1,0 +1,59 @@
+{
+  "background": "#8d9096",
+  "lights": {
+    "sky": "#ffffff",
+    "ground": "#777777",
+    "ambient": 0.8,
+    "sun": "#ffffff",
+    "sunIntensity": 0.7,
+    "sunDirection": [
+      -0.3,
+      -1,
+      0.3
+    ],
+    "flames": []
+  },
+  "board": {
+    "player": "#b9bcc2",
+    "playerAlt": "#aeb1b8",
+    "enemy": "#a2a5ac",
+    "enemyAlt": "#979aa1",
+    "line": "#55585e",
+    "rim": "#6b6e75"
+  },
+  "table": null,
+  "sides": {
+    "player": "#1f7f9c",
+    "enemy": "#a8452f"
+  },
+  "bars": {
+    "back": "#1d1e21",
+    "hp": "#4f9e44",
+    "hpEnemy": "#b9533c",
+    "shield": "#f4f8fc"
+  },
+  "warning": {
+    "player": "#1f6fd1",
+    "enemy": "#d42a1c"
+  },
+  "props": [],
+  "dust": null,
+  "sound": {
+    "ambient": null
+  },
+  "ui": {
+    "--ui-back": "#8d9096",
+    "--ui-panel": "#f2f3f5ee",
+    "--ui-border": "#6b6e75",
+    "--ui-text": "#1d1e21",
+    "--ui-muted": "#55585e",
+    "--ui-accent": "#2f5d8a",
+    "--ui-accent-text": "#ffffff",
+    "--ui-damage": "#ffffff",
+    "--ui-hurt": "#ffb0a0",
+    "--ui-heal": "#c8ffb8",
+    "--ui-miss": "#eeeeee",
+    "--ui-crit": "#ffe066",
+    "--ui-shadow": "#000000cc"
+  }
+}

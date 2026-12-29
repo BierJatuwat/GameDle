@@ -38,7 +38,10 @@ builder.Services.AddSingleton(services => services.GetRequiredService<BattleServ
 
 var app = builder.Build();
 app.UseDefaultFiles();
-app.UseStaticFiles();
+// The 3D page's models have an extension the server does not know of by itself.
+var types = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
+types.Mappings[".glb"] = "model/gltf-binary";
+app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = types });
 // After the files, so that the catch-all below does not stand in front of them.
 app.UseRouting();
 
