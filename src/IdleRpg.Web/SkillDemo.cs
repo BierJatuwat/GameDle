@@ -1,0 +1,171 @@
+using System.Text.Json;
+using IdleRpg.Core;
+using IdleRpg.Data;
+
+namespace IdleRpg.Web;
+
+/// <summary>A real fight in which one skill is sure to go off, for looking at its effect.</summary>
+public sealed record SkillDemoResponse(string SkillId, string Weapon, int CasterId, int AtMs, BattleResponse Replay);
+
+/// <summary>
+/// Makes up a party and an enemy that give the skill a reason to be used, and runs the engine on them. A
+/// few set-ups are tried in turn; the first in which the skill goes off is the answer.
+/// </summary>
+public sealed class SkillDemo
+{
+    private const ulong Seeds = 4;
+
+    private readonly GameData _data;
+    private readonly BattleService _battles;
+
+    public SkillDemo(GameData data, BattleService battles)
+    {
+        _data = data;
+        _battles = battles;
+    }
+
+    /// <summary>The skills this is for: those of a class that are used in a fight by choice.</summary>
+    public IEnumerable<SkillDef> Skills =>
+        _data.Skills.Where(s => s.Kind == SkillKind.Active && s.Classes.Count > 0);
+
+    public SkillDemoResponse? Run(string skillId, string weapon, out string? problem)
+    {
+        var skill = Skills.FirstOrDefault(s => s.Id == skillId);
+        problem = skill is null ? "ไม่ใช่สกิลอาชีพแบบกดใช้"
+            : weapon is not ("melee" or "ranged") ? "weapon ต้องเป็น melee หรือ ranged"
+            : null;
+        if (problem is not null)
+        {
+            return null;
+        }
+
+        if (CannotBeShown(skill!) is { } why)
+        {
+            problem = why;
+            return null;
+        }
+
+        var shown = Try(skill!, weapon, Friend(), out problem);
+        // Some skills only answer to what an ally has put on the enemy; then the friends are poisoners.
+        return shown ?? (problem is NeverCast ? Try(skill!, weapon, Poisoner(), out problem) : null);
+    }
+
+    private const string NeverCast = "ไม่มีการจัดไฟต์ใดที่ทำให้สกิลนี้ออก";
+
+    // A skill that waits for another of its owner's skills can not be shown alone.
+    private static string? CannotBeShown(SkillDef skill) =>
+        skill.Effects.Any(e => e is CustomEffect { Handler: "resetCooldowns" })
+            ? "ออกได้เมื่อสกิลอื่นของตัวเองติด cooldown อยู่ แต่หน้าดูใช้สกิลเดียว"
+            : null;
+
+    private SkillDemoResponse? Try(SkillDef skill, string weapon, CharacterBuild ally, out string? problem)
+    {
+        var skillId = skill.Id;
+        var build = Build(skill, weapon);
+        var json = JsonDocument.Parse(BuildJson.Write(build)).RootElement.Clone();
+        var friend = JsonDocument.Parse(BuildJson.Write(ally)).RootElement.Clone();
+        var heals = skill.Category == SkillCategory.Heal;
+        var party = _battles.Party(
+            new[]
+            {
+                new PartyMember(null, 3, 2, json), new PartyMember(null, 2, 3, friend),
+                new PartyMember(null, 4, 3, friend),
+            },
+            out var fielded, out problem);
+        if (party is null)
+        {
+            return null;
+        }
+
+        var factory = new StageFactory(_data.Stage, _data.Enemies, _data.ClassStats.Common, _data.Combat);
+        // Enemies that last, first hitting gently, then hard enough to leave someone hurt.
+        foreach (var (enemy, count, atk) in new[]
+        {
+            ("grunt", 6, heals ? 40000 : 10000), ("grunt", 5, 60000), ("archer", 5, 30000), ("brute", 3, 20000),
+        })
+        {
+            var encounter = new Encounter(1, "demo", "demo", "", new[]
+            {
+                new EncounterWave(0, new[] { new EncounterEnemy(enemy, count) { HpScaleBp = 300000, AtkScaleBp = atk } }),
+            });
+            for (ulong seed = 1; seed <= Seeds; seed++)
+            {
+                var input = factory.CreateEncounter(encounter, 1, party, seed);
+                var result = BattleEngine.Run(input);
+                var caster = 1;
+                var used = result.Events.FirstOrDefault(e =>
+                    e is CastEvent c && c.UnitId == caster && c.SkillId == skillId
+                    || e is MobilityEvent m && m.UnitId == caster && m.SkillId == skillId);
+                if (used is null)
+                {
+                    continue;
+                }
+
+                // A heal is only worth seeing when someone is healed.
+                if (heals && !result.Events.OfType<HealEvent>().Any(h => h.SourceId == skillId && h.Amount > 0))
+                {
+                    continue;
+                }
+
+                var at = heals
+                    ? result.Events.OfType<HealEvent>().First(h => h.SourceId == skillId && h.Amount > 0).T
+                    : used.T;
+                return new SkillDemoResponse(skillId, weapon, caster, at, _battles.Respond(input, result, fielded!));
+            }
+        }
+
+        problem = NeverCast;
+        return null;
+    }
+
+    private static CharacterBuild Friend() =>
+        new("friend", Enumerable.Repeat(ClassId.Fighter, 5).ToList(), Array.Empty<SkillLevel>(),
+            Array.Empty<LoadoutEntry>())
+        {
+            CharacterLevel = 60,
+        };
+
+    private CharacterBuild Poisoner()
+    {
+        var blade = _data.Skills.First(s => s.Id == "poison-blade");
+        return Build(blade, "melee") with { Name = "friend" };
+    }
+
+    private CharacterBuild Build(SkillDef skill, string weapon)
+    {
+        var home = skill.Classes[0];
+        var levels = new SortedDictionary<string, int>(StringComparer.Ordinal) { [skill.Id] = 1 };
+        Learn(skill, home.Class, levels);
+        var conditions = skill.Category == SkillCategory.Heal
+            ? new SkillConditions { AllyHpBelowBp = 9000 }
+            : new SkillConditions();
+        return new CharacterBuild(
+            "demo",
+            Enumerable.Repeat(home.Class, _data.Combat.Progression.MaxClassLevel).ToList(),
+            levels.Select(p => new SkillLevel(p.Key, p.Value)).ToList(),
+            new[] { new LoadoutEntry(skill.Id, conditions) })
+        {
+            CharacterLevel = _data.Stats.MaxCharacterLevel,
+            Weapon = weapon == "ranged"
+                ? _data.Weapons.First(w => w.Group != WeaponGroups.Melee && !w.ItemOnly).Id
+                : null,
+        };
+    }
+
+    // Whatever the skill asks for first, and what those ask for.
+    private void Learn(SkillDef skill, ClassId from, IDictionary<string, int> levels)
+    {
+        foreach (var need in skill.Classes.First(c => c.Class == from).Requires)
+        {
+            var other = need.SkillId is { } id
+                ? _data.Skills.First(s => s.Id == id)
+                : _data.Skills.First(s => s.Classes.Any(c => c.Class == from && c.UnlockLevel == need.AnyOfUnlockLevel));
+            var known = levels.TryGetValue(other.Id, out var level);
+            levels[other.Id] = Math.Max(level, need.Level);
+            if (!known)
+            {
+                Learn(other, from, levels);
+            }
+        }
+    }
+}

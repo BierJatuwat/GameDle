@@ -118,6 +118,7 @@ public sealed class BattleService
         var party = _units.CreateParty(build.Build, build.StartCell, worn);
         var input = _stages.Create(request.Stage, request.Preset!, party, (ulong)request.Seed);
         var result = BattleEngine.Run(input);
+        var units = FightLooks.Units(input, result, new[] { new Fielded(build.Build, worn) });
         return new BattleResponse(
             result.Outcome == BattleOutcome.Victory ? "victory" : "defeat",
             result.Reason == EndReason.Timeout ? "timeout" : "elimination",
@@ -125,8 +126,8 @@ public sealed class BattleService
             result.Events.Select(e => EventJson.Write(e, _data.Combat.Tags)).ToList(), BattleSummary.From(result))
         {
             ContentVersion = ContentVersion,
-            Units = FightLooks.Units(input, result, new[] { new Fielded(build.Build, worn) }),
-            Looks = FightLooks.Looks(_data, result),
+            Units = units,
+            Looks = FightLooks.Looks(_data, result, units),
             Weapon = EquipmentRules.Worn(build.Build, worn).Weapon,
             FormNames = FormNames(EquipmentRules.Worn(build.Build, worn)),
             Counters = party[0].Skills.Where(s => s.Def.Effects.Any(e => e is TriggerEffect { On: "meleeEvade" }))
@@ -185,6 +186,7 @@ public sealed class BattleService
     public BattleResponse Respond(BattleInput input, BattleResult result, IReadOnlyList<Fielded> party)
     {
         var builds = party.Select(f => EquipmentRules.Worn(f.Build, f.Worn)).ToList();
+        var units = FightLooks.Units(input, result, party);
         return new(
             result.Outcome == BattleOutcome.Victory ? "victory" : "defeat",
             result.Reason == EndReason.Timeout ? "timeout" : "elimination",
@@ -192,8 +194,8 @@ public sealed class BattleService
             result.Events.Select(e => EventJson.Write(e, _data.Combat.Tags)).ToList(), BattleSummary.From(result))
         {
             ContentVersion = ContentVersion,
-            Units = FightLooks.Units(input, result, party),
-            Looks = FightLooks.Looks(_data, result),
+            Units = units,
+            Looks = FightLooks.Looks(_data, result, units),
             Weapon = builds.Count > 0 ? builds[0].Weapon : null,
             FormNames = builds.SelectMany(FormNames).DistinctBy(p => p.Key).ToDictionary(p => p.Key, p => p.Value),
             Counters = builds.SelectMany(b => b.Loadout.Select(l => l.SkillId)).Distinct()
