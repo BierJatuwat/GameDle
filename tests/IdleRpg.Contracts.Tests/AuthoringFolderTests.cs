@@ -6,7 +6,7 @@ namespace IdleRpg.Tests;
 public class AuthoringFolderTests
 {
     [Fact]
-    public void Neither_the_version_nor_the_tables_see_drafts_or_history()
+    public void Drafts_and_history_are_carried_along_without_being_the_data()
     {
         var folder = Path.Combine(Path.GetTempPath(), "authoring-" + Path.GetRandomFileName());
         try
@@ -19,15 +19,17 @@ public class AuthoringFolderTests
             }
 
             var source = new FileContentSource(folder);
-            var (version, rows) = (ContentVersion.Of(source), TableConverter.Convert(source)["documents"].Rows.Count);
+            var version = ContentVersion.Of(source);
             foreach (var sub in new[] { "drafts/items", "history/items" })
             {
                 Directory.CreateDirectory(Path.Combine(folder, sub));
-                File.WriteAllText(Path.Combine(folder, sub, "one.json"), "{\"id\":\"one\"}");
+                File.WriteAllText(Path.Combine(folder, sub, "one.json"), "[{\"id\":\"one\"}]");
             }
 
             Assert.Equal(version, ContentVersion.Of(source));
-            Assert.Equal(rows, TableConverter.Convert(source)["documents"].Rows.Count);
+            var back = new TableContentSource(TableConverter.Convert(source));
+            Assert.Equal(source.Keys("drafts"), back.Keys("drafts"));
+            Assert.Equal("[{\"id\":\"one\"}]", back.Read("history/items/one.json").Text.Trim());
         }
         finally
         {
