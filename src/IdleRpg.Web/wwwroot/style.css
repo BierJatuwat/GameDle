@@ -20,7 +20,7 @@
   --area-own: #1f3a50; --area-own-line: #86b4d6; --area-foe: #561c13; --area-foe-line: #e0705a;
   --lit-own: #86b4d644; --lit-help: #9cc98044; --lit-foe: #e0705a55; --cast-help: 122, 170, 90; --cast-foe: 206, 74, 50;
   --hp: #8ab56a; --hp-low: #e0705a; --shield: #dfe5ea; --crit: #e2b04c; --mend: #9fcc84; --missed: #b0a796;
-  --skill: #c9d8e8; --arrow: #e9d6a4; --blink: #b98ad0; --moved: #7fb9bd;
+  --skill: #c9d8e8; --item: #c4a7da; --arrow: #e9d6a4; --blink: #b98ad0; --moved: #7fb9bd;
   --display: "Barlow Condensed", "Noto Sans Thai", sans-serif;
   --body: "Noto Sans Thai", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;

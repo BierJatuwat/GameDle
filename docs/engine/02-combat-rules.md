@@ -194,6 +194,13 @@ statusBp = clamp(skill.chanceBp + caster.statusPowerBp - target.statusResistBp, 
 engine คืน `BattleResult { outcome, durationMs, events[], stats }` event มี `t` และ `type` เรียงตามเวลาและลำดับเกิด ชนิดขั้นต่ำ:
 `spawn, move, jump, castStart, castInterrupted, cast, basicAttack, miss, damage, heal, shieldGain, shieldBreak, statusApply, statusResist, statusExpire, modifierApply, modifierExpire, gaugeChange, gaugeUse, areaCreate, areaExpire, death, revive, wave, end`
 
+`statusApply` และ `statusExpire` บอกจำนวนชั้นของพิษ และของไฟลุกเมื่อผู้ทำเก็บได้หลายชั้น (ชุดเถ้าถ่าน) อย่างอื่นเป็น 1 หรือ 0
+
+`autoCast` คือสิ่งที่ออกโดยไม่มีใครเลือกใช้ เป็นการบันทึกอย่างเดียว ไม่ใช่การใช้สกิล (นั่นคือ `cast`) ไม่ปลุก trigger และอยู่ก่อนผลของมันเสมอ
+- `skillId` ตรงกับ `sourceId` ของผล, `targetId` เป็น 0 เมื่อเล็งพื้นที่หรือเป้าเพิ่งตาย, `cells` คือช่องที่โดน (สกิลโจมตีจากไอเทม: ช่องแรกคือจุดเริ่ม)
+- `reason: item` ไอเทมหรือชุดทำงาน รวมระเบิดไหม้ (หนึ่งครั้งต่อเป้า), `reason: copy` สกิลออกซ้ำ บันทึกทุกครั้งที่เกินครั้งแรก
+- หาเป้าไม่ได้ ไม่บันทึก
+
 `damage` ต้องมี: ผู้ทำ, เป้า, `sourceId` (สกิลหรือกลไก), จำนวนก่อนหักโล่, ส่วนที่โล่รับ, hp ที่เหลือ, crit, atkType ตัวแสดงผลต้องสร้างภาพได้จาก event อย่างเดียว โดยไม่ต้องคำนวณกติกาซ้ำ
 
 ## 14. การสุ่ม

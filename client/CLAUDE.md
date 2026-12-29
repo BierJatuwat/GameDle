@@ -44,6 +44,10 @@ node tools/check-in-chrome.mjs <โฟลเดอร์ภาพ>   # ตรว
 - `node tools/check-mood.mjs <โฟลเดอร์ภาพ>` ภาพย้อนเวลา 3 ระดับ, ตัวละครเทียบพื้น, ตัวอักษรทุกหน้า (ใส่ `THEME=<ไฟล์>` เพื่อลองธีมอื่น)
 - `node tools/measure-swarm.mjs` เวลาต่อภาพของไฟต์เต็มกระดานทั้ง 3 ระดับ
 
+## สิ่งที่ออกจากไอเทม (งาน 39)
+- `src/replay/kit/items.ts` แปลง `autoCast` เป็นสคริปต์ของสกิลนั้น: เล็กลง มาช้ากว่าเล็กน้อย และตัดท่าของผู้ถือออก (รายชื่อ `OWN`) ท่าใหม่ที่ขยับผู้ใช้ต้องเพิ่มในรายชื่อนี้
+- ห้ามเขียน id ของไอเทมหรือชุดในโค้ด (test สแกนทั้ง `src/` และไฟล์ที่ build)
+
 ## เอฟเฟกต์สกิล (งาน 36)
 มาตรฐาน 6 ข้อ ทุกสกิลต้องผ่านครบ
 - จังหวะและความชัด: ดูตาม `docs/ui/effect-standard.html`
@@ -61,6 +65,8 @@ node tools/check-in-chrome.mjs <โฟลเดอร์ภาพ>   # ตรว
 - ขั้น: `p` ชิ้นส่วน, `on` ที่วาง (`caster` `land` `target` `targets` `cells` `center` `end` `chain`),
   `at` ms เทียบจังหวะโดน (ติดลบคือง้าง ถูกย่อเมื่อที่ว่างไม่พอ), `ms` ความยาว,
   เลือกใส่ `stagger` `spread` `size` `count` `color`
+- `lasting` คือสิ่งที่ค้างบนตัวเป้าเท่าที่ผลติดจริง, `statuses` ตามสถานะ (ไหม้), `items` ตามชื่อใน log ของไอเทมหรือชุด
+- `hits` วางหนึ่งชิ้นต่อดาเมจหนึ่งครั้ง ใช้เมื่อเป้าถูกสุ่มทีละครั้ง
 - ท่าช่วยห้ามใช้ `slash` `stab` `cross` (test บังคับ)
 - สีตามธาตุ (`public/effects.json`) ไม่มีธาตุใช้สีคลาส ห้ามเขียนค่าสีในโค้ด
 
@@ -71,6 +77,9 @@ node tools/check-in-chrome.mjs <โฟลเดอร์ภาพ>   # ตรว
 - ของพุ่ง: `flask` `bolt` `arrow` `skyward` `rain` `shade` `pierce` `lightning`
 - ไฟและแสง: `flames` `blast` `pillar` `gather` `flash` `shake` `sparkle`
 - พื้นที่ค้างและเงา: `cloud` `shadow` `ghosts`
+- ท่าอาวุธ (งาน 39): `sweep` `hew` `burst` `split` `bash` `dizzy` `slit` `sidle` `ribbon` ของพุ่ง: `knife` `gust` `ray`
+- เวทและพร (งาน 39): `spew` `halo` `touch` `blight` `shower` `boom` `drizzle` `outline`
+- ไอเทม (งาน 39): `glint` `flock` `feathers` `alight` `implode` `ash`
 - เพลง ช่วย และรักษา: `notes` `orbit` `rise` `rune` `fervor` `shell` `up` `down`
 
 - ชิ้นส่วนที่มีธาตุดู `f.nature`: ไฟเป็นเปลวฉีกมีควัน พิษและมรณะเป็นหมอกขุ่น ที่เหลือเป็นแสงขอบละลาย (`lick`)
@@ -78,7 +87,7 @@ node tools/check-in-chrome.mjs <โฟลเดอร์ภาพ>   # ตรว
 - `blend(สี, tints.soot, k)` ทำให้หม่น ใช้ `k` คงที่เท่านั้น เพราะเก็บผลไว้
 
 ### ตรวจด้วยตา
-`/play/?view=effects` แล้ว `node tools/capture-skills.mjs <โฟลเดอร์> <skill[:weapon[:ms,...]]>` และเปิดดูภาพจริง
+ไอเทมใช้ `/play/?view=effects&item=<id>` และ `window.hexbound.seekItem(id, ms)` สกิลใช้ `/play/?view=effects` แล้ว `node tools/capture-skills.mjs <โฟลเดอร์> <skill[:weapon[:ms,...]]>` และเปิดดูภาพจริง
 `window.hexbound.seek(skill, ms)` ในหน้านั้นหยุดที่จังหวะที่ต้องการ
 
 ## ข้อระวัง

@@ -64,6 +64,7 @@
 ### ในไฟต์
 - ผลของชิ้นมีที่มา `item:<id>` ผลของชุด `set:<id>` สกิลที่ไอเทมปล่อยคือ `item:<id>/<skill>`
 - `castSkill`: สกิลโจมตีเกิดที่เป้าที่โดน สกิลช่วยเกิดที่ตัวผู้ใส่ ไม่เสียเวลาร่าย ไม่แตะ cooldown ไม่เพิ่ม gauge ไม่ยิงเหตุการณ์ `cast` สกิล `role:mobility` ใช้ไม่ได้
+- ทุกครั้งที่ไอเทมปล่อยสกิล สกิลออกซ้ำจาก `copies` หรือชุดระเบิดไหม้ log มี `autoCast` บอกก่อนผล (`docs/engine/02-combat-rules.md` ข้อ 13)
 - trigger ของไอเทมไม่ตอบสิ่งที่เกิดจาก proc เว้นแต่เขียน `allowProc: true` (เฉพาะประเภทที่มี `allowsProcTriggers`)
 - `oncePerAction` เป็นค่าเริ่มต้น: สกิลหมู่โดนหลายตัวทอยครั้งเดียว
 
@@ -155,5 +156,11 @@ trigger:
 handler ของ rule ถูกเรียกครั้งเดียวตอนเริ่มไฟต์กับผู้ใส่ ตัวอย่างที่ลงทะเบียนจากภายนอกคือ `DoubleDamageRule` ใน `tests/IdleRpg.Integration.Tests/ItemBattleTests.cs`
 
 ชนิดของผลใหม่ทั้งชนิด (ไม่ใช่ rule) ต้องแก้ `ItemEffects.cs`, `ItemParser.cs`, `EquipmentRules.cs` หรือ engine และ `ItemText.cs`
+
+### ภาพตอนสู้ (งาน 39)
+
+- ไอเทมที่ปล่อยสกิลที่มีอยู่ได้ภาพเองจาก `autoCast` ไม่ต้องแก้หน้าเว็บ สกิลที่ยังไม่มีสคริปต์ใช้แบบทั่วไป
+- ภาพเฉพาะของไอเทมหรือชุดอยู่ใน `client/public/skill-scripts.json` (`skills` ของสกิลเฉพาะ หรือ `items` ตามชื่อใน log เช่น `set:ash`)
+- ดูทีละชิ้นที่ `/play/?view=effects&item=<id>` หรือปุ่ม "ดูเอฟเฟกต์" ในหน้าไอเทม ไฟต์มาจาก `/api/item-demo/<id>`
 
 **ห้ามมี `if` ที่เช็ก id ของไอเทมในโค้ด** มี test สแกน `src/`

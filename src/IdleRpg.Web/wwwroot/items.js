@@ -5,6 +5,7 @@ const $ = (id) => document.getElementById(id);
 const STORE = 'build';
 let data;
 let wearable = null;
+let seen = new Set(); // those with an effect to look at
 const chosen = {}; // facet id -> Set of choice ids
 const params = new URLSearchParams(location.search);
 // Set when the build editor sent the player here to fill one position.
@@ -125,6 +126,11 @@ async function choose(item) {
 
 const pickButton = (item) => pick && el('button', { type: 'button', className: 'primary', textContent: 'เลือกชิ้นนี้', onclick: (e) => { e.stopPropagation(); choose(item); } });
 
+const seeLink = (item) => seen.has(item.id) && el('a', {
+  className: 'button see', href: `play/?view=effects&item=${encodeURIComponent(item.id)}`, target: '_blank', textContent: 'ดูเอฟเฟกต์',
+  onclick: (e) => e.stopPropagation(),
+});
+
 function paint(node, item) {
   node.style.setProperty('--kind', `hsl(${hue(item)} 42% 68%)`);
   return node;
@@ -142,7 +148,7 @@ function open(item) {
     head(item),
     el('h3', { id: 'detailTitle', textContent: item.name }),
     ...body(item), set,
-    el('form', { method: 'dialog' }, pickButton(item), el('button', { textContent: 'ปิด' }))), item));
+    el('form', { method: 'dialog' }, seeLink(item), pickButton(item), el('button', { textContent: 'ปิด' }))), item));
   if (!$('detail').open) $('detail').showModal();
 }
 
@@ -152,7 +158,7 @@ function card(item) {
     el('button', { type: 'button', className: 'name', textContent: item.name, onclick: () => open(item) }),
     ...body(item),
     item.set && el('p', { className: 'muted', textContent: `ชุด${item.set.name}` }),
-    pickButton(item)), item);
+    seeLink(item), pickButton(item)), item);
 }
 
 // Says which filters stand in the way, by trying the list without each one.
@@ -187,7 +193,9 @@ function render() {
 }
 
 async function init() {
-  data = await json('/api/items');
+  const [items, demos] = await Promise.all([json('/api/items'), json('/api/item-demo').catch(() => [])]);
+  data = items;
+  seen = new Set(demos.filter((d) => !d.problem).map((d) => d.id));
   $('search').value = params.get('q') ?? '';
   $('sort').value = params.get('sort') ?? 'name';
   for (const facet of data.facets) {

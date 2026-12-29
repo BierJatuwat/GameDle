@@ -53,7 +53,7 @@ export function emptyState(): FightState {
 export function apply(state: FightState, e: FightEvent): void {
   const u = state.units.get(e.unitId!)!;
   const target = state.units.get(e.targetId!)!;
-  if (u && e.facing !== undefined && e.type !== 'spawn') u.facing = e.facing;
+  if (u && e.facing !== undefined && e.type !== 'spawn' && e.type !== 'autoCast') u.facing = e.facing;
   switch (e.type) {
     case 'spawn':
       state.units.set(e.unitId!, {

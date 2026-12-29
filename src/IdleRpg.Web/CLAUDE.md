@@ -28,6 +28,8 @@ dotnet test tests/IdleRpg.Ui.Tests -c Release
 - เลือก 2D อยู่ต้องไม่โหลดอะไรจาก `play/` และ 2D ต้องใช้ได้เสมอแม้ไม่ได้ build 3D
 - `showcase.json` ไฟต์ในกลุ่ม "ตัวอย่างเอฟเฟกต์" เป็นข้อมูลของหน้าเว็บ ไม่ใช่ `test-builds.json` สกิลใน `skills` ต้องออกจริงในไฟต์ (มี test)
   ถ้าปรับสมดุลแล้ว test นี้ล้ม ให้เปลี่ยน stage, preset หรือ seed ของไฟต์นั้น
+  ส่วน `acts` คือสิ่งที่ไอเทมหรือชุดต้องปล่อยจริงในไฟต์ (ชื่อตาม `autoCast`)
+- `/api/item-demo` ไฟต์ที่ไอเทมทำงานแน่นอน (`ItemDemo.cs`) ห้ามแก้โอกาสหรือตัวเลขของไอเทมเพื่อให้ออก
 - `enemies.js` และ `names.js` ใช้ร่วมกับกระดาน 3D แก้แล้วต้อง build ใน `client/`
 - `?stats=1` แสดงความเร็วการวาด และเปิด `window.hexbound` ให้ `client/tools/check-in-chrome.mjs`
 

@@ -53,6 +53,7 @@ internal sealed partial class Battle
         var aim = ItemAim(holder, other, skill);
         if (aim is not null)
         {
+            WentOut(holder, def.Id, aim, AutoCastReason.Item);
             _action = new GaugeAction(holder, countsHits: false) { Direct = false };
             var first = aim.Primary ?? (aim.Targets.Count > 0 ? aim.Targets[0] : holder);
             var perCast = new EffectContext(this, holder, first, skill, aim.Cells);
@@ -92,6 +93,11 @@ internal sealed partial class Battle
         _casting = casting;
         return aim is not null;
     }
+
+    // For the log alone. It is no cast: nothing listens to it and nothing counts it.
+    private void WentOut(BattleUnit unit, string sourceId, CastAim aim, AutoCastReason reason) =>
+        _events.Add(new AutoCastEvent(
+            _now, unit.Id, sourceId, aim.Primary?.Id ?? 0, aim.Facing, aim.Cells, reason));
 
     // An attack starts from whom it was set off against, carrying on away from the holder, even from the
     // cell of one just killed; set off by no enemy, it takes the nearest one the skill reaches. Help starts
@@ -179,6 +185,7 @@ internal sealed partial class Battle
                 return;
             }
 
+            WentOut(caster, skill.Def.Id, aim!, AutoCastReason.Copy);
             ApplyTo(caster, skill, targets, aim!.Cells, perTarget, copies.DamageScaleBp);
             struck.UnionWith(targets);
         }
@@ -213,6 +220,7 @@ internal sealed partial class Battle
     private void Detonate(BattleUnit unit, BattleUnit target)
     {
         var any = false;
+        var told = false;
         foreach (var burn in target.OverTimes.Where(o => o.Status == StatusId.Burn && !o.Endless).ToArray())
         {
             if (!target.Alive || !target.OverTimes.Remove(burn))
@@ -224,6 +232,15 @@ internal sealed partial class Battle
             var remaining = burn.Total - (burn.Total / burn.Beats * burn.Done);
             if (remaining > 0)
             {
+                if (!told)
+                {
+                    told = true;
+                    var facing = unit == target ? unit.Facing : unit.Cell.DirectionTo(target.Cell);
+                    WentOut(
+                        unit, unit.DetonateSource!, new CastAim(target, new[] { target }, new[] { target.Cell }, facing),
+                        AutoCastReason.Item);
+                }
+
                 DamageOverTime(burn, target, remaining, unit.DetonateSource);
             }
         }

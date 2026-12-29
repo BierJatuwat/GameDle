@@ -139,6 +139,7 @@ public static class FightLooks
             {
                 case CastStartEvent c: By(c.SkillId, c.UnitId); break;
                 case CastEvent c: By(c.SkillId, c.UnitId); break;
+                case AutoCastEvent a: By(a.SkillId, a.UnitId); break;
                 case MobilityEvent m: By(m.SkillId, m.UnitId); Did(m.SkillId, "move"); break;
                 case DamageEvent d: By(d.SourceId, d.UnitId); Did(d.SourceId, "damage"); break;
                 case MissEvent m: By(m.SourceId, m.UnitId); break;
@@ -161,6 +162,7 @@ public static class FightLooks
             {
                 case CastStartEvent c: Add(c.SkillId, Array.Empty<int>()); break;
                 case CastEvent c: Add(c.SkillId, Of(c.Tags)); break;
+                case AutoCastEvent a: Add(a.SkillId, Array.Empty<int>()); break;
                 case DamageEvent d: Add(d.SourceId, Of(d.Tags)); break;
                 case MissEvent m: Add(m.SourceId, Array.Empty<int>()); break;
                 case HealEvent h: Add(h.SourceId, Of(h.Tags)); break;

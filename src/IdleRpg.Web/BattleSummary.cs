@@ -49,6 +49,10 @@ public sealed record BattleSummary(
                 case CastEvent cast when players.Contains(cast.UnitId):
                     Use(cast.SkillId);
                     break;
+                // Under the item's own name, so it is no use of the player's skill. A copy belongs to its first.
+                case AutoCastEvent { Reason: AutoCastReason.Item } sent when players.Contains(sent.UnitId):
+                    Use(sent.SkillId);
+                    break;
                 case GaugeUseEvent gauge when players.Contains(gauge.UnitId):
                     Use(gauge.UseId);
                     break;

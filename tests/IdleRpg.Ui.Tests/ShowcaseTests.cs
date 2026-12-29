@@ -56,6 +56,13 @@ public sealed class ShowcaseTests : IDisposable
         var used = response.Events.Where(e => (string)e["type"]! is "cast" or "mobility" && party.Contains((int)e["unitId"]!))
             .Select(e => (string)e["skillId"]!).ToHashSet();
         Assert.All(Skills(fight), skill => Assert.Contains(skill, used));
+
+        // What items and sets are to send out in it (task 39).
+        var sent = response.Events.Where(e => (string)e["type"]! == "autoCast" && party.Contains((int)e["unitId"]!))
+            .Select(e => (string)e["skillId"]!).ToHashSet();
+        var acts = fight["acts"]?.AsArray().Select(a => (string)a!).ToList() ?? new List<string>();
+        Assert.All(acts, act => Assert.Contains(act, sent));
+        Assert.True(Skills(fight).Any() || acts.Count > 0);
     }
 
     [Fact]

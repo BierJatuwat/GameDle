@@ -135,6 +135,15 @@ public sealed class SkillDemo
         return Build(blade, "melee") with { Name = "friend" };
     }
 
+    /// <summary>A build of the first skill's class that uses all of these.</summary>
+    internal CharacterBuild Build(IReadOnlyList<SkillDef> skills)
+    {
+        var builds = skills.Select(s => Build(s, "melee")).ToList();
+        var levels = builds.SelectMany(b => b.SkillLevels).GroupBy(l => l.SkillId, StringComparer.Ordinal)
+            .Select(g => new SkillLevel(g.Key, g.Max(l => l.Level))).OrderBy(l => l.SkillId, StringComparer.Ordinal).ToList();
+        return builds[0] with { SkillLevels = levels, Loadout = builds.SelectMany(b => b.Loadout).ToList() };
+    }
+
     private CharacterBuild Build(SkillDef skill, string weapon)
     {
         var home = skill.Classes[0];

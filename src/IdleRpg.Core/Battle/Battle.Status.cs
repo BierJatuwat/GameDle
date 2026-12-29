@@ -175,10 +175,17 @@ internal sealed partial class Battle
         RaiseStatus(caster, target, status, sourceId);
     }
 
+    // How many burns the log tells of: those of one who keeps several at once, else the one status.
+    private static int BurnsTold(BattleUnit unit) => Math.Max(
+        unit.HasStatus(StatusId.Burn) ? 1 : 0,
+        unit.OverTimes.Where(o => o.Status == StatusId.Burn && o.Source.BurnStacks > 1)
+            .GroupBy(o => o.Source.Id).Select(g => g.Count()).DefaultIfEmpty(0).Max());
+
     /// <summary>Reports a status that has just lost an application, and starts boss immunity.</summary>
-    private void StatusEnded(BattleUnit unit, StatusId status)
+    private void StatusEnded(BattleUnit unit, StatusId status, BattleUnit? from = null)
     {
-        var stacks = status == StatusId.Poison ? unit.PoisonStacks : 0;
+        var stacks = status == StatusId.Poison ? unit.PoisonStacks
+            : status == StatusId.Burn && from is { BurnStacks: > 1 } ? BurnsTold(unit) : 0;
         if (stacks == 0 && unit.HasStatus(status))
         {
             return;
@@ -301,7 +308,8 @@ internal sealed partial class Battle
         });
         if (status is { } applied)
         {
-            var stacks = applied == StatusId.Poison ? target.PoisonStacks : 1;
+            var stacks = applied == StatusId.Poison ? target.PoisonStacks
+                : applied == StatusId.Burn ? BurnsTold(target) : 1;
             _events.Add(new StatusApplyEvent(
                 _now, caster.Id, target.Id, applied, sourceId, durationMs, 0, stacks));
             RaiseStatus(caster, target, applied, sourceId);
@@ -342,7 +350,7 @@ internal sealed partial class Battle
                 // The dead keep theirs, so that what happens on death can still see it.
                 if (unit.Alive && !effect.Endless && effect.Done >= effect.Beats && unit.OverTimes.Remove(effect) && effect.Status is { } status)
                 {
-                    StatusEnded(unit, status);
+                    StatusEnded(unit, status, effect.Source);
                 }
             }
         }

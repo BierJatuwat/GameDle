@@ -37,6 +37,9 @@ public sealed record BattleResponse(
 
     /// <summary>Every skill and damage source that appears, by its id. It is not part of the event log.</summary>
     public IReadOnlyDictionary<string, SourceLook> Looks { get; init; } = new Dictionary<string, SourceLook>();
+
+    /// <summary>What each character wears, by unit id. It is not part of the event log.</summary>
+    public IReadOnlyDictionary<int, GearLook> Gear { get; init; } = new Dictionary<int, GearLook>();
 }
 
 /// <summary>Runs one fight for the page. The page only ever draws what the events say.</summary>
@@ -135,6 +138,7 @@ public sealed class BattleService
             ContentVersion = ContentVersion,
             Units = units,
             Looks = FightLooks.Looks(_data, result, units),
+            Gear = GearLooks.Of(_data, units, new[] { new Fielded(build.Build, worn) }),
             Weapon = EquipmentRules.Worn(build.Build, worn).Weapon,
             FormNames = FormNames(EquipmentRules.Worn(build.Build, worn)),
             FormNamesByUnit = NamesByUnit(units, new[] { EquipmentRules.Worn(build.Build, worn) }),
@@ -211,6 +215,7 @@ public sealed class BattleService
             ContentVersion = ContentVersion,
             Units = units,
             Looks = FightLooks.Looks(_data, result, units),
+            Gear = GearLooks.Of(_data, units, party),
             Weapon = builds.Count > 0 ? builds[0].Weapon : null,
             FormNamesByUnit = NamesByUnit(units, builds),
             FormNames = builds.SelectMany(FormNames).DistinctBy(p => p.Key).ToDictionary(p => p.Key, p => p.Value),

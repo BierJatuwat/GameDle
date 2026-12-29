@@ -15,6 +15,7 @@ import { between, Playback } from '../replay/playback';
 import type { FightState, UnitState } from '../replay/state';
 import { buildTimeline, poseAt, type Clip, type Timeline } from '../replay/timeline';
 import type { Fight, FightEvent } from '../replay/types';
+import { itemsAtWork } from '../../../src/IdleRpg.Web/wwwroot/item-calls.js';
 import { Assets } from './assets';
 import { buildBoard, type Built } from './board';
 import { isCompact } from './detail';
@@ -34,6 +35,9 @@ const NOTE_MS = 900;
 /** What stops a unit acting: shown large over its head for as long as it lasts. */
 const CONTROLS = new Set(['stun', 'sleep', 'hold', 'root', 'taunt', 'blind', 'daze', 'dance', 'knockdown']);
 const SKILL_MS = 1100;
+/** The room a name takes: its height, its edges and each letter, in CSS pixels. */
+const SIGN = { high: 23, wide: 20, letter: 7 };
+const SIGN_SMALL = { high: 19, wide: 12, letter: 6 };
 /** The longest to wait for materials before showing what there is. */
 const READY_MS = 3000;
 /** The middle and the six corners of a cell, from its middle. */
@@ -368,7 +372,31 @@ export class FightStage {
         text: e.type === 'miss' ? this.words.miss : e.type === 'heal' ? `+${e.amount}` : e.crit ? `${e.amount}!` : `${e.amount}`,
       });
     }
+    this.nameItems(notes, between(events, t - SKILL_MS, t), above);
     return notes;
+  }
+
+  // The items at work, over whoever wears them: above the name of a skill, and clear of the names nearby.
+  private nameItems(
+    notes: Note[], recent: readonly FightEvent[], above: (id: number, lift?: number) => { at: { x: number; y: number } },
+  ): void {
+    const { high, wide, letter } = this.compact ? SIGN_SMALL : SIGN;
+    const signs = notes.filter((note) => note.kind === 'skill');
+    for (const { unitId, items } of itemsAtWork(recent, this.fight)) {
+      if (!this.units.has(unitId) || (this.compact && this.timeline!.tracks.get(unitId)!.side !== 'player')) continue;
+      const { at } = above(unitId, 0.75);
+      for (const { item } of items) {
+        const text = this.nameOf(item, unitId);
+        const half = (length: number) => (wide + length * letter) / 2;
+        let y = at.y;
+        const lying = () => signs.find((sign) => Math.abs(sign.y - y) < high &&
+          Math.abs(sign.x - at.x) < half(sign.text.length) + half(text.length));
+        for (let sign = lying(); sign; sign = lying()) y = sign.y - high;
+        const note: Note = { x: at.x, y, text, kind: 'item', fade: 1 };
+        signs.push(note);
+        notes.push(note);
+      }
+    }
   }
 
   /** Height over width of a picture that the board fills. */

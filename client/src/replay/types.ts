@@ -34,6 +34,7 @@ export interface FightEvent {
   skillId?: string;
   sourceId?: string;
   status?: string;
+  stat?: string;
   stacks?: number;
   areaId?: number;
   style?: string;
@@ -68,6 +69,12 @@ export interface SourceLook {
   poses: Record<string, 'melee' | 'ranged'>;
 }
 
+/** What a unit wears: the slot of each item, and the item that makes a skill of its own go out more than once. */
+export interface GearLook {
+  worn: Record<string, string>;
+  copies: Record<string, string>;
+}
+
 export interface Board {
   cols: number;
   rows: number;
@@ -82,6 +89,7 @@ export interface Fight {
   events: FightEvent[];
   units: Record<string, UnitLook>;
   looks: Record<string, SourceLook>;
+  gear?: Record<string, GearLook>;
   formNames?: Record<string, string>;
   formNamesByUnit?: Record<string, Record<string, string>>;
   counters?: string[];

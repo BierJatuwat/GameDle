@@ -64,6 +64,19 @@ public sealed record CastEvent(
     public override int GetHashCode() => (T, UnitId, SkillId, TargetId).GetHashCode();
 }
 
+/// <summary>Item is a worn item or set doing what it does; Copy is a skill going out again after its first time.</summary>
+public enum AutoCastReason { Item, Copy }
+
+/// <summary>
+/// Something went out that nobody chose to use. A record of what happened and nothing more: it is no use of a
+/// skill (that is <see cref="CastEvent"/>) and sets nothing off. It comes before what it does. SkillId is the
+/// SourceId of what it does. TargetId is 0 when it aims at an area, or at one who has just fallen. The first of
+/// the Cells of an attack an item sends out is the one it starts from.
+/// </summary>
+public sealed record AutoCastEvent(
+    int T, int UnitId, string SkillId, int TargetId, int Facing, IReadOnlyList<HexCell> Cells,
+    AutoCastReason Reason) : BattleEvent(T);
+
 public sealed record HealEvent(
     int T, int UnitId, int TargetId, string SourceId, int Amount, int Hp) : BattleEvent(T)
 {
