@@ -142,16 +142,16 @@ public sealed class ItemList
 
         var rows = item.Rows
             .Select(r => new ListedRow(
-                r.Group, _data.Items.Groups.First(g => g.Id == r.Group).Name, _text.Range(r)))
+                r.Group, _data.Items.Groups.First(g => g.Id == r.Group).Name, _text.Range(r, item.Weapon != null)))
             .ToList();
         var listedSet = set is null ? null : new ListedSet(
             set.Id, set.Name,
             set.Pieces.Select(id => new SetPiece(id, _data.Items.Find(id)?.Name ?? id)).ToList(),
             set.Bonuses.OrderBy(b => b.Count)
-                .Select(b => new BonusReport(b.Count, false, b.Effects.Select(_text.Describe).ToList()))
+                .Select(b => new BonusReport(b.Count, false, b.Effects.Select(e => _text.Describe(e)).ToList()))
                 .ToList());
-        var described = item.Base.Select(_text.Describe).ToList();
-        var powers = item.Powers.Select(_text.Describe).ToList();
+        var described = item.Base.Select(e => _text.Describe(e)).ToList();
+        var powers = item.Powers.Select(e => _text.Describe(e, item.Weapon != null)).ToList();
         var words = new[] { item.Name, item.Id, item.Description, set?.Name, weapon?.Name }
             .Concat(described).Concat(powers).Concat(rows.Select(r => r.Text))
             .Concat(listedSet?.Bonuses.SelectMany(b => b.Text) ?? Enumerable.Empty<string>())

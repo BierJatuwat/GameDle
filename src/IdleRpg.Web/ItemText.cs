@@ -14,13 +14,16 @@ public sealed class ItemText
 
     public ItemText(GameData data) => _data = data;
 
-    public string Describe(ItemEffect effect) => What(effect) + When(effect.While);
+    /// <summary>onWeapon says the effect is a weapon's, whose swings are the only ones it answers.</summary>
+    public string Describe(ItemEffect effect, bool onWeapon = false) =>
+        (effect is ItemTrigger t ? Trigger(t, onWeapon) : What(effect)) + When(effect.While);
 
     /// <summary>A row before it is rolled: what it gives at its lowest and at its highest.</summary>
-    public string Range(ItemRowDef row)
+    public string Range(ItemRowDef row, bool onWeapon = false)
     {
-        var low = Describe(row.Effect with { Value = ItemValues.RowValue(_data.Items.Rolls, row, 0) });
-        var high = Describe(row.Effect with { Value = ItemValues.RowValue(_data.Items.Rolls, row, ItemInstance.Positions - 1) });
+        var low = Describe(row.Effect with { Value = ItemValues.RowValue(_data.Items.Rolls, row, 0) }, onWeapon);
+        var high = Describe(
+            row.Effect with { Value = ItemValues.RowValue(_data.Items.Rolls, row, ItemInstance.Positions - 1) }, onWeapon);
         return low == high ? low : $"{low} ถึง {high}";
     }
 
@@ -32,17 +35,24 @@ public sealed class ItemText
         CapacityGrant c => $"ความจุ {Signed(c.Value)}",
         SkillLevelBonus l => $"{Picked(l.Skills)}{(l.Skills.SkillId is null ? "ที่เรียนแล้ว" : "")} {Signed(l.Value)} เลเวล",
         SkillGrant g => $"ใช้สกิล {g.Skill.Name} ได้: {SkillText.Describe(g.Skill, 1)}",
-        ItemTrigger t => Trigger(t),
+        ItemTrigger t => Trigger(t, false),
         SkillPatchBonus p => $"{Picked(p.Skills)}: {Patch(p.Patch)}",
         StatConvert c => $"{Name(c.Attack)} คิดจาก {c.From.ToString().ToUpperInvariant()} แทนค่าเดิม",
         RuleGrant r => Rule(r),
         _ => effect.Type,
     };
 
-    private string Trigger(ItemTrigger item)
+    private string Trigger(ItemTrigger item, bool onWeapon)
     {
         var t = item.Trigger;
-        var head = new List<string> { $"เมื่อ{_data.Combat.Events.Events.FirstOrDefault(e => e.Id == t.On)?.Name ?? t.On}{Only(t.Filter)}" };
+        var basic = t.On == "hit" && t.Filter is { } f && f.All.Count == 1 && f.All[0] == "source:basic"
+            && f.Any.Count == 0 && f.None.Count == 0;
+        var head = new List<string>
+        {
+            basic
+                ? "เมื่อตีปกติโดน" + (onWeapon ? "ด้วยอาวุธนี้" : "")
+                : $"เมื่อ{_data.Combat.Events.Events.FirstOrDefault(e => e.Id == t.On)?.Name ?? t.On}{Only(t.Filter)}",
+        };
         if (t.Every > 1)
         {
             head.Add($"ครั้งที่ {t.Every}");
@@ -190,6 +200,7 @@ public sealed class ItemText
         "armorBp" => "เกราะ", "magicResistBp" => "ต้านเวท", "maxHpBp" => "HP สูงสุด",
         "attackSpeedBp" => "ความเร็วตี", "reflectBp" => "สะท้อนดาเมจ", "shieldTakenBp" => "โล่ที่ได้รับ",
         "statusDurationBp" => "เวลาของสถานะที่ทำให้ติด", "healTakenBp" => "การฮีลที่ได้รับ",
+        "buffDurationBp" => "เวลาของบัฟที่ใช้",
         _ => stat,
     };
 
