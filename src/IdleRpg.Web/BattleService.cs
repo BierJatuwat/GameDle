@@ -120,6 +120,68 @@ public sealed class BattleService
         };
     }
 
+    /// <summary>A party of test builds and editor builds, standing where the page put them.</summary>
+    public IReadOnlyList<UnitSpec>? Party(
+        IReadOnlyList<PartyMember> members, out IReadOnlyList<CharacterBuild>? builds, out string? problem)
+    {
+        builds = null;
+        if (members is null || members.Count < 1 || members.Count > ContentValidator.MaxParty)
+        {
+            problem = $"ปาร์ตี้ต้องมี 1–{ContentValidator.MaxParty} ตัว";
+            return null;
+        }
+
+        var found = new List<CharacterBuild>();
+        var units = new List<IReadOnlyList<UnitSpec>>();
+        try
+        {
+            foreach (var member in members)
+            {
+                var named = member.Custom is { ValueKind: JsonValueKind.Object } custom
+                    ? Custom(custom, out problem)
+                    : Named(member.Build, out problem);
+                if (named is null)
+                {
+                    return null;
+                }
+
+                // The party screen places the character; the companion finds its own cell beside it.
+                var build = named.Build.Companion is { } pet
+                    ? named.Build with { Companion = pet with { StartCell = null } }
+                    : named.Build;
+                var worn = Wearing.Of(_data.Items, build, _data.Skills).Effects;
+                units.Add(_units.CreateParty(build, HexCell.FromOffset(member.Col, member.Row), worn));
+                found.Add(EquipmentRules.Worn(build, worn));
+            }
+
+            var party = PartySetup.Combine(units, _data.Combat.Board);
+            builds = found;
+            problem = null;
+            return party;
+        }
+        catch (ArgumentException e)
+        {
+            problem = e.Message;
+            return null;
+        }
+    }
+
+    /// <summary>A fight as the replay page takes it.</summary>
+    public BattleResponse Respond(BattleResult result, IReadOnlyList<CharacterBuild> builds) =>
+        new(
+            result.Outcome == BattleOutcome.Victory ? "victory" : "defeat",
+            result.Reason == EndReason.Timeout ? "timeout" : "elimination",
+            result.DurationMs, _data.Combat.Board,
+            result.Events.Select(e => EventJson.Write(e, _data.Combat.Tags)).ToList(), BattleSummary.From(result))
+        {
+            Weapon = builds.Count > 0 ? builds[0].Weapon : null,
+            FormNames = builds.SelectMany(FormNames).DistinctBy(p => p.Key).ToDictionary(p => p.Key, p => p.Value),
+            Counters = builds.SelectMany(b => b.Loadout.Select(l => l.SkillId)).Distinct()
+                .Where(id => _data.Skills.Any(s => s.Id == id
+                    && s.Effects.Any(e => e is TriggerEffect { On: "meleeEvade" })))
+                .ToList(),
+        };
+
     private NamedBuild? Named(string? id, out string? problem)
     {
         var build = Builds.FirstOrDefault(b => b.Id == id);

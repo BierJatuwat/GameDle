@@ -1,0 +1,29 @@
+{
+  "formatVersion": 1,
+  "id": "scorcher-boss",
+  "name": "ผู้จุดไฟ",
+  "note": "บอสพื้นที่",
+  "waves": [
+    {
+      "enterWhenLeft": 0,
+      "enemies": [
+        {
+          "enemy": "scorcher",
+          "count": 1,
+          "levelOffset": 0,
+          "hpScaleBp": 10000,
+          "atkScaleBp": 10000,
+          "variant": "normal"
+        },
+        {
+          "enemy": "grunt",
+          "count": 2,
+          "levelOffset": 0,
+          "hpScaleBp": 10000,
+          "atkScaleBp": 10000,
+          "variant": "normal"
+        }
+      ]
+    }
+  ]
+}

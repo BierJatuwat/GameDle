@@ -24,6 +24,9 @@ internal static class EnemyParser
             o.Objects("skills", Skill))
         {
             MoveMsScaleBp = o.OptionalInt("moveMsScaleBp", 10000),
+            BaseHp = o.Int("baseHp"),
+            BaseAtk = o.Int("baseAtk"),
+            About = o.OptionalString("about") ?? "",
         };
 
     private static EnemySkillDef Skill(JsonObject o)

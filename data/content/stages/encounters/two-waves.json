@@ -1,0 +1,42 @@
+{
+  "formatVersion": 1,
+  "id": "two-waves",
+  "name": "กองหน้ากับกองหนุน",
+  "note": "สองระลอก",
+  "waves": [
+    {
+      "enterWhenLeft": 0,
+      "enemies": [
+        {
+          "enemy": "grunt",
+          "count": 4,
+          "levelOffset": 0,
+          "hpScaleBp": 10000,
+          "atkScaleBp": 10000,
+          "variant": "normal"
+        }
+      ]
+    },
+    {
+      "enterWhenLeft": 1,
+      "enemies": [
+        {
+          "enemy": "archer",
+          "count": 2,
+          "levelOffset": 0,
+          "hpScaleBp": 10000,
+          "atkScaleBp": 10000,
+          "variant": "normal"
+        },
+        {
+          "enemy": "skirmisher",
+          "count": 2,
+          "levelOffset": 0,
+          "hpScaleBp": 10000,
+          "atkScaleBp": 10000,
+          "variant": "normal"
+        }
+      ]
+    }
+  ]
+}

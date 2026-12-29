@@ -6,7 +6,7 @@ while IFS= read -r path; do
     src/IdleRpg.Core/*|data/definitions/engine/*|data/balance/engine/*|tests/IdleRpg.Engine.Tests/*|docs/engine/*) echo engine ;;
     src/IdleRpg.Character/*|data/definitions/character/*|data/balance/character/*|tests/IdleRpg.Character.Tests/*|docs/character/*) echo character ;;
     src/IdleRpg.Items/*|data/definitions/items/*|data/balance/items/*) echo item ;;
-    src/IdleRpg.Stages/*|data/definitions/stages/*|data/balance/stages/*|tests/IdleRpg.Stages.Tests/*|docs/stages/*) echo stage ;;
+    src/IdleRpg.Stages/*|data/definitions/stages/*|data/balance/stages/*|data/content/stages/*|tests/IdleRpg.Stages.Tests/*|docs/stages/*) echo stage ;;
     src/IdleRpg.Sim/*|data/balance/*|tests/IdleRpg.Balance.Tests/*|docs/balance/*) echo balance ;;
     src/IdleRpg.Web/*|tests/IdleRpg.Ui.Tests/*) echo ui ;;
   esac

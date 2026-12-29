@@ -38,6 +38,74 @@ public sealed class StageFactory
         return checked((int)bp);
     }
 
+    /// <summary>The enemy at a level: its own level 1 stats grown as a stage of that number would be.</summary>
+    public UnitSpec EnemyAtLevel(string enemyId, int level, int hpScaleBp = Bp.One, int atkScaleBp = Bp.One)
+    {
+        var def = _enemies.FirstOrDefault(e => e.Id == enemyId)
+            ?? throw new ArgumentException($"Unknown enemy '{enemyId}'.", nameof(enemyId));
+        var growth = GrowthBp(level);
+        return Unit(def, Scale(def.BaseHp, growth, hpScaleBp), Scale(def.BaseAtk, growth, atkScaleBp));
+    }
+
+    /// <summary>
+    /// The fight against an encounter at a level. Entries without cells stand as counted presets do:
+    /// those who fight hand to hand in the front spawn row, the others at the back.
+    /// </summary>
+    public BattleInput CreateEncounter(Encounter encounter, int level, IReadOnlyList<UnitSpec> players, ulong seed)
+    {
+        var rng = new Pcg32(seed);
+        var waves = encounter.Waves.Select(w => (w.EnterWhenLeft, Units: Wave(w, level, rng))).ToList();
+        var first = waves.Count > 0 ? waves[0].Units : new List<UnitSpec>();
+        var cap = _stages.MaxEnemiesOnBoard;
+        return new BattleInput(
+            _combat, players.Concat(first.Take(cap)).ToList(), first.Skip(cap).ToList(), _stages.SpawnRows, cap, seed)
+        {
+            Waves = waves.Skip(1).Select(w => new BattleWave(w.EnterWhenLeft, w.Units)).ToList(),
+        };
+    }
+
+    /// <summary>A level kept within what content may ask for.</summary>
+    public static int ClampLevel(int level) => Math.Max(1, Math.Min(ContentValidator.MaxLevel, level));
+
+    private List<UnitSpec> Wave(EncounterWave wave, int level, Pcg32 rng)
+    {
+        var front = Columns(rng);
+        var back = Columns(rng);
+        var named = wave.Enemies.SelectMany(e => e.Cells).ToList();
+        var units = new List<UnitSpec>();
+        foreach (var entry in wave.Enemies)
+        {
+            var at = ClampLevel(level + entry.LevelOffset);
+            for (var i = 0; i < entry.Count; i++)
+            {
+                var unit = EnemyAtLevel(entry.Enemy, at, entry.HpScaleBp, entry.AtkScaleBp);
+                if (i < entry.Cells.Count)
+                {
+                    unit = unit with { StartCell = entry.Cells[i] };
+                }
+                else
+                {
+                    var melee = unit.Stats.AttackRange <= 1;
+                    var columns = melee ? front : back;
+                    var row = _stages.SpawnRows[melee ? 0 : _stages.SpawnRows.Count - 1];
+                    while (columns.Count > 0)
+                    {
+                        var cell = HexCell.FromOffset(columns.Dequeue(), row);
+                        if (!named.Contains(cell))
+                        {
+                            unit = unit with { StartCell = cell };
+                            break;
+                        }
+                    }
+                }
+
+                units.Add(unit);
+            }
+        }
+
+        return units;
+    }
+
     public BattleInput Create(int stage, string presetId, IReadOnlyList<UnitSpec> players, ulong seed)
     {
         var preset = _stages.Presets.FirstOrDefault(p => p.Id == presetId)
@@ -130,10 +198,11 @@ public sealed class StageFactory
     }
 
     // Stats the enemy data does not name are the same as a character's.
-    private UnitSpec Enemy(EnemyDef def, StagePreset preset, int growthBp)
+    private UnitSpec Enemy(EnemyDef def, StagePreset preset, int growthBp) =>
+        Unit(def, Scale(preset.Hp, growthBp, def.HpScaleBp), Scale(preset.Atk, growthBp, def.AtkScaleBp));
+
+    private UnitSpec Unit(EnemyDef def, int hp, int pAtk)
     {
-        var hp = Scale(preset.Hp, growthBp, def.HpScaleBp);
-        var pAtk = Scale(preset.Atk, growthBp, def.AtkScaleBp);
         var stats = new UnitStats(
             hp, pAtk, 0, _common.AccuracyBp, def.EvasionBp, def.Armor, def.MagicResist, _common.CritChanceBp,
             _common.CritDamageBp, def.AttackRange, _common.AttackIntervalMs,

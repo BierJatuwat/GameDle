@@ -13,9 +13,8 @@ public sealed record StageRun(int Stage, BattleInput Input, BattleResult Result,
 /// </summary>
 public sealed class StageRunner
 {
-    private readonly StageFactory _factory;
     private readonly BetweenStages _between;
-    private readonly string _presetId;
+    private readonly Func<int, IReadOnlyList<UnitSpec>, ulong, BattleInput> _create;
     private readonly Pcg32 _seeds;
     private readonly Func<BattleInput, BattleResult> _fight;
     private IReadOnlyList<UnitSpec> _players;
@@ -23,15 +22,38 @@ public sealed class StageRunner
     public StageRunner(
         StageFactory factory, BetweenStages between, string presetId, IReadOnlyList<UnitSpec> players,
         ulong seed, Func<BattleInput, BattleResult> fight, int startStage = 1)
+        : this(between, (stage, party, one) => factory.Create(stage, presetId, party, one), players, seed, fight,
+            startStage)
     {
-        _factory = factory;
+    }
+
+    private StageRunner(
+        BetweenStages between, Func<int, IReadOnlyList<UnitSpec>, ulong, BattleInput> create,
+        IReadOnlyList<UnitSpec> players, ulong seed, Func<BattleInput, BattleResult> fight, int startStage)
+    {
         _between = between;
-        _presetId = presetId;
+        _create = create;
         _players = players;
         _fight = fight;
         _seeds = new Pcg32(seed);
         Stage = startStage;
     }
+
+    /// <summary>
+    /// Walks a route. Picks names the choice taken at a stage number; a stage without one takes the first.
+    /// </summary>
+    public static StageRunner OnRoute(
+        StageFactory factory, BetweenStages between, Route route, IReadOnlyList<Encounter> encounters,
+        IReadOnlyDictionary<int, int> picks, IReadOnlyList<UnitSpec> players, ulong seed,
+        Func<BattleInput, BattleResult> fight, int startStage = 1) =>
+        new(between, (stage, party, one) =>
+        {
+            var choices = RoutePlan.Choices(route, stage);
+            var pick = picks.TryGetValue(stage, out var i) && i >= 0 && i < choices.Count ? i : 0;
+            var choice = choices[pick];
+            var encounter = encounters.First(e => e.Id == choice.Encounter);
+            return factory.CreateEncounter(encounter, stage + choice.LevelOffset, party, one);
+        }, players, seed, fight, startStage);
 
     /// <summary>The stage the next fight is on.</summary>
     public int Stage { get; private set; }
@@ -40,7 +62,7 @@ public sealed class StageRunner
     {
         var seed = ((ulong)_seeds.NextUInt() << 32) | _seeds.NextUInt();
         var stage = Stage;
-        var input = _factory.Create(stage, _presetId, _players, seed);
+        var input = _create(stage, _players, seed);
         var result = _fight(input);
 
         if (result.Outcome == BattleOutcome.Victory)

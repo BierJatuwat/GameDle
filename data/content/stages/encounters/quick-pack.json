@@ -1,0 +1,21 @@
+{
+  "formatVersion": 1,
+  "id": "quick-pack",
+  "name": "ฝูงว่องไว",
+  "note": "หลบเก่ง",
+  "waves": [
+    {
+      "enterWhenLeft": 0,
+      "enemies": [
+        {
+          "enemy": "skirmisher",
+          "count": 5,
+          "levelOffset": 0,
+          "hpScaleBp": 10000,
+          "atkScaleBp": 10000,
+          "variant": "normal"
+        }
+      ]
+    }
+  ]
+}

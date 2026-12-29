@@ -1,0 +1,21 @@
+{
+  "formatVersion": 1,
+  "id": "brute-boss",
+  "name": "ยักษ์กระบอง",
+  "note": "บอสต้นเกม",
+  "waves": [
+    {
+      "enterWhenLeft": 0,
+      "enemies": [
+        {
+          "enemy": "brute",
+          "count": 1,
+          "levelOffset": 0,
+          "hpScaleBp": 10000,
+          "atkScaleBp": 10000,
+          "variant": "normal"
+        }
+      ]
+    }
+  ]
+}

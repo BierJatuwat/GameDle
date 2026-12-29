@@ -11,7 +11,7 @@
 | engine | `src/IdleRpg.Core` | `data/definitions/engine/`, `data/balance/engine/` | `docs/engine/` |
 | character | `src/IdleRpg.Character` | `data/definitions/character/`, `data/balance/character/` | `docs/character/` |
 | item | `src/IdleRpg.Items` | `data/definitions/items/`, `data/balance/items/` | `docs/items/` |
-| stage | `src/IdleRpg.Stages` | `data/definitions/stages/`, `data/balance/stages/` | `docs/stages/` |
+| stage | `src/IdleRpg.Stages` | `data/definitions/stages/`, `data/balance/stages/`, `data/content/stages/` | `docs/stages/` |
 | balance | `src/IdleRpg.Sim` | `data/balance/` | `docs/balance/` |
 | ui | `src/IdleRpg.Web` | – | – |
 
@@ -24,7 +24,7 @@
 ## กฎที่ห้ามแหก
 1. **โค้ดกติกาไม่รู้จักโลกภายนอก** (Contracts, Core, Character, Items, Stages) ห้ามอ้างถึงไฟล์ เครือข่าย UI เวลาจริง (`DateTime`, `Stopwatch`), engine เกม หรือ NuGet ใดๆ
 2. **ผลซ้ำได้เสมอ** input + seed เดิมต้องได้ event log เหมือนเดิมทุกไบต์ ห้ามใช้ `System.Random`, `Guid.NewGuid`, `float`, `double`, thread, หรือวนลูปบน `Dictionary`/`HashSet` ที่ลำดับมีผลต่อเกม ถ้าต้องเรียง ให้เรียงด้วย unit id
-3. **ตัวเลขสมดุลอยู่ใน `data/balance/`** ห้ามฝังในโค้ดหรือในนิยาม และห้ามมีค่าสำรอง
+3. **ตัวเลขสมดุลอยู่ใน `data/balance/`** ห้ามฝังในโค้ดหรือในนิยาม และห้ามมีค่าสำรอง (ข้อยกเว้น: ตัวเลขใน `data/content/` เช่น จำนวนมอนและเลเวลของด่าน เป็นเนื้อหาที่ GM เขียน ไม่ใช่ตัวเลขสมดุล)
 4. **เลขจำนวนเต็มเท่านั้นในโค้ดกติกา** เปอร์เซ็นต์เก็บเป็น basis point (bp): 10000 = 100% เวลาเก็บเป็นมิลลิวินาที
 5. **ห้ามเดาเงียบๆ** ถ้ากติกาไม่ชัด ให้เลือกแบบที่ง่ายที่สุด จดลงหัวข้อ "ข้อสมมติระหว่างพัฒนา" ใน `docs/shared/07-decisions.md` แล้วบอกในสรุปท้ายงาน ถ้าการเลือกผิดจะต้องรื้อหลายไฟล์ ให้หยุดถามก่อน
 6. **ทำเฉพาะงานใน prompt ปัจจุบัน** อย่าทำงานถัดไปล่วงหน้า อย่าเพิ่ม feature ที่ไม่ได้ขอ

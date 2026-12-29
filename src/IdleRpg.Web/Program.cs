@@ -1,18 +1,34 @@
+using System.Text.Json;
 using IdleRpg.Data;
 using IdleRpg.Web;
 
-var builder = WebApplication.CreateBuilder(args);
+// --gm lets this machine change content, and --content says which folder of the repository it is.
+var gm = args.Contains("--gm");
+var at = Array.IndexOf(args, "--content");
+var contentPath = at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
+if (gm && contentPath is null)
+{
+    Console.Error.WriteLine("--gm needs --content <path to data/content/stages>");
+    return 1;
+}
+
+var builder = WebApplication.CreateBuilder(
+    args.Where((a, i) => a != "--gm" && (at < 0 || (i != at && i != at + 1))).ToArray());
 
 // A test tool: only this machine may reach it.
 var port = builder.Configuration.GetValue("port", 5228);
 builder.WebHost.ConfigureKestrel(options => options.ListenLocalhost(port));
 
 var dataPath = Path.Combine(AppContext.BaseDirectory, "data");
-builder.Services.AddSingleton(new BattleService(
-    GameData.Load(dataPath),
+var data = GameData.Load(dataPath);
+var battles = new BattleService(
+    data,
     BuildFile.Load(Path.Combine(dataPath, "definitions", "character", "builds", "test-builds.json"))
         .Concat(BuildFile.Load(Path.Combine(dataPath, "definitions", "character", "builds", "companion-builds.json")))
-        .ToList()));
+        .ToList());
+var store = new ContentStore(contentPath ?? Path.Combine(dataPath, "content", "stages"), data);
+var master = new GmService(data, battles, store);
+builder.Services.AddSingleton(battles);
 
 builder.Services.AddSingleton(services => services.GetRequiredService<BattleService>().Editor);
 
@@ -66,4 +82,77 @@ app.MapGet("/api/editor/roll", (string item, long seed, int? tier, Editor editor
         ? Results.Json(piece)
         : Results.BadRequest(new { error = "no such item or tier" }));
 
+app.MapGet("/api/gm/content", () =>
+{
+    var all = store.Read();
+    return Results.Ok(new
+    {
+        gm,
+        enemies = master.Enemies(),
+        encounters = all.Content.Encounters.Select(e => new
+        {
+            revision = all.Revisions[$"encounters/{e.Id}.json"], data = Json(StageContentFiles.Write(e)),
+        }),
+        route = all.Content.Route is null
+            ? null
+            : new { revision = all.Revisions[StageContentFiles.RouteFile], data = Json(StageContentFiles.Write(all.Content.Route)) },
+        campaigns = all.Content.Campaigns.Select(c => new
+        {
+            revision = all.Revisions[$"campaigns/{c.Id}.json"], data = Json(StageContentFiles.Write(c)),
+        }),
+        broken = all.Broken.Select(b => new { file = b.File, errors = b.Errors.Select(e => e.ToString()) }),
+    });
+});
+
+// These two only read, so they need no permission.
+app.MapPost("/api/gm/preview", (PreviewRequest request) => Results.Json(master.Preview(request), GmJson.Options));
+
+app.MapPost("/api/gm/arrange", (ArrangeRequest request) =>
+    master.Arrange(request.Draft, request.Encounter, request.Wave) is { } cells
+        ? Results.Ok(new { cells })
+        : Results.BadRequest(new { error = "จัดตำแหน่งให้กลุ่มนี้ไม่ได้" }));
+
+app.MapPost("/api/gm/play", (PlayRequest request) =>
+    master.Play(request, out var problem) is { } played
+        ? Results.Ok(played)
+        : Results.BadRequest(new { error = problem }));
+
+IResult Change(HttpRequest request, Func<SaveResult> change)
+{
+    var refusal = GmGuard.Refusal(
+        gm, request.Host.Value ?? "", request.Headers.Origin, request.Headers[GmGuard.Header], port);
+    if (refusal is not null)
+    {
+        return Results.Json(new { error = refusal }, statusCode: StatusCodes.Status403Forbidden);
+    }
+
+    var result = change();
+    var body = new { revision = result.Revision, error = result.Message, issues = result.Issues };
+    return Results.Json(body, GmJson.Options, statusCode: result.Status switch
+    {
+        SaveStatus.Saved => StatusCodes.Status200OK,
+        SaveStatus.Conflict => StatusCodes.Status409Conflict,
+        SaveStatus.Refused => StatusCodes.Status422UnprocessableEntity,
+        _ => StatusCodes.Status400BadRequest,
+    });
+}
+
+app.MapPut("/api/gm/encounters/{id}", (string id, SaveRequest body, HttpRequest request) =>
+    Change(request, () => store.SaveEncounter(id, body.Data.GetRawText(), body.Revision)));
+app.MapDelete("/api/gm/encounters/{id}", (string id, string revision, HttpRequest request) =>
+    Change(request, () => store.DeleteEncounter(id, revision)));
+app.MapPut("/api/gm/route", (SaveRequest body, HttpRequest request) =>
+    Change(request, () => store.SaveRoute(body.Data.GetRawText(), body.Revision)));
+app.MapPut("/api/gm/campaigns/{id}", (string id, SaveRequest body, HttpRequest request) =>
+    Change(request, () => store.SaveCampaign(id, body.Data.GetRawText(), body.Revision)));
+app.MapDelete("/api/gm/campaigns/{id}", (string id, string revision, HttpRequest request) =>
+    Change(request, () => store.DeleteCampaign(id, revision)));
+
 app.Run();
+return 0;
+
+static JsonElement Json(string text)
+{
+    using var document = JsonDocument.Parse(text);
+    return document.RootElement.Clone();
+}
