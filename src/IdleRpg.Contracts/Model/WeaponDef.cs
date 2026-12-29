@@ -15,4 +15,16 @@ public sealed record WeaponDef(
 
     /// <summary>Held only as the weapon of an item; a build cannot name it, and tools do not offer it.</summary>
     public bool ItemOnly { get; init; }
+
+    /// <summary>Who else a basic attack with it strikes; null for the target alone.</summary>
+    public AttackPattern? Pattern { get; init; }
+
+    /// <summary>How much of the target's defence its basic attacks ignore.</summary>
+    public int ArmorPierceBp { get; init; }
 }
+
+/// <summary>Sweep: enemies beside both the target and the attacker. Line: the cells behind the target.</summary>
+public enum PatternType { Sweep, Line }
+
+/// <summary>Extra targets of a basic attack. Cells is the length of a line, the target's cell included.</summary>
+public sealed record AttackPattern(PatternType Type, int ScaleBp, int Cells = 0);

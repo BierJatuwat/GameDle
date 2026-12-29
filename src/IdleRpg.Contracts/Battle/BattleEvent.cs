@@ -18,6 +18,9 @@ public sealed record MoveEvent(
 
 public sealed record BasicAttackEvent(int T, int UnitId, int TargetId, int Facing) : BattleEvent(T);
 
+/// <summary>The swing of the other hand, straight after the basic attack.</summary>
+public sealed record OffHandAttackEvent(int T, int UnitId, int TargetId, int Facing) : BattleEvent(T);
+
 public sealed record MissEvent(int T, int UnitId, int TargetId, string SourceId) : BattleEvent(T);
 
 /// <summary>Amount is before shields; Absorbed is the part shields took; ShieldLeft is what remains.</summary>

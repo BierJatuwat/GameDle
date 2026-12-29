@@ -21,7 +21,7 @@ public class ItemRuleTests
             Equipment = worn.ToDictionary(w => w.Key, w => Roll(w.Item)),
         };
 
-    private static Outfit Wear(CharacterBuild build) => Wearing.Of(Items, build);
+    private static Outfit Wear(CharacterBuild build) => Wearing.Of(Items, build, Array.Empty<SkillDef>());
 
     [Fact]
     public void The_same_seed_rolls_the_same_piece()

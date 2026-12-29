@@ -17,5 +17,25 @@ internal static class WeaponParser
             CrowdedPenaltyBp = o.Int("crowdedPenaltyBp"),
             Group = o.String("group"),
             ItemOnly = o.OptionalBool("itemOnly"),
+            Pattern = Pattern(o),
+            ArmorPierceBp = o.OptionalInt("armorPierceBp"),
         };
+
+    private static AttackPattern? Pattern(JsonObject owner)
+    {
+        if (!owner.Has("pattern") || owner.Object("pattern") is not { } o)
+        {
+            return null;
+        }
+
+        var type = o.Enum<PatternType>("type");
+        var pattern = new AttackPattern(type, o.Int("scaleBp"), type == PatternType.Line ? o.Int("cells") : 0);
+        if (type == PatternType.Line && pattern.Cells < 2)
+        {
+            o.Error("cells", "a line is at least 2 cells long");
+        }
+
+        o.Finish();
+        return pattern;
+    }
 }

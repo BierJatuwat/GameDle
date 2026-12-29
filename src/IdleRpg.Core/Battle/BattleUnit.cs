@@ -192,10 +192,11 @@ internal sealed class BattleUnit : IUnitView
     /// <summary>Set when its fire skills detonate burns: the source to log that under.</summary>
     public string? DetonateSource { get; set; }
 
-    public int Atk(AtkType type) =>
+    /// <summary>pAtkDelta changes the P.atk the unit has of its own, before what multiplies it.</summary>
+    public int Atk(AtkType type, int pAtkDelta = 0) =>
         (int)Math.Max(0, type == AtkType.M
             ? Bp.Mul(Stats.MAtk + Sum(Stat.FlatMAtk), Bp.One + Sum(Stat.MAtk))
-            : Bp.Mul(Stats.PAtk + Sum(Stat.FlatPAtk), Bp.One + Sum(Stat.PAtk)));
+            : Bp.Mul(Stats.PAtk + pAtkDelta + Sum(Stat.FlatPAtk), Bp.One + Sum(Stat.PAtk)));
 
     public int StatusPowerBp => Stats.StatusPowerBp + Sum(Stat.StatusPower);
 
