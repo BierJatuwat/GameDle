@@ -433,7 +433,7 @@ function pieceCard(position) {
   const worn = build.equipment?.[position.key];
   const shown = report.equipment.pieces.find((p) => p.key === position.key);
   const problem = report.equipment.problems.find((p) => p.key === position.key);
-  const choices = data.equipment.items.filter((i) => i.slot === position.slot);
+  const choices = data.equipment.items.filter((i) => position.slots.includes(i.slot) && !(i.slot !== position.slot && i.twoHanded));
   const item = worn && itemOf(worn.item);
   const pick = select(['', ...choices.map((i) => i.id), ...(worn && !item ? [worn.item] : [])], worn?.item ?? '',
     (v) => (v ? roll(position.key, v) : wear(position.key, null)),
@@ -442,6 +442,8 @@ function pieceCard(position) {
   const card = el('article', { className: `piece${problem ? ' bad' : ''}${worn ? ' worn' : ''}` },
     el('header', {}, span('eyebrow', position.name), item && span('tag', item.rolled ? `${item.kind} · ${worn.tier} แถว` : item.kind)),
     pick);
+  card.append(el('a', { className: 'browse', href: `items.html?pick=${encodeURIComponent(position.key)}&${position.slots.map((s) => `slot=${encodeURIComponent(s)}`).join('&')}&wear=1`,
+    textContent: 'ค้นในรายการไอเทม' }));
   if (!worn) return card;
   if (problem) card.append(el('p', { className: 'why', textContent: `${CODES[problem.code] ?? problem.code} (${problem.code})` }));
   if (item) {
@@ -852,6 +854,8 @@ async function init() {
   } catch {
     build = FIRST();
   }
+  // Coming back from the item list, or a link to it, opens the items tab.
+  if (location.hash === '#items') tab = ITEMS;
   $('name').addEventListener('change', () => change(() => { build.name = $('name').value; }));
   $('save').addEventListener('click', save);
   // Starting over throws the build away, so it is confirmed in a dialog.

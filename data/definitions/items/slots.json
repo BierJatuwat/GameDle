@@ -13,7 +13,8 @@
     "positions": {
       "$bal": "positions"
     },
-    "takenByTwoHanded": true
+    "takenByTwoHanded": true,
+    "takesSecondWeapon": true
   },
   {
     "id": "head",

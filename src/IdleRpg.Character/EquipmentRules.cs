@@ -32,8 +32,18 @@ public static class EquipmentRules
 
     public static int Capacity(EquipmentEffects equipment) => All(equipment).OfType<CapacityGrant>().Sum(c => c.Value);
 
-    public static int LevelBonus(TagRegistry tags, EquipmentEffects equipment, SkillDef skill) =>
-        All(equipment).OfType<SkillLevelBonus>().Where(b => Selects(tags, b.Skills, skill)).Sum(b => b.Value);
+    /// <summary>
+    /// What the items add to a skill's level. A bonus that names the skill raises it learned or not; one for
+    /// every skill with some tags raises only what the build already has, so it opens nothing.
+    /// </summary>
+    public static int LevelBonus(
+        TagRegistry tags, EquipmentEffects equipment, CharacterBuild build, SkillDef skill)
+    {
+        var has = build.LevelOf(skill.Id) > 0 || Granted(equipment).Any(s => s.Id == skill.Id);
+        return All(equipment).OfType<SkillLevelBonus>()
+            .Where(b => (has || b.Skills.SkillId != null) && Selects(tags, b.Skills, skill))
+            .Sum(b => b.Value);
+    }
 
     /// <summary>
     /// The level a skill fights at, or 0 when the build does not have it. An item raises a learned skill past
@@ -49,7 +59,7 @@ public static class EquipmentRules
             return 0;
         }
 
-        return learned + LevelBonus(tags, equipment, skill);
+        return learned + LevelBonus(tags, equipment, build, skill);
     }
 
     /// <summary>
@@ -142,14 +152,25 @@ public static class EquipmentRules
         return stats;
     }
 
+    /// <summary>How much more P.atk the other hand's weapon has of its own than the first hand's.</summary>
+    public static int OffHandPAtkDelta(EquipmentEffects equipment) => Own(equipment.OffHandBase) - Own(equipment.WeaponBase);
+
+    private static int Own(IReadOnlyList<ItemEffect> effects) =>
+        effects.OfType<FlatBonus>().Where(f => f.Stat == ItemStats.PAtk && f.While is null).Sum(f => f.Value);
+
     /// <summary>
     /// What works during the fight, as one passive for each item or set: modifiers, conditional flats,
     /// triggers and rules. A skill an item casts takes the worn patches.
     /// </summary>
-    public static IEnumerable<EquippedSkill> Passives(TagRegistry tags, EquipmentEffects equipment)
+    public static IEnumerable<EquippedSkill> Passives(
+        TagRegistry tags, EquipmentEffects equipment, WeaponDef? held = null)
     {
+        // The form of the weapon held, but no awake: those come with learning the skill.
+        SkillDef Formed(SkillDef skill) => WeaponRules.Reach(
+            WeaponRules.Resolve(skill with { Awakes = Array.Empty<AwakeDef>() }, held, 1, null, Array.Empty<int>()),
+            held);
         EffectDef Cast(EffectDef effect) =>
-            effect is CastSkillEffect cast ? cast with { Skill = Patch(tags, equipment, cast.Skill) } : effect;
+            effect is CastSkillEffect cast ? cast with { Skill = Patch(tags, equipment, Formed(cast.Skill)) } : effect;
 
         foreach (var source in equipment.Sources)
         {
@@ -181,6 +202,7 @@ public static class EquipmentRules
                     case ItemTrigger t:
                         effects.Add(t.Trigger with
                         {
+                            Hand = source.Hand,
                             ChanceBp = t.Value,
                             While = t.While,
                             Effects = t.Trigger.Effects.Select(Cast).ToList(),

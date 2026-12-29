@@ -39,7 +39,9 @@ internal sealed partial class Battle
             : summoned && skill is null ? "skill"
             : skill is null ? "proc"
             : _origin ?? "skill";
-        var spread = _blast || source == "area" || TagRules.IsSpread(skill);
+        // A weapon with a pattern is one that strikes many, however many stand there.
+        var spread = _blast || source == "area" || TagRules.IsSpread(skill)
+            || (source == "basic" && unit.Spec.BasicPattern is not null);
         var range = skill?.Targeting is { } targeting
             ? (skill.UsesWeaponRange ? System.Math.Max(targeting.Range, unit.Stats.AttackRange) : targeting.Range)
             : unit.Stats.AttackRange;
@@ -117,6 +119,16 @@ internal sealed partial class Battle
         return _tagCache[key] = _config.Tags.Combine(indices);
     }
 
+    // The kind of weapon held, which is inside its group; the group for a weapon the registry has no tag for.
+    private int WeaponTag(BattleUnit unit)
+    {
+        var own = unit.Spec.WeaponId is { } id ? _config.Tags.IndexOf("weapon", id) : -1;
+        return own >= 0
+            ? own
+            : _config.Tags.IndexOf(
+                "weapon", unit.Spec.WeaponGroup ?? (unit.Stats.AttackRange > 1 ? "ranged" : "melee"));
+    }
+
     // What the skill writes down, its role and classes, who acts, and what is held.
     private List<int> Common(BattleUnit unit, SkillDef? def, string source, bool summoned)
     {
@@ -128,7 +140,7 @@ internal sealed partial class Battle
         {
             tags.IndexOf("actor", actor),
             tags.IndexOf("source", source),
-            tags.IndexOf("weapon", unit.Spec.WeaponGroup ?? (unit.Stats.AttackRange > 1 ? "ranged" : "melee")),
+            WeaponTag(unit),
         };
         if (def is null)
         {
