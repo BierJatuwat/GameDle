@@ -38,6 +38,15 @@ public sealed class StageFactory
         return checked((int)bp);
     }
 
+    /// <summary>The enemy at a level: its own level 1 stats grown as a stage of that number would be.</summary>
+    public UnitSpec EnemyAtLevel(string enemyId, int level, int hpScaleBp = Bp.One, int atkScaleBp = Bp.One)
+    {
+        var def = _enemies.FirstOrDefault(e => e.Id == enemyId)
+            ?? throw new ArgumentException($"Unknown enemy '{enemyId}'.", nameof(enemyId));
+        var growth = GrowthBp(level);
+        return Unit(def, Scale(def.BaseHp, growth, hpScaleBp), Scale(def.BaseAtk, growth, atkScaleBp));
+    }
+
     public BattleInput Create(int stage, string presetId, IReadOnlyList<UnitSpec> players, ulong seed)
     {
         var preset = _stages.Presets.FirstOrDefault(p => p.Id == presetId)
@@ -130,10 +139,11 @@ public sealed class StageFactory
     }
 
     // Stats the enemy data does not name are the same as a character's.
-    private UnitSpec Enemy(EnemyDef def, StagePreset preset, int growthBp)
+    private UnitSpec Enemy(EnemyDef def, StagePreset preset, int growthBp) =>
+        Unit(def, Scale(preset.Hp, growthBp, def.HpScaleBp), Scale(preset.Atk, growthBp, def.AtkScaleBp));
+
+    private UnitSpec Unit(EnemyDef def, int hp, int pAtk)
     {
-        var hp = Scale(preset.Hp, growthBp, def.HpScaleBp);
-        var pAtk = Scale(preset.Atk, growthBp, def.AtkScaleBp);
         var stats = new UnitStats(
             hp, pAtk, 0, _common.AccuracyBp, def.EvasionBp, def.Armor, def.MagicResist, _common.CritChanceBp,
             _common.CritDamageBp, def.AttackRange, _common.AttackIntervalMs,

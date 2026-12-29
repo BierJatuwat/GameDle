@@ -1,9 +1,13 @@
 id,param,base,perLevel,unit
+grunt,baseHp,190,,flat
+grunt,baseAtk,22,,flat
 grunt,hpScale,10000,,bp
 grunt,atkScale,10000,,bp
 grunt,armor,0,,flat
 grunt,magicResist,0,,flat
 grunt,evasion,0,,bp
+brute,baseHp,650,,flat
+brute,baseAtk,42,,flat
 brute,hpScale,10000,,bp
 brute,atkScale,10000,,bp
 brute,armor,0,,flat

@@ -30,4 +30,9 @@ public sealed record EnemyDef(
 {
     /// <summary>Time to walk one cell as a share of the common time; above 10000 is slower.</summary>
     public int MoveMsScaleBp { get; init; } = 10000;
+
+    /// <summary>Max HP and attack at level 1, for fights built from a level and not from a preset.</summary>
+    public int BaseHp { get; init; }
+
+    public int BaseAtk { get; init; }
 }
