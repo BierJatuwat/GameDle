@@ -489,10 +489,15 @@ async function start(event) {
     $('error').textContent = `เริ่มไฟต์ไม่ได้: ${error.message}`;
     return;
   }
-  board = fight.board;
-  $('where').textContent = `STAGE ${$('stage').value} // SEED ${$('seed').value}`;
   const preset = presets.find((p) => p.id === $('preset').value);
-  $('caption').textContent = `สนามหกเหลี่ยม ${board.cols}×${board.rows}${preset ? ` · ${preset.count} ศัตรู (${preset.id})` : ''}`;
+  show(`STAGE ${$('stage').value} // SEED ${$('seed').value}`, preset ? ` · ${preset.count} ศัตรู (${preset.id})` : '');
+}
+
+// Draws the fight in hand from its start.
+function show(where, detail) {
+  board = fight.board;
+  $('where').textContent = where;
+  $('caption').textContent = `สนามหกเหลี่ยม ${board.cols}×${board.rows}${detail}`;
   showRoster();
   openPanel('log');
   $('seek').max = fight.durationMs;
@@ -552,6 +557,14 @@ async function init() {
   // The canvas is drawn again once the web fonts have arrived.
   document.fonts.ready.then(draw);
   requestAnimationFrame(frame);
+
+  // A test fight handed over by the game master's page.
+  const handed = location.hash === '#replay' && JSON.parse(localStorage.getItem('gm-replay') ?? 'null');
+  if (handed) {
+    fight = handed.fight;
+    show('GM TEST', ` · ${handed.title}`);
+    return;
+  }
 
   const sent = location.hash === '#custom' && JSON.parse(sessionStorage.getItem('fight') ?? 'null');
   if (sent) {

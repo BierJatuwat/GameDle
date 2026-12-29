@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>หน้า GM: ด่านและแคมเปญ</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&family=Noto+Sans+Thai:wght@400;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&display=block">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="gm.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand"><b>HX</b> HEXBOUND</span>
+    <nav class="modes"><a href="editor.html"><span class="icon" aria-hidden="true">account_tree</span>จัด Build</a><a href="index.html"><span class="icon" aria-hidden="true">play_circle</span>ดู Replay</a><a href="gm.html" aria-current="page"><span class="icon" aria-hidden="true">map</span>GM</a></nav>
+    <span class="spacer"></span>
+    <span id="status" role="status"></span>
+    <button type="button" id="undo"><span class="icon" aria-hidden="true">undo</span>เลิกทำ</button>
+    <button type="button" id="redo"><span class="icon" aria-hidden="true">redo</span>ทำซ้ำ</button>
+    <button type="button" id="save" class="primary"><span class="icon" aria-hidden="true">save</span>บันทึก</button>
+  </header>
+  <p id="banner" hidden></p>
+  <nav id="tabs" class="segmented" aria-label="ส่วนของหน้า GM">
+    <button type="button" data-tab="encounters">1. กลุ่มมอน</button>
+    <button type="button" data-tab="route">2. ด่านปกติ</button>
+    <button type="button" data-tab="campaigns">3. แคมเปญ</button>
+    <button type="button" data-tab="play">4. ลองเล่น</button>
+  </nav>
+  <main class="gm">
+    <section id="view"></section>
+    <aside>
+      <section>
+        <h2>ความแรงต่อด่าน</h2>
+        <p class="muted">ค่าคร่าวๆ: รวม HP และพลังโจมตีของมอนทุกตัวทุกระลอก ไม่คิดสกิล เกราะ หรือระยะ</p>
+        <div id="chart"></div>
+      </section>
+      <section>
+        <h2>ข้อผิดและคำเตือน</h2>
+        <ul id="issues"></ul>
+      </section>
+    </aside>
+  </main>
+  <div id="tip" role="tooltip" hidden></div>
+  <dialog id="ask">
+    <p id="askText"></p>
+    <form method="dialog" id="askButtons"></form>
+  </dialog>
+  <dialog id="replay">
+    <form method="dialog"><button><span class="icon" aria-hidden="true">close</span>ปิด replay</button></form>
+    <iframe id="replayFrame" title="replay ของไฟต์ทดสอบ"></iframe>
+  </dialog>
+  <script type="module" src="gm.js"></script>
+</body>
+</html>
