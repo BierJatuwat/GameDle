@@ -50,6 +50,16 @@ app.MapPost("/api/editor/check", async (HttpRequest request, Editor editor) =>
         : Results.BadRequest(new { error = problem });
 });
 
+app.MapGet("/api/items", (BattleService battles) => battles.Items.All());
+
+app.MapPost("/api/items/wearable", async (HttpRequest request, BattleService battles) =>
+{
+    using var reader = new StreamReader(request.Body);
+    return battles.Wearable(await reader.ReadToEndAsync(), request.Query["position"].FirstOrDefault(), out var problem) is { } ids
+        ? Results.Ok(ids)
+        : Results.BadRequest(new { error = problem });
+});
+
 // A test button: the items are not dropped by anything yet.
 app.MapGet("/api/editor/roll", (string item, long seed, int? tier, Editor editor) =>
     editor.Roll(item, seed, tier) is { } piece

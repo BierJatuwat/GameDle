@@ -34,7 +34,11 @@ public sealed record ItemInstance(string Uid, string DefId)
 }
 
 /// <summary>The effects one item or set gives, with their values worked out.</summary>
-public sealed record EquipmentSource(string Id, string Name, IReadOnlyList<ItemEffect> Effects);
+public sealed record EquipmentSource(string Id, string Name, IReadOnlyList<ItemEffect> Effects)
+{
+    /// <summary>1 or 2 for the weapon of that hand, whose triggers answer only its own swings; 0 for the rest.</summary>
+    public int Hand { get; init; }
+}
 
 /// <summary>Everything worn, added up: what the character rules and the fight see of items.</summary>
 public sealed record EquipmentEffects(IReadOnlyList<EquipmentSource> Sources)
@@ -43,4 +47,12 @@ public sealed record EquipmentEffects(IReadOnlyList<EquipmentSource> Sources)
 
     /// <summary>The weapon id of the piece in the weapon slot; null keeps the build's own.</summary>
     public string? Weapon { get; init; }
+
+    /// <summary>The weapon held in the other hand, when the build may hold one there.</summary>
+    public string? OffHandWeapon { get; init; }
+
+    /// <summary>The own values of the two weapons; those of the other hand are in no source.</summary>
+    public IReadOnlyList<ItemEffect> WeaponBase { get; init; } = Array.Empty<ItemEffect>();
+
+    public IReadOnlyList<ItemEffect> OffHandBase { get; init; } = Array.Empty<ItemEffect>();
 }
