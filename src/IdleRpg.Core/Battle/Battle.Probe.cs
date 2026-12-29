@@ -15,12 +15,24 @@ public sealed record ProbeBonus(string SourceId, int ValueBp);
 public sealed record ProbeStrike(
     string SourceId, bool OffHand, bool Periodic, int HitChanceBp, int CritChanceBp, AtkType Type,
     DamageSteps Steps, int Low, int High, int Crit, IReadOnlyList<ProbeBonus> Dealt,
-    IReadOnlyList<ProbeBonus> Taken);
+    IReadOnlyList<ProbeBonus> Taken)
+{
+    /// <summary>What the fight's own passives add to the attack the blow was made with.</summary>
+    public IReadOnlyList<ProbeBonus> AtkFlat { get; init; } = Array.Empty<ProbeBonus>();
+
+    public IReadOnlyList<ProbeBonus> AtkPercent { get; init; } = Array.Empty<ProbeBonus>();
+
+    public IReadOnlyList<ProbeBonus> CritChance { get; init; } = Array.Empty<ProbeBonus>();
+
+    public IReadOnlyList<ProbeBonus> CritDamage { get; init; } = Array.Empty<ProbeBonus>();
+}
 
 /// <summary>A unit as it stands when the fight starts, after its passives.</summary>
 public sealed record ProbeUnit(int MaxHp, int Shield, int EvasionBp, int Armor, int MagicResist);
 
-public sealed record ProbeResult(IReadOnlyList<ProbeStrike> Strikes, ProbeUnit Attacker, ProbeUnit Target);
+/// <summary>WaitMs is the time to the next use: the attack interval, or the skill's cooldown.</summary>
+public sealed record ProbeResult(
+    IReadOnlyList<ProbeStrike> Strikes, ProbeUnit Attacker, ProbeUnit Target, int WaitMs);
 
 /// <summary>
 /// Tries one attack or skill of one unit on another and tells what each blow comes to, with the fight's own
@@ -30,9 +42,9 @@ public static class DamageProbe
 {
     /// <param name="input">Its first unit strikes its second; both need a start cell.</param>
     /// <param name="skillId">The active skill to use; null for the basic attack.</param>
-    /// <param name="lowHp">The attacker stands at 1 HP, so that what waits for that holds.</param>
-    public static ProbeResult Run(BattleInput input, string? skillId, bool lowHp = false) =>
-        new Battle(input).Probe(skillId, lowHp);
+    /// <param name="assume">Take every "only while" of a passive or an item as holding.</param>
+    public static ProbeResult Run(BattleInput input, string? skillId, bool assume = false) =>
+        new Battle(input).Probe(skillId, assume);
 }
 
 internal sealed partial class Battle
@@ -40,7 +52,7 @@ internal sealed partial class Battle
     private List<ProbeStrike>? _probe;
     private int _probeHitBp;
 
-    public ProbeResult Probe(string? skillId, bool lowHp)
+    public ProbeResult Probe(string? skillId, bool assume)
     {
         _probe = new List<ProbeStrike>();
         PlaceStartingUnits();
@@ -48,13 +60,15 @@ internal sealed partial class Battle
         var target = _units.First(u => ReferenceEquals(u.Spec, _input.Units[1]));
         attacker.Target = target;
         var (from, to) = (Standing(attacker), Standing(target));
-        if (lowHp)
+        if (assume)
         {
-            attacker.Hp = 1;
+            attacker.Holds = target.Holds = _ => true;
         }
 
+        int wait;
         if (skillId is null)
         {
+            wait = AttackInterval(attacker);
             BasicAttack(attacker, target);
         }
         else
@@ -63,6 +77,7 @@ internal sealed partial class Battle
             var self = skill.Def.Targeting?.Affects == Affects.Self;
             var on = self ? attacker : target;
             var facing = attacker.Cell.DirectionTo(target.Cell);
+            wait = Hastened(attacker, skill.Def.CooldownAt(skill.Level));
             Release(attacker, skill, new CastAim(on, new[] { on }, new[] { on.Cell }, facing));
             foreach (var area in _areas.ToList())
             {
@@ -75,7 +90,7 @@ internal sealed partial class Battle
             }
         }
 
-        return new ProbeResult(_probe, from, to);
+        return new ProbeResult(_probe, from, to, wait);
     }
 
     private ProbeUnit Standing(BattleUnit unit) => new ProbeUnit(
@@ -100,7 +115,13 @@ internal sealed partial class Battle
         _probe!.Add(new ProbeStrike(
             sourceId, _hand == 2, false, Math.Max(0, Math.Min(Bp.One, hitBp)), Math.Max(0, Math.Min(Bp.One, critBp)),
             type, steps, sum((false, lowest)).Result, steps.Result, sum((true, _config.VarianceMaxBp)).Result, dealt,
-            Parts(target, Stat.DamageTaken, tags)));
+            Parts(target, Stat.DamageTaken, tags))
+        {
+            AtkFlat = Parts(unit, type == AtkType.P ? Stat.FlatPAtk : Stat.FlatMAtk, tags),
+            AtkPercent = Parts(unit, type == AtkType.P ? Stat.PAtk : Stat.MAtk, tags),
+            CritChance = Parts(unit, Stat.CritChance, tags),
+            CritDamage = Parts(unit, Stat.CritDamage, tags),
+        });
     }
 
     private void NotePeriodic(ActiveOverTime effect, BattleUnit target, int amount, int defense, string sourceId)
