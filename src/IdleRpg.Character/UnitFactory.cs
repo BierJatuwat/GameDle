@@ -70,9 +70,35 @@ public sealed class UnitFactory
         {
             CrowdedPenaltyBp = weapon?.CrowdedPenaltyBp ?? 0,
             WeaponGroup = weapon?.Group,
+            WeaponId = weapon?.Id,
+            BasicPattern = weapon?.Pattern,
+            BasicPierceBp = weapon?.ArmorPierceBp ?? 0,
+            OffHand = OffHand(build, worn),
             Skills = Skills(build, worn),
             Gauges = Gauges(build),
         };
+    }
+
+    // The hardest the learned passives let the other hand strike with what it holds; they do not add up.
+    private OffHandSpec? OffHand(CharacterBuild build, EquipmentEffects worn)
+    {
+        if (worn.OffHandWeapon is not { } held)
+        {
+            return null;
+        }
+
+        var scale = 0;
+        foreach (var skill in _skills.Where(s => s.OffHand is { } o && o.Weapons.Contains(held)))
+        {
+            var level = build.LevelOf(skill.Id);
+            if (level > 0)
+            {
+                var bonus = EquipmentRules.LevelBonus(_config.Tags, worn, build, skill);
+                scale = Math.Max(scale, skill.OffHand!.ScaleBp.At(level + bonus));
+            }
+        }
+
+        return scale == 0 ? null : new OffHandSpec(held, scale, EquipmentRules.OffHandPAtkDelta(worn));
     }
 
     /// <summary>The character and, when the build brings one, its companion.</summary>
@@ -155,7 +181,7 @@ public sealed class UnitFactory
             }
 
             awake = EquipmentRules.Patch(tags, worn, awake);
-            var fought = level + EquipmentRules.LevelBonus(tags, worn, skill);
+            var fought = level + EquipmentRules.LevelBonus(tags, worn, build, skill);
             equipped.Add(new EquippedSkill(awake, fought, entry.Conditions) { SynergyBp = Synergy(build, skill) });
         }
 
@@ -169,13 +195,13 @@ public sealed class UnitFactory
             }
 
             var needsElement = skill.Effects.Any(e => e is ModifierEffect { Choice: "element" });
-            equipped.Add(new EquippedSkill(skill, level + EquipmentRules.LevelBonus(tags, worn, skill))
+            equipped.Add(new EquippedSkill(skill, level + EquipmentRules.LevelBonus(tags, worn, build, skill))
             {
                 Element = needsElement ? build.Element : null,
             });
         }
 
-        equipped.AddRange(EquipmentRules.Passives(tags, worn));
+        equipped.AddRange(EquipmentRules.Passives(tags, worn, WeaponRules.Held(_weapons, build)));
 
         return equipped;
     }

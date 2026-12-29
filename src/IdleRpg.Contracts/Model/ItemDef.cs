@@ -13,6 +13,9 @@ public sealed record SlotDef(string Id, string Name, int Positions)
     /// <summary>A two-handed weapon leaves nothing to put here.</summary>
     public bool TakenByTwoHanded { get; init; }
 
+    /// <summary>A second one-handed weapon may be worn here by a build that is allowed two.</summary>
+    public bool TakesSecondWeapon { get; init; }
+
     /// <summary>The key of one position in a build: the slot id, or "id:n" when there are several.</summary>
     public string Key(int position) => Positions == 1 ? Id : Id + ":" + (position + 1);
 }

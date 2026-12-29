@@ -118,6 +118,7 @@ public static class ItemStats
         "damageDealtBp", "damageTakenBp", "pAtkBp", "mAtkBp", "accuracyBp", "evasionBp", "armorBp",
         "magicResistBp", "critChanceBp", "critDamageBp", "statusPowerBp", "statusResistBp", "healPowerBp",
         "maxHpBp", "attackSpeedBp", "reflectBp", "shieldTakenBp", "statusDurationBp", "healTakenBp",
+        "buffDurationBp",
     };
 
     /// <summary>The modifiers that may carry a tag filter.</summary>
