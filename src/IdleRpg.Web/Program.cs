@@ -56,4 +56,14 @@ app.MapGet("/api/editor/roll", (string item, long seed, int? tier, Editor editor
         ? Results.Json(piece)
         : Results.BadRequest(new { error = "no such item or tier" }));
 
+app.MapGet("/api/items", (Editor editor) => editor.List.Report());
+
+app.MapPost("/api/items/wearable", async (HttpRequest request, string? position, Editor editor) =>
+{
+    using var reader = new StreamReader(request.Body);
+    return editor.Wearable(await reader.ReadToEndAsync(), position, out var problem) is { } ids
+        ? Results.Json(ids)
+        : Results.BadRequest(new { error = problem });
+});
+
 app.Run();

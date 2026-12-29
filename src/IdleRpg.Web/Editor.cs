@@ -26,6 +26,23 @@ public sealed class Editor
         _data = data;
         _advisor = new BuildAdvisor(data);
         _items = new ItemEditor(data);
+        List = new ItemList(data);
+    }
+
+    public ItemList List { get; }
+
+    public IReadOnlyList<string>? Wearable(string json, string? position, out string? problem)
+    {
+        try
+        {
+            problem = null;
+            return List.Wearable(BuildJson.Read(json), position);
+        }
+        catch (GameDataException e)
+        {
+            problem = e.Message;
+            return null;
+        }
     }
 
     public BuildReport? Check(string json, out string? problem)

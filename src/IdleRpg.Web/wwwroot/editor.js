@@ -441,7 +441,8 @@ function pieceCard(position) {
   pick.ariaLabel = `ไอเทมช่อง ${position.name}`;
   const card = el('article', { className: `piece${problem ? ' bad' : ''}${worn ? ' worn' : ''}` },
     el('header', {}, span('eyebrow', position.name), item && span('tag', item.rolled ? `${item.kind} · ${worn.tier} แถว` : item.kind)),
-    pick);
+    pick,
+    el('a', { href: `items.html?pick=${encodeURIComponent(position.key)}`, textContent: 'ค้นจากรายการไอเทม' }));
   if (!worn) return card;
   if (problem) card.append(el('p', { className: 'why', textContent: `${CODES[problem.code] ?? problem.code} (${problem.code})` }));
   if (item) {
@@ -880,6 +881,14 @@ async function init() {
   $('go').addEventListener('click', fight);
   window.addEventListener('resize', () => report && renderTree());
   await refresh();
+  // A piece chosen on the items page is rolled and worn here.
+  const picked = JSON.parse(sessionStorage.getItem('pick') ?? 'null');
+  if (picked) {
+    sessionStorage.removeItem('pick');
+    tab = ITEMS;
+    await roll(picked.key, picked.item);
+    renderTree();
+  }
 }
 
 init().catch((error) => { $('error').textContent = `โหลดหน้าไม่ได้: ${error.message}`; });

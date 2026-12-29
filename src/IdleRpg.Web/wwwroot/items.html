@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>รายการไอเทม</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&family=Noto+Sans+Thai:wght@400;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&display=block">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="items.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand"><b>HX</b> HEXBOUND</span>
+    <nav class="modes"><a href="editor.html"><span class="icon" aria-hidden="true">account_tree</span>จัด Build</a><a href="index.html"><span class="icon" aria-hidden="true">play_circle</span>ดู Replay</a><a href="items.html" aria-current="page"><span class="icon" aria-hidden="true">inventory_2</span>ไอเทม</a></nav>
+    <span class="spacer"></span>
+    <span id="error" role="alert"></span>
+  </header>
+  <main class="catalog">
+    <div class="search">
+      <input id="q" type="search" placeholder="ค้นหาชื่อ คำอธิบาย สกิล ชุด หรือผล" aria-label="ค้นหาไอเทม">
+      <label class="boxed"><span>เรียง</span><select id="sort">
+        <option value="name">ชื่อ</option><option value="slot">ช่อง</option><option value="stat">เงื่อนไข stat</option>
+      </select></label>
+      <label class="boxed" id="wearBox" hidden><input type="checkbox" id="wear">ตัวละครนี้ใส่ได้</label>
+      <button type="button" id="clear">ล้างตัวกรอง</button>
+    </div>
+    <p id="picking" class="hint"></p>
+    <details id="filterBox" open><summary>ตัวกรอง</summary><div id="filters"></div></details>
+    <p id="count" aria-live="polite"></p>
+    <div id="empty"></div>
+    <div id="list"></div>
+  </main>
+  <dialog id="detail" aria-labelledby="detailName">
+    <div id="detailBody"></div>
+    <form method="dialog"><button>ปิด</button></form>
+  </dialog>
+  <script type="module" src="items.js"></script>
+</body>
+</html>
