@@ -75,11 +75,17 @@ public sealed record UnitSpec(
     /// <summary>How much of a target's defence its basic attacks ignore.</summary>
     public int BasicPierceBp { get; init; }
 
+    /// <summary>The weapon in the other hand, which follows each basic attack.</summary>
+    public OffHandSpec? OffHand { get; init; }
+
     /// <summary>Set for a companion; the fight works its stats out from the owner's.</summary>
     public CompanionLink? Companion { get; init; }
 
     public IReadOnlyList<EquippedGauge> Gauges { get; init; } = Array.Empty<EquippedGauge>();
 }
+
+/// <summary>PAtkDelta is what its swing has of P.atk that the first hand's has not, before bonuses.</summary>
+public sealed record OffHandSpec(string WeaponId, int ScaleBp, int PAtkDelta);
 
 /// <summary>One thing that happened, under every event name it goes by.</summary>
 public sealed record Occurrence(
