@@ -12,6 +12,9 @@ namespace IdleRpg.Data;
 /// </summary>
 public static class TableConverter
 {
+    /// <summary>Folders of the data folder that the game never reads.</summary>
+    public static IReadOnlyList<string> Authoring { get; } = new[] { "drafts/", "history/" };
+
     // Documents that are one object of settings, kept whole.
     private static readonly string[] Settings =
     {
@@ -51,8 +54,22 @@ public static class TableConverter
         var tables = new ContentTables(ContentVersion.Of(source));
         var version = tables.ContentVersion;
         var balance = new Dictionary<(string Id, string Param), int?>();
-        var keys = source.Keys("").Where(k => k != StableIds.LockKey && !k.EndsWith(".md", StringComparison.Ordinal))
+        var all = source.Keys("").Where(k => k != StableIds.LockKey && !k.EndsWith(".md", StringComparison.Ordinal))
             .ToList();
+        // Drafts and the history of editing are beside the data, not part of it: they are carried whole.
+        var keys = all.Where(k => !Authoring.Any(folder => k.StartsWith(folder, StringComparison.Ordinal))).ToList();
+        foreach (var key in all.Except(keys))
+        {
+            try
+            {
+                using var kept = JsonDocument.Parse(source.Read(key).Text);
+                tables["documents"].Add(version, key, "object", ContentVersion.Canonical(kept.RootElement));
+            }
+            catch (JsonException e)
+            {
+                throw Error(key.Substring(key.LastIndexOf('/') + 1), e.Message);
+            }
+        }
 
         // The numbers first: a column may hold one that its definition only names.
         foreach (var key in keys.Where(IsBalance))

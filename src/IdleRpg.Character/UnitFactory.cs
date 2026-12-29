@@ -53,6 +53,8 @@ public sealed class UnitFactory
         {
             stats = stats with { AttackRange = weapon.AttackRange };
         }
+        stats = EquipmentRules.Attacks(worn, stats);
+        var (before, grows) = (stats, Growth(build, worn, weapon));
         if (build.Stats != StatAllocation.None || EquipmentRules.Converts(worn))
         {
             // The validator above has refused a build with stats when there are no rules for them.
@@ -73,14 +75,38 @@ public sealed class UnitFactory
             WeaponId = weapon?.Id,
             BasicPattern = weapon?.Pattern,
             BasicPierceBp = weapon?.ArmorPierceBp ?? 0,
-            OffHand = OffHand(build, worn),
-            Skills = Skills(build, worn),
+            OffHand = OffHand(build, worn, (stat, extra) => Grown(before, grows, stat, extra)),
+            Skills = Skills(build, worn, (stat, extra) => Grown(before, grows, stat, extra)),
             Gauges = Gauges(build),
         };
     }
 
+    // The share the points put in add to each attack; none when there are no rules for them.
+    private (int PAtk, int MAtk) Growth(CharacterBuild build, EquipmentEffects worn, WeaponDef? weapon) =>
+        _statRules is null
+            ? (0, 0)
+            : (StatRules.AtkBp(
+                    _statRules, build.Stats, ItemStats.PAtk,
+                    EquipmentRules.Attack(worn, ItemStats.PAtk, weapon?.PAtkStat ?? StatId.Str)),
+                StatRules.AtkBp(
+                    _statRules, build.Stats, ItemStats.MAtk,
+                    EquipmentRules.Attack(worn, ItemStats.MAtk, StatId.Int)));
+
+    // What "extra" more of an attack stat adds after the stats: the sum is multiplied and rounded once, so
+    // this is the difference between the two rounded totals. Other stats do not grow.
+    private static int Grown(UnitStats before, (int PAtk, int MAtk) growth, string stat, int extra)
+    {
+        if (stat != ItemStats.PAtk && stat != ItemStats.MAtk)
+        {
+            return extra;
+        }
+
+        var (value, bp) = stat == ItemStats.PAtk ? (before.PAtk, growth.PAtk) : (before.MAtk, growth.MAtk);
+        return (int)(Bp.Mul(Math.Max(0, value + extra), Bp.One + bp) - Bp.Mul(value, Bp.One + bp));
+    }
+
     // The hardest the learned passives let the other hand strike with what it holds; they do not add up.
-    private OffHandSpec? OffHand(CharacterBuild build, EquipmentEffects worn)
+    private OffHandSpec? OffHand(CharacterBuild build, EquipmentEffects worn, Func<string, int, int> grown)
     {
         if (worn.OffHandWeapon is not { } held)
         {
@@ -98,7 +124,7 @@ public sealed class UnitFactory
             }
         }
 
-        return scale == 0 ? null : new OffHandSpec(held, scale, EquipmentRules.OffHandPAtkDelta(worn));
+        return scale == 0 ? null : new OffHandSpec(held, scale, grown(ItemStats.PAtk, EquipmentRules.OffHandPAtkDelta(worn)));
     }
 
     /// <summary>The character and, when the build brings one, its companion.</summary>
@@ -152,7 +178,8 @@ public sealed class UnitFactory
             c.Col >= 0 && c.Col < _config.Board.Cols && c.Row >= 0 && c.Row < _config.Board.PlayerRows);
     }
 
-    private IReadOnlyList<EquippedSkill> Skills(CharacterBuild build, EquipmentEffects worn)
+    private IReadOnlyList<EquippedSkill> Skills(
+        CharacterBuild build, EquipmentEffects worn, Func<string, int, int> grown)
     {
         var tags = _config.Tags;
         var granted = EquipmentRules.Granted(worn);
@@ -201,7 +228,7 @@ public sealed class UnitFactory
             });
         }
 
-        equipped.AddRange(EquipmentRules.Passives(tags, worn, WeaponRules.Held(_weapons, build)));
+        equipped.AddRange(EquipmentRules.Passives(tags, worn, WeaponRules.Held(_weapons, build), grown));
 
         return equipped;
     }

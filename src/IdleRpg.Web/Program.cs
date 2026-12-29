@@ -13,30 +13,23 @@ if (gm && contentPath is null)
 }
 
 var builder = WebApplication.CreateBuilder(
-    args.Where((a, i) => a != "--gm" && (at < 0 || (i != at && i != at + 1))).ToArray());
+    args.Where((a, i) => a != "--gm" && (at < 0 || (i != at && i != at + 1))
+        && a != "--as" && (i == 0 || args[i - 1] != "--as")).ToArray());
 
 // A test tool: only this machine may reach it.
 var port = builder.Configuration.GetValue("port", 5228);
 builder.WebHost.ConfigureKestrel(options => options.ListenLocalhost(port));
 
-var dataPath = Path.Combine(AppContext.BaseDirectory, "data");
-var content = new FileContentSource(dataPath);
-var data = GameData.Load(content);
-var battles = new BattleService(
-    data,
-    BuildFile.Load(content, "definitions/character/builds/test-builds.json")
-        .Concat(BuildFile.Load(content, "definitions/character/builds/companion-builds.json"))
-        .ToList())
-{
-    ContentVersion = ContentVersion.Of(content),
-};
-var store = ContentStore.At(contentPath ?? Path.Combine(dataPath, "content", "stages"), data);
-var master = new GmService(data, battles, store);
-var demo = new SkillDemo(data, battles);
-var itemDemo = new ItemDemo(data, battles);
-builder.Services.AddSingleton(battles);
-
-builder.Services.AddSingleton(services => services.GetRequiredService<BattleService>().Editor);
+// Pointed at a data folder's own stages, the whole game is read from that folder, so that what is published
+// there is seen. Otherwise it is read from the copy beside the program, and items cannot be changed.
+var copy = Path.Combine(AppContext.BaseDirectory, "data");
+var stages = Path.TrimEndingDirectorySeparator(Path.GetFullPath(contentPath ?? Path.Combine(copy, "content", "stages")));
+var folder = Path.GetDirectoryName(Path.GetDirectoryName(stages))!;
+var own = contentPath != null && stages == Path.Combine(folder, "content", "stages")
+    && new FileContentSource(folder).Has("definitions/items/items.json");
+var live = new LiveGame(own ? folder : copy, stages);
+builder.Services.AddTransient(_ => live.Now.Battles);
+builder.Services.AddTransient(_ => live.Now.Battles.Editor);
 
 var app = builder.Build();
 // Fights are watched on the replay page. What is left at /play/ itself is the page for looking at effects.
@@ -105,25 +98,35 @@ app.MapPost("/api/editor/check", async (HttpRequest request, Editor editor) =>
 });
 
 // A fight made up so that one skill goes off, for the page that looks at effects.
-app.MapGet("/api/skill-demo", () => demo.Skills.Select(s => new
+app.MapGet("/api/skill-demo", () => live.Now.Demo.Skills.Select(s => new
 {
     id = s.Id, name = s.Name, classes = s.Classes.Select(c => c.Class.ToString()),
 }));
 
 app.MapGet("/api/skill-demo/{id}", (string id, string? weapon) =>
-    demo.Run(id, weapon ?? "melee", out var problem) is { } shown
+    live.Now.Demo.Run(id, weapon ?? "melee", out var problem) is { } shown
         ? Results.Ok(shown)
         : Results.BadRequest(new { error = problem }));
 
 // The same for an item: one that does its work in it.
-app.MapGet("/api/item-demo", () => itemDemo.Items);
+app.MapGet("/api/item-demo", () => live.Now.ItemDemo.Items);
 
 app.MapGet("/api/item-demo/{id}", (string id) =>
-    itemDemo.Run(id, out var problem) is { } shown
+    live.Now.ItemDemo.Run(id, out var problem) is { } shown
         ? Results.Ok(shown)
         : Results.BadRequest(new { error = problem }));
 
 app.MapGet("/api/items", (BattleService battles) => battles.Items.All());
+
+// Every value each line of an item can have, so that the page asks for values and not rolls.
+app.MapGet("/api/items/values", (string item) =>
+    live.Now.Choices.Of(item) is { } report ? Results.Ok(report) : Results.BadRequest(new { error = "no such item" }));
+
+// What an item would change, for the formula panel. It only reads.
+app.MapPost("/api/items/preview", (ItemPreviewRequest request) =>
+    live.Now.Preview.Run(request, out var problem) is { } report
+        ? Results.Json(report, Editor.Options)
+        : Results.BadRequest(new { error = problem }));
 
 app.MapPost("/api/items/wearable", async (HttpRequest request, BattleService battles) =>
 {
@@ -141,11 +144,11 @@ app.MapGet("/api/editor/roll", (string item, long seed, int? tier, Editor editor
 
 app.MapGet("/api/gm/content", () =>
 {
-    var all = store.Read();
+    var all = live.Now.Store.Read();
     return Results.Ok(new
     {
         gm,
-        enemies = master.Enemies(),
+        enemies = live.Now.Master.Enemies(),
         encounters = all.Content.Encounters.Select(e => new
         {
             revision = all.Revisions[$"encounters/{e.Id}.json"], data = Json(StageContentFiles.Write(e)),
@@ -162,15 +165,15 @@ app.MapGet("/api/gm/content", () =>
 });
 
 // These two only read, so they need no permission.
-app.MapPost("/api/gm/preview", (PreviewRequest request) => Results.Json(master.Preview(request), GmJson.Options));
+app.MapPost("/api/gm/preview", (PreviewRequest request) => Results.Json(live.Now.Master.Preview(request), GmJson.Options));
 
 app.MapPost("/api/gm/arrange", (ArrangeRequest request) =>
-    master.Arrange(request.Draft, request.Encounter, request.Wave) is { } cells
+    live.Now.Master.Arrange(request.Draft, request.Encounter, request.Wave) is { } cells
         ? Results.Ok(new { cells })
         : Results.BadRequest(new { error = "จัดตำแหน่งให้กลุ่มนี้ไม่ได้" }));
 
 app.MapPost("/api/gm/play", (PlayRequest request) =>
-    master.Play(request, out var problem) is { } played
+    live.Now.Master.Play(request, out var problem) is { } played
         ? Results.Ok(played)
         : Results.BadRequest(new { error = problem }));
 
@@ -195,15 +198,20 @@ IResult Change(HttpRequest request, Func<SaveResult> change)
 }
 
 app.MapPut("/api/gm/encounters/{id}", (string id, SaveRequest body, HttpRequest request) =>
-    Change(request, () => store.SaveEncounter(id, body.Data.GetRawText(), body.Revision)));
+    Change(request, () => live.Now.Store.SaveEncounter(id, body.Data.GetRawText(), body.Revision)));
 app.MapDelete("/api/gm/encounters/{id}", (string id, string revision, HttpRequest request) =>
-    Change(request, () => store.DeleteEncounter(id, revision)));
+    Change(request, () => live.Now.Store.DeleteEncounter(id, revision)));
 app.MapPut("/api/gm/route", (SaveRequest body, HttpRequest request) =>
-    Change(request, () => store.SaveRoute(body.Data.GetRawText(), body.Revision)));
+    Change(request, () => live.Now.Store.SaveRoute(body.Data.GetRawText(), body.Revision)));
 app.MapPut("/api/gm/campaigns/{id}", (string id, SaveRequest body, HttpRequest request) =>
-    Change(request, () => store.SaveCampaign(id, body.Data.GetRawText(), body.Revision)));
+    Change(request, () => live.Now.Store.SaveCampaign(id, body.Data.GetRawText(), body.Revision)));
 app.MapDelete("/api/gm/campaigns/{id}", (string id, string revision, HttpRequest request) =>
-    Change(request, () => store.DeleteCampaign(id, revision)));
+    Change(request, () => live.Now.Store.DeleteCampaign(id, revision)));
+
+// The name history records for a change. It is set where the program is started, never taken from a request.
+var asAt = Array.IndexOf(args, "--as");
+var actor = asAt >= 0 && asAt + 1 < args.Length ? args[asAt + 1] : "gm";
+app.MapItemWorkshop(live, gm, own, actor, port);
 
 app.Run();
 return 0;

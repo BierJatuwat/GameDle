@@ -361,12 +361,65 @@ CREATE TABLE progress (
 
 แยกฐาน dev / staging / production คนละฐาน คนละรหัส
 
+## ใครเป็นเจ้าของข้อมูลชนิดไหน (งาน 40)
+
+ข้อมูลหนึ่งชนิดมีเจ้าของเดียว เมื่อมีฐานข้อมูลแล้ว:
+
+| ข้อมูล | ของจริงอยู่ที่ | แก้ทาง |
+|---|---|---|
+| สกิล คลาส กติกา tag ช่องใส่ ชนิดไอเทม อาวุธ ตัวเลขของสิ่งเหล่านี้ | Git | PR |
+| ไอเทม (รวมเซต) ด่าน กลุ่มมอน แคมเปญ | ฐานข้อมูล | หน้า GM |
+| ผู้เล่นและของที่ถือ | ฐานข้อมูล | ตัวเกม |
+
+- **deploy** สร้าง `content_version` ใหม่ = ส่วนของ Git จาก commit ใหม่ + ส่วนของฐานข้อมูลจากเวอร์ชันที่ใช้อยู่ แล้วตรวจรวมกันด้วยตัวโหลดของเกม ถ้าไอเทมอ้างสกิลที่หายไป deploy ล้มและบอกชื่อ ไม่สลับเวอร์ชัน
+- **ใช้จริง** จากหน้า GM สร้างเวอร์ชันใหม่ใน transaction เดียวแล้วสลับ `active_content`
+- deploy กับการกดใช้จริงต้องไม่ทับกัน: ทั้งคู่ล็อกแถว `active_content` (`SELECT ... FOR UPDATE`) ก่อนอ่านเวอร์ชันฐาน
+- เกมหลาย server ต้องรู้เมื่อเวอร์ชันเปลี่ยน (`LISTEN/NOTIFY` หรือถามเป็นระยะ) ไฟต์หนึ่งใช้ข้อมูลเวอร์ชันเดียวตั้งแต่ต้นจนจบ
+- ของใหม่สร้างและลองใน staging ก่อน แล้ว**เลื่อนขึ้น** production ทีละชิ้น การสร้างใน production ตรงๆ ทำได้เฉพาะคนที่ได้รับสิทธิ์
+- ส่งออกไอเทมจากฐานข้อมูลเป็นไฟล์แบบใน Git ได้เสมอ (`TableContentSource` อ่านเอกสารกลับมาครบ) เพื่อ test และสำรอง
+
+หน้าสร้างไอเทมเขียนผ่าน `IItemStore` เท่านั้น ตอนนี้ตัวจริงคือ `TextItemStore` (ไฟล์) วันต่อฐานจริงเขียนตัวใหม่ของ interface นี้ หน้าเว็บ API และตัวตรวจไม่ต้องแก้ และต้องผ่าน test ชุดเดียวกับไฟล์ (`ItemWorkshopTests`)
+
+### ตารางของหน้าสร้างไอเทม (ร่าง)
+
+```sql
+CREATE TABLE item_drafts (
+    item_id text PRIMARY KEY,
+    body jsonb NOT NULL,            -- นิยามกับตัวเลข
+    revision integer NOT NULL DEFAULT 1,
+    saved_by text NOT NULL,
+    saved_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE item_history (
+    entry_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    item_id text NOT NULL,
+    action text NOT NULL,           -- publish, edit, retire, revert
+    note text NOT NULL DEFAULT '',
+    before jsonb,
+    after jsonb,
+    done_by text NOT NULL,
+    done_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE team_members (
+    email text PRIMARY KEY,
+    display_name text NOT NULL,
+    can_draft boolean NOT NULL DEFAULT true,
+    can_publish boolean NOT NULL DEFAULT false
+);
+```
+
+### ก่อนเปิดหน้า GM ออกอินเทอร์เน็ตจริง
+
+ต้องมีครบ: ทีม login, server ตรวจสิทธิ์ทุกคำขอ, บัญชีทีมแยกจากบัญชีผู้เล่น, จำกัดความถี่คำขอ, backup ที่ลองกู้คืนแล้ว ระหว่างพัฒนาทีมเข้าหน้า GM ผ่าน Cloudflare Access
+
 ## ข้อตกลง
 
-- ข้อมูลเกมแก้ผ่าน PR เท่านั้น ห้ามแก้ในฐานกลางตรงๆ สิทธิ์เขียนตารางข้อมูลเกมให้ CI คนเดียว ตัวเกมได้สิทธิ์อ่าน
+- ข้อมูลที่ Git เป็นเจ้าของแก้ผ่าน PR เท่านั้น ห้ามแก้ในฐานกลางตรงๆ
 - ข้อมูลผู้เล่นมีฐานข้อมูลเป็นของจริง ห้ามเข้า Git
 - **รหัสเชื่อมต่อห้ามอยู่ใน repo** เก็บใน secret ของ CI และ environment variable ของเครื่องที่รัน
-- หน้า GM เขียนลงไฟล์ใน working copy แล้วเข้าทาง PR เหมือนข้อมูลอื่น
+- ก่อนมีฐานข้อมูล หน้า GM เขียนลงไฟล์ใน working copy แล้วเข้าทาง PR เหมือนข้อมูลอื่น
 
 ## สิ่งที่ต้องทำในวันต่อฐานจริง (ตามลำดับ)
 

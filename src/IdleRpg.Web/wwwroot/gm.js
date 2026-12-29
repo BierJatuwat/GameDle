@@ -2,6 +2,7 @@
 // judgement: issues, strengths, what a route holds at a stage, auto placement and test fights.
 
 import { ENEMIES } from './enemies.js';
+import { itemMaker } from './maker.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -904,6 +905,15 @@ function playView() {
 function render() {
   const focus = document.activeElement?.dataset?.k;
   for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.tab === tab);
+  // The items tab keeps itself: the stage tools around the others are not about items.
+  const items = tab === 'items';
+  document.querySelector('main.gm').hidden = items;
+  $('maker').hidden = !items;
+  for (const id of ['undo', 'redo', 'save']) $(id).hidden = items;
+  if (items) {
+    itemMaker($('maker'));
+    return;
+  }
   const view = { encounters: encountersView, route: routeView, campaigns: campaignsView, play: playView }[tab];
   $('view').replaceChildren(view());
   if (focus) $('view').querySelector(`[data-k="${CSS.escape(focus)}"]`)?.focus();

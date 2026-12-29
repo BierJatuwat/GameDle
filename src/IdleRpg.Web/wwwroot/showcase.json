@@ -2148,7 +2148,7 @@
     "mode": "encounter",
     "id": "demo",
     "level": 3,
-    "seed": 6,
+    "seed": 23,
     "replay": 0
    },
    "acts": [

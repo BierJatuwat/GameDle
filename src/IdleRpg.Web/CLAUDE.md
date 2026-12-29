@@ -33,6 +33,12 @@ dotnet test tests/IdleRpg.Ui.Tests -c Release
 - `enemies.js` และ `names.js` ใช้ร่วมกับกระดาน 3D แก้แล้วต้อง build ใน `client/`
 - `?stats=1` แสดงความเร็วการวาด และเปิด `window.hexbound` ให้ `client/tools/check-in-chrome.mjs`
 
+## แผงสูตรและหน้าสร้างไอเทม (งาน 40)
+- `formula.js` แผงสูตร ใช้ทั้งหน้าจัด build และแท็บไอเทม ตัวเลขทุกตัวมาจาก `/api/items/preview` ห้ามมีสูตรดาเมจหรือเกราะใน JavaScript
+- `maker.js` แท็บไอเทมในหน้า GM, `ItemWorkshop` กติกาของหน้า, `ItemStore` เป็นที่เดียวที่รู้ชื่อไฟล์ `items.json`/`items.csv`
+- `LiveGame` อ่านข้อมูลใหม่หลังใช้จริง route ใหม่ต้องใช้ `live.Now` ไม่เก็บของจาก `GameData` ไว้ข้ามคำขอ
+- เปิดแก้: `--gm --content <data/content/stages ของ repo> [--as ชื่อ]`
+
 ## สีของทุกหน้า (งาน 38)
 - เขียนค่าสีได้เฉพาะตัวแปรบนสุดของ `style.css` และสีศัตรูใน `enemies.js` (มี test ใน `client/`) กระดาน 2D อ่านจากตัวแปรชุดเดียวกันผ่าน `paint('ชื่อ')`
 - ตัวอักษรต้องตัดกับพื้นอย่างน้อย 4.5 ต่อ 1 ตรวจด้วย `client/tools/check-mood.mjs`

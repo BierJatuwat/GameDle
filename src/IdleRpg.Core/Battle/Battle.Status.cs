@@ -399,6 +399,12 @@ internal sealed partial class Battle
     {
         var defense = Defense(target, effect.AtkType);
         var source = effect.Source;
+        if (_probe is not null)
+        {
+            NotePeriodic(effect, target, amount, defense, sourceId ?? effect.SourceId);
+            return;
+        }
+
         var crit = effect.CanCrit && _rng.Roll(source.Stats.CritChanceBp + source.Sum(Stat.CritChance));
         var damage = DamageFormula.Damage(
             _config, amount, Bp.One, effect.DamageDealtBp + source.Filtered(Stat.DamageDealt, effect.Tags),

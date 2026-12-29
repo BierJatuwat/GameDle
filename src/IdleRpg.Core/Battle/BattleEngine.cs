@@ -505,6 +505,7 @@ internal sealed partial class Battle
 
         // Guiding Bolt helps this many direct attacks, hit or miss.
         var guided = direct && target.GuidedHits > 0;
+        _probeHitBp = Bp.One;
         var radiantBp = guided && skill?.Tags.Contains("radiant") == true ? target.GuidedRadiantBp : 0;
         if (!neverMiss && !target.Statuses.Any(s => StatusRules.AlwaysHit(s.Status) || s.Status == StatusId.Exposed))
         {
@@ -522,7 +523,11 @@ internal sealed partial class Battle
                 guided = false;
             }
 
-            if (!_rng.Roll(hitBp))
+            if (_probe is not null)
+            {
+                _probeHitBp = hitBp;
+            }
+            else if (!_rng.Roll(hitBp))
             {
                 _events.Add(new MissEvent(_now, unit.Id, target.Id, sourceId));
                 // An enemy next to you that misses with its own attack, while you can act.
@@ -541,9 +546,10 @@ internal sealed partial class Battle
         // Attacks and skills crit a held target from any range; areas and triggers only from beside it.
         var held = target.HasStatus(StatusId.Hold) && (direct || unit.Cell.DistanceTo(target.Cell) == 1);
         var bonusCrit = skill != null && _action?.Unit == unit ? _action.CritBonusBp : 0;
-        var crit = held || sure || _rng.Roll(unit.Stats.CritChanceBp + unit.Sum(Stat.CritChance) + bonusCrit + target.Sum(Stat.CritTaken));
+        var critBp = unit.Stats.CritChanceBp + unit.Sum(Stat.CritChance) + bonusCrit + target.Sum(Stat.CritTaken);
+        var crit = held || sure || (_probe is null && _rng.Roll(critBp));
         var lowest = Math.Min(_config.VarianceMinBp + unit.Stats.VarianceMinBonusBp, _config.VarianceMaxBp);
-        var variance = _rng.NextInt(lowest, _config.VarianceMaxBp);
+        var variance = _probe is null ? _rng.NextInt(lowest, _config.VarianceMaxBp) : _config.VarianceMaxBp;
         var type = DamageFormula.SelectAtk(atkType, unit.Atk(AtkType.P), unit.Atk(AtkType.M)).Type;
         // A bow is awkward with an enemy beside its holder.
         if (direct && type == AtkType.P && unit.Spec.CrowdedPenaltyBp > 0
@@ -582,10 +588,21 @@ internal sealed partial class Battle
         var tags = StrikeTags(unit, skill, sourceId, type, element);
         damageDealtBp += unit.Filtered(Stat.DamageDealt, tags);
         takenBp += target.Filtered(Stat.DamageTaken, tags);
+        var atk = unit.Atk(type, type == AtkType.P ? atkDelta : 0) + CrossAtkBonus(unit, skill, type);
+        var dealtBp = DamageDealtBp(unit, skill) + damageDealtBp + sneakBp;
+        var critDamageBp = unit.Stats.CritDamageBp + unit.Sum(Stat.CritDamage);
+        var defense = (int)Bp.Mul(Defense(target, type), Bp.One - pierce);
+        if (_probe is not null)
+        {
+            Note(
+                unit, target, skill, sourceId, tags, type, element,
+                neverMiss ? Bp.One : _probeHitBp, held || sure ? Bp.One : critBp, lowest,
+                v => DamageFormula.Explain(_config, atk, skillBp, dealtBp, takenBp, v.Crit, critDamageBp, v.Variance, defense));
+            return true;
+        }
+
         var amount = DamageFormula.Damage(
-            _config, unit.Atk(type, type == AtkType.P ? atkDelta : 0) + CrossAtkBonus(unit, skill, type), skillBp, DamageDealtBp(unit, skill) + damageDealtBp + sneakBp,
-            takenBp, crit,
-            unit.Stats.CritDamageBp + unit.Sum(Stat.CritDamage), variance, (int)Bp.Mul(Defense(target, type), Bp.One - pierce));
+            _config, atk, skillBp, dealtBp, takenBp, crit, critDamageBp, variance, defense);
 
         // Hits of one number count once, unless an awake counts each target.
         CountPAtkHit(unit, type, skill?.Trait(SkillTrait.GaugePerTarget) is null ? hit : target.Id * 1000 + hit);

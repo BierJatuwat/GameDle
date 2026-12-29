@@ -41,6 +41,12 @@ internal sealed partial class Battle
         _observer?.Invoke(new Occurrence(
             _now, doer?.Id, receiver?.Id,
             events.SelectMany(e => _config.Events.Including(e)).Distinct().ToList(), tags));
+        // Trying a blow out sets nothing off.
+        if (_probe is not null)
+        {
+            return;
+        }
+
         if (doer != null && doer == receiver)
         {
             Hear(doer, doer, null, events, tags);

@@ -30,6 +30,10 @@ public static class StatRules
 
     public static int Spent(StatConfig rules, StatAllocation stats) => All.Sum(s => Cost(rules, stats.Of(s)));
 
+    /// <summary>What the points put in add to the attack of one kind, as a share of it.</summary>
+    public static int AtkBp(StatConfig rules, StatAllocation stats, string attack, StatId from) =>
+        stats.Of(from) * (attack == ItemStats.PAtk ? rules.Str.PAtkBp : rules.Int.MAtkBp);
+
     /// <summary>
     /// The class stats with the allocation on top. Percentages multiply the class value; the rest adds.
     /// Every stat's share is summed before the one rounding down.
@@ -50,8 +54,8 @@ public static class StatRules
         {
             MaxHp = Raised(unit.MaxHp, str * rules.Str.HpBp + vit * rules.Vit.HpBp),
             // A weapon may take its P.atk from another stat, at the rate STR gives.
-            PAtk = Raised(unit.PAtk, stats.Of(pAtkStat) * rules.Str.PAtkBp),
-            MAtk = Raised(unit.MAtk, stats.Of(mAtkStat) * rules.Int.MAtkBp),
+            PAtk = Raised(unit.PAtk, AtkBp(rules, stats, ItemStats.PAtk, pAtkStat)),
+            MAtk = Raised(unit.MAtk, AtkBp(rules, stats, ItemStats.MAtk, mAtkStat)),
             AttackIntervalMs = (int)((long)unit.AttackIntervalMs * Bp.One / (Bp.One + agi * rules.Agi.AttackSpeedBp)),
             EvasionBp = unit.EvasionBp + agi * rules.Agi.EvasionBp,
             CooldownSpeedBp = unit.CooldownSpeedBp + agi * rules.Agi.CooldownSpeedBp,
