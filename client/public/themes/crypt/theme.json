@@ -90,10 +90,10 @@
     "depth": 1.1
   },
   "sides": {
-    "own": "#5f86c9",
+    "own": "#5479ae",
     "companion": "#5f9a63",
-    "player": "#4f97a3",
-    "enemy": "#a83a28"
+    "player": "#47858f",
+    "enemy": "#9e3a29"
   },
   "bars": {
     "back": "#0d0a08",

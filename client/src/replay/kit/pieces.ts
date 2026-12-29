@@ -459,6 +459,23 @@ export const PIECES: Record<string, Piece> = {
   cloud(draw, f) {
     const born = clamp(f.ms / 700);
     const fade = born * (1 - part(f.ms, f.dur - 500, f.dur));
+    if (f.nature && !MURKY.has(f.nature)) {
+      // Not fumes but the thing itself lying there: low fire, or motes of light over ground that glows faintly.
+      const dark = blend(f.color, f.tints.soot, 0.75);
+      draw.stain(f.at.x, f.at.z, 1.05 * born * f.size, burns(f) ? f.tints.char : dark, 0.65 * fade);
+      for (let i = 0; i < 5 * f.count; i++) {
+        const phase = (f.ms / (burns(f) ? 520 : 1700) + noise(f.seed + i * 5)) % 1;
+        const x = f.at.x + (noise(f.seed + i * 3) - 0.5) * 1.35;
+        const z = f.at.z + (noise(f.seed + i * 7) - 0.5) * 1.1;
+        if (burns(f)) lick(draw, f, x, 0.25 + phase * 0.35, z, 0.55 * f.size, phase, 0.85 * fade, 0, 0.6);
+        else {
+          draw.sprite('smoke', x, 0.2 + phase * 0.3, z, (0.9 + 0.3 * phase) * f.size, dark, 0.4 * fade * swell(phase), phase, false);
+          draw.sprite('glow', x, 0.12 + phase * 0.9, z, 0.13 * f.size, f.color, 0.9 * fade * swell(phase));
+        }
+      }
+      draw.shine(f.at.x, 0.6, f.at.z, f.color, 0.45 * fade);
+      return;
+    }
     const soot = blend(f.color, f.tints.soot, 0.72);
     const murk = blend(f.color, f.tints.soot, 0.45);
     const pale = blend(f.color, f.tints.smoke, 0.4);
