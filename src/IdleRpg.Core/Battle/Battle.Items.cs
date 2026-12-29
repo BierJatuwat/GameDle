@@ -41,7 +41,8 @@ internal sealed partial class Battle
 
     // ---- Skills cast by items ----
 
-    private void CastFromItem(BattleUnit holder, BattleUnit other, CastSkillEffect cast, string itemSource)
+    /// <summary>False when there was nobody to cast it at.</summary>
+    private bool CastFromItem(BattleUnit holder, BattleUnit other, CastSkillEffect cast, string itemSource)
     {
         // Named for the item and the skill, so the log says where it came from.
         var def = cast.Skill with { Id = itemSource + "/" + cast.Skill.Id };
@@ -89,9 +90,11 @@ internal sealed partial class Battle
 
         _action = action;
         _casting = casting;
+        return aim is not null;
     }
 
-    // An attack starts from whom it was set off against, carrying on away from the holder; help starts
+    // An attack starts from whom it was set off against, carrying on away from the holder, even from the
+    // cell of one just killed; set off by no enemy, it takes the nearest one the skill reaches. Help starts
     // from the holder.
     private CastAim? ItemAim(BattleUnit holder, BattleUnit other, EquippedSkill skill)
     {
@@ -102,9 +105,12 @@ internal sealed partial class Battle
             return Aim(holder, skill, checkConditions: false);
         }
 
+        // A skill around the caster has no range of its own, yet reaches the cells beside it.
+        var reach = Math.Max(1, targeting.Range);
         var target = other.Side != holder.Side ? other
-            : holder.Target is { Alive: true } current && current.Side != holder.Side ? current
-            : Enemies(holder).OrderBy(e => e.Cell.DistanceTo(holder.Cell)).ThenBy(e => e.Id).FirstOrDefault();
+            : Enemies(holder)
+                .Where(e => !Excluded(e) && !e.HasStatus(StatusId.Stealth) && e.Cell.DistanceTo(holder.Cell) <= reach)
+                .OrderBy(e => e.Cell.DistanceTo(holder.Cell)).ThenBy(e => e.Id).FirstOrDefault();
         if (target is null)
         {
             return null;

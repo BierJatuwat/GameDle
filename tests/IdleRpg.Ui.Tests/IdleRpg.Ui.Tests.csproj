@@ -15,6 +15,7 @@
     <Compile Include="..\Shared\TagIds.cs" Link="TagIds.cs" />
     <Compile Include="..\Shared\BattleSetup.cs" Link="BattleSetup.cs" />
     <Compile Include="..\Shared\TierSetup.cs" Link="TierSetup.cs" />
+    <Compile Include="..\Shared\ItemFixtures.cs" Link="ItemFixtures.cs" />
   </ItemGroup>
 
 </Project>

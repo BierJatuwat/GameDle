@@ -168,6 +168,9 @@ internal static class Stat
     public const string ShieldTaken = "shieldTakenBp";
     public const string StatusDuration = "statusDurationBp";
 
+    /// <summary>The holder's timed modifiers on its own side last longer.</summary>
+    public const string BuffDuration = "buffDurationBp";
+
     /// <summary>A flat amount that counts only at some moments: "flat." and the stat.</summary>
     public const string Flat = "flat.";
 
@@ -187,5 +190,5 @@ internal static class Stat
             or HealTaken or SneakBonus or FirstHitTaken or AreaTaken or HitFloor or SureStrike or Clone
             or MetamagicAll or DeathWard or OverhealCap
             or InspireBonus or CrossAtk or Encore or AllSongs or Echo or CritTaken
-            or ShieldTaken or StatusDuration or Flat;
+            or ShieldTaken or StatusDuration or BuffDuration or Flat;
 }

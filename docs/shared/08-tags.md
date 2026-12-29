@@ -114,3 +114,10 @@
 - การ์ดสกิลในหน้าจัด build แสดง tag ของท่าพื้นฐาน ส่วนท่าตามอาวุธและ awake ดูจาก replay
 - ใน replay กดบรรทัดดาเมจเพื่อดู tag ของครั้งนั้น
 - `BattleInput.Observer` ได้รับทุกเหตุการณ์ที่ trigger ฟังได้ ใช้ใน test
+
+## อาวุธ (งาน 32)
+หมวด `weapon` มีชนิดอาวุธ: `dagger`, `sword`, `greatsword`, `spear`, `hammer`, `scepter` (นับใน `melee`), `bow` (ใน `ranged`), `wand`, `staff` (ใน `magic`)
+การตีปกติของดาบใหญ่และหอกเป็น `spread:multi` เสมอ
+
+## อะไรนับเป็นตีปกติ
+`source:basic` คือการตีปกติ รวมเป้ารองและมือรอง สกิลที่ใช้เองและสกิลที่ไอเทมออกให้ไม่นับ (ดู `docs/items/09-items.md`)
