@@ -34,6 +34,7 @@ var store = ContentStore.At(contentPath ?? Path.Combine(dataPath, "content", "st
 var master = new GmService(data, battles, store);
 var demo = new SkillDemo(data, battles);
 var itemDemo = new ItemDemo(data, battles);
+var preview = new ItemPreview(data, content);
 builder.Services.AddSingleton(battles);
 
 builder.Services.AddSingleton(services => services.GetRequiredService<BattleService>().Editor);
@@ -124,6 +125,12 @@ app.MapGet("/api/item-demo/{id}", (string id) =>
         : Results.BadRequest(new { error = problem }));
 
 app.MapGet("/api/items", (BattleService battles) => battles.Items.All());
+
+// What an item would change, for the formula panel. It only reads.
+app.MapPost("/api/items/preview", (ItemPreviewRequest request) =>
+    preview.Run(request, out var problem) is { } report
+        ? Results.Json(report, Editor.Options)
+        : Results.BadRequest(new { error = problem }));
 
 app.MapPost("/api/items/wearable", async (HttpRequest request, BattleService battles) =>
 {
