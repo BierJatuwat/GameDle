@@ -82,7 +82,8 @@ const at = async (page, t) => {
   await page.waitForTimeout(300);
 };
 
-const full = (await (await fetch(`${server}/play/fights.json`)).json()).fights.find((f) => f.id === 'full').request;
+const showcase = (await (await fetch(`${server}/showcase.json`)).json()).fights;
+const full = showcase.find((f) => f.id === 'fx-full').play;
 const waves = structuredClone(full);
 waves.draft.encounters[0].waves.push({ enterWhenLeft: 3, enemies: [{ enemy: 'grunt', count: 4, levelOffset: 0, hpScaleBp: 10000, atkScaleBp: 5000, variant: 'normal' }] });
 const manyWaves = (await post('/api/gm/play', waves)).replay;
@@ -381,6 +382,37 @@ async function leftovers() {
   await viewer.context.close();
 }
 
+// --- the fights for looking at effects: what is above the board is what is fought, and the skills go off
+async function effects() {
+  const { page, context } = await visit('/index.html?stats=1');
+  const shown = new Set();
+  for (const sample of showcase) {
+    await go(page, { build: sample.id });
+    const had = await page.evaluate(() => ({
+      stage: Number(document.getElementById('stage').value), preset: document.getElementById('preset').value,
+      seed: Number(document.getElementById('seed').value), locked: document.getElementById('preset').disabled,
+      label: document.getElementById('preset').selectedOptions[0].text,
+      where: document.getElementById('where').textContent,
+      deep: document.getElementById('board3d').offsetWidth > 0,
+      cast: [...new Set(window.hexbound.events().filter((e) => ['cast', 'mobility'].includes(e.type)).map((e) => e.skillId))],
+      first: window.hexbound.events().find((e) => e.type === 'cast')?.t ?? 0,
+    }));
+    const { stage, preset, seed } = sample.play ? { stage: sample.play.level, preset: '__own', seed: sample.play.seed } : sample;
+    check(had.deep && had.stage === stage && had.preset === preset && had.seed === seed && had.locked === !!sample.play
+      && had.where === `STAGE ${stage} // SEED ${seed}` && sample.skills.every((s) => had.cast.includes(s)), `${sample.name}: ${sample.skills.join(', ')} (${had.label})`);
+    sample.skills.forEach((s) => shown.add(s));
+    if (!sample.play) {
+      await at(page, had.first + 120);
+      await shot(page, sample.id);
+    }
+  }
+  const scripted = await page.evaluate(() => [...window.hexbound.view.board.scripted]);
+  check(scripted.every((s) => shown.has(s)), `all ${scripted.length} skills with an effect of their own are there`);
+  await go(page, { build: 'fighter-aoe', preset: 'pack' });
+  check(await page.evaluate(() => !document.getElementById('preset').disabled && !document.querySelector('[value="__own"]')), 'a build of one\'s own choosing frees the boxes again');
+  await context.close();
+}
+
 // --- pictures, and what it costs to draw
 async function pictures() {
   const { page, context } = await visit('/index.html?stats=1', { width: 1920, height: 1080 });
@@ -422,7 +454,7 @@ const only = process.argv[4]?.split(',');
 const part = async (...parts) => Promise.all(parts.filter((f) => !only || only.includes(f.name)).map((f) => f().catch((error) => check(false, `${f.name}: ${error.message.split('\n')[0]}`))));
 await part(pictures);
 await part(direct, flat, same);
-await part(missing, others);
+await part(missing, others, effects);
 await part(leftovers, forgetful, impatient);
 
 check(errors.length === 0, `no errors on the console${errors.length ? `: ${errors.slice(0, 5).join(' | ')}` : ''}`);

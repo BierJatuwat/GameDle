@@ -617,6 +617,49 @@ async function json(url, options) {
   return body;
 }
 
+// --- fights for looking at effects (showcase.json)
+
+let samples = new Map(); // by the value of their option
+const OWN = '__own';
+
+/** What a sample with enemies of its own is up against, in words. */
+const lineup = ({ draft }) => draft.encounters[0].waves
+  .map((w) => w.enemies.map((e) => `${ENEMIES[e.enemy]?.label ?? e.enemy} ${e.count}`).join(', ')).join(' แล้ว ');
+const headcount = ({ draft }) => draft.encounters[0].waves.flatMap((w) => w.enemies).reduce((sum, e) => sum + e.count, 0);
+
+// The boxes above the board always say what will be fought: a sample puts its own stage and enemies there.
+function chooseBuild() {
+  const sample = samples.get($('build').value);
+  const own = sample?.play;
+  const added = $('preset').querySelector(`[value="${OWN}"]`);
+  if (own) {
+    const option = new Option(`ของตัวอย่าง: ${lineup(own)}`, OWN);
+    if (added) added.replaceWith(option);
+    else $('preset').prepend(option);
+    $('preset').value = OWN;
+    $('stage').value = own.level;
+    $('seed').value = own.seed;
+  } else {
+    added?.remove();
+    if (sample) {
+      $('stage').value = sample.stage;
+      $('preset').value = sample.preset;
+      $('seed').value = sample.seed;
+    }
+  }
+  $('stage').disabled = $('preset').disabled = !!own;
+  showHint();
+}
+
+function request() {
+  const build = $('build').value;
+  const sample = samples.get(build);
+  const seed = Number($('seed').value);
+  if (sample?.play) return ['/api/gm/play', { ...sample.play, seed }];
+  const own = sample ? sample.custom : build === '__custom' ? custom : null;
+  return ['/api/battle', { build, custom: own, stage: Number($('stage').value), preset: $('preset').value, seed }];
+}
+
 let starts = 0; // fights asked for: an answer that comes after a later one was asked for is dropped
 
 async function start(event) {
@@ -624,22 +667,21 @@ async function start(event) {
   $('error').textContent = '';
   const turn = ++starts;
   try {
-    const answer = await json('/api/battle', {
+    const [path, body] = request();
+    const answer = await json(path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        build: $('build').value, custom: $('build').value === '__custom' ? custom : null, stage: Number($('stage').value),
-        preset: $('preset').value, seed: Number($('seed').value),
-      }),
+      body: JSON.stringify(body),
     });
     if (turn !== starts) return;
     opened.clear();
-    fight = answer;
+    fight = answer.replay ?? answer;
   } catch (error) {
     if (turn === starts) $('error').textContent = `เริ่มไฟต์ไม่ได้: ${error.message}`;
     return;
   }
-  const preset = presets.find((p) => p.id === $('preset').value);
+  const own = samples.get($('build').value)?.play;
+  const preset = own ? { id: 'ของตัวอย่าง', count: headcount(own) } : presets.find((p) => p.id === $('preset').value);
   show(`STAGE ${$('stage').value} // SEED ${$('seed').value}`, preset ? ` · ${preset.count} ศัตรู (${preset.id})` : '');
 }
 
@@ -681,20 +723,32 @@ function showHint() {
   $('hint').textContent = PRESET_HINTS[$('preset').value] ?? '';
 }
 
+function group(label, options) {
+  const all = document.createElement('optgroup');
+  all.label = label;
+  all.append(...options);
+  return all;
+}
+
 async function init() {
-  const [known, builds] = await Promise.all([json('/api/presets'), json('/api/test-builds')]);
+  const [known, builds, showcase] = await Promise.all([
+    json('/api/presets'), json('/api/test-builds'), json('showcase.json').catch(() => ({ fights: [] })),
+  ]);
   skillNames = known.skillNames;
   companions = known.companions;
   presets = known.presets;
   $('preset').replaceChildren(...presets.map((p) => new Option(`${p.id} (${p.count} ตัว)`, p.id)));
-  $('build').replaceChildren(...builds.map((b) => new Option(
-    `ทดสอบ: ${b.id} — ${b.skills.map((s) => `${skillName(s.id)} Lv${s.level}`).join(', ')}${b.companion ? ` + ${b.companion}` : ''}`, b.id)));
+  samples = new Map(showcase.fights.map((f) => [f.id, f]));
+  $('build').replaceChildren(group('Build ทดสอบ', builds.map((b) => new Option(
+    `ทดสอบ: ${b.id} — ${b.skills.map((s) => `${skillName(s.id)} Lv${s.level}`).join(', ')}${b.companion ? ` + ${b.companion}` : ''}`, b.id))),
+  group('ตัวอย่างเอฟเฟกต์', showcase.fights.map((f) => new Option(`${f.name} — ${f.skills.map(skillName).join(', ')}`, f.id))));
 
   canvas.width = (Math.ceil(W * (board.cols + 0.5)) + 16) * SHARPNESS;
   canvas.height = (Math.ceil(HEX * (1.5 * board.rows + 0.5)) + 16) * SHARPNESS;
   ctx.scale(SHARPNESS, SHARPNESS);
 
   $('setup').addEventListener('submit', start);
+  $('build').addEventListener('change', chooseBuild);
   $('preset').addEventListener('change', showHint);
   showHint();
   $('panels').addEventListener('click', (e) => {
