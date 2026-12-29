@@ -27,6 +27,7 @@ public class WeaponStudyTests
         Assert.Contains(equipped, id => Def(id).Forms.Any(f => f.Group == "ranged"));
     }
 
+    [Trait("Category", "Balance")]
     [Fact]
     public void The_weapon_study_covers_each_class_choice_and_preset()
     {

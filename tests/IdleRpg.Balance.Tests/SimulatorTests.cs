@@ -19,6 +19,7 @@ public class SimulatorTests
             b.Build.ClassLevels.Count, b.Build.SkillLevels.Single().Level, b.Build.Loadout.Count)));
     }
 
+    [Trait("Category", "Balance")]
     [Fact]
     public void One_thread_and_many_give_the_same_report()
     {

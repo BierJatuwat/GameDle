@@ -37,7 +37,8 @@
 
 ```
 dotnet build -c Release
-dotnet test -c Release
+dotnet test -c Release                               # ปกติ ไม่รันชุดศึกษาสมดุล
+dotnet test -c Release --filter Category=Balance     # ชุดศึกษาสมดุล เมื่อเจ้าของเกมสั่งตรวจ balance
 dotnet run -c Release --project src/IdleRpg.Sim -- --help
 dotnet run --project src/IdleRpg.Web
 ```

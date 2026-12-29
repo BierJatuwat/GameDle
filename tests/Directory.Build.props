@@ -7,6 +7,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
+    <!-- Studies that fight many times to measure balance run only when asked for (filter Category=Balance). -->
+    <VSTestTestCaseFilter Condition="'$(VSTestTestCaseFilter)' == ''">Category!=Balance</VSTestTestCaseFilter>
   </PropertyGroup>
 
   <ItemGroup>

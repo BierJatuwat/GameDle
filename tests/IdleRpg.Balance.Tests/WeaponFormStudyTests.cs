@@ -6,6 +6,7 @@ namespace IdleRpg.Tests;
 /// <summary>Task 27: the weapon study counts the skills each weapon gets used with.</summary>
 public class WeaponFormStudyTests
 {
+    [Trait("Category", "Balance")]
     [Fact]
     public void Each_class_and_weapon_reports_how_many_skills_it_used()
     {

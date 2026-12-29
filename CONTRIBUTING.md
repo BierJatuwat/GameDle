@@ -17,7 +17,7 @@ repo แบ่งเป็น node หลายคน (และ AI ของแ
 1. **branch ชื่อ `<node>/<เรื่อง>`** เช่น `character/bard-songs` และ **1 PR อยู่ใน node เดียว** (CI จะเตือนถ้าแตะหลาย node)
 2. **อยากได้ของจาก node อื่น ให้เปิด issue "ขอของข้าม node"** อย่าแก้เอง
 3. **แก้ contracts ต้องแยก PR** และให้เจ้าของ node ที่โดนผลเห็นด้วยก่อน merge
-4. **PR ของ balance แก้เรื่องเดียว** และแนบผล compare (ดู `data/balance/CLAUDE.md`)
+4. **PR ของ balance แก้เรื่องเดียว** ส่วนการรัน gate และแนบผล compare ทำเมื่อเจ้าของเกมสั่งตรวจ balance (ดู `data/balance/CLAUDE.md`) ใน CI ให้ติด label `balance` หรือสั่ง workflow เอง
 5. ก่อนส่ง PR: `dotnet build -c Release` ไม่มี warning และ `dotnet test -c Release` ผ่าน
 
 ถ้าแก้โค้ดโดยไม่ตั้งใจเปลี่ยนพฤติกรรม ให้พิสูจน์ด้วย snapshot:
