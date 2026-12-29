@@ -46,6 +46,22 @@ public sealed class BattleService
 
     public Editor Editor => new(_data);
 
+    public ItemList Items => new(_data);
+
+    public IReadOnlyList<string>? Wearable(string json, out string? problem)
+    {
+        try
+        {
+            problem = null;
+            return Items.Wearable(BuildJson.Read(json));
+        }
+        catch (GameDataException e)
+        {
+            problem = e.Message;
+            return null;
+        }
+    }
+
     public IReadOnlyList<StagePreset> Presets => _data.Stage.Presets;
 
     public IReadOnlyList<CompanionDef> Companions => _data.Companions.Types;

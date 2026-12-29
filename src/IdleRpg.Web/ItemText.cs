@@ -125,10 +125,15 @@ public sealed class ItemText
 
     private string Only(TagFilterDef? filter) => filter is null ? "" : $" (เฉพาะ{Tags(filter)})";
 
-    private string Tags(TagFilterDef filter)
+    public string TagName(string written)
     {
         var registry = _data.Combat.Tags;
-        string Named(string written) => registry.Resolve(written) is var at && at >= 0 ? registry.Tags[at].Name : written;
+        return registry.Resolve(written) is var at && at >= 0 ? registry.Tags[at].Name : written;
+    }
+
+    private string Tags(TagFilterDef filter)
+    {
+        string Named(string written) => TagName(written);
         var parts = new List<string>();
         if (filter.All.Count > 0)
         {
