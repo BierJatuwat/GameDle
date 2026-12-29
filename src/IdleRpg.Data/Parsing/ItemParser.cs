@@ -30,6 +30,7 @@ internal static class ItemParser
                 {
                     HoldsWeapon = o.OptionalBool("holdsWeapon"),
                     TakenByTwoHanded = o.OptionalBool("takenByTwoHanded"),
+                    TakesSecondWeapon = o.OptionalBool("takesSecondWeapon"),
                 };
                 if (slot.Positions < 1)
                 {

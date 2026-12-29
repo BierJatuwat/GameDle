@@ -6,6 +6,15 @@ namespace IdleRpg.Web;
 /// <summary>Says in words what a skill's data does at one level. Every number comes from the data.</summary>
 public static class SkillText
 {
+    /// <summary>What a passive for two weapons allows, with the names of the weapons.</summary>
+    public static string OffHand(OffHandDef def, int level, IReadOnlyList<WeaponDef> weapons)
+    {
+        string Names(IReadOnlyList<string> ids) =>
+            string.Join(" หรือ ", ids.Select(id => weapons.FirstOrDefault(x => x.Id == id)?.Name ?? id));
+        return $"ถือ{Names(def.Weapons)}ในมือรองได้ เมื่อมือหลักถือ{Names(def.Main)}"
+            + $" · มือรองตีตามทุกครั้ง แรง {def.ScaleBp.At(level) / 100}% (ใช้หลายตัวคิดค่าที่สูงกว่า)";
+    }
+
     public static string Describe(SkillDef skill, int level)
     {
         var parts = new List<string>();
