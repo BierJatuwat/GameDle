@@ -1,0 +1,272 @@
+{
+  "background": "#07080b",
+  "lights": {
+    "sky": "#8494bd",
+    "ground": "#241c16",
+    "ambient": 0.5,
+    "sun": "#a6b8e6",
+    "sunIntensity": 1.5,
+    "sunDirection": [
+      -0.45,
+      -1,
+      0.5
+    ],
+    "flames": [
+      {
+        "at": [
+          -8.6,
+          3.4
+        ],
+        "color": "#ff7a2c",
+        "intensity": 3.2,
+        "range": 14,
+        "flicker": 0.12
+      },
+      {
+        "at": [
+          8.7,
+          -2.4
+        ],
+        "color": "#ff7a2c",
+        "intensity": 3,
+        "range": 14,
+        "flicker": 0.12
+      },
+      {
+        "at": [
+          7.8,
+          6.6
+        ],
+        "color": "#ff8c3a",
+        "intensity": 2.2,
+        "range": 13,
+        "flicker": 0.12
+      }
+    ],
+    "reach": 8
+  },
+  "board": {
+    "player": "#7b8496",
+    "playerAlt": "#6a7384",
+    "enemy": "#83655c",
+    "enemyAlt": "#735750",
+    "line": "#25252a",
+    "rim": "#57544f"
+  },
+  "surface": {
+    "kind": "stone",
+    "relief": 1,
+    "cracks": 0.5,
+    "moss": 0.35,
+    "mossColor": "#39422a",
+    "wear": 1,
+    "gloss": 0.16
+  },
+  "shadow": 0.85,
+  "grading": {
+    "exposure": 1.15,
+    "contrast": 1.2,
+    "filmic": true,
+    "bloom": 0.45,
+    "bloomFrom": 0.62,
+    "vignette": 2.4,
+    "grain": 4
+  },
+  "fog": {
+    "color": "#3d4a5c",
+    "density": 0.01,
+    "mist": 0.9
+  },
+  "models": {
+    "shade": "#c4c0be",
+    "rough": 0.8,
+    "rim": "#a9c0ea",
+    "rimPower": 0.9
+  },
+  "table": {
+    "color": "#4a4a4c",
+    "groove": "#070708",
+    "depth": 1.1
+  },
+  "sides": {
+    "own": "#5f86c9",
+    "companion": "#5f9a63",
+    "player": "#4f97a3",
+    "enemy": "#a83a28"
+  },
+  "bars": {
+    "back": "#0d0a08",
+    "hp": "#6f9f4a",
+    "hpEnemy": "#b13a28",
+    "shield": "#a9bccb"
+  },
+  "warning": {
+    "player": "#57b6ff",
+    "enemy": "#ff4d3d"
+  },
+  "props": [
+    {
+      "kind": "candle",
+      "at": [
+        -8.6,
+        3.4
+      ],
+      "scale": 0.95,
+      "color": "#a8977a",
+      "flame": "#ffb055",
+      "glow": 0.5
+    },
+    {
+      "kind": "candle",
+      "at": [
+        8.7,
+        -2.4
+      ],
+      "scale": 0.9,
+      "turn": 2,
+      "color": "#a8977a",
+      "flame": "#ffb055",
+      "glow": 0.5
+    },
+    {
+      "kind": "candle",
+      "at": [
+        7.9,
+        6.9
+      ],
+      "scale": 0.75,
+      "turn": 4,
+      "color": "#a8977a",
+      "flame": "#ffb055",
+      "glow": 0.45
+    },
+    {
+      "kind": "candle",
+      "at": [
+        -8.3,
+        -4.2
+      ],
+      "scale": 0.6,
+      "turn": 1,
+      "color": "#a8977a",
+      "flame": "#ffb055",
+      "glow": 0.35
+    },
+    {
+      "kind": "column",
+      "at": [
+        -9.6,
+        6.4
+      ],
+      "scale": 1.5,
+      "height": 4.2,
+      "turn": 0.2,
+      "color": "#77736d"
+    },
+    {
+      "kind": "column",
+      "at": [
+        9.8,
+        2.4
+      ],
+      "scale": 1.4,
+      "height": 2.4,
+      "turn": 0.5,
+      "color": "#77736d"
+    },
+    {
+      "kind": "column",
+      "at": [
+        -9.7,
+        -0.6
+      ],
+      "scale": 1.3,
+      "height": 1.3,
+      "turn": 0.9,
+      "color": "#77736d"
+    },
+    {
+      "kind": "column",
+      "at": [
+        4.2,
+        9.2
+      ],
+      "scale": 1.5,
+      "height": 3.2,
+      "turn": 0.1,
+      "color": "#77736d"
+    },
+    {
+      "kind": "column",
+      "at": [
+        -3.6,
+        9.6
+      ],
+      "scale": 1.5,
+      "height": 2.2,
+      "turn": 0.4,
+      "color": "#77736d"
+    },
+    {
+      "kind": "rubble",
+      "at": [
+        8.9,
+        0.6
+      ],
+      "scale": 1,
+      "color": "#66625c"
+    },
+    {
+      "kind": "rubble",
+      "at": [
+        -8.7,
+        1.0
+      ],
+      "scale": 0.8,
+      "turn": 1,
+      "color": "#66625c"
+    },
+    {
+      "kind": "rubble",
+      "at": [
+        0.4,
+        8.8
+      ],
+      "scale": 1,
+      "turn": 2,
+      "color": "#66625c"
+    },
+    {
+      "kind": "rubble",
+      "at": [
+        8.6,
+        -5.2
+      ],
+      "scale": 0.7,
+      "turn": 3,
+      "color": "#66625c"
+    }
+  ],
+  "dust": {
+    "color": "#8f8a80",
+    "count": 60
+  },
+  "sound": {
+    "ambient": null
+  },
+  "ui": {
+    "--ui-back": "#0c0a09",
+    "--ui-panel": "#16120f",
+    "--ui-border": "#4d4234",
+    "--ui-text": "#e4dac6",
+    "--ui-muted": "#a89c86",
+    "--ui-accent": "#b8935a",
+    "--ui-accent-text": "#14100c",
+    "--ui-damage": "#e9dfca",
+    "--ui-hurt": "#e0563f",
+    "--ui-heal": "#8fbf72",
+    "--ui-miss": "#a39a8a",
+    "--ui-crit": "#dda73a",
+    "--ui-shadow": "#000000"
+  }
+}
