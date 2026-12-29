@@ -50,6 +50,16 @@ dotnet run -c Release --project src/IdleRpg.Web -- --gm --content "$PWD/data/con
 - เลยช่วงสุดท้ายแล้ว ใช้รูปแบบของช่วงสุดท้ายวนไป เลเวลตามเลขด่านจริง
 - ตัวตรวจมีที่เดียวคือ `ContentValidator` ใน node stage เกมใช้เฉพาะแคมเปญ `published` และ route ที่ไม่มีข้อผิด ไฟล์ที่อ่านไม่ได้ถูกข้ามและแจ้งในหน้า GM
 
+## id ถาวร
+
+หลังสร้างกลุ่มมอนใหม่ เผยแพร่แคมเปญใหม่ หรือเพิ่มมอนใหม่ ให้รันคำสั่งนี้แล้ว commit `data/ids.lock` ด้วย ไม่งั้น test จะไม่ผ่าน
+
+```
+dotnet run --project src/IdleRpg.Sim -- ids
+```
+
+สิ่งที่เผยแพร่แล้ว เมื่อลบจากหน้านี้จะถูกจดใน `data/definitions/shared/retired-ids.json` และใช้ id เดิมซ้ำไม่ได้
+
 ## เพิ่มมอนใหม่ให้ขึ้นในหน้า
 
 1. เพิ่มรายการใน `data/definitions/stages/enemies.json` รวม `about` หนึ่งบรรทัด

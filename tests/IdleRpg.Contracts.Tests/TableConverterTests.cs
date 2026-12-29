@@ -32,6 +32,22 @@ public sealed class TableConverterTests : IDisposable
         File.WriteAllText(path, after);
     }
 
+    // The plan's SQL has every table and column the converter fills.
+    [Fact]
+    public void The_database_plan_has_every_table_and_column()
+    {
+        var plan = File.ReadAllText(Path.Combine(TestPaths.Root, "docs", "shared", "11-database-plan.md"))
+            .Replace("\r\n", "\n");
+
+        foreach (var table in TableConverter.Convert(_source).All)
+        {
+            var at = plan.IndexOf($"CREATE TABLE {table.Name} (", StringComparison.Ordinal);
+            Assert.True(at >= 0, table.Name);
+            var sql = plan[at..plan.IndexOf("\n);", at, StringComparison.Ordinal)];
+            Assert.All(table.Columns, c => Assert.Contains($"\n    {c.Name} {c.Type.ToString().ToLowerInvariant()}", sql));
+        }
+    }
+
     [Theory]
     [InlineData("definitions/items/gems.json", "[]")]
     [InlineData("definitions/pets/pets.json", "{}")]
