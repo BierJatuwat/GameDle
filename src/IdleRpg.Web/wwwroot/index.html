@@ -30,8 +30,8 @@
         <span id="caption">สนามหกเหลี่ยม 7×8</span>
         <span id="version" class="chip" title="เวอร์ชันของข้อมูลเกม"></span>
         <span class="spacer"></span>
-        <span class="dot" style="--dot: #3b5bdb"><i></i>ฉัน</span>
-        <span class="dot" style="--dot: #51cf66"><i></i>คู่หู</span>
+        <span class="dot" style="--dot: var(--own-line)"><i></i>ฉัน</span>
+        <span class="dot" style="--dot: var(--pet)"><i></i>คู่หู</span>
       </div>
       <p id="hint" class="hint"></p>
       <div class="viewbar">
@@ -41,6 +41,12 @@
         </div>
         <button id="mini" type="button" hidden><span class="icon" aria-hidden="true">picture_in_picture_alt</span>หน้าต่างเล็ก</button>
         <button id="calm" type="button" hidden>ลดการสั่นและแสงวาบ</button>
+        <select id="quality" aria-label="คุณภาพภาพ 3D" hidden>
+          <option value="auto">ภาพ: อัตโนมัติ</option>
+          <option value="high">ภาพ: สูง</option>
+          <option value="medium">ภาพ: กลาง</option>
+          <option value="low">ภาพ: ประหยัด</option>
+        </select>
         <span id="viewNote" role="status"></span>
         <span class="spacer"></span>
         <a href="play/?view=effects" target="_blank">ดูเอฟเฟกต์ทีละสกิล</a>

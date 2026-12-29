@@ -2,9 +2,11 @@
 // is remembered between frames, and nothing new is made once a stock has grown as large as it needs to.
 
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
+import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import { Constants } from '@babylonjs/core/Engines/constants';
+import { Light } from '@babylonjs/core/Lights/light';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -22,6 +24,8 @@ import type { Tints } from '../replay/kit/pieces';
 import { cellPoint } from '../replay/hex';
 import type { Board, Cell, Side } from '../replay/types';
 import type { Paint } from './paint';
+import { hazePicture, SHAPES } from './haze';
+import type { Quality } from './mood';
 import { shader, type ShaderKind } from './shaders';
 import type { Theme } from './theme';
 
@@ -56,6 +60,15 @@ class Pool {
 }
 
 const FLAT = Math.PI / 2;
+/** How many places skills light at once: the brightest of those asked for. */
+const LAMPS = 3;
+/** One in how many specks and billows is left out where the machine is to be spared; 0 for none. */
+const SPARED: Record<Quality, { specks: number; billows: number }> = {
+  high: { specks: 0, billows: 0 }, medium: { specks: 3, billows: 4 }, low: { specks: 2, billows: 2 },
+};
+/** Fainter than this nobody sees it. */
+const UNSEEN = 0.02;
+type Picture = Sprite | 'rune' | 'cell';
 
 export class EffectLayer implements Draw {
   /** Shaking asked for in the last frame, and what each unit is to be moved by. */
@@ -65,7 +78,7 @@ export class EffectLayer implements Draw {
   private readonly pools: Pool[] = [];
   private readonly colors = new Map<string, Color3>();
   private readonly sprites = new Map<string, StandardMaterial>();
-  private readonly textures = new Map<Sprite | 'rune', DynamicTexture>();
+  private readonly textures = new Map<Picture, BaseTexture>();
   private readonly planes: Pool;
   private readonly rocks: Pool;
   private readonly shards: Pool;
@@ -74,14 +87,17 @@ export class EffectLayer implements Draw {
   private readonly tiles: Pool;
   private readonly marks: Record<Side, Pool>;
   private readonly surfaces: Record<ShaderKind, Pool>;
-  private readonly lamp: PointLight;
-  private lampPower = 0;
+  private readonly lamps: PointLight[];
   private facing = 0;
   private eye = Vector3.Zero();
   private calm = false;
+  private linear = false;
+  private spared = SPARED.high;
+  private specks = 0;
+  private billows = 0;
 
   constructor(
-    private readonly scene: Scene, private readonly paint: Paint, theme: Theme, private readonly board: Board,
+    private readonly scene: Scene, private readonly paint: Paint, private readonly theme: Theme, private readonly board: Board,
     private readonly tints: Tints,
   ) {
     const pool = (make: (n: number) => Mesh): Pool => {
@@ -126,19 +142,27 @@ export class EffectLayer implements Draw {
         CreateCylinder('pillar', { height: 1, diameter: 2, tessellation: 24, cap: Mesh.NO_CAP }, scene)),
       dome: surface('dome', () => CreateSphere('dome', { diameter: 2, segments: 20 }, scene)),
     };
-    this.lamp = new PointLight('flash', new Vector3(0, 2, 0), scene);
-    this.lamp.specular = Color3.Black();
-    this.lamp.range = 9;
-    this.lamp.intensity = 0;
+    this.lamps = Array.from({ length: LAMPS }, () => {
+      const lamp = new PointLight('flash', new Vector3(0, 2, 0), scene);
+      lamp.specular = Color3.Black();
+      lamp.range = 8;
+      lamp.intensity = 0;
+      // The same on the ground and on those who stand on it.
+      lamp.falloffType = Light.FALLOFF_STANDARD;
+      return lamp;
+    });
   }
 
   /** Puts everything away before a frame is drawn. `eye` is where the camera is and `pitch` how it tips. */
-  begin(eye: Vector3, pitch: number, calm: boolean): void {
+  begin(eye: Vector3, pitch: number, calm: boolean, linear: boolean, quality: Quality): void {
+    this.linear = linear;
+    this.spared = SPARED[quality];
+    // Counted afresh for each picture, so that the same moment always leaves out the same ones.
+    this.specks = this.billows = 0;
     for (const pool of this.pools) pool.rest();
     this.nudges.clear();
     this.shaking = 0;
-    this.lampPower = 0;
-    this.lamp.intensity = 0;
+    for (const lamp of this.lamps) lamp.intensity = 0;
     this.eye = eye;
     this.facing = pitch;
     this.calm = calm;
@@ -150,19 +174,26 @@ export class EffectLayer implements Draw {
     return color;
   }
 
-  private texture(kind: Sprite | 'rune'): DynamicTexture {
+  private texture(kind: Picture): BaseTexture {
     let texture = this.textures.get(kind);
     if (!texture) {
-      texture = new DynamicTexture(`fx-${kind}`, 128, this.scene, true);
-      picture(texture.getContext() as unknown as CanvasRenderingContext2D, kind);
-      texture.update();
+      if (kind === 'smoke' || kind === 'flame') {
+        texture = hazePicture(this.scene, `fx-${kind}`, SHAPES[kind], 128);
+      } else {
+        const drawn = new DynamicTexture(`fx-${kind}`, kind === 'rune' ? 256 : 128, this.scene, true);
+        const brush = drawn.getContext() as unknown as CanvasRenderingContext2D;
+        if (kind === 'rune') brush.scale(2, 2);
+        picture(brush, kind);
+        drawn.update();
+        texture = drawn;
+      }
       texture.hasAlpha = true;
       this.textures.set(kind, texture);
     }
     return texture;
   }
 
-  private flat(kind: Sprite | 'rune', hex: string, add: boolean): StandardMaterial {
+  private flat(kind: Picture, hex: string, add: boolean): StandardMaterial {
     const key = `${kind}|${hex}|${add}`;
     let material = this.sprites.get(key);
     if (!material) {
@@ -174,6 +205,7 @@ export class EffectLayer implements Draw {
       material.opacityTexture = this.texture(kind);
       material.backFaceCulling = false;
       material.disableDepthWrite = true;
+      material.fogEnabled = false;
       material.alphaMode = add ? Constants.ALPHA_ADD : Constants.ALPHA_COMBINE;
       this.sprites.set(key, material);
     }
@@ -195,6 +227,10 @@ export class EffectLayer implements Draw {
     kind: Sprite, x: number, y: number, z: number, size: number, color: string, alpha: number, turn = 0,
     add = true,
   ): void {
+    if (alpha < UNSEEN) return;
+    if (kind === 'smoke') {
+      if (this.spared.billows && ++this.billows % this.spared.billows === 0) return;
+    } else if (size < 0.25 && this.spared.specks && ++this.specks % this.spared.specks === 0) return;
     // Great soft glows are what dazzles most: turned down for those who ask for calm.
     const mesh = this.show(this.planes, x, y, z, this.calm && add && size > 1.4 ? alpha * 0.4 : alpha);
     if (!mesh) return;
@@ -227,6 +263,7 @@ export class EffectLayer implements Draw {
     material.setColor3('c', this.color(color));
     material.setFloat('a', Math.min(1.2, alpha));
     material.setFloat('p', progress);
+    material.setFloat('l', this.linear ? 1 : 0);
     material.setFloat('t', time);
     material.setVector3('eye', this.eye);
     return mesh;
@@ -244,7 +281,7 @@ export class EffectLayer implements Draw {
     // From just ahead of the one who strikes to a little past the far end.
     const long = Math.hypot(x1 - x0, z1 - z0) + 0.4;
     const mesh = this.surface('crack', (x0 + x1) / 2, 0.035, (z0 + z1) / 2, color, alpha, progress, time);
-    mesh?.scaling.set(long, 2.2, 1);
+    mesh?.scaling.set(long, 2.7, 1);
     mesh?.rotation.set(FLAT, Math.atan2(-(z1 - z0), x1 - x0), 0);
   }
 
@@ -326,7 +363,7 @@ export class EffectLayer implements Draw {
     const at = cellPoint(cell, this.board);
     const mesh = this.show(this.tiles, at.x, 0.015, at.z, alpha);
     if (!mesh) return;
-    mesh.material = this.paint.of(color, true, 0.9);
+    mesh.material = this.flat('cell', color, true);
     mesh.rotation.set(FLAT, 0, Math.PI / 6);
   }
 
@@ -337,11 +374,28 @@ export class EffectLayer implements Draw {
   }
 
   light(x: number, y: number, z: number, color: string, power: number): void {
-    if (power <= this.lampPower) return;
-    this.lampPower = power;
-    this.lamp.position.set(x, y, z);
-    this.lamp.diffuse.copyFrom(this.color(color));
-    this.lamp.intensity = power;
+    this.lit(x, y, z, color, power);
+  }
+
+  shine(x: number, y: number, z: number, color: string, power: number): void {
+    this.lit(x, y, z, color, this.calm ? power * 0.4 : power);
+  }
+
+  // The dimmest lamp goes to a brighter place, unless it is all but where another already is.
+  private lit(x: number, y: number, z: number, color: string, power: number): void {
+    const wanted = power * this.theme.lights.skill;
+    let lamp = this.lamps[0];
+    for (const other of this.lamps) {
+      if (other.intensity > 0 && Math.hypot(other.position.x - x, other.position.z - z) < 1.8) {
+        lamp = other;
+        break;
+      }
+      if (other.intensity < lamp.intensity) lamp = other;
+    }
+    if (wanted <= lamp.intensity) return;
+    lamp.position.set(x, y, z);
+    lamp.diffuse.copyFrom(this.color(color));
+    lamp.intensity = wanted;
   }
 
   shake(amount: number): void {
@@ -373,7 +427,7 @@ export class EffectLayer implements Draw {
 }
 
 // The flat pictures, painted once each: white on nothing, tinted by the material.
-function picture(paint: CanvasRenderingContext2D, kind: Sprite | 'rune'): void {
+function picture(paint: CanvasRenderingContext2D, kind: Picture): void {
   const white = Color3.White().toHexString();
   const soft = (x: number, y: number, radius: number, stops: [number, number][]) => {
     const fill = paint.createRadialGradient(x, y, 0, x, y, radius);
@@ -394,12 +448,27 @@ function picture(paint: CanvasRenderingContext2D, kind: Sprite | 'rune'): void {
       paint.ellipse(64, 64, x === 60 ? 5 : 58, y === 6 ? 58 : 5, 0, 0, 2 * Math.PI);
       paint.fill();
     }
-  } else if (kind === 'smoke') {
-    for (let i = 0; i < 16; i++) {
-      const a = i * 2.4;
-      const r = 8 + i * 1.6;
-      soft(64 + Math.cos(a) * r, 64 + Math.sin(a) * r, 26, [[0, 0.3], [1, 0]]);
+  } else if (kind === 'cell') {
+    // A cell lit from its edge inwards: the outermost line hard, the middle left almost bare.
+    const outline = (radius: number) => {
+      paint.beginPath();
+      for (let i = 0; i < 6; i++) paint.lineTo(64 + radius * Math.cos((i * Math.PI) / 3), 64 + radius * Math.sin((i * Math.PI) / 3));
+      paint.closePath();
+    };
+    paint.globalAlpha = 0.13;
+    outline(63);
+    paint.fill();
+    for (let i = 0; i < 12; i++) {
+      paint.globalAlpha = 0.09;
+      paint.lineWidth = 2 + i * 2.6;
+      outline(62);
+      paint.stroke();
     }
+    paint.globalAlpha = 0.85;
+    paint.lineWidth = 3;
+    outline(60);
+    paint.stroke();
+    paint.globalAlpha = 1;
   } else if (kind === 'note') {
     paint.lineWidth = 10;
     paint.beginPath();

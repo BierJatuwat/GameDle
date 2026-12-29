@@ -44,6 +44,9 @@
     <button type="button" [class.on]="weapon() === 'ranged'" [attr.aria-pressed]="weapon() === 'ranged'" (click)="choose('ranged')">ระยะไกล</button>
     <button type="button" [class.on]="small()" [attr.aria-pressed]="small()" (click)="small.set(!small())">ขนาดหน้าต่างเล็ก</button>
     <button type="button" [class.on]="calm()" [attr.aria-pressed]="calm()" (click)="toggleCalm()">ลดการสั่นและแสงวาบ</button>
+    <select aria-label="คุณภาพภาพ 3D" [value]="quality()" (change)="chooseQuality($any($event.target).value)">
+      @for (q of qualities; track q.id) { <option [value]="q.id" [selected]="q.id === quality()">{{ q.name }}</option> }
+    </select>
     <button type="button" (click)="copyLink()">คัดลอกลิงก์</button>
     <a href="../index.html">กลับหน้าดูการสู้</a>
   </div>

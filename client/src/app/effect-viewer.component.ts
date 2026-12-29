@@ -8,6 +8,7 @@ import { createBoard, type Board } from '../ui/board';
 import { calmFirst } from '../ui/calm';
 import { Clock } from '../ui/clock';
 import { json } from '../ui/json';
+import { choiceFirst, type Choice } from '../ui/quality';
 import { dress, loadTheme, themeId } from '../ui/theme';
 
 interface Skill {
@@ -51,6 +52,11 @@ export class EffectViewerComponent implements OnDestroy {
   readonly weapon = signal<Weapon>('melee');
   readonly small = signal(false);
   readonly calm = signal(calmFirst());
+  readonly qualities: { id: Choice; name: string }[] = [
+    { id: 'auto', name: 'ภาพ: อัตโนมัติ' }, { id: 'high', name: 'ภาพ: สูง' }, { id: 'medium', name: 'ภาพ: กลาง' },
+    { id: 'low', name: 'ภาพ: ประหยัด' },
+  ];
+  readonly quality = signal<Choice>(choiceFirst());
   readonly time = signal({ ms: 0, start: 0, end: 1, playing: true, speed: 1 });
   readonly pieces = signal('');
   readonly problem = signal<string | null>(null);
@@ -208,6 +214,11 @@ export class EffectViewerComponent implements OnDestroy {
   toggleCalm(): void {
     this.calm.update((on) => !on);
     this.stage!.calm = this.calm();
+  }
+
+  chooseQuality(choice: Choice): void {
+    this.quality.set(choice);
+    this.stage!.quality = choice;
   }
 
   link(): string {

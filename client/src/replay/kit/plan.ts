@@ -30,6 +30,8 @@ export interface Scene {
   /** When the caster was stopped before the moment, so that the wind-up ends there. */
   cut: number | null;
   color: string;
+  /** The element it is made of, or null: what decides how fire, frost and the rest are drawn. */
+  nature: string | null;
   from: Place;
   land: Place;
   spots: Record<'caster' | 'land' | 'target' | 'targets' | 'cells' | 'center' | 'end' | 'chain', Spot[]>;
@@ -136,7 +138,7 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
     const windup = asked === 0 ? 1 : Math.min(1, room / asked);
     const scene: Scene = {
       source, unitId, side: sides.get(unitId) ?? 'player', impact, cut: options.cut ?? null,
-      color: options.color ?? colorOf(source),
+      color: options.color ?? colorOf(source), nature: elementOf(fight.looks[source]),
       from, land, cells: spotsOfCells, ripple: options.ripple ?? 0, steps, windup, flash: true,
       generic: options.generic ?? null,
       spots: {
@@ -238,7 +240,7 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
       const spot: Spot = { place: point(cell), unitId: e.targetId!, order: 0, cell };
       scenes.push({
         source: e.sourceId!, unitId: e.targetId!, side: sides.get(e.targetId!)!, impact: e.t, start: e.t,
-        end: e.t + ARROW_MS, cut: null, color: colorOf(e.sourceId!), from: spot.place, land: spot.place,
+        end: e.t + ARROW_MS, cut: null, color: colorOf(e.sourceId!), nature: null, from: spot.place, land: spot.place,
         spots: {
           caster: [spot], land: [spot], target: [spot], targets: [spot], cells: [spot], center: [spot],
           end: [spot], chain: [spot],

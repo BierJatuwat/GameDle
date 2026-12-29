@@ -7,7 +7,7 @@
 #side label { display: flex; gap: 8px; align-items: center; padding: 2px 0; }
 #side label span { flex: 1; }
 #side label b { font: 500 12px var(--mono); color: var(--ink-soft); }
-#side label.empty { opacity: .45; }
+#side label.empty { opacity: .75; }
 #side label.wear[hidden] { display: none; }
 #clear { width: 100%; margin: 8px 0; }
 #count { margin: 0 0 8px; color: var(--ink-soft); }
@@ -21,7 +21,7 @@ article header { display: flex; justify-content: space-between; gap: 8px; align-
 .item button.name { justify-content: flex-start; text-align: left; font-size: 17px; background: none; border: 0; padding: 0; }
 .muted { color: var(--ink-soft); font-size: 12px; }
 .item p.muted, dialog p.muted { font-size: 12px; }
-p.power { color: var(--cobalt-soft); }
+p.power { color: var(--accent-soft); }
 .rows { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }
 .rows p { padding-left: 14px; text-indent: -14px; }
 .rows p::before { content: "· "; }
@@ -32,7 +32,7 @@ p.power { color: var(--cobalt-soft); }
 .set { border-top: 1px solid var(--line); padding-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; }
 .set h4, .set p { width: 100%; }
 dialog { background: var(--low); color: var(--ink); border: 1px solid var(--outline); border-radius: 8px; width: min(520px, calc(100vw - 24px)); max-height: 90vh; padding: 16px; }
-dialog::backdrop { background: rgb(0 0 0 / .65); }
+dialog::backdrop { background: var(--backdrop); }
 dialog h3 { margin: 0; font-size: 20px; }
 dialog form { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
 .none p { margin: 4px 0; }

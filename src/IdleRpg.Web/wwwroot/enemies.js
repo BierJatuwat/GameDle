@@ -2,14 +2,14 @@
 // comes from its data, and the replay only draws the events.
 
 export const ENEMIES = {
-  grunt: { label: 'Grunt', shape: 'square', mark: '■', fill: '#e8590c', stroke: '#ffd8a8', about: 'ประชิด ตีตัวใกล้สุด' },
-  archer: { label: 'Archer', shape: 'triangle', mark: '▲', fill: '#a88a00', stroke: '#ffec99', about: 'ยิงไกล 4 ช่อง ถอยรักษาระยะ เปราะ' },
-  skirmisher: { label: 'Skirmisher', shape: 'diamond', mark: '◆', fill: '#0c8599', stroke: '#99e9f2', about: 'หลบเก่ง เปราะ' },
-  shieldbearer: { label: 'Shieldbearer', shape: 'shield', mark: '⬟', fill: '#5c677d', stroke: '#dee2e6', about: 'เกราะหนา ไม่มีต้านเวท เดินช้า' },
-  shaman: { label: 'Shaman', shape: 'cross', mark: '✚', fill: '#a61e4d', stroke: '#fcc2d7', about: 'ยืนหลัง ฮีลพวกที่เจ็บ ขัดการร่ายได้' },
-  assassin: { label: 'Assassin', shape: 'dagger', mark: '▼', fill: '#c92a2a', stroke: '#ffc9c9', about: 'ข้ามแนวหน้าไปหาตัวหลังสุด ตีแรง' },
-  brute: { label: 'Brute', shape: 'hex', mark: '⬢', fill: '#6741d9', stroke: '#e5dbff', boss: true, about: 'บอส ร่าย Slam' },
-  scorcher: { label: 'Scorcher', shape: 'hex', mark: '⬢', fill: '#862e9c', stroke: '#eebefa', boss: true, about: 'บอส ทิ้งพื้นไฟ' },
+  grunt: { label: 'Grunt', shape: 'square', mark: '■', fill: '#8f4518', stroke: '#d9a36a', about: 'ประชิด ตีตัวใกล้สุด' },
+  archer: { label: 'Archer', shape: 'triangle', mark: '▲', fill: '#6f6016', stroke: '#cdb96a', about: 'ยิงไกล 4 ช่อง ถอยรักษาระยะ เปราะ' },
+  skirmisher: { label: 'Skirmisher', shape: 'diamond', mark: '◆', fill: '#1f6470', stroke: '#86b9c0', about: 'หลบเก่ง เปราะ' },
+  shieldbearer: { label: 'Shieldbearer', shape: 'shield', mark: '⬟', fill: '#4f5661', stroke: '#b9bcc0', about: 'เกราะหนา ไม่มีต้านเวท เดินช้า' },
+  shaman: { label: 'Shaman', shape: 'cross', mark: '✚', fill: '#86284a', stroke: '#d59aaf', about: 'ยืนหลัง ฮีลพวกที่เจ็บ ขัดการร่ายได้' },
+  assassin: { label: 'Assassin', shape: 'dagger', mark: '▼', fill: '#8f2420', stroke: '#dc9a90', about: 'ข้ามแนวหน้าไปหาตัวหลังสุด ตีแรง' },
+  brute: { label: 'Brute', shape: 'hex', mark: '⬢', fill: '#54409a', stroke: '#b9aee0', boss: true, about: 'บอส ร่าย Slam' },
+  scorcher: { label: 'Scorcher', shape: 'hex', mark: '⬢', fill: '#6d3078', stroke: '#cf9fd8', boss: true, about: 'บอส ทิ้งพื้นไฟ' },
 };
 
 /** What tends to beat each kind of stage. */

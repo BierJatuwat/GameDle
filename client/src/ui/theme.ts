@@ -5,7 +5,7 @@ import type { Theme } from '../scene/theme';
 
 export function themeId(search: string, development: boolean): string {
   const asked = development ? new URLSearchParams(search).get('theme') : null;
-  return asked && /^[a-z0-9-]+$/.test(asked) ? asked : 'tavern';
+  return asked && /^[a-z0-9-]+$/.test(asked) ? asked : 'crypt';
 }
 
 /** `base` is where themes/ is. */

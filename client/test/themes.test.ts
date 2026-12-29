@@ -35,9 +35,9 @@ describe('themes', () => {
 
   it('asks for another theme only while developing', () => {
     expect(themeId('?theme=test-plain', true)).toBe('test-plain');
-    expect(themeId('?theme=test-plain', false)).toBe('tavern');
-    expect(themeId('?theme=../x', true)).toBe('tavern');
-    expect(themeId('', true)).toBe('tavern');
+    expect(themeId('?theme=test-plain', false)).toBe('crypt');
+    expect(themeId('?theme=../x', true)).toBe('crypt');
+    expect(themeId('', true)).toBe('crypt');
   });
 
   it('leaves theme names and colours to the themes and their loader', () => {

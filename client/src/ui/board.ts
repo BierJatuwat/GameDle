@@ -15,6 +15,7 @@ import { FightStage, type Words } from '../scene/stage';
 import { calmFirst, keepCalm } from './calm';
 import { json } from './json';
 import { openMini } from './mini';
+import { choiceFirst, keepChoice, Pace, type Choice } from './quality';
 import { dress, loadTheme, themeId } from './theme';
 
 /** Why the board cannot be shown, for the page to put into words. */
@@ -41,6 +42,10 @@ export interface BoardOptions {
   /** The browser took the picture away. The board is of no more use and should be disposed. */
   lost?: () => void;
 }
+
+/** Pictures further apart than this look slow. The small window is only drawn half as often to begin with. */
+const SLOW_MS = 24;
+const SLOW_SMALL_MS = 45;
 
 const FACES: [subset: string, range: string][] = [
   ['thai', 'U+E01-E3A, U+E3F-E5B, U+200B-200D, U+25CC'],
@@ -70,6 +75,8 @@ const drawable = (fight: Fight): boolean =>
 export class Board {
   private disposed = false;
   private small: Window | null = null;
+  private choice: Choice = choiceFirst();
+  private readonly pace = new Pace();
 
   private constructor(
     readonly element: HTMLElement, private readonly stage: FightStage, private readonly base: string,
@@ -118,6 +125,7 @@ export class Board {
   async show(fight: Fight, skillNames: Record<string, string>): Promise<boolean> {
     if (!drawable(fight)) throw new BoardError('fight', 'no units or looks');
     try {
+      this.stage.quality = this.choice === 'auto' ? this.pace.level : this.choice;
       return await this.stage.show(fight, namer(fight, skillNames));
     } catch (error) {
       if (this.disposed) return false;
@@ -137,6 +145,8 @@ export class Board {
   /** Meant to be called every frame, also while standing still: it follows the size of its box. */
   draw(t: number): void {
     if (this.disposed) return;
+    this.stage.quality = this.choice === 'auto'
+      ? this.pace.tell(performance.now(), this.small ? SLOW_SMALL_MS : SLOW_MS) : this.choice;
     this.stage.resize();
     this.stage.draw(t);
   }
@@ -149,6 +159,16 @@ export class Board {
   set calm(on: boolean) {
     this.stage.calm = on;
     keepCalm(on);
+  }
+
+  /** How much is done for looks: chosen, or `auto`. Remembered for the next visit. */
+  get quality(): Choice {
+    return this.choice;
+  }
+
+  set quality(choice: Choice) {
+    this.choice = choice;
+    keepChoice(choice);
   }
 
   /** Moves the board into a small window that stays on top; it comes back when that is closed. */

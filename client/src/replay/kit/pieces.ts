@@ -2,7 +2,7 @@
 // how far through its time it is and nothing else: no piece remembers anything between frames.
 
 import type { Draw } from './draw';
-import { clamp, easeIn, easeOut, noise, part, swell } from './math';
+import { blend, clamp, easeIn, easeOut, noise, part, swell } from './math';
 
 export interface Place {
   x: number;
@@ -12,6 +12,7 @@ export interface Place {
 /** The colours that are not a skill's own. They come from the file of scripts. */
 export const TINTS = [
   'white', 'smoke', 'shadow', 'ember', 'gold', 'amber', 'up', 'down', 'black', 'char', 'rock', 'rockLight', 'wood',
+  'soot', 'core', 'deep', 'magma', 'steel',
 ] as const;
 export type Tints = Record<(typeof TINTS)[number], string>;
 
@@ -28,6 +29,8 @@ export interface Frame {
   ms: number;
   dur: number;
   color: string;
+  /** The element, or null. */
+  nature: string | null;
   /** Scales and counts from the script; 1 when not said. */
   size: number;
   count: number;
@@ -59,23 +62,62 @@ function arc(f: Frame, k: number, height: number): { x: number; y: number; z: nu
   return { x: p.x, y: 1.1 + Math.sin(Math.PI * clamp(k)) * height, z: p.z };
 }
 
+/** Things that burn, and things that are more smoke than light. */
+const burns = (f: Frame): boolean => f.nature === 'fire';
+const MURKY = new Set(['poison', 'necrotic']);
+
+/** How long the brightest of anything lasts; what is left after it is dark. */
+const BRIGHT_MS = 420;
+
+// Bright chips flying off, more of them small than large.
 function sparks(draw: Draw, f: Frame, y: number, reach: number, count: number): void {
   for (let i = 0; i < count; i++) {
     const a = noise(f.seed + i) * TAU;
     const g = easeOut(f.u);
-    const r = g * reach * (0.5 + noise(f.seed + i + 7));
-    draw.sprite('spark', f.at.x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7, f.at.z,
-      (0.2 * (1 - g) + 0.05) * f.size, i % 3 ? f.color : f.tints.white, 1 - f.u);
+    const r = g * reach * (0.4 + noise(f.seed + i + 7));
+    const size = (0.07 + 0.16 * noise(f.seed + i + 31) ** 2) * (1 - 0.7 * g) * f.size;
+    draw.sprite(i % 3 ? 'glow' : 'spark', f.at.x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7 - 0.5 * f.u * f.u, f.at.z,
+      size * 1.5, i % 3 ? f.color : blend(f.color, f.tints.core, 0.6), 1 - f.u);
   }
 }
 
+// Billows: a dark underside and a paler top, each turning a little as it swells.
 function puffs(draw: Draw, f: Frame, count: number, spread: number, rise: number, color: string,
   alpha: number): void {
+  const g = easeOut(f.u);
+  const dark = blend(color, f.tints.soot, 0.45);
   for (let i = 0; i < count; i++) {
     const a = noise(f.seed + i * 3) * TAU;
-    const g = easeOut(f.u);
-    draw.sprite('smoke', f.at.x + Math.cos(a) * g * spread, 0.2 + g * rise * (0.4 + noise(f.seed + i)),
-      f.at.z + Math.sin(a) * g * spread * 0.8, (0.6 + 1.1 * g) * f.size, color, alpha * (1 - f.u), a, false);
+    const low = i % 2 === 0;
+    draw.sprite('smoke', f.at.x + Math.cos(a) * g * spread, 0.2 + g * rise * (low ? 0.3 : 0.55 + 0.5 * noise(f.seed + i)),
+      f.at.z + Math.sin(a) * g * spread * 0.8, (0.75 + 1.25 * g) * f.size, low ? dark : color,
+      alpha * (1 - f.u) ** 1.3 * clamp(f.u * 8), a + (low ? 0.6 : -0.5) * f.u, false);
+  }
+}
+
+/**
+ * One lick of whatever the skill is made of, `k` of the way through its life: a tongue of fire that goes from
+ * yellow to dark red to smoke, a coil of fumes, or a wisp of light whose edge melts into the dark.
+ */
+function lick(draw: Draw, f: Frame, x: number, y: number, z: number, size: number, k: number, alpha: number,
+  turn = 0, sooty = 1): void {
+  const fade = clamp(k * 7) * (1 - k);
+  if (burns(f)) {
+    const tall = size * (0.75 + 0.6 * k);
+    if (k > 0.45) {
+      draw.sprite('smoke', x, y + tall * 0.6, z + 0.03, tall * 1.2, f.tints.soot,
+        0.6 * sooty * part(k, 0.45, 0.65) * (1 - k) * 2 * alpha, turn + k, false);
+    }
+    draw.sprite('flame', x, y, z, tall * 1.25, f.tints.deep, (0.2 + 0.6 * sooty) * fade * alpha, turn, false);
+    draw.sprite('flame', x, y - tall * 0.06, z - 0.02, tall, f.color, 0.9 * fade * (1 - 0.6 * k) * alpha, turn * 0.8);
+    draw.sprite('flame', x, y - tall * 0.16, z - 0.04, tall * 0.62, f.tints.core, 0.95 * (1 - part(k, 0.25, 0.7)) * fade * alpha, turn * 0.6);
+    draw.sprite('glow', x, y - tall * 0.1, z - 0.05, tall * 0.7, f.color, 0.45 * (1 - part(k, 0.2, 0.6)) * fade * alpha);
+  } else if (f.nature && MURKY.has(f.nature)) {
+    draw.sprite('smoke', x, y, z, size * (1 + 0.6 * k), blend(f.color, f.tints.soot, 0.6), 0.85 * fade * alpha, turn + k, false);
+    draw.sprite('smoke', x, y + size * 0.15, z - 0.02, size * (0.8 + 0.6 * k), blend(f.color, f.tints.soot, 0.3), 0.5 * fade * alpha, turn - k, false);
+  } else {
+    draw.sprite('smoke', x, y, z, size * (1 + 0.5 * k), blend(f.color, f.tints.soot, 0.45), 0.7 * fade * alpha, turn + k);
+    draw.sprite('glow', x, y, z - 0.02, size * 0.5 * (1 - 0.6 * k), f.color, 0.75 * fade * alpha);
   }
 }
 
@@ -83,13 +125,17 @@ export const PIECES: Record<string, Piece> = {
   // Wind-up: motes drawn in to the hands or to a point above.
   gather(draw, f) {
     const y = f.extra.y ?? 1.6;
-    for (let i = 0; i < f.count * 8; i++) {
-      const q = 1 - part(f.u, i * 0.03, 0.7 + i * 0.01);
-      const a = i * 2.4;
-      draw.sprite('glow', f.at.x + Math.cos(a) * q * 1.2 * f.size, y + Math.sin(i * 1.7) * q * 0.7,
-        f.at.z + Math.sin(a) * q * 0.9 * f.size, 0.22 * f.size, f.color, clamp(f.u * 2));
+    for (let i = 0; i < f.count * 12; i++) {
+      const q = 1 - part(f.u, i * 0.03, 0.62 + i * 0.012);
+      if (q <= 0) continue;
+      const a = i * 2.4 + 1.6 * q;
+      draw.sprite('glow', f.at.x + Math.cos(a) * q * 1.25 * f.size, y + Math.sin(i * 1.7) * q * 0.75,
+        f.at.z + Math.sin(a) * q * 0.9 * f.size, (0.09 + 0.09 * noise(f.seed + i)) * f.size,
+        i % 4 ? f.color : blend(f.color, f.tints.core, 0.6), clamp(f.u * 3) * (1 - 0.4 * q));
     }
-    draw.sprite('glow', f.at.x, y, f.at.z, 0.9 * f.u * f.size, f.color, 0.8 * f.u);
+    lick(draw, f, f.at.x, y, f.at.z - 0.15, 0.75 * f.u * f.size, 0.12 + 0.3 * ((f.ms / 260) % 1), 0.9 * f.u);
+    draw.sprite('glow', f.at.x, y, f.at.z - 0.1, 0.5 * f.u * f.size, f.color, 0.7 * f.u);
+    draw.shine(f.at.x, y, f.at.z - 0.4, f.color, 0.55 * f.u * f.size);
   },
 
   // The body itself: crouching, or rising up with the weapon held back.
@@ -101,7 +147,7 @@ export const PIECES: Record<string, Piece> = {
     if (f.unitId === null) return;
     const up = easeOut(part(f.u, 0, 0.35)) * (1 - easeIn(part(f.u, 0.82, 1)));
     draw.unit(f.unitId, { dy: 0.6 * up * f.size, tilt: -0.35 * up });
-    draw.sprite('glow', f.at.x, 2.1, f.at.z, 1.1 * up * f.size, f.color, 0.7 * up);
+    draw.sprite('glow', f.at.x, 2.1, f.at.z, 0.7 * up * f.size, f.color, 0.5 * up);
   },
   // A step forward and back with the blow.
   lunge(draw, f) {
@@ -133,13 +179,13 @@ export const PIECES: Record<string, Piece> = {
     const turn = f.extra.turn ?? 0.6;
     const size = 2.9 * f.size * (1 + 0.1 * f.u);
     draw.slash(f.at.x, 0.95, f.at.z - 0.25, turn, size, easeOut(part(f.u, 0, 0.55)) * 1.7, f.color, 1 - easeIn(f.u));
-    draw.sprite('glow', f.at.x, 0.9, f.at.z - 0.3, 1.4 * f.size, f.color, 0.6 * (1 - part(f.u, 0.05, 0.45)));
+    draw.sprite('glow', f.at.x, 0.9, f.at.z - 0.3, 1.1 * f.size, f.color, 0.4 * (1 - part(f.u, 0.05, 0.4)));
     for (let i = 0; i < 9 * f.count; i++) {
       const a = turn + (noise(f.seed + i) - 0.5) * 1.6 + (i % 2) * Math.PI;
       const g = easeOut(part(f.u, 0.1, 1));
       if (g > 0) {
         draw.sprite('spark', f.at.x + Math.cos(a) * g * 1.6, 0.9 + Math.sin(a) * g * 1.1, f.at.z - 0.3,
-          (0.18 * (1 - g) + 0.04) * f.size, i % 2 ? f.color : f.tints.white, 1 - g);
+          (0.15 * (1 - g) + 0.03) * f.size, i % 2 ? f.color : f.tints.steel, 1 - g);
       }
     }
   },
@@ -153,9 +199,9 @@ export const PIECES: Record<string, Piece> = {
     const dy = Math.sin(turn) * reach * 0.75;
     const z = f.at.z - 0.45;
     draw.beam(f.at.x - dx, 1 - dy, z, f.at.x + dx, 1 + dy, z, 0.75 * f.size * (1 - 0.6 * part(f.u, 0.3, 1)), f.color, fade);
-    draw.beam(f.at.x - dx, 1 - dy, z - 0.02, f.at.x + dx, 1 + dy, z - 0.02, 0.2 * f.size, f.tints.white, fade);
+    draw.beam(f.at.x - dx, 1 - dy, z - 0.02, f.at.x + dx, 1 + dy, z - 0.02, 0.15 * f.size, f.tints.steel, fade);
     draw.slash(f.at.x, 0.95, f.at.z - 0.3, turn + 1.57, 2.4 * f.size, grow * 1.7, f.color, fade * 0.8);
-    draw.sprite('glow', f.at.x, 1, z, 1.2 * f.size, f.color, 0.7 * (1 - part(f.u, 0.05, 0.4)));
+    draw.sprite('glow', f.at.x, 1, z, 1 * f.size, f.color, 0.45 * (1 - part(f.u, 0.05, 0.4)));
   },
   // A thrust: a short hard streak going through.
   stab(draw, f) {
@@ -164,36 +210,45 @@ export const PIECES: Record<string, Piece> = {
     const x = f.at.x - dx * (1.3 - 2 * reach);
     const z = f.at.z - dz * (1.3 - 2 * reach);
     draw.beam(x - dx * 1.3 * f.size, 1, z - dz * 1.3 * f.size, x, 1, z, 0.34 * f.size, f.color, 1 - f.u);
-    draw.sprite('glow', x, 1, z, 0.8 * f.size, f.tints.white, 0.7 * (1 - part(f.u, 0.2, 0.6)));
+    draw.sprite('glow', x, 1, z, 0.6 * f.size, f.tints.steel, 0.6 * (1 - part(f.u, 0.2, 0.6)));
     sparks(draw, f, 1, 0.9, 6 * f.count);
   },
 
   // The ground splits from the caster to the far end, open by the time the piece is a third through.
   crack(draw, f) {
-    draw.crack(f.from.x, f.from.z, f.to.x, f.to.z, easeOut(part(f.u, 0, 0.3)), f.color,
-      1 - part(f.u, 0.6, 1), f.ms / 1000);
+    const cool = 1 - 0.75 * part(f.ms, BRIGHT_MS, BRIGHT_MS + 500);
+    draw.crack(f.from.x, f.from.z, f.to.x, f.to.z, easeOut(part(f.u, 0, 0.3)), f.tints.magma,
+      cool * (1 - part(f.u, 0.6, 1)), f.ms / 1000);
+    const open = between(f.from, f.to, 0.55);
+    draw.shine(open.x, 0.5, open.z, f.tints.magma, 1.1 * easeOut(part(f.u, 0, 0.15)) * cool * (1 - part(f.u, 0.6, 1)));
   },
   // Lumps of rock thrown up and falling back.
   debris(draw, f) {
     const g = part(f.ms, 0, 750) * 0.75;
     if (f.ms >= 900) return;
-    for (let i = 0; i < 9 * f.count; i++) {
+    for (let i = 0; i < 12 * f.count; i++) {
       const a = noise(f.seed + i) * TAU;
       const v = 0.5 + noise(f.seed + i * 5) * 1.1;
       const y = (3.4 + 2.2 * noise(f.seed + i * 3)) * g - 8.6 * g * g;
       draw.rock(f.at.x + Math.cos(a) * v * g * 1.5, Math.max(0.06, y), f.at.z + Math.sin(a) * v * g * 1.5,
-        (0.07 + 0.11 * noise(f.seed + i + 50)) * f.size * (1 - part(f.ms, 650, 900)), g * 9 * noise(i + f.seed));
+        (0.04 + 0.13 * noise(f.seed + i + 50) ** 2) * f.size * (1 - part(f.ms, 650, 900)), g * 9 * noise(i + f.seed));
     }
   },
   dust(draw, f) {
-    puffs(draw, f, 6 * f.count, 1, 0.8, f.tints.smoke, 0.5);
+    puffs(draw, f, 8 * f.count, 1, 0.9, f.tints.smoke, 0.95);
   },
   smoke(draw, f) {
-    puffs(draw, f, 14 * f.count, 1.1, 1.5, f.color, 0.85);
+    puffs(draw, f, 14 * f.count, 1.1, 1.6, blend(f.color, f.tints.soot, 0.45), 0.8);
   },
   wave(draw, f) {
     const radius = (f.extra.from ?? 0.3) + 2.4 * f.size * easeOut(f.u);
-    draw.ring(f.at.x, f.at.z, radius, f.color, 0.95 * (1 - f.u), f.ms / 1000);
+    draw.ring(f.at.x, f.at.z, radius, f.color, 0.85 * (1 - f.u) ** 1.2, f.ms / 1000);
+    // Dust driven along the ground ahead of it.
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU + noise(f.seed + i);
+      draw.sprite('smoke', f.at.x + Math.cos(a) * radius * 0.9, 0.14, f.at.z + Math.sin(a) * radius * 0.9,
+        (0.5 + 0.5 * f.u) * Math.min(1.3, 0.5 + f.size * 0.5), f.tints.smoke, 0.3 * (1 - f.u), a, false);
+    }
   },
   // Air or light pressed in (from 1 down to to) or thrown out.
   dome(draw, f) {
@@ -201,7 +256,7 @@ export const PIECES: Record<string, Piece> = {
     const to = f.extra.to ?? 2.4;
     const radius = (from + (to - from) * easeOut(f.u)) * f.size;
     const alpha = to < from ? f.u : 1 - f.u;
-    draw.dome(f.at.x, 0.55, f.at.z, radius, f.color, 0.75 * alpha);
+    draw.dome(f.at.x, 0.55, f.at.z, radius, f.color, 0.6 * alpha);
   },
   shards(draw, f) {
     const g = easeOut(f.u);
@@ -223,26 +278,32 @@ export const PIECES: Record<string, Piece> = {
       draw.sprite('bubble', p.x, p.y, p.z, (0.34 - i * 0.03) * f.size, f.color, 0.9 - i * 0.12);
     }
     const p = arc(f, f.u, height);
-    draw.sprite('glow', p.x, p.y, p.z, 1.3 * f.size, f.color, 0.5);
+    draw.sprite('glow', p.x, p.y, p.z, 1 * f.size, f.color, 0.35);
+    draw.shine(p.x, p.y, p.z, f.color, 0.4);
     draw.sprite('flask', p.x, p.y, p.z, 0.75 * f.size, f.color, 1, -f.u * 7, false);
   },
   // A ball of the element with a tail, from the caster to the anchor over its time.
   bolt(draw, f) {
     const height = f.extra.height ?? 0.8;
-    for (let i = 0; i < 9; i++) {
-      const k = f.u - i * 0.035;
+    const way = Math.atan2(f.at.z - f.from.z, f.at.x - f.from.x) - Math.PI / 2;
+    for (let i = 9; i >= 0; i--) {
+      const k = f.u - i * 0.032;
       if (k < 0) continue;
       const p = arc(f, k, height);
-      draw.sprite('glow', p.x, p.y, p.z, (0.85 - i * 0.07) * f.size, f.color, 1 - i * 0.1);
+      const sway = (noise(f.seed + i * 7) - 0.5) * 0.05 * i;
+      // Tongues lie back along the way it came.
+      lick(draw, f, p.x + sway, p.y + sway, p.z, (0.95 - i * 0.055) * f.size, 0.14 + i * 0.07, 1, way + Math.PI + sway * 4, 0.15);
     }
     const head = arc(f, f.u, height);
-    draw.sprite('glow', head.x, head.y, head.z, 0.4 * f.size, f.tints.white, 1, f.ms / 90);
-    for (let i = 0; i < 6 * f.count; i++) {
-      const k = f.u - noise(f.seed + i) * 0.3;
+    draw.sprite('glow', head.x, head.y, head.z - 0.05, 0.62 * f.size, f.color, 0.9);
+    draw.sprite('glow', head.x, head.y, head.z - 0.07, 0.34 * f.size, blend(f.color, f.tints.core, 0.7), 1);
+    draw.shine(head.x, head.y, head.z, f.color, 1.1 * Math.min(1.3, f.size));
+    for (let i = 0; i < 8 * f.count; i++) {
+      const k = f.u - noise(f.seed + i) * 0.35;
       if (k < 0) continue;
       const p = arc(f, k, height);
-      draw.sprite('spark', p.x + (noise(i + f.seed) - 0.5) * 0.6, p.y + (noise(i * 3) - 0.5) * 0.6, p.z,
-        0.14 * f.size, f.color, 0.8 * (1 - (f.u - k) * 3));
+      draw.sprite('glow', p.x + (noise(i + f.seed) - 0.5) * 0.6, p.y + (noise(i * 3) - 0.5) * 0.6, p.z,
+        0.1 * f.size, f.color, 0.9 * (1 - (f.u - k) * 2.8));
     }
   },
   arrow(draw, f) {
@@ -284,7 +345,7 @@ export const PIECES: Record<string, Piece> = {
     const out = 1 - part(f.u, 0.75, 1);
     draw.stain(f.at.x, f.at.z, 0.9 * (0.5 + 0.5 * near), f.tints.black, 0.9 * near * out);
     // Its edge closes in as the arrows come down.
-    draw.ring(f.at.x, f.at.z, 1.5 - 0.6 * near, f.color, 0.9 * near * out, f.ms / 1000);
+    draw.ring(f.at.x, f.at.z, 1.5 - 0.6 * near, f.color, 0.5 * near * out, f.ms / 1000);
   },
   // A thin line of light right through, from the caster to the far end and `past` it.
   pierce(draw, f) {
@@ -293,84 +354,159 @@ export const PIECES: Record<string, Piece> = {
     const head = between(f.from, { x: f.to.x + dx * past, z: f.to.z + dz * past }, easeOut(part(f.u, 0, 0.25)));
     const fade = 1 - part(f.u, 0.35, 1);
     draw.beam(f.from.x + dx * 0.5, 1, f.from.z + dz * 0.5, head.x, 1, head.z, 0.5 * fade * f.size, f.color, fade, true);
-    draw.beam(f.from.x + dx * 0.5, 1, f.from.z + dz * 0.5, head.x, 1, head.z, 0.14 * f.size, f.tints.white, fade, true);
-    draw.sprite('glow', head.x, 1, head.z, 1 * f.size, f.color, fade);
+    draw.beam(f.from.x + dx * 0.5, 1, f.from.z + dz * 0.5, head.x, 1, head.z, 0.1 * f.size, f.tints.steel, fade, true);
+    draw.sprite('glow', head.x, 1, head.z, 0.8 * f.size, f.color, 0.8 * fade);
+    const lit = between(f.from, head, 0.6);
+    draw.shine(lit.x, 1, lit.z, f.color, 0.9 * fade);
   },
   // Jagged lightning from the point before to this one. It changes shape a few times a second.
   lightning(draw, f) {
-    const shown = f.u < 0.75 ? 1 : 1 - part(f.u, 0.75, 1);
+    const shown = f.u < 0.6 ? 1 : 1 - part(f.u, 0.6, 1);
     const step = Math.floor(f.ms / 60);
-    const steps = 7;
+    const steps = 9;
+    const pale = blend(f.color, f.tints.white, 0.75);
     let last = { x: f.from.x, y: 1.1, z: f.from.z };
     for (let i = 1; i <= steps; i++) {
       const k = i / steps;
       const p = between(f.from, f.at, k);
-      const jag = i === steps ? 0 : 0.55;
+      const jag = i === steps ? 0 : 0.6;
       const next = {
         x: p.x + (noise(f.seed + step * 13 + i) - 0.5) * jag, y: 1.1 + (noise(f.seed + step * 7 + i * 3) - 0.5) * jag,
         z: p.z + (noise(f.seed + step * 5 + i * 11) - 0.5) * jag,
       };
-      draw.beam(last.x, last.y, last.z, next.x, next.y, next.z, 0.36 * f.size, f.color, shown);
-      draw.beam(last.x, last.y, last.z, next.x, next.y, next.z, 0.1 * f.size, f.tints.white, shown);
+      draw.beam(last.x, last.y, last.z, next.x, next.y, next.z, 0.62 * f.size, f.color, 0.6 * shown);
+      draw.beam(last.x, last.y, last.z, next.x, next.y, next.z, 0.13 * f.size, pale, shown);
+      // Every other joint throws off a branch that forks once and dies out.
+      if (i % 2 === 1 && i < steps) {
+        const a = noise(f.seed + step * 3 + i) * TAU;
+        const long = 0.45 + 0.6 * noise(f.seed + step + i * 5);
+        const mid = { x: next.x + Math.cos(a) * long * 0.6, y: next.y + (noise(i + step) - 0.6) * 0.7, z: next.z + Math.sin(a) * long * 0.6 };
+        draw.beam(next.x, next.y, next.z, mid.x, mid.y, mid.z, 0.16 * f.size, f.color, 0.95 * shown);
+        draw.beam(next.x, next.y, next.z, mid.x, mid.y, mid.z, 0.05 * f.size, pale, 0.9 * shown);
+        for (const bend of [-0.6, 0.7]) {
+          draw.beam(mid.x, mid.y, mid.z, mid.x + Math.cos(a + bend) * long * 0.5, Math.max(0.1, mid.y - 0.25),
+            mid.z + Math.sin(a + bend) * long * 0.5, 0.09 * f.size, f.color, 0.7 * shown);
+        }
+      }
       last = next;
     }
-    draw.sprite('glow', f.at.x, 1.1, f.at.z, 1.3 * f.size, f.color, shown);
-    sparks(draw, f, 1.1, 1, 7);
+    draw.sprite('glow', f.at.x, 1.1, f.at.z - 0.2, 1.1 * f.size, f.color, 0.7 * shown);
+    // It lights the ground it passes over and the one it strikes, dying away rather than going out.
+    const half = between(f.from, f.at, 0.5);
+    draw.shine(f.at.x, 1.4, f.at.z - 0.5, f.color, 2 * f.size * (1 - f.u) ** 1.5);
+    draw.shine(half.x, 1.2, half.z, f.color, 1.3 * f.size * (1 - f.u) ** 1.5);
+    sparks(draw, f, 1.1, 1.1, 10);
   },
   flames(draw, f) {
-    const out = 1 - part(f.u, 0.6, 1);
-    for (let i = 0; i < 9 * f.count; i++) {
-      const phase = (f.ms / 520 + noise(f.seed + i)) % 1;
-      const x = f.at.x + (noise(f.seed + i * 3) - 0.5) * 1.2;
+    // High for a moment, then low and broken, with smoke over it.
+    const high = 1 - 0.55 * part(f.ms, BRIGHT_MS * 0.6, BRIGHT_MS + 200);
+    const out = clamp(f.u * 6) * (1 - part(f.u, 0.55, 1));
+    for (let i = 0; i < 7 * f.count; i++) {
+      const phase = (f.ms / (420 + 160 * noise(f.seed + i * 9)) + noise(f.seed + i)) % 1;
+      const x = f.at.x + (noise(f.seed + i * 3) - 0.5) * 1.25;
       const z = f.at.z + (noise(f.seed + i * 5) - 0.5) * 1;
-      draw.sprite('glow', x, 0.15 + phase * 1.1 * f.size, z, (0.55 * (1 - phase) + 0.1) * f.size,
-        phase < 0.3 ? f.tints.ember : f.color, (1 - phase) * out * clamp(f.u * 6));
+      const size = (0.6 + 0.5 * noise(f.seed + i * 7)) * high * f.size;
+      lick(draw, f, x, size * 0.42 + phase * 0.5 * high, z, size, phase, out * (0.5 + 0.5 * high), (noise(f.seed + i) - 0.5) * 0.5);
     }
+    for (let i = 0; i < 5 * f.count; i++) {
+      const phase = (f.ms / 900 + noise(f.seed + i * 13)) % 1;
+      draw.sprite('glow', f.at.x + (noise(f.seed + i * 17) - 0.5) * 1.3 + Math.sin(phase * 6 + i) * 0.12, 0.2 + phase * 1.8,
+        f.at.z + (noise(f.seed + i * 19) - 0.5), 0.07, blend(f.color, f.tints.core, 0.4), out * (1 - phase));
+    }
+    draw.shine(f.at.x, 0.7, f.at.z, f.color, 0.9 * out * high * f.size);
   },
   // A burst of light at one point.
   blast(draw, f) {
     const g = easeOut(f.u);
-    draw.sprite('glow', f.at.x, 0.8, f.at.z, (1.4 + 2.6 * g) * f.size, f.color, 0.75 * (1 - f.u));
-    draw.sprite('glow', f.at.x, 0.8, f.at.z, (0.8 + 1.2 * g) * f.size, f.tints.white, 0.7 * (1 - part(f.u, 0, 0.4)));
-    sparks(draw, f, 0.8, 1.8, 12 * f.count);
+    const n = Math.round(13 * f.count);
+    // What it is made of thrown outwards, the nearer ones in front, going dark from the edge in.
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU + noise(f.seed + i) * 0.8;
+      const r = g * (0.45 + 0.9 * noise(f.seed + i * 3)) * f.size;
+      const up = Math.sin(a) * r;
+      lick(draw, f, f.at.x + Math.cos(a) * r * 1.15, Math.max(0.35, 0.85 + up * 0.85), f.at.z - 0.1 + 0.25 * Math.sin(a),
+        (0.9 + 0.9 * g) * (0.7 + 0.5 * noise(f.seed + i * 5)) * f.size, 0.14 + 0.78 * f.u * (0.7 + 0.45 * noise(f.seed + i * 7)),
+        1, a - Math.PI / 2);
+    }
+    draw.sprite('glow', f.at.x, 0.8, f.at.z, (1.2 + 2 * g) * f.size, f.color, 0.5 * (1 - f.u) ** 2);
+    draw.sprite('glow', f.at.x, 0.8, f.at.z - 0.2, 1.1 * f.size, blend(f.color, f.tints.core, 0.7), 0.85 * (1 - part(f.ms, 40, 170)));
+    draw.shine(f.at.x, 1.2, f.at.z, f.color, 1.8 * (1 - f.u) ** 1.4 * f.size);
+    sparks(draw, f, 0.8, 2, 16 * f.count);
   },
   scorch(draw, f) {
-    draw.stain(f.at.x, f.at.z, 0.85 * f.size, f.tints.char, 0.55 * (1 - part(f.u, 0.55, 1)));
+    const left = 1 - part(f.u, 0.6, 1);
+    draw.stain(f.at.x, f.at.z, 0.9 * f.size, f.tints.char, 0.8 * left);
+    // The last of the heat in it.
+    draw.stain(f.at.x, f.at.z, 0.42 * f.size, f.tints.deep, 0.4 * left * (1 - part(f.ms, BRIGHT_MS, 1300)));
   },
   // A column from the sky onto the cell.
   pillar(draw, f) {
     const drop = easeOut(part(f.u, 0, 0.18));
-    const fade = 1 - part(f.u, 0.45, 1);
-    draw.pillar(f.at.x, f.at.z, 0.75 * f.size * (1 + 0.25 * f.u), 6 * drop, f.color, fade, f.ms / 1000);
-    draw.sprite('glow', f.at.x, 0.3, f.at.z, 2.4 * f.size, f.color, 0.8 * (1 - part(f.u, 0.15, 0.6)));
+    const fade = 1 - part(f.u, 0.35, 0.95);
+    draw.pillar(f.at.x, f.at.z, 0.72 * f.size * (1 + 0.2 * f.u), 6.5 * drop, f.color, 0.85 * fade, f.ms / 1000);
+    // Fire runs up it, and spreads where it stands.
+    for (let i = 0; i < 12; i++) {
+      const phase = (f.ms / 480 + noise(f.seed + i)) % 1;
+      const a = noise(f.seed + i * 3) * TAU + phase;
+      const r = 0.72 * f.size * (1 + 0.4 * (1 - phase));
+      lick(draw, f, f.at.x + Math.cos(a) * r, 0.35 + phase * 2.6 * drop, f.at.z + Math.sin(a) * r * 0.8, 0.85 * f.size ** 0.5, phase,
+        fade * drop, -Math.cos(a) * 0.3);
+    }
+    draw.sprite('glow', f.at.x, 0.3, f.at.z, 2.2 * f.size, f.color, 0.45 * (1 - part(f.u, 0.1, 0.5)));
+    draw.shine(f.at.x, 1.6, f.at.z - 0.6, f.color, 2 * drop * fade * Math.min(1.2, f.size));
   },
   // Mist that rolls slowly over a cell, with bubbles coming up.
   cloud(draw, f) {
     const born = clamp(f.ms / 700);
-    const fade = 1 - part(f.ms, f.dur - 500, f.dur);
-    // A sheet on the ground wide enough to run into the next cell's, and slow billows low over it.
-    draw.stain(f.at.x, f.at.z, 1.25 * born * f.size, f.color, 0.36 * born * fade);
-    for (let i = 0; i < 5 * f.count; i++) {
-      const a = (i / 5) * TAU + noise(f.seed + i) + f.ms / 1500;
-      const r = (0.4 + 0.45 * noise(f.seed + i + 2)) * born;
-      draw.sprite('smoke', f.at.x + Math.cos(a) * r, 0.2 + 0.2 * noise(f.seed + i + 3), f.at.z + Math.sin(a) * r * 0.85,
-        (1.5 + 0.5 * noise(f.seed + i + 4)) * f.size, i % 5 === 4 ? f.tints.black : f.color,
-        (i % 5 === 4 ? 0.3 : 0.42) * born * fade, a * 0.4, false);
+    const fade = born * (1 - part(f.ms, f.dur - 500, f.dur));
+    if (f.nature && !MURKY.has(f.nature)) {
+      // Not fumes but the thing itself lying there: low fire, or motes of light over ground that glows faintly.
+      const dark = blend(f.color, f.tints.soot, 0.75);
+      draw.stain(f.at.x, f.at.z, 1.05 * born * f.size, burns(f) ? f.tints.char : dark, 0.65 * fade);
+      for (let i = 0; i < 5 * f.count; i++) {
+        const phase = (f.ms / (burns(f) ? 520 : 1700) + noise(f.seed + i * 5)) % 1;
+        const x = f.at.x + (noise(f.seed + i * 3) - 0.5) * 1.35;
+        const z = f.at.z + (noise(f.seed + i * 7) - 0.5) * 1.1;
+        if (burns(f)) lick(draw, f, x, 0.25 + phase * 0.35, z, 0.55 * f.size, phase, 0.85 * fade, 0, 0.6);
+        else {
+          draw.sprite('smoke', x, 0.2 + phase * 0.3, z, (0.9 + 0.3 * phase) * f.size, dark, 0.4 * fade * swell(phase), phase, false);
+          draw.sprite('glow', x, 0.12 + phase * 0.9, z, 0.13 * f.size, f.color, 0.9 * fade * swell(phase));
+        }
+      }
+      draw.shine(f.at.x, 0.6, f.at.z, f.color, 0.45 * fade);
+      return;
+    }
+    const soot = blend(f.color, f.tints.soot, 0.72);
+    const murk = blend(f.color, f.tints.soot, 0.45);
+    const pale = blend(f.color, f.tints.smoke, 0.4);
+    // Dark on the ground, then fumes in three layers, each paler, thinner and slower to turn than the one below.
+    draw.stain(f.at.x, f.at.z, 1.1 * born * f.size, soot, 0.7 * fade);
+    for (let i = 0; i < 9 * f.count; i++) {
+      const layer = i % 3;
+      const a = (i / 9) * TAU + noise(f.seed + i) + (f.ms / (2200 + layer * 900)) * (layer === 1 ? -1 : 1);
+      const r = (0.3 + 0.55 * noise(f.seed + i + 2)) * born;
+      const swellBy = 1 + 0.12 * Math.sin(f.ms / 600 + i * 1.7);
+      draw.sprite('smoke', f.at.x + Math.cos(a) * r, 0.16 + 0.17 * layer + 0.08 * noise(f.seed + i + 3), f.at.z + Math.sin(a) * r * 0.85,
+        (1.35 - 0.2 * layer + 0.4 * noise(f.seed + i + 4)) * f.size * swellBy, layer === 0 ? soot : layer === 1 ? murk : pale,
+        (layer === 0 ? 0.75 : layer === 1 ? 0.55 : 0.32) * fade, a * 0.5, false);
     }
     for (let i = 0; i < 2; i++) {
-      const phase = (f.ms / 900 + noise(f.seed + i * 9)) % 1;
-      draw.sprite('bubble', f.at.x + (noise(f.seed + i * 4) - 0.5), 0.15 + phase * 0.9,
-        f.at.z + (noise(f.seed + i * 6) - 0.5), 0.1 + 0.14 * phase, f.color, born * fade * (1 - phase));
+      const phase = (f.ms / 1100 + noise(f.seed + i * 9)) % 1;
+      draw.sprite('bubble', f.at.x + (noise(f.seed + i * 4) - 0.5), 0.15 + phase * 0.7,
+        f.at.z + (noise(f.seed + i * 6) - 0.5), 0.08 + 0.1 * phase, f.color, 0.7 * fade * (1 - phase));
     }
   },
   // Smoke and motes where someone vanishes or comes back.
   shadow(draw, f) {
-    puffs(draw, f, 16 * f.count, 1.1, 0.8, f.tints.shadow, 0.85);
-    for (let i = 0; i < 8; i++) {
+    // The ground around goes dark before the smoke has gone.
+    draw.stain(f.at.x, f.at.z, 1.5 * f.size * easeOut(f.u), f.tints.black, 0.75 * swell(f.u));
+    puffs(draw, f, 16 * f.count, 1.1, 1, f.tints.shadow, 0.95);
+    for (let i = 0; i < 9; i++) {
       const a = i * 0.8;
       draw.sprite('glow', f.at.x + Math.cos(a) * f.u * 1.2, 0.4 + f.u * 1.7 * noise(f.seed + i),
-        f.at.z + Math.sin(a) * f.u, 0.16, f.color, 1 - f.u);
+        f.at.z + Math.sin(a) * f.u, 0.13, f.color, 1 - f.u);
     }
+    draw.shine(f.at.x, 0.8, f.at.z, f.color, 0.5 * (1 - f.u));
   },
   // Shapes left along the way, bowed out to one side.
   ghosts(draw, f) {
@@ -381,9 +517,15 @@ export const PIECES: Record<string, Piece> = {
       const k = (i + 0.5) / 4;
       const bow = Math.sin(k * Math.PI) * 0.9;
       const p = between(f.from, f.at, k);
-      draw.ghost(p.x - dz * bow, 0.5 * Math.sin(k * Math.PI), p.z + dx * bow, f.color, 0.55 * (1 - q));
+      const [x, y, z] = [p.x - dz * bow, 0.5 * Math.sin(k * Math.PI), p.z + dx * bow];
+      draw.ghost(x, y, z, blend(f.color, f.tints.soot, 0.5), 0.4 * (1 - q));
+      // It comes apart into smoke as it is left behind.
+      for (let n = 0; n < 4; n++) {
+        draw.sprite('smoke', x + (noise(f.seed + i * 5 + n) - 0.5) * 0.4 * (1 + q), y + 0.25 + n * 0.32 + 0.3 * q, z - 0.1,
+          (0.7 + 0.5 * q) * (1.1 - n * 0.12), blend(f.color, f.tints.shadow, 0.6), 0.75 * (1 - q), n + q, false);
+      }
     }
-    draw.beam(f.from.x, 0.7, f.from.z, f.at.x, 0.7, f.at.z, 0.5 * (1 - f.u), f.color, 0.45 * (1 - f.u));
+    draw.beam(f.from.x, 0.7, f.from.z, f.at.x, 0.7, f.at.z, 0.4 * (1 - f.u), f.color, 0.22 * (1 - f.u));
   },
   // Notes flying from the caster to the anchor.
   notes(draw, f) {
@@ -396,7 +538,7 @@ export const PIECES: Record<string, Piece> = {
       const side = Math.sin(i * 1.9 + f.seed) * 0.5 * (1 - g);
       draw.sprite('note', p.x, y, p.z + side, 0.5 * f.size, i % 2 ? f.tints.gold : f.color, Math.sin(q * Math.PI) * 1.3,
         Math.sin(f.ms / 120 + i) * 0.35, false);
-      draw.sprite('glow', p.x, y, p.z + side, 0.6 * f.size, i % 2 ? f.tints.amber : f.color, 0.35 * Math.sin(q * Math.PI));
+      draw.sprite('glow', p.x, y, p.z + side, 0.7 * f.size, i % 2 ? f.tints.amber : f.color, 0.3 * Math.sin(q * Math.PI));
     }
   },
   // Notes going round someone, drawing closer.
@@ -412,39 +554,46 @@ export const PIECES: Record<string, Piece> = {
   // With `solid` the motes cover what is behind them, so that their colour holds on bright wood.
   rise(draw, f) {
     const add = !f.extra.solid;
-    for (let i = 0; i < 10 * f.count; i++) {
-      const k = part(f.u * 1.5 - i * 0.05, 0, 1);
+    const pale = blend(f.color, f.tints.core, 0.5);
+    for (let i = 0; i < 12 * f.count; i++) {
+      const k = part(f.u * 1.5 - (i / (12 * f.count)) * 0.5, 0, 1);
       if (k <= 0 || k >= 1) continue;
-      const a = i * 2.4 + f.seed;
-      draw.sprite(i % 3 ? 'glow' : 'spark', f.at.x + Math.cos(a) * 0.55, 0.15 + k * 2 * f.size,
-        f.at.z + Math.sin(a) * 0.45, (add ? 0.2 : 0.36) * f.size, i % 4 ? f.color : f.tints.white, swell(k), 0, add || i % 4 === 0);
+      const a = i * 2.4 + f.seed + k * 1.2;
+      const size = (0.1 + 0.12 * noise(f.seed + i * 3)) * (add ? 1 : 1.5) * f.size;
+      draw.sprite(i % 4 ? 'glow' : 'spark', f.at.x + Math.cos(a) * (0.6 - 0.15 * k), 0.12 + k * 1.9 * f.size,
+        f.at.z + Math.sin(a) * 0.45, size, i % 4 ? f.color : pale, swell(k), 0, add || i % 4 === 0);
     }
-    draw.sprite('glow', f.at.x, 0.6, f.at.z, 1.6 * f.size, f.color, 0.45 * swell(f.u), 0, add);
+    draw.sprite('smoke', f.at.x, 0.55, f.at.z + 0.1, 1.7 * f.size ** 0.5, blend(f.color, f.tints.soot, 0.35), 0.5 * swell(f.u), f.u);
+    draw.shine(f.at.x, 0.9, f.at.z - 0.3, f.color, 0.75 * swell(f.u));
   },
   rune(draw, f) {
     draw.rune(f.at.x, f.at.z, (0.7 + 0.35 * easeOut(f.u)) * f.size, f.ms / 500, f.color,
-      clamp(f.u * 4) * (1 - part(f.u, 0.65, 1)));
+      0.8 * clamp(f.u * 4) * (1 - part(f.u, 0.55, 1)));
+    draw.shine(f.at.x, 0.5, f.at.z, f.color, 0.4 * clamp(f.u * 4) * (1 - part(f.u, 0.55, 1)));
   },
   // Tongues of fire at the feet of someone heartened.
   fervor(draw, f) {
-    const out = 1 - part(f.u, 0.65, 1);
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * TAU;
+    const out = clamp(f.u * 6) * (1 - part(f.u, 0.55, 1));
+    const flame = { ...f, nature: 'fire' };
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * TAU;
       const phase = (f.ms / 430 + noise(f.seed + i)) % 1;
-      draw.sprite('glow', f.at.x + Math.cos(a) * 0.6, 0.1 + phase * 0.9, f.at.z + Math.sin(a) * 0.5,
-        (0.55 * (1 - phase) + 0.1) * f.size, f.color, (1 - phase) * out * clamp(f.u * 6));
+      lick(draw, flame, f.at.x + Math.cos(a) * 0.62, 0.2 + phase * 0.3, f.at.z + Math.sin(a) * 0.5,
+        (0.42 + 0.15 * noise(f.seed + i * 3)) * f.size, phase, 0.85 * out);
     }
+    draw.shine(f.at.x, 0.5, f.at.z, f.color, 0.7 * out);
   },
   // A clear shell that closes round someone.
   shell(draw, f) {
     const grow = easeOut(part(f.u, 0, 0.25));
     draw.dome(f.at.x, 0.8, f.at.z, (1.5 - 0.55 * grow) * f.size, f.color,
       (f.extra.glow ?? 0.8) * clamp(f.u * 6) * (1 - part(f.u, 0.6, 1)));
-    draw.ring(f.at.x, f.at.z, 0.95 * f.size, f.color, 0.6 * (1 - f.u), f.ms / 1000);
+    draw.ring(f.at.x, f.at.z, 0.95 * f.size, f.color, 0.45 * (1 - f.u), f.ms / 1000);
+    draw.shine(f.at.x, 1, f.at.z - 0.5, f.color, 0.5 * clamp(f.u * 6) * (1 - part(f.u, 0.4, 1)));
   },
   sparkle(draw, f) {
     sparks(draw, f, f.extra.y ?? 0.95, 1, 10 * f.count);
-    draw.sprite('glow', f.at.x, f.extra.y ?? 0.95, f.at.z, 1.3 * f.size, f.color, 0.7 * (1 - part(f.u, 0, 0.5)));
+    draw.sprite('glow', f.at.x, f.extra.y ?? 0.95, f.at.z - 0.2, 0.95 * f.size, f.color, 0.55 * (1 - part(f.u, 0, 0.45)));
   },
   // One arrow up or down over whoever was strengthened or weakened.
   up(draw, f) {

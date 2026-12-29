@@ -3,7 +3,7 @@
 
 import type { Cell, Side } from '../types';
 
-export type Sprite = 'glow' | 'spark' | 'smoke' | 'note' | 'bubble' | 'flask' | 'up' | 'down';
+export type Sprite = 'glow' | 'spark' | 'smoke' | 'flame' | 'note' | 'bubble' | 'flask' | 'up' | 'down';
 
 export interface Nudge {
   dx?: number;
@@ -46,11 +46,14 @@ export interface Draw {
   stain(x: number, z: number, radius: number, color: string, alpha: number): void;
   /** A shape of a unit left behind where it passed. */
   ghost(x: number, y: number, z: number, color: string, alpha: number): void;
-  /** A cell of the board lit up. */
+  /** A cell of the board lit up: along its edge, so that the ground still shows. */
   tile(cell: Cell, color: string, alpha: number): void;
   /** The warning on a cell that is about to be struck. */
   mark(cell: Cell, side: Side, alpha: number): void;
+  /** The flash of a blow. */
   light(x: number, y: number, z: number, color: string, power: number): void;
+  /** The steady light of something burning or shining, which falls on the ground and whoever is near. */
+  shine(x: number, y: number, z: number, color: string, power: number): void;
   shake(amount: number): void;
   unit(id: number, nudge: Nudge): void;
 }

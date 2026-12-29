@@ -1,0 +1,539 @@
+diff -ruN a/client/public/effects.json b/client/public/effects.json
+--- a/client/public/effects.json	2026-12-29 17:56:12.588956279 +0700
++++ b/client/public/effects.json	2026-12-29 17:56:12.622162910 +0700
+@@ -1,10 +1,22 @@
+ {
+-  "note": "Colour by element, and the skills drawn with a pattern of their own. An element or skill not listed gets the neutral look.",
+-  "colors": {
+-    "fire": "#ff7a22", "cold": "#8fdcff", "lightning": "#ffe95c", "radiant": "#fff2a8", "necrotic": "#8f6bbf",
+-    "thunder": "#9fb4ff", "force": "#c58bff", "psychic": "#ff7ad1", "poison": "#86d93a",
+-    "heal": "#7dff9a", "shield": "#bfe4ff"
+-  },
+-  "neutral": "#e9e2d0",
+-  "overrides": { "fireball": "fireball", "burning-hands": "spray", "cleave": "sweep" }
++    "note": "Colour by element, and the skills drawn with a pattern of their own. An element or skill not listed gets the neutral look.",
++    "colors": {
++        "fire": "#ff4a0c",
++        "cold": "#4fb0ff",
++        "lightning": "#7fa8ff",
++        "radiant": "#ffc861",
++        "necrotic": "#7a35b8",
++        "thunder": "#6f8cff",
++        "force": "#9a4dff",
++        "psychic": "#ff7ad1",
++        "poison": "#5fa81f",
++        "heal": "#4fd07a",
++        "shield": "#bfe4ff"
++    },
++    "neutral": "#e9e2d0",
++    "overrides": {
++        "fireball": "fireball",
++        "burning-hands": "spray",
++        "cleave": "sweep"
++    }
+ }
+diff -ruN a/client/public/themes/crypt-trial/theme.json b/client/public/themes/crypt-trial/theme.json
+--- a/client/public/themes/crypt-trial/theme.json	1970-01-01 07:00:00.000000000 +0700
++++ b/client/public/themes/crypt-trial/theme.json	2026-12-29 17:56:12.662162912 +0700
+@@ -0,0 +1,203 @@
++{
++    "background": "#050507",
++    "lights": {
++        "sky": "#7f90b8",
++        "ground": "#1a1410",
++        "ambient": 0.38,
++        "sun": "#9fb4e6",
++        "sunIntensity": 1.55,
++        "sunDirection": [
++            -0.45,
++            -1,
++            0.5
++        ],
++        "flames": [
++            {
++                "at": [
++                    -8.4,
++                    3.2
++                ],
++                "color": "#ff7a26",
++                "intensity": 2.25,
++                "range": 15
++            },
++            {
++                "at": [
++                    8.5,
++                    -2.2
++                ],
++                "color": "#ff7a26",
++                "intensity": 2.0999999999999996,
++                "range": 15
++            },
++            {
++                "at": [
++                    7.6,
++                    6.6
++                ],
++                "color": "#ff8c3a",
++                "intensity": 1.35,
++                "range": 15
++            }
++        ]
++    },
++    "board": {
++        "player": "#474b54",
++        "playerAlt": "#3d4149",
++        "enemy": "#4a3f3c",
++        "enemyAlt": "#403634",
++        "line": "#08080a",
++        "rim": "#2f2c2a"
++    },
++    "table": {
++        "color": "#6a6560",
++        "groove": "#111111"
++    },
++    "sides": {
++        "player": "#3f8fa8",
++        "enemy": "#a3341f"
++    },
++    "bars": {
++        "back": "#0a0908",
++        "hp": "#5d9b3c",
++        "hpEnemy": "#a52a1c",
++        "shield": "#9fb4c8"
++    },
++    "warning": {
++        "player": "#57b6ff",
++        "enemy": "#ff4d3d"
++    },
++    "props": [
++        {
++            "kind": "candle",
++            "at": [
++                -8.4,
++                3.2
++            ],
++            "scale": 1,
++            "color": "#b9a88a",
++            "flame": "#ffb347"
++        },
++        {
++            "kind": "candle",
++            "at": [
++                -8.9,
++                2.5
++            ],
++            "scale": 0.65,
++            "color": "#b9a88a",
++            "flame": "#ffb347"
++        },
++        {
++            "kind": "candle",
++            "at": [
++                -7.9,
++                2.4
++            ],
++            "scale": 0.45,
++            "color": "#b9a88a",
++            "flame": "#ffb347"
++        },
++        {
++            "kind": "candle",
++            "at": [
++                8.5,
++                -2.2
++            ],
++            "scale": 0.9,
++            "color": "#b9a88a",
++            "flame": "#ffb347"
++        },
++        {
++            "kind": "candle",
++            "at": [
++                9.1,
++                -1.6
++            ],
++            "scale": 0.6,
++            "color": "#b9a88a",
++            "flame": "#ffb347"
++        },
++        {
++            "kind": "candle",
++            "at": [
++                8.2,
++                -1.3
++            ],
++            "scale": 0.4,
++            "color": "#b9a88a",
++            "flame": "#ffb347"
++        },
++        {
++            "kind": "candle",
++            "at": [
++                7.6,
++                6.6
++            ],
++            "scale": 0.7,
++            "color": "#b9a88a",
++            "flame": "#ffb347"
++        },
++        {
++            "kind": "column",
++            "at": [
++                -9.2,
++                6.6
++            ],
++            "scale": 1,
++            "color": "#5a5856"
++        },
++        {
++            "kind": "column",
++            "at": [
++                9.6,
++                3.4
++            ],
++            "scale": 1,
++            "turn": 0.4,
++            "color": "#5a5856"
++        },
++        {
++            "kind": "column",
++            "at": [
++                -9.6,
++                -3.4
++            ],
++            "scale": 1,
++            "turn": 1.1,
++            "color": "#5a5856"
++        },
++        {
++            "kind": "model",
++            "model": "adventurers/spellbook_closed",
++            "at": [
++                8.7,
++                0.6
++            ],
++            "scale": 2.2,
++            "turn": -0.5
++        }
++    ],
++    "dust": {
++        "color": "#8f8a80",
++        "count": 60
++    },
++    "sound": {
++        "ambient": null
++    },
++    "ui": {
++        "--ui-back": "#1b120d",
++        "--ui-panel": "#2b1d13ee",
++        "--ui-border": "#8a6a3f",
++        "--ui-text": "#f3e7d0",
++        "--ui-muted": "#bda988",
++        "--ui-accent": "#e8b34f",
++        "--ui-accent-text": "#24170c",
++        "--ui-damage": "#fff1d6",
++        "--ui-hurt": "#ff8a70",
++        "--ui-heal": "#9fe58c",
++        "--ui-miss": "#c8c0b0",
++        "--ui-crit": "#ffd23f",
++        "--ui-shadow": "#000000aa"
++    }
++}
+diff -ruN a/client/src/replay/kit/draw.ts b/client/src/replay/kit/draw.ts
+--- a/client/src/replay/kit/draw.ts	2026-12-29 17:56:12.583588184 +0700
++++ b/client/src/replay/kit/draw.ts	2026-12-29 17:56:12.585625013 +0700
+@@ -3,7 +3,7 @@
+ 
+ import type { Cell, Side } from '../types';
+ 
+-export type Sprite = 'glow' | 'spark' | 'smoke' | 'note' | 'bubble' | 'flask' | 'up' | 'down';
++export type Sprite = 'glow' | 'flame' | 'spark' | 'smoke' | 'note' | 'bubble' | 'flask' | 'up' | 'down';
+ 
+ export interface Nudge {
+   dx?: number;
+diff -ruN a/client/src/replay/kit/pieces.ts b/client/src/replay/kit/pieces.ts
+--- a/client/src/replay/kit/pieces.ts	2026-12-29 17:56:12.583607769 +0700
++++ b/client/src/replay/kit/pieces.ts	2026-12-29 17:56:12.585652810 +0700
+@@ -233,7 +233,8 @@
+       const k = f.u - i * 0.035;
+       if (k < 0) continue;
+       const p = arc(f, k, height);
+-      draw.sprite('glow', p.x, p.y, p.z, (0.85 - i * 0.07) * f.size, f.color, 1 - i * 0.1);
++      draw.sprite('glow', p.x, p.y, p.z, (0.7 - i * 0.06) * f.size, f.color, 0.7 - i * 0.07);
++      draw.sprite('flame', p.x, p.y, p.z, (1.1 - i * 0.08) * f.size, f.color, 0.9 - i * 0.09, noise(f.seed + i) * TAU + f.ms / 160);
+     }
+     const head = arc(f, f.u, height);
+     draw.sprite('glow', head.x, head.y, head.z, 0.4 * f.size, f.tints.white, 1, f.ms / 90);
+@@ -323,15 +324,24 @@
+       const phase = (f.ms / 520 + noise(f.seed + i)) % 1;
+       const x = f.at.x + (noise(f.seed + i * 3) - 0.5) * 1.2;
+       const z = f.at.z + (noise(f.seed + i * 5) - 0.5) * 1;
+-      draw.sprite('glow', x, 0.15 + phase * 1.1 * f.size, z, (0.55 * (1 - phase) + 0.1) * f.size,
+-        phase < 0.3 ? f.tints.ember : f.color, (1 - phase) * out * clamp(f.u * 6));
++      const lean = (noise(f.seed + i * 7) - 0.5) * 0.7;
++      draw.sprite('flame', x, 0.45 + phase * 0.75 * f.size, z, (1.45 * (1 - phase * 0.55)) * f.size,
++        phase < 0.35 ? '#ff9a2e' : f.color, Math.min(1, 1.5 * (1 - phase)) * out * clamp(f.u * 6), lean);
++      if (i % 3 === 0) draw.sprite('smoke', x, 1 + phase * 1.3, z, 1.2 + phase, '#0b0908', 0.4 * (1 - phase) * out, lean * 4, false);
++      if (i % 2 === 0) draw.sprite('glow', x + lean, 0.3 + phase * 2, z, 0.07, '#ffb35a', (1 - phase) * out);
+     }
+   },
+   // A burst of light at one point.
+   blast(draw, f) {
+     const g = easeOut(f.u);
+     draw.sprite('glow', f.at.x, 0.8, f.at.z, (1.4 + 2.6 * g) * f.size, f.color, 0.75 * (1 - f.u));
+-    draw.sprite('glow', f.at.x, 0.8, f.at.z, (0.8 + 1.2 * g) * f.size, f.tints.white, 0.7 * (1 - part(f.u, 0, 0.4)));
++    for (let i = 0; i < 16; i++) {
++      const a = noise(f.seed + i * 3) * TAU, r = g * (0.5 + 1.3 * noise(f.seed + i)) * f.size;
++      draw.sprite('flame', f.at.x + Math.cos(a) * r, 0.7 + 0.7 * g * noise(f.seed + i * 5), f.at.z + Math.sin(a) * r, (1.5 + g) * f.size,
++        i % 3 ? f.color : f.tints.ember, 0.9 * (1 - f.u), a);
++      if (i % 2) draw.sprite('smoke', f.at.x + Math.cos(a) * r * 1.2, 1 + g, f.at.z + Math.sin(a) * r * 1.2, 1.4 + g * 1.4, '#0b0908', 0.55 * (1 - f.u) * g, a, false);
++    }
++    draw.sprite('glow', f.at.x, 0.8, f.at.z, (0.8 + 1.2 * g) * f.size, f.tints.ember, 0.7 * (1 - part(f.u, 0, 0.4)));
+     sparks(draw, f, 0.8, 1.8, 12 * f.count);
+   },
+   scorch(draw, f) {
+diff -ruN a/client/src/scene/assets.ts b/client/src/scene/assets.ts
+--- a/client/src/scene/assets.ts	2026-12-29 17:56:12.583705053 +0700
++++ b/client/src/scene/assets.ts	2026-12-29 17:56:12.585763135 +0700
+@@ -24,7 +24,9 @@
+         });
+         this.loading.set(name, pending);
+       }
+-      this.loaded.set(name, await pending);
++      const box = await pending;
++      for (const m of box.materials) if (m instanceof PBRMaterial && !m.metadata?.grim) { m.metadata = { grim: true }; m.albedoColor = new Color3(0.42, 0.42, 0.47); m.roughness = 0.62; m.metallic = 0.12; m.maxSimultaneousLights = 8; m.directIntensity = 1.5; }
++      this.loaded.set(name, box);
+     }));
+   }
+ 
+@@ -49,7 +51,7 @@
+     let made = this.tinted.get(key);
+     if (!made) {
+       made = material.clone(key);
+-      made.albedoColor = Color3.FromHexString(tint).toLinearSpace();
++      made.albedoColor = Color3.FromHexString(tint).toLinearSpace().scale(0.42);
+       this.tinted.set(key, made);
+     }
+     return made;
+diff -ruN a/client/src/scene/board.ts b/client/src/scene/board.ts
+--- a/client/src/scene/board.ts	2026-12-29 17:56:12.583714814 +0700
++++ b/client/src/scene/board.ts	2026-12-29 17:56:12.585776639 +0700
+@@ -12,6 +12,8 @@
+ import type { Scene } from '@babylonjs/core/scene';
+ import { boardExtent, cellPoint } from '../replay/hex';
+ import type { Board } from '../replay/types';
++import { stone } from './grim';
++import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
+ import type { Assets } from './assets';
+ import type { Paint } from './paint';
+ import type { Prop, Theme } from './theme';
+@@ -36,6 +38,8 @@
+   around.parent = root;
+   const extent = boardExtent(board);
+ 
++  const kinds = new Map<string, ReturnType<typeof stone>>();
++  const rock = (color: string, seed: number) => { const k = `${color}${seed}`; let m = kinds.get(k); if (!m) kinds.set(k, (m = stone(scene, `st${k}`, color, seed, 4))); return m; };
+   for (let row = 0; row < board.rows; row++) {
+     for (let col = 0; col < board.cols; col++) {
+       const at = cellPoint({ col, row }, board);
+@@ -45,7 +49,10 @@
+         : odd ? theme.board.enemyAlt : theme.board.enemy;
+       const tile = place(
+         CreateCylinder('cell', { height: 0.12, diameter: 1.88, tessellation: 6 }, scene), color, at.x, -0.06, at.z);
+-      tile.rotation.y = Math.PI / 6;
++      tile.rotation.y = Math.PI / 6 + (Math.PI / 3) * ((col * 5 + row * 3) % 6);
++      tile.material = rock(color, 1 + ((col * 3 + row * 2 + (row >> 1)) % 7));
++      tile.receiveShadows = true;
++      tile.position.y -= ((col * 7 + row * 5) % 4) * 0.012;
+     }
+   }
+ 
+@@ -58,7 +65,11 @@
+       theme.board.rim, side * (extent.x + 0.3), -0.1, 0);
+   }
+ 
+-  if (theme.table) {
++  const edge = stone(scene, 'edge', theme.board.rim, 8, 6, 3);
++  for (const m of root.getChildMeshes()) if (m.name === 'rim') { m.material = edge; m.receiveShadows = true; }
++  const floor = CreateGround('floor', { width: 60, height: 44 }, scene);
++  floor.material = stone(scene, 'floor', theme.table!.color, 5, 8, 7, true); floor.position.y = -0.62; floor.parent = around;
++  if (theme.table && theme.table.groove === 'x') {
+     const table = CreateBox('table', { width: 44, height: 0.6, depth: 30 }, scene);
+     place(table, theme.table.color, 0, -0.6, 0).parent = around;
+     for (let z = -13.5; z <= 14; z += 3) {
+@@ -96,6 +107,11 @@
+       part(CreateCylinder('wax', { height: 1.6, diameter: 0.5 }, scene), prop.color!, 0.8);
+       const flame = part(CreateSphere('flame', { diameter: 0.26, segments: 8 }, scene), prop.flame!, 1.82, true);
+       flame.scaling.y = 1.8;
++    } else if (prop.kind === 'column') {
++      const m = stone(scene, `col${prop.at[0]}`, prop.color!, 7, 4, 2);
++      const h = prop.turn ? 1.6 : 4.2;
++      const shaft = part(CreateCylinder('shaft', { height: h, diameterTop: 1.05, diameterBottom: 1.2, tessellation: 10 }, scene), prop.color!, h / 2); shaft.material = m; shaft.rotation.x = prop.turn ? 0.06 : 0;
++      const foot = part(CreateCylinder('foot', { height: 0.4, diameter: 1.7, tessellation: 8 }, scene), prop.color!, 0.1); foot.material = m;
+     } else if (prop.kind === 'coins') {
+       [[0, 0, 4], [0.55, 0.2, 2], [0.1, 0.6, 1]].forEach(([x, z, count]) => {
+         for (let i = 0; i < count; i++) {
+diff -ruN a/client/src/scene/effects.ts b/client/src/scene/effects.ts
+--- a/client/src/scene/effects.ts	2026-12-29 17:56:12.583734117 +0700
++++ b/client/src/scene/effects.ts	2026-12-29 17:56:12.585804044 +0700
+@@ -22,6 +22,7 @@
+ import { cellPoint } from '../replay/hex';
+ import type { Board, Cell, Side } from '../replay/types';
+ import type { Paint } from './paint';
++import { paintNoise } from './grim';
+ import { shader, type ShaderKind } from './shaders';
+ import type { Theme } from './theme';
+ 
+@@ -326,7 +327,7 @@
+     const at = cellPoint(cell, this.board);
+     const mesh = this.show(this.tiles, at.x, 0.015, at.z, alpha);
+     if (!mesh) return;
+-    mesh.material = this.paint.of(color, true, 0.9);
++    mesh.material = this.paint.of(color, true, 0.22);
+     mesh.rotation.set(FLAT, 0, Math.PI / 6);
+   }
+ 
+@@ -384,7 +385,9 @@
+   paint.clearRect(0, 0, 128, 128);
+   paint.fillStyle = paint.strokeStyle = white;
+   paint.lineCap = paint.lineJoin = 'round';
+-  if (kind === 'glow') {
++  if (kind === 'flame' || kind === 'smoke') {
++    paintNoise(paint, kind);
++  } else if (kind === 'glow') {
+     soft(64, 64, 64, [[0, 1], [0.25, 0.6], [1, 0]]);
+   } else if (kind === 'spark') {
+     soft(64, 64, 30, [[0, 1], [1, 0]]);
+@@ -394,7 +397,7 @@
+       paint.ellipse(64, 64, x === 60 ? 5 : 58, y === 6 ? 58 : 5, 0, 0, 2 * Math.PI);
+       paint.fill();
+     }
+-  } else if (kind === 'smoke') {
++  } else if ((kind as string) === 'none') {
+     for (let i = 0; i < 16; i++) {
+       const a = i * 2.4;
+       const r = 8 + i * 1.6;
+diff -ruN a/client/src/scene/grim.ts b/client/src/scene/grim.ts
+--- a/client/src/scene/grim.ts	1970-01-01 07:00:00.000000000 +0700
++++ b/client/src/scene/grim.ts	2026-12-29 17:56:12.586832084 +0700
+@@ -0,0 +1,81 @@
++import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
++import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
++import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
++import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
++import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent';
++import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
++import type { Camera } from '@babylonjs/core/Cameras/camera';
++import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
++import '@babylonjs/core/PostProcesses/RenderPipeline/postProcessRenderPipelineManagerSceneComponent';
++import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
++import type { Scene } from '@babylonjs/core/scene';
++
++const hash = (x: number, y: number, s: number) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
++export function noise2(x: number, y: number, s: number, wrap = 0): number {
++  const w = (v: number) => (wrap ? ((v % wrap) + wrap) % wrap : v);
++  const ix = Math.floor(x), iy = Math.floor(y); let fx = x - ix, fy = y - iy;
++  fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
++  const a = hash(w(ix), w(iy), s), b = hash(w(ix + 1), w(iy), s), c = hash(w(ix), w(iy + 1), s), d = hash(w(ix + 1), w(iy + 1), s);
++  return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
++}
++export const fbm = (x: number, y: number, s: number, oct = 5, wrap = 0): number => {
++  let v = 0, amp = 0.5, f = 1; for (let i = 0; i < oct; i++) { v += amp * noise2(x * f, y * f, s + i, wrap ? wrap * f : 0); f *= 2; amp *= 0.5; } return v;
++};
++export function stone(scene: Scene, name: string, tint: string, seed: number, scale: number, repeat = 1, slabs = false): StandardMaterial {
++  const N = 256; const H = new Float32Array(N * N); const C = new Float32Array(N * N);
++  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
++    const u = (x / N) * scale, v = (y / N) * scale;
++    let h = fbm(u, v, seed, 6, scale);
++    const line = Math.abs(fbm(u * 0.25 + 9, v * 0.25, seed + 20, 5) - 0.5);
++    const split = Math.max(0, 1 - line * 60);
++    h -= split * 0.35;
++    if (slabs) { const row = Math.floor(y / 64); const ox = (x + (row % 2) * 64) % 128; const e = Math.min(ox, 128 - ox, y % 64, 64 - (y % 64)); h -= Math.max(0, 1 - e / 4) * 0.6; h += (hash(Math.floor((x + (row % 2) * 64) / 128) % 2, row, seed) - 0.5) * 0.2; }
++    H[y * N + x] = h; C[y * N + x] = 0.35 + h * 1.1;
++  }
++  const col = new DynamicTexture(`${name}-c`, N, scene, true); const bump = new DynamicTexture(`${name}-n`, N, scene, true);
++  const cc = col.getContext() as unknown as CanvasRenderingContext2D, bc = bump.getContext() as unknown as CanvasRenderingContext2D;
++  const ci = cc.createImageData(N, N), bi = bc.createImageData(N, N);
++  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
++    const i = y * N + x, g = Math.max(0, Math.min(1, C[i]));
++    const moss = Math.max(0, fbm((x / N) * scale * 0.7 + 3, (y / N) * scale * 0.7, seed + 40, 4) - 0.55) * 0.9;
++    ci.data[i * 4] = 255 * g * (1 - moss * 0.5); ci.data[i * 4 + 1] = 255 * g * (0.98 - moss * 0.1); ci.data[i * 4 + 2] = 255 * g * (0.95 - moss * 0.7); ci.data[i * 4 + 3] = 255;
++    const dx = (H[y * N + ((x + 1) % N)] - H[y * N + ((x + N - 1) % N)]) * 7, dy = (H[((y + 1) % N) * N + x] - H[((y + N - 1) % N) * N + x]) * 5;
++    const l = Math.hypot(dx, dy, 1);
++    bi.data[i * 4] = 127.5 - (127.5 * dx) / l; bi.data[i * 4 + 1] = 127.5 + (127.5 * dy) / l; bi.data[i * 4 + 2] = 127.5 + 127.5 / l; bi.data[i * 4 + 3] = 255;
++  }
++  cc.putImageData(ci, 0, 0); bc.putImageData(bi, 0, 0); col.update(); bump.update();
++  col.uScale = col.vScale = bump.uScale = bump.vScale = repeat;
++  const m = new StandardMaterial(name, scene);
++  m.diffuseTexture = col; m.bumpTexture = bump; m.diffuseColor = Color3.FromHexString(tint);
++  m.specularColor = new Color3(0.16, 0.17, 0.2); m.specularPower = 22; m.maxSimultaneousLights = 8;
++  return m;
++}
++export let shadows: ShadowGenerator | null = null;
++export function mood(scene: Scene, camera: Camera, sun: DirectionalLight): void {
++  shadows = new ShadowGenerator(2048, sun);
++  shadows.usePercentageCloserFiltering = true; shadows.bias = 0.004; shadows.normalBias = 0.02; shadows.setDarkness(0.1);
++  sun.position.set(6, 14, -8); sun.shadowMinZ = 1; sun.shadowMaxZ = 45; sun.autoUpdateExtends = false; sun.orthoLeft = -13; sun.orthoRight = 13; sun.orthoTop = 13; sun.orthoBottom = -13;
++  const p = new DefaultRenderingPipeline('mood', true, scene, [camera]);
++  p.samples = 4; p.bloomEnabled = true; p.bloomThreshold = 0.55; p.bloomWeight = 0.7; p.bloomKernel = 72; p.bloomScale = 0.5;
++  p.imageProcessingEnabled = true;
++  p.imageProcessing.toneMappingEnabled = true; p.imageProcessing.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
++  p.imageProcessing.exposure = 1.25; p.imageProcessing.contrast = 1.35;
++  p.imageProcessing.vignetteEnabled = true; p.imageProcessing.vignetteWeight = 3.2; p.imageProcessing.vignetteColor = new Color4(0, 0, 0, 0);
++  p.imageProcessing.vignetteBlendMode = ImageProcessingConfiguration.VIGNETTEMODE_MULTIPLY;
++  p.grainEnabled = true; p.grain.intensity = 5; p.grain.animated = false;
++}
++/** Tongues of fire and billows of smoke, painted from noise instead of round blots. */
++export function paintNoise(paint: CanvasRenderingContext2D, kind: 'flame' | 'smoke'): void {
++  const N = 128, img = paint.createImageData(N, N);
++  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
++    const u = (x / N - 0.5) * 2, v = 1 - y / N; let a: number;
++    if (kind === 'flame') {
++      const wob = (fbm(v * 3.2, 1.5, 3) - 0.5) * 1.3 * v; const w = 0.62 * Math.pow(1 - v, 0.75) * Math.min(1, v * 7 + 0.15);
++      const e = 1 - Math.abs(u + wob) / Math.max(0.02, w); a = Math.max(0, Math.min(1, e * 1.5)) * (0.25 + 1.25 * fbm(x / 17, y / 34, 11));
++    } else {
++      const r = Math.hypot(u, (y / N - 0.5) * 2) + (fbm(x / 22, y / 22, 5) - 0.5) * 0.9; a = Math.max(0, Math.min(1, (0.8 - r) * 1.6)) * (0.35 + 0.9 * fbm(x / 14 + 7, y / 14, 9));
++    }
++    const i = (y * N + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; img.data[i + 3] = 255 * Math.max(0, Math.min(1, a));
++  }
++  paint.putImageData(img, 0, 0);
++}
+diff -ruN a/client/src/scene/stage.ts b/client/src/scene/stage.ts
+--- a/client/src/scene/stage.ts	2026-12-29 17:56:12.583797399 +0700
++++ b/client/src/scene/stage.ts	2026-12-29 17:56:12.585909509 +0700
+@@ -22,6 +22,7 @@
+ import { isCompact } from './detail';
+ import { EffectLayer, type EffectLooks } from './effects';
+ import { fitDistance, framing, shapeOf } from './fit';
++import { mood } from './grim';
+ import { outfit, type ClipData, type Models } from './models';
+ import { Overlay, type Note, type Tag } from './overlay';
+ import { Paint } from './paint';
+@@ -97,6 +98,7 @@
+     sun.diffuse = Color3.FromHexString(lights.sun);
+     sun.intensity = lights.sunIntensity;
+ 
++    mood(this.scene, this.camera, sun);
+     this.paint = new Paint(this.scene);
+     this.assets = new Assets(this.scene);
+     this.overlay = new Overlay(container, theme);
+diff -ruN a/client/src/scene/units.ts b/client/src/scene/units.ts
+--- a/client/src/scene/units.ts	2026-12-29 17:56:12.583815950 +0700
++++ b/client/src/scene/units.ts	2026-12-29 17:56:12.585931813 +0700
+@@ -12,6 +12,7 @@
+ import type { Assets } from './assets';
+ import type { ClipData, Models, Outfit, WeaponModel } from './models';
+ import type { Paint } from './paint';
++import { shadows } from './grim';
+ import { pawn, weaponShape } from './shapes';
+ 
+ /** The model files a unit needs. */
+@@ -63,7 +64,7 @@
+     const bounds = holder.getHierarchyBoundingVectors(true);
+     holder.scaling.setAll((models.height * scale) / Math.max(0.1, bounds.max.y - bounds.min.y));
+     const nodes = holder.getDescendants(false) as TransformNode[];
+-    for (const mesh of holder.getChildMeshes()) mesh.alwaysSelectAsActiveMesh = true;
++    for (const mesh of holder.getChildMeshes()) { mesh.alwaysSelectAsActiveMesh = true; shadows?.addShadowCaster(mesh); }
+ 
+     const hand = (side: 'l' | 'r') => nodes.find((n) => n.name === `handslot.${side}`);
+     const give = (weapon: WeaponModel | null, side: 'l' | 'r') => {

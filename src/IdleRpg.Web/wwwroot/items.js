@@ -126,7 +126,7 @@ async function choose(item) {
 const pickButton = (item) => pick && el('button', { type: 'button', className: 'primary', textContent: 'เลือกชิ้นนี้', onclick: (e) => { e.stopPropagation(); choose(item); } });
 
 function paint(node, item) {
-  node.style.setProperty('--kind', `hsl(${hue(item)} 70% 68%)`);
+  node.style.setProperty('--kind', `hsl(${hue(item)} 42% 68%)`);
   return node;
 }
 
