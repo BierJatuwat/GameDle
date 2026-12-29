@@ -16,6 +16,7 @@ npm start          # หน้าพัฒนา ส่ง /api ไป localhost
 npm run build      # ออกที่ src/IdleRpg.Web/wwwroot/play/ (ไม่ commit)
 npm run lint
 npm test
+node tools/check-in-chrome.mjs <โฟลเดอร์ภาพ>   # ลองสามไฟต์ใน Chrome จริง (เปิดเว็บ .NET และ build แล้ว)
 ```
 
 ## ข้อระวัง

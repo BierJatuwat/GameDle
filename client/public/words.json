@@ -20,5 +20,16 @@
     "exposed": "เปิดช่อง",
     "root": "ติดราก"
   },
-  "miss": "พลาด"
+  "miss": "พลาด",
+  "sources": {
+    "basic": "ตีปกติ",
+    "freeAttack": "ตีฟรี",
+    "reflect": "สะท้อนดาเมจ",
+    "spellblade": "ดาบเวท",
+    "inspiration": "แรงบันดาลใจ",
+    "overheal": "ฮีลล้น",
+    "poison": "พิษ",
+    "burn": "ไฟไหม้",
+    "bleed": "เลือดออก"
+  }
 }

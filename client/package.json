@@ -30,6 +30,7 @@
     "@gltf-transform/functions": "^4.5.1",
     "@types/node": "^24.19.5",
     "eslint": "^10.17.0",
+    "playwright-core": "^1.66.1",
     "typescript": "~6.0",
     "typescript-eslint": "^8.79.0",
     "vitest": "^5.1.2"

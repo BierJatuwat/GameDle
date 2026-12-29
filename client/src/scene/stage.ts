@@ -3,6 +3,7 @@
 import { Camera } from '@babylonjs/core/Cameras/camera';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Engine } from '@babylonjs/core/Engines/engine';
+import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
@@ -33,12 +34,15 @@ const SKILL_MS = 1100;
 export interface Words {
   statuses: Record<string, string>;
   miss: string;
+  /** Damage and healing that no skill's name goes with. */
+  sources: Record<string, string>;
 }
 
 export class FightStage {
   private readonly engine: Engine;
   private readonly scene: Scene;
   private readonly camera: FreeCamera;
+  private readonly measure: SceneInstrumentation;
   private readonly paint: Paint;
   private readonly assets: Assets;
   private readonly overlay: Overlay;
@@ -61,6 +65,7 @@ export class FightStage {
     this.scene = new Scene(this.engine);
     this.scene.clearColor = Color4.FromColor3(Color3.FromHexString(theme.background), 1);
     this.scene.skipPointerMovePicking = true;
+    this.measure = new SceneInstrumentation(this.scene);
     this.camera = new FreeCamera('camera', Vector3.Zero(), this.scene);
     this.camera.fov = FOV;
     this.camera.fovMode = Camera.FOVMODE_VERTICAL_FIXED;
@@ -228,9 +233,13 @@ export class FightStage {
       stacked.set(id, nth + 1);
       const { at } = above(id, 0.2);
       const enemy = this.timeline!.tracks.get(id)!.side === 'enemy';
+      const x = at.x + ((nth % 3) - 1) * 34;
+      let y = at.y - Math.round((age / NOTE_MS) * 34) - Math.floor(nth / 3) * 16;
+      // Units stand close: a number that would lie on another goes above it.
+      while (notes.some((n) => n.kind !== 'skill' && Math.abs(n.x - x) < 32 && Math.abs(n.y - y) < 15)) y -= 15;
       notes.push({
-        x: at.x + ((nth % 3) - 1) * 22,
-        y: at.y - Math.round((age / NOTE_MS) * 34) - Math.floor(nth / 3) * 16,
+        x,
+        y,
         fade: Math.min(1, (NOTE_MS - age) / 300),
         kind: e.type === 'miss' ? 'miss' : e.type === 'heal' ? 'heal' : e.crit ? 'crit' : enemy ? 'damage' : 'hurt',
         text: e.type === 'miss' ? this.words.miss : e.type === 'heal' ? `+${e.amount}` : e.crit ? `${e.amount}!` : `${e.amount}`,
@@ -249,7 +258,7 @@ export class FightStage {
       meshes: this.scene.meshes.length,
       materials: this.scene.materials.length,
       textures: this.scene.textures.length,
-      drawCalls: (this.engine as unknown as { _drawCalls: { current: number } })._drawCalls.current,
+      drawCalls: this.measure.drawCallsCounter.current,
     };
   }
 
