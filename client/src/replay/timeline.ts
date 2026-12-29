@@ -78,7 +78,8 @@ export function buildTimeline(events: readonly FightEvent[], board: Board, durat
     if (e.type === 'damage') tracks.get(e.targetId!)?.hurts.push(e.t);
     const track = tracks.get(e.unitId!);
     if (!track) continue;
-    if (e.facing !== undefined) track.turns.push({ t: e.t, facing: e.facing });
+    // What an item sends out turns nobody.
+    if (e.facing !== undefined && e.type !== 'autoCast') track.turns.push({ t: e.t, facing: e.facing });
     if (e.type === 'move' || e.type === 'jump' || e.type === 'mobility') {
       const ms = e.type === 'move' ? e.durationMs! : MOVE_SHOW_MS;
       const style = e.type === 'move' ? 'walk' : e.type === 'jump' ? 'leap' : e.style!;

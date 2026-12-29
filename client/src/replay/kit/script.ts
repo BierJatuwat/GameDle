@@ -39,10 +39,19 @@ export interface Script {
   ripple?: number;
 }
 
+/** Where on a body an item is worn: how high, how far to the right and how far in front. */
+export interface Slot {
+  y: number;
+  side: number;
+  front: number;
+}
+
 export interface Scripts {
   note?: string;
   classColors: Record<string, string>;
   tints: Tints;
+  /** By the slot of the item; `body` is for a set and for any slot not named. */
+  slots: Record<string, Slot>;
   /** Scripts for what has none of its own, by the kind of thing it does. */
   generic: Record<string, Script>;
   skills: Record<string, Script>;
@@ -99,6 +108,10 @@ export function problems(file: Scripts): string[] {
   }
   for (const name of TINTS) {
     if (!colour.test(file.tints?.[name] ?? '')) found.push(`tints.${name}: missing or not a #rrggbb colour`);
+  }
+  for (const name of new Set(['body', ...Object.keys(file.slots ?? {})])) {
+    const slot: Slot | undefined = file.slots?.[name];
+    if (![slot?.y, slot?.side, slot?.front].every(Number.isFinite)) found.push(`slots.${name}: needs y, side and front`);
   }
   for (const kind of GENERIC_KINDS) {
     if (!file.generic?.[kind]?.any) found.push(`generic.${kind}: missing`);

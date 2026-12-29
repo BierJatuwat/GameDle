@@ -38,9 +38,10 @@ canvas { display: block; width: 100%; height: 100%; outline: none; touch-action:
 .note.crit { color: var(--ui-crit) !important; font-size: 22px; }
 .note.heal { color: var(--ui-heal) !important; }
 .note.miss { color: var(--ui-miss) !important; font-weight: 400; font-size: 13px; }
-.note.skill { font-size: 14px; padding: 1px 9px; border-radius: 2px; background: var(--ui-panel); -webkit-text-stroke: 0;
+.note.skill, .note.item { font-size: 14px; padding: 1px 9px; border-radius: 2px; background: var(--ui-panel); -webkit-text-stroke: 0;
   color: var(--ui-text) !important; border: 1px solid var(--ui-metal); text-shadow: none !important;
   box-shadow: 0 0 0 1px var(--ui-shadow), inset 0 0 0 1px var(--ui-border); }
+.note.item { font-size: 12px; color: var(--ui-item) !important; border-color: var(--ui-item); }
 /* A small picture: thicker bars, and larger signs that can still be told apart. */
 .overlay.compact .tag .bar { width: 34px; height: 9px; }
 .overlay.compact .tag .kind { right: calc(50% + 18px); width: 15px; height: 15px; margin-bottom: -3px; }
@@ -50,7 +51,7 @@ canvas { display: block; width: 100%; height: 100%; outline: none; touch-action:
 .overlay.compact .tag .statuses { font-size: 12px; line-height: 1; }
 .overlay.compact .note { font-size: 14px; }
 .overlay.compact .note.crit { font-size: 17px; }
-.overlay.compact .note.skill { font-size: 11px; padding: 0 5px; }
+.overlay.compact .note.skill, .overlay.compact .note.item { font-size: 11px; padding: 0 5px; }
 .tag .big { display: block; font-size: 17px; line-height: 1.1; }
 .overlay.compact .tag .big { font-size: 13px; }
 `;

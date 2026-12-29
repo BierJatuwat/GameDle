@@ -271,6 +271,7 @@
     "--ui-heal": "#8db574",
     "--ui-miss": "#a39a8a",
     "--ui-crit": "#cf9a35",
+    "--ui-item": "#c4a7da",
     "--ui-shadow": "#000000"
   }
 }

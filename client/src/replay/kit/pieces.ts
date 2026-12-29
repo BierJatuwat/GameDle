@@ -138,6 +138,23 @@ export const PIECES: Record<string, Piece> = {
     draw.shine(f.at.x, y, f.at.z - 0.4, f.color, 0.55 * f.u * f.size);
   },
 
+  // An item waking on whoever wears it: a short hard star where it is worn.
+  glint(draw, f) {
+    const x = f.at.x + (f.extra.dx ?? 0);
+    const y = f.extra.y ?? 1.2;
+    const z = f.at.z + (f.extra.dz ?? 0) - 0.2;
+    const up = part(f.u, 0, 0.22) * (1 - easeIn(part(f.u, 0.3, 1)));
+    draw.sprite('glow', x, y, z, 1.15 * up * f.size, f.color, 0.75 * up);
+    draw.sprite('spark', x, y, z - 0.03, 0.95 * up * f.size, blend(f.color, f.tints.core, 0.6), up, f.u * 1.2);
+    draw.sprite('spark', x, y, z - 0.04, 0.5 * up * f.size, f.tints.white, up, -f.u * 1.6);
+    for (let i = 0; i < 6; i++) {
+      const a = noise(f.seed + i) * TAU;
+      const r = easeOut(f.u) * 0.55 * f.size;
+      draw.sprite('glow', x + Math.cos(a) * r, y + Math.sin(a) * r, z, 0.09 * f.size, f.color, 1 - f.u);
+    }
+    draw.shine(x, y, z - 0.3, f.color, 0.45 * up);
+  },
+
   // The body itself: crouching, or rising up with the weapon held back.
   crouch(draw, f) {
     if (f.unitId !== null) draw.unit(f.unitId, { squash: 1 - 0.28 * easeOut(f.u) });

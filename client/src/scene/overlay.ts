@@ -42,7 +42,7 @@ export interface Note {
   x: number;
   y: number;
   text: string;
-  kind: 'damage' | 'hurt' | 'crit' | 'heal' | 'miss' | 'skill';
+  kind: 'damage' | 'hurt' | 'crit' | 'heal' | 'miss' | 'skill' | 'item';
   fade: number;
 }
 

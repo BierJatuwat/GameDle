@@ -4,7 +4,9 @@
 
 import { cellPoint, distance } from '../hex';
 import { INTRO_MS } from '../timeline';
+import { itemOf } from '../../../../src/IdleRpg.Web/wwwroot/item-calls.js';
 import type { Board, Cell, Fight, FightEvent, Side, SourceLook } from '../types';
+import { bodiless, COPY_GAP_MS, ITEM_LAG_MS, ITEM_SCALE, onward, smaller, spark, SPARK_GAP_MS } from './items';
 import type { Place, Tints } from './pieces';
 import { genericKind, stepsFor, type GenericKind, type Scripts, type Step } from './script';
 
@@ -23,7 +25,9 @@ export interface Scene {
   source: string;
   unitId: number;
   side: Side;
-  /** The moment of the event. */
+  /** The item or set behind it, or null. */
+  item: string | null;
+  /** The moment of the blow: that of the event, or a little later for what an item sends out. */
   impact: number;
   start: number;
   end: number;
@@ -95,6 +99,10 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
   let here = new Map<string, Scene>();
   const areas = new Map<number, Scene>();
   const at = new Map<FightEvent, Cell>();
+  const facings = new Map<number, number>();
+  // Copies seen this moment, by unit and source, and when an item last sparked.
+  let copies = new Map<string, number>();
+  const sparked = new Map<string, number>();
 
   const point = (cell: Cell): Place => cellPoint(cell, board);
   const colorOf = (source: string, step?: 'heal' | 'shield'): string => {
@@ -109,7 +117,7 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
 
   const make = (unitId: number, source: string, impact: number, steps: Step[], options: Partial<{
     targets: number[]; area: Cell[]; from: Cell; land: Cell; cut: number; color: string; ripple: number;
-    generic: GenericKind | null; wind: number;
+    generic: GenericKind | null; wind: number; item: string | null;
   }> = {}): Scene => {
     const fromCell = options.from ?? cells.get(unitId)!;
     const landCell = options.land ?? cells.get(unitId)!;
@@ -137,7 +145,7 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
     const room = options.wind ?? Math.max(0, impact - (acted.get(unitId) ?? -INTRO_MS));
     const windup = asked === 0 ? 1 : Math.min(1, room / asked);
     const scene: Scene = {
-      source, unitId, side: sides.get(unitId) ?? 'player', impact, cut: options.cut ?? null,
+      source, item: options.item ?? null, unitId, side: sides.get(unitId) ?? 'player', impact, cut: options.cut ?? null,
       color: options.color ?? colorOf(source), nature: elementOf(fight.looks[source]),
       from, land, cells: spotsOfCells, ripple: options.ripple ?? 0, steps, windup, flash: true,
       generic: options.generic ?? null,
@@ -168,11 +176,12 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
 
   const plain = (kind: GenericKind) => scripts.generic[kind].any!;
 
-  // What a use of a skill brought about, at the same moment.
+  // What a use of a skill brought about, at the same moment and before it goes out again.
   const results = (at: number, unitId: number, source: string): FightEvent[] => {
     const found: FightEvent[] = [];
     for (let i = at + 1; i < events.length && events[i].t === events[at].t; i++) {
       const e = events[i];
+      if (e.type === 'autoCast' && e.unitId === unitId && e.skillId === source) break;
       if (RESULTS.has(e.type) && e.unitId === unitId && (e.sourceId ?? e.skillId) === source) found.push(e);
     }
     return found;
@@ -223,6 +232,71 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
     return scene;
   };
 
+  const wornAt = (unitId: number, item: string) =>
+    scripts.slots[fight.gear?.[unitId]?.worn[item] ?? 'body'] ?? scripts.slots['body'];
+
+  // What goes out with nobody choosing it. An item's attack starts from the first cell of the event, whom it was
+  // set off against, and goes on away from whoever wears the item; its help starts from the wearer. The wearer
+  // goes on with what it was doing.
+  const sent = (index: number, e: FightEvent): Scene => {
+    const unitId = e.unitId!;
+    const source = e.skillId!;
+    const key = `${unitId}/${source}`;
+    const item: string | null = itemOf(e, fight);
+    const byItem = source !== source.replace(/^(item|set):/, '');
+    const look = fight.looks[source];
+    const holder = cells.get(unitId)!;
+    const covered = e.cells ?? [];
+    const strikes = byItem && look?.targets !== 'allies' && look?.targets !== 'self';
+    const from = strikes ? covered[0] ?? holder : holder;
+    // Of an area, only those in it: what an earlier one left burning elsewhere is none of its doing.
+    const inside = (id: number) => covered.length < 2 || covered.some((cell) => distance(cell, cells.get(id)!) === 0);
+    const targets = [...new Set(results(index, unitId, source).map((r) => r.targetId!))].filter(inside);
+    if (e.targetId && !targets.includes(e.targetId)) targets.unshift(e.targetId);
+    const nth = e.reason === 'copy' ? (copies.get(key) ?? 0) + 1 : 0;
+    copies.set(key, nth);
+
+    const pose = poseOf(source, unitId, distance(holder, from));
+    const script = scripts.skills[source.slice(source.lastIndexOf('/') + 1)];
+    const written = stepsFor(script, pose);
+    const kind = written ? null : genericKind(look, pose);
+    const chosen = script ?? scripts.generic[kind!];
+    const bare = bodiless(written ?? plain(kind!));
+    const steps = byItem ? smaller(bare) : bare;
+    const asked = Math.max(ITEM_LAG_MS, ...steps.map((step) => -step.at));
+    if (item) steps.push(spark(wornAt(unitId, item), facings.get(unitId) ?? 0, -asked));
+    // A copy is wound up along with the first and lands after it.
+    const first = byItem ? null : here.get(key);
+    const scene = make(unitId, source, e.t + (byItem ? ITEM_LAG_MS : 0) + nth * COPY_GAP_MS, steps, {
+      targets, area: covered, from, land: holder, item, generic: kind,
+      ripple: (chosen.ripple ?? 0) * (byItem ? ITEM_SCALE : 1),
+      color: kind === 'heal' ? colorOf(source, 'heal') : undefined,
+      wind: first ? asked * first.windup : ITEM_LAG_MS,
+    });
+    if (!strikes) return scene;
+    // Whatever flies at someone comes from the item, not out of the cell it lands on.
+    const start = point(from);
+    const { spots } = scene;
+    for (const spot of [...spots.target, ...spots.targets, ...spots.center, spots.chain[0]]) if (spot) spot.from = scene.land;
+    for (const spot of scene.cells) if (spot.order === 0) spot.from = scene.land;
+    spots.caster[0].unitId = null;
+    const [end] = spots.end;
+    if (Math.hypot(end.place.x - start.x, end.place.z - start.z) < 0.1) spots.end = [{ ...end, place: onward(scene.land, start) }];
+    return scene;
+  };
+
+  // The spark of an item that does something by itself: heals, shields, strengthens or weakens.
+  const sparks = (e: FightEvent): void => {
+    const item: string | null = itemOf(e, fight);
+    if (!item || e.type === 'autoCast') return;
+    const key = `${e.unitId}/${item}`;
+    if (e.t - (sparked.get(key) ?? -Infinity) < SPARK_GAP_MS) return;
+    sparked.set(key, e.t);
+    make(e.unitId!, item, e.t, [spark(wornAt(e.unitId!, item), facings.get(e.unitId!) ?? 0, 0)], {
+      item, wind: 0, color: colorOf(e.sourceId!, e.type === 'heal' ? 'heal' : e.type === 'shieldGain' ? 'shield' : undefined),
+    });
+  };
+
   // One arrow over each one strengthened or weakened by a skill, however many things it changed. What is
   // carried into the fight from the start is not shown.
   function arrows(): void {
@@ -239,7 +313,7 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
       const cell = at.get(e)!;
       const spot: Spot = { place: point(cell), unitId: e.targetId!, order: 0, cell };
       scenes.push({
-        source: e.sourceId!, unitId: e.targetId!, side: sides.get(e.targetId!)!, impact: e.t, start: e.t,
+        source: e.sourceId!, item: null, unitId: e.targetId!, side: sides.get(e.targetId!)!, impact: e.t, start: e.t,
         end: e.t + ARROW_MS, cut: null, color: colorOf(e.sourceId!), nature: null, from: spot.place, land: spot.place,
         spots: {
           caster: [spot], land: [spot], target: [spot], targets: [spot], cells: [spot], center: [spot],
@@ -257,7 +331,10 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
     if (e.t !== now) {
       now = e.t;
       here = new Map();
+      copies = new Map();
     }
+    if (e.facing !== undefined && e.type !== 'autoCast') facings.set(e.unitId!, e.facing);
+    sparks(e);
     switch (e.type) {
       case 'spawn':
         cells.set(e.unitId!, e.cell!);
@@ -315,6 +392,11 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
         here.set(`${e.unitId}/${e.skillId}`, used(index, e, e.skillId!));
         acted.set(e.unitId!, e.t);
         break;
+      case 'autoCast': {
+        const scene = sent(index, e);
+        if (e.reason !== 'copy') here.set(`${e.unitId}/${e.skillId}`, scene);
+        break;
+      }
       case 'heal':
       case 'shieldGain': {
         // What a unit walks into the fight already carrying is not an effect to watch.

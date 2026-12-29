@@ -91,6 +91,7 @@
     "--ui-heal": "#c8ffb8",
     "--ui-miss": "#eeeeee",
     "--ui-crit": "#ffe066",
+    "--ui-item": "#6a3f8a",
     "--ui-shadow": "#000000cc"
   }
 }

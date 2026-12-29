@@ -215,4 +215,31 @@ public sealed class FightLooksTests
         Assert.False(response.FormNamesByUnit[characters[1]].ContainsKey("arrow-rain"));
         Assert.Equal("Blade Flurry", response.FormNames["arrow-rain"]);
     }
+
+    // Task 39: where a spark is put, and whose name is over a skill that goes out again.
+    [Fact]
+    public void What_each_wears_is_told_with_the_item_that_repeats_a_skill()
+    {
+        var plain = Build("a", Levels((ClassId.Fighter, 5)), null, null, ("weapon", "veteran-sword"), ("accessory1", "ember-ring"));
+        var staff = Build(
+            "b", Levels((ClassId.Sorcerer, 5)), new[] { new SkillLevel("burning-hands", 3), new SkillLevel("scorching-ray", 3), new SkillLevel("fireball", 3) },
+            new[] { "fireball" }, ("weapon", "triple-flame-staff"));
+
+        // Items work by chance: the first seed in which the sword or the ring does.
+        var response = Enumerable.Range(1, 20)
+            .Select(seed => Fight(Waves("brute", "brute", "brute", "brute"), (ulong)seed, Member(plain, 2), Member(staff, 4)))
+            .First(r => r.Events.Any(e => (string)e["type"]! == "autoCast" && (string)e["reason"]! == "item"));
+
+        Assert.Equal("weapon", response.Gear[1].Worn["item:veteran-sword"]);
+        Assert.Equal("accessory", response.Gear[1].Worn["item:ember-ring"]);
+        Assert.Empty(response.Gear[1].Copies);
+        Assert.Equal("item:triple-flame-staff", response.Gear[2].Copies["fireball"]);
+
+        // What an item sent out is counted under the item, once for each time.
+        var sent = response.Events.Where(e => (string)e["type"]! == "autoCast" && (string)e["reason"]! == "item")
+            .GroupBy(e => (string)e["skillId"]!).ToList();
+        Assert.NotEmpty(sent);
+        Assert.All(sent, s => Assert.Equal(s.Count(), response.Summary.Dealt.Single(x => x.Source == s.Key).Uses));
+        Assert.All(sent, s => Assert.Contains(s.Key, response.Looks.Keys));
+    }
 }

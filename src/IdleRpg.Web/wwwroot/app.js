@@ -1,5 +1,6 @@
 import { advance, emptyState, stateAt } from './replay.js';
 import { namer } from './names.js';
+import { itemOf, itemsAtWork } from './item-calls.js';
 import { ReplayClock } from './replay-clock.js';
 import { View3d } from './view3d.js';
 import { ENEMIES, FRIENDLY_SKILLS, PRESET_HINTS, enemyPath } from './enemies.js';
@@ -168,9 +169,14 @@ const shoots = (unit) => unit?.side === 'player'
 // or a shot fired back.
 function drawArrows(recent) {
   const used = new Set(recent.filter((e) => e.type === 'cast').map((e) => `${e.unitId}@${e.t}`));
+  // An item's shot flies too, but not the fire of a ring worn by an archer.
+  const sent = new Set(recent.filter((e) => e.type === 'autoCast' && fight.looks?.[e.skillId]?.kind.includes('weapon'))
+    .map((e) => `${e.unitId}@${e.t}@${e.skillId}`));
+  const flies = (e) => (e.sourceId?.includes('/') ? sent.has(`${e.unitId}@${e.t}@${e.sourceId}`)
+    : used.has(`${e.unitId}@${e.t}`) || fight.counters?.includes(e.sourceId));
   for (const e of recent) {
     if (e.type !== 'basicAttack'
-      && !(e.type === 'damage' && (used.has(`${e.unitId}@${e.t}`) || fight.counters?.includes(e.sourceId)))) continue;
+      && !(e.type === 'damage' && flies(e))) continue;
     const from = state.units.get(e.unitId);
     const to = state.units.get(e.targetId);
     const k = (time - e.t) / ARROW_MS;
@@ -269,7 +275,7 @@ function draw() {
 
   // Skill areas that just went off, then warnings for casts still in progress (e.g. Slam).
   const recent = fight.events.filter((e) => e.t <= time && e.t > time - FLASH_MS);
-  for (const e of recent.filter((e) => e.type === 'cast')) {
+  for (const e of recent.filter((e) => e.type === 'cast' || e.type === 'autoCast')) {
     const side = state.units.get(e.unitId)?.side;
     paintCells(e.cells, side === 'player' ? paint('lit-own') : FRIENDLY_SKILLS.includes(e.skillId) ? paint('lit-help') : paint('lit-foe'));
   }
@@ -324,6 +330,24 @@ function draw() {
     }
     stacked.set(unit.id, n + 1);
   }
+
+  // The items at work, one line each over the name of a skill.
+  for (const { unitId, items } of itemsAtWork(recent, fight)) {
+    const unit = state.units.get(unitId);
+    if (!unit) continue;
+    const { x, y } = position(unit, time);
+    const named = recent.some((e) => e.type === 'cast' && e.unitId === unitId) ? 1 : 0;
+    items.forEach(({ item }, i) => text(skillName(item, unitId), x, y - 36 - (i + named) * 14, 12, paint('item'), THAI));
+  }
+}
+
+// "<item> sends out <skill>", or for a skill that goes out again, whose it is and what makes it.
+function sent(e, who) {
+  const item = itemOf(e, fight);
+  const [, skill] = e.skillId.split('/');
+  const from = item ? [skillName(item, e.unitId), 'item'] : who(e.unitId);
+  if (e.reason === 'copy') return [from, ' ปล่อย ', [skillName(skill ?? e.skillId, e.unitId), 'skill'], ' ซ้ำ'];
+  return skill ? [from, ' ปล่อย ', [skillName(skill, e.unitId), 'skill']] : [from, ` ทำงานใส่ ${who(e.targetId)}`];
 }
 
 // A log line is a list of plain strings and [text, colour class] pairs.
@@ -337,6 +361,7 @@ function describe(e) {
   switch (e.type) {
     case 'offHandAttack': return [`${who(e.unitId)} ตีตามด้วยอาวุธมือรอง`];
     case 'cast': return [`${who(e.unitId)} ใช้ `, skill(e.skillId)];
+    case 'autoCast': return sent(e, who);
     case 'mobility': return [`${who(e.unitId)} ย้ายช่องด้วย `, skill(e.skillId)];
     case 'jump': return [`${who(e.unitId)} กระโดด`];
     case 'castStart': return [`⚠ ${who(e.unitId)} กำลังร่าย ${skillName(e.skillId, e.unitId)}`];
