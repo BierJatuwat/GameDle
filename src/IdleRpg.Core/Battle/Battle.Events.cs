@@ -27,6 +27,10 @@ internal sealed partial class Battle
 
     private Action<Occurrence>? _observer;
 
+    private BattleUnit? _swinging;
+
+    private int _hand;
+
     // Nothing is worked out about an occurrence that nobody can hear.
     private bool Listening(BattleUnit one, BattleUnit other) =>
         _observer != null || one.Triggers.Count > 0 || other.Triggers.Count > 0;
@@ -71,6 +75,8 @@ internal sealed partial class Battle
             {
                 if (!Answers(trigger, events[i], side) || AnsweredEarlier(trigger, events, i, side)
                     || !trigger.Filter.Matches(tags)
+                    // The other weapon's swing is not this one's.
+                    || (trigger.Effect.Hand != 0 && _hand != 0 && _swinging == holder && trigger.Effect.Hand != _hand)
                     || (holder.Hp <= 0 && events[i] != OnSelfDeath[0])
                     || (trigger.Effect.IgnoresProc && _config.Tags.Has(tags, "source", "proc"))
                     || !holder.Active(trigger.Effect.While))
@@ -152,6 +158,10 @@ internal sealed partial class Battle
         _action = null;
         var origin = _origin;
         _origin = "proc";
+        // What a trigger does is no swing of either hand.
+        var swinging = _swinging;
+        var hand = _hand;
+        SwingingHand(null, 0);
         var missed = false;
         foreach (var effect in trigger.Effect.Effects)
         {
@@ -192,6 +202,7 @@ internal sealed partial class Battle
 
         _origin = origin;
         _action = action;
+        SwingingHand(swinging, hand);
         _triggerDepth--;
     }
 

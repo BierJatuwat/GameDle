@@ -393,6 +393,7 @@ internal sealed partial class Battle
         unit.Spellblade = null;
         // Who else the weapon reaches is settled before anyone moves or falls.
         var others = PatternTargets(unit, target);
+        SwingingHand(unit, 1);
         if (Strike(unit, target, unit.Spec.BasicAttackAtk, _config.BasicAttackBp, BasicAttackSource, damageDealtBp: nextBp)
             && spellblade is { } wasSpell)
         {
@@ -417,9 +418,38 @@ internal sealed partial class Battle
             }
         }
 
+        OffHandSwing(unit, target);
         CountHits(unit, action, target);
         ResolveSneak(unit, action);
+        SwingingHand(null, 0);
         _action = null;
+    }
+
+    // Whose weapons are swinging and which one, so that a weapon's trigger answers only its own swing.
+    private void SwingingHand(BattleUnit? unit, int hand)
+    {
+        _swinging = unit;
+        _hand = hand;
+    }
+
+    // The other hand follows at once. It is its own action for items, fills no gauge and spends nothing
+    // that waits for the next attack.
+    private void OffHandSwing(BattleUnit unit, BattleUnit target)
+    {
+        if (unit.Spec.OffHand is not { } other || !unit.Alive || !target.Alive)
+        {
+            return;
+        }
+
+        var action = _action;
+        _action = new GaugeAction(unit, countsHits: false) { Direct = false };
+        SwingingHand(unit, 2);
+        _events.Add(new OffHandAttackEvent(_now, unit.Id, target.Id, unit.Facing));
+        Strike(
+            unit, target, unit.Spec.BasicAttackAtk, (int)Bp.Mul(_config.BasicAttackBp, other.ScaleBp),
+            BasicAttackSource, atkDelta: other.PAtkDelta);
+        SwingingHand(unit, 1);
+        _action = action;
     }
 
     /// <summary>Whom a basic attack strikes besides its target, in id order.</summary>
@@ -444,7 +474,8 @@ internal sealed partial class Battle
     /// <summary>One hit on one target. Roll order: hit, crit, variance.</summary>
     internal bool Strike(
         BattleUnit unit, BattleUnit target, AtkType atkType, int skillBp, string sourceId,
-        bool neverMiss = false, int damageDealtBp = 0, SkillDef? skill = null, int hit = 0, string? element = null)
+        bool neverMiss = false, int damageDealtBp = 0, SkillDef? skill = null, int hit = 0, string? element = null,
+        int atkDelta = 0)
     {
         var sure = unit.Sum(Stat.SureStrike) > 0
             || (skill?.Trait(SkillTrait.CritBeforeMs) is { } early && _now < early.Value);
@@ -550,7 +581,7 @@ internal sealed partial class Battle
         damageDealtBp += unit.Filtered(Stat.DamageDealt, tags);
         takenBp += target.Filtered(Stat.DamageTaken, tags);
         var amount = DamageFormula.Damage(
-            _config, unit.Atk(type) + CrossAtkBonus(unit, skill, type), skillBp, DamageDealtBp(unit, skill) + damageDealtBp + sneakBp,
+            _config, unit.Atk(type, type == AtkType.P ? atkDelta : 0) + CrossAtkBonus(unit, skill, type), skillBp, DamageDealtBp(unit, skill) + damageDealtBp + sneakBp,
             takenBp, crit,
             unit.Stats.CritDamageBp + unit.Sum(Stat.CritDamage), variance, (int)Bp.Mul(Defense(target, type), Bp.One - pierce));
 
