@@ -77,13 +77,13 @@ public sealed class ItemList
     {
         var positions = Wearing.Positions(_data.Items).ToList();
         return _data.Items.Items
-            .Where(item => positions.Where(p => p.Slot.Id == item.Slot).Any(p =>
+            .Where(item => positions.Where(p => p.Slot.Id == item.Slot || (p.Slot.TakesSecondWeapon && item.Weapon != null)).Any(p =>
             {
                 var worn = new Dictionary<string, ItemInstance>(build.Equipment, StringComparer.Ordinal)
                 {
                     [p.Key] = ItemRoller.Roll(_data.Items, item, new Pcg32(1), "try"),
                 };
-                return Wearing.Of(_data.Items, build with { Equipment = worn }).Problems.All(x => x.Key != p.Key);
+                return Wearing.Of(_data.Items, build with { Equipment = worn }, _data.Skills).Problems.All(x => x.Key != p.Key);
             }))
             .Select(i => i.Id)
             .ToList();

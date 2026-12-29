@@ -82,7 +82,7 @@ public sealed class BuildAdvisor
 
     public BuildReport Check(CharacterBuild build)
     {
-        var outfit = Wearing.Of(_data.Items, build);
+        var outfit = Wearing.Of(_data.Items, build, _data.Skills);
         var worn = outfit.Effects;
         var errors = _validator.Validate(build, worn);
         var classes = build.ClassLevels.Where(c => Enum.IsDefined(c)).Distinct().ToList();
@@ -215,7 +215,9 @@ public sealed class BuildAdvisor
         // Items raise a learned skill past its cap and lend an unlearned active one.
         var bonus = Bonus(worn, skill);
         var fights = level > 0 || skill.Kind == SkillKind.Active ? level + bonus : 0;
-        string Text(int at) => SkillText.Describe(Held(at, valid ? choice : null, weapon), at);
+        string Text(int at) => skill.OffHand is { } hands
+            ? SkillText.OffHand(hands, at, _data.Weapons)
+            : SkillText.Describe(Held(at, valid ? choice : null, weapon), at);
 
         // Each choice as it would read at the level that opens it, or the current one if higher.
         var choices = choiceAwake is null

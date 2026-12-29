@@ -102,7 +102,7 @@ public sealed class BattleService
             return null;
         }
 
-        var worn = Wearing.Of(_data.Items, build!.Build).Effects;
+        var worn = Wearing.Of(_data.Items, build!.Build, _data.Skills).Effects;
         var party = _units.CreateParty(build.Build, build.StartCell, worn);
         var result = BattleEngine.Run(
             _stages.Create(request.Stage, request.Preset!, party, (ulong)request.Seed));
@@ -143,7 +143,7 @@ public sealed class BattleService
         var errors = new BuildValidator(
                 _data.Skills, _data.ClassTiers, _data.Combat, _data.Companions, _data.Stats, _data.Weapons,
                 _data.ItemSkills)
-            .Validate(build, Wearing.Of(_data.Items, build).Effects);
+            .Validate(build, Wearing.Of(_data.Items, build, _data.Skills).Effects);
         if (errors.Count > 0)
         {
             problem = string.Join("; ", errors.Select(e => e.Code + ": " + e.Message));
