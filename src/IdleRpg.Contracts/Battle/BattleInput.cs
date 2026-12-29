@@ -66,6 +66,15 @@ public sealed record UnitSpec(
     /// <summary>The group of the weapon held, for tags; null to go by the attack range.</summary>
     public string? WeaponGroup { get; init; }
 
+    /// <summary>The kind of weapon held. Its own tag, when the registry has one, stands in for the group's.</summary>
+    public string? WeaponId { get; init; }
+
+    /// <summary>Extra targets of its basic attacks.</summary>
+    public AttackPattern? BasicPattern { get; init; }
+
+    /// <summary>How much of a target's defence its basic attacks ignore.</summary>
+    public int BasicPierceBp { get; init; }
+
     /// <summary>Set for a companion; the fight works its stats out from the owner's.</summary>
     public CompanionLink? Companion { get; init; }
 
