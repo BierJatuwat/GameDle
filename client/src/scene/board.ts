@@ -18,6 +18,8 @@ import type { Prop, Theme } from './theme';
 
 export interface Built {
   root: TransformNode;
+  /** The table and what stands on it, put away when the picture is small. */
+  around: TransformNode;
   lights: PointLight[];
 }
 
@@ -30,6 +32,8 @@ export function buildBoard(scene: Scene, paint: Paint, assets: Assets, theme: Th
     mesh.isPickable = false;
     return mesh;
   };
+  const around = new TransformNode('around', scene);
+  around.parent = root;
   const extent = boardExtent(board);
 
   for (let row = 0; row < board.rows; row++) {
@@ -55,9 +59,11 @@ export function buildBoard(scene: Scene, paint: Paint, assets: Assets, theme: Th
   }
 
   if (theme.table) {
-    place(CreateBox('table', { width: 44, height: 0.6, depth: 30 }, scene), theme.table.color, 0, -0.6, 0);
+    const table = CreateBox('table', { width: 44, height: 0.6, depth: 30 }, scene);
+    place(table, theme.table.color, 0, -0.6, 0).parent = around;
     for (let z = -13.5; z <= 14; z += 3) {
-      place(CreateBox('groove', { width: 44, height: 0.02, depth: 0.08 }, scene), theme.table.groove, 0, -0.29, z);
+      const groove = CreateBox('groove', { width: 44, height: 0.02, depth: 0.08 }, scene);
+      place(groove, theme.table.groove, 0, -0.29, z).parent = around;
     }
   }
 
@@ -77,7 +83,7 @@ export function buildBoard(scene: Scene, paint: Paint, assets: Assets, theme: Th
     at.position.set(prop.at[0], -0.3, prop.at[1]);
     at.rotation.y = prop.turn ?? 0;
     at.scaling.setAll(prop.scale);
-    at.parent = root;
+    at.parent = around;
     const part = (mesh: Mesh, color: string, y: number, glow = false): Mesh => {
       mesh.material = paint.of(color, glow);
       mesh.position.y = y;
@@ -106,5 +112,5 @@ export function buildBoard(scene: Scene, paint: Paint, assets: Assets, theme: Th
     }
   }
 
-  return { root, lights };
+  return { root, around, lights };
 }

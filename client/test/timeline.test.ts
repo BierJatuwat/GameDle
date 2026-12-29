@@ -77,7 +77,8 @@ describe('what leads up to an event', () => {
 });
 
 describe('patterns', () => {
-  const look = (kind: string[], reach: string[], element: string[] = []) => ({ kind, element, reach, spread: [] });
+  const look = (kind: string[], reach: string[], element: string[] = []) =>
+    ({ kind, element, reach, spread: [], classes: [], shape: null, targets: null, effects: [], poses: {} });
   const overrides = { fireball: 'fireball', 'burning-hands': 'spray', cleave: 'sweep' } as const;
 
   it('goes by the tags and the cells, unless the skill has its own', () => {

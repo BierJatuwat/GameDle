@@ -28,6 +28,7 @@
         </select>
       </label>
     }
+    <button type="button" id="calm" [class.on]="calm()" [attr.aria-pressed]="calm()" (click)="toggleCalm()">ลดการสั่นและแสงวาบ</button>
     <button type="button" id="open-status" (click)="toggle('status')">สถานะ <kbd>S</kbd></button>
     <button type="button" id="open-log" (click)="toggle('log')">บันทึก <kbd>L</kbd></button>
     @if (miniAvailable) {

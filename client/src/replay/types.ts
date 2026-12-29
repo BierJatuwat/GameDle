@@ -48,7 +48,7 @@ export interface FightEvent {
 }
 
 export interface UnitLook {
-  kind: 'character' | 'companion' | 'enemy';
+  kind: 'character' | 'companion' | 'enemy' | 'summon';
   class: string | null;
   ref: string | null;
   weapon: string | null;
@@ -60,6 +60,12 @@ export interface SourceLook {
   element: string[];
   spread: string[];
   reach: string[];
+  classes: string[];
+  shape: string | null;
+  targets: 'enemies' | 'allies' | 'self' | null;
+  effects: string[];
+  /** For each unit that used it: how it fought with it. */
+  poses: Record<string, 'melee' | 'ranged'>;
 }
 
 export interface Board {

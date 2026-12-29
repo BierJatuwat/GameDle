@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { boardExtent, cellPoint } from '../src/replay/hex';
-import { fitDistance, type Vec } from '../src/scene/fit';
+import { isCompact } from '../src/scene/detail';
+import { fitDistance, framing, shapeOf, type Vec } from '../src/scene/fit';
 
 const board = { cols: 7, rows: 8, playerRows: 4 };
 const pitch = Math.PI / 4;
@@ -34,4 +35,21 @@ describe('the camera', () => {
         expect(Math.abs(up) / depth).toBeLessThan(Math.tan(fov / 2));
       }
     });
+});
+
+describe('the small picture', () => {
+  it('frames every cell more tightly, in a window of the board\'s own shape', () => {
+    const tight = framing(board, true);
+    const shape = shapeOf(tight, pitch);
+    expect(shape).toBeGreaterThan(0.5);
+    expect(shape).toBeLessThan(1.1);
+    const at = (points: Vec[], margin: number) => fitDistance(points, [0, 0.6, 0], pitch, fov, 1 / shape, margin);
+    expect(at(tight, 0.01)).toBeLessThan(at(framing(board, false), 0.04));
+  });
+
+  it('goes by the size of the picture, not by which window it is in', () => {
+    expect(isCompact(360, 270)).toBe(true);
+    expect(isCompact(390, 800)).toBe(true);
+    expect(isCompact(1280, 720)).toBe(false);
+  });
 });

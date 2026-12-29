@@ -21,3 +21,11 @@ body { font-family: 'Noto Sans Thai', system-ui, sans-serif; background: var(--u
 .note.miss { color: var(--ui-miss) !important; font-weight: 400; font-size: 13px; }
 .note.skill { font-size: 14px; padding: 1px 8px; border-radius: 4px; background: var(--ui-panel);
   color: var(--ui-text) !important; border: 1px solid var(--ui-border); text-shadow: none !important; }
+/* A small picture: thicker bars, and larger signs that can still be told apart. */
+.overlay.compact .tag .bar { width: 34px; height: 9px; }
+.overlay.compact .tag .statuses { font-size: 12px; line-height: 1; }
+.overlay.compact .note { font-size: 14px; }
+.overlay.compact .note.crit { font-size: 17px; }
+.overlay.compact .note.skill { font-size: 11px; padding: 0 5px; }
+.tag .big { display: block; font-size: 17px; line-height: 1.1; }
+.overlay.compact .tag .big { font-size: 13px; }

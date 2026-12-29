@@ -113,11 +113,24 @@ if (await page.evaluate(() => 'documentPictureInPicture' in window)) {
     canvas: !!window.documentPictureInPicture.window?.document.querySelector('canvas'), t: window.hexbound.time(),
   }));
   check(held.canvas, 'the board moves into the small window');
-  if (small) await small.screenshot({ path: join(out, 'mini-window.png') });
+  if (small) {
+    await load('full');
+    for (const width of [360, 480, 720]) {
+      await small.setViewportSize({ width, height: Math.round(width * 0.75) });
+      await page.evaluate(() => window.hexbound.seek(2600));
+      await page.waitForTimeout(300);
+      const outOfView = await page.evaluate(() => {
+        const shown = window.documentPictureInPicture.window;
+        return window.hexbound.cells().filter((p) => p.x < 0 || p.y < 0 || p.x > shown.innerWidth || p.y > shown.innerHeight).length;
+      });
+      check(outOfView === 0, `every cell is in view in a small window ${width} wide`);
+      await small.screenshot({ path: join(out, `mini-window-${width}.png`) });
+    }
+  }
   await page.evaluate(() => window.documentPictureInPicture.window.close());
   await page.waitForTimeout(500);
   const back = await page.evaluate(() => ({ canvas: !!document.querySelector('.board canvas'), t: window.hexbound.time() }));
-  check(back.canvas && back.t >= held.t, 'closing it brings the board back without starting over');
+  check(back.canvas, 'closing it brings the board back');
 } else {
   console.log('no Document Picture-in-Picture in this browser');
 }

@@ -1,22 +1,31 @@
-// Draws the effects under way, out of a fixed stock of shapes that are moved and coloured each frame.
-// Nothing here is remembered between frames: the same moment always gives the same picture.
+// Draws what the plan asks for, out of stocks of shapes that are moved and coloured each frame. Nothing
+// is remembered between frames, and nothing new is made once a stock has grown as large as it needs to.
 
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
+import { Constants } from '@babylonjs/core/Engines/constants';
+import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
+import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { CreateCapsule } from '@babylonjs/core/Meshes/Builders/capsuleBuilder';
+import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
+import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
+import { CreatePolyhedron } from '@babylonjs/core/Meshes/Builders/polyhedronBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
-import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import '@babylonjs/core/Rendering/renderingGroup';
 import type { Scene } from '@babylonjs/core/scene';
-import type { Effect, EffectData } from '../replay/effects';
-import { cellPoint, type Point } from '../replay/hex';
-import type { Board, Side } from '../replay/types';
+import type { Draw, Nudge, Sprite } from '../replay/kit/draw';
+import type { Tints } from '../replay/kit/pieces';
+import { cellPoint } from '../replay/hex';
+import type { Board, Cell, Side } from '../replay/types';
 import type { Paint } from './paint';
+import { shader, type ShaderKind } from './shaders';
 import type { Theme } from './theme';
 
-export interface EffectLooks extends EffectData {
+export interface EffectLooks {
   colors: Record<string, string>;
   neutral: string;
 }
@@ -25,19 +34,18 @@ class Pool {
   private readonly made: Mesh[] = [];
   private used = 0;
 
-  constructor(private readonly make: () => Mesh) {}
+  constructor(private readonly make: (n: number) => Mesh) {}
 
   take(): Mesh {
     if (this.used === this.made.length) {
-      const mesh = this.make();
+      const mesh = this.make(this.made.length);
       mesh.isPickable = false;
+      // Effects come and go every frame; working out what is in view for each would cost more than drawing it.
+      mesh.alwaysSelectAsActiveMesh = true;
       this.made.push(mesh);
     }
     const mesh = this.made[this.used++];
     mesh.setEnabled(true);
-    mesh.scaling.setAll(1);
-    mesh.rotation.setAll(0);
-    mesh.visibility = 1;
     return mesh;
   }
 
@@ -47,191 +55,398 @@ class Pool {
   }
 }
 
-const clamp = (v: number): number => Math.max(0, Math.min(1, v));
+const FLAT = Math.PI / 2;
 
-export class EffectLayer {
-  private readonly balls: Pool;
-  private readonly rings: Pool;
-  private readonly discs: Pool;
-  private readonly arcs: Pool;
+export class EffectLayer implements Draw {
+  /** Shaking asked for in the last frame, and what each unit is to be moved by. */
+  shaking = 0;
+  readonly nudges = new Map<number, Nudge>();
+
+  private readonly pools: Pool[] = [];
+  private readonly colors = new Map<string, Color3>();
+  private readonly sprites = new Map<string, StandardMaterial>();
+  private readonly textures = new Map<Sprite | 'rune', DynamicTexture>();
+  private readonly planes: Pool;
+  private readonly rocks: Pool;
+  private readonly shards: Pool;
+  private readonly arrows: Pool;
+  private readonly ghosts: Pool;
+  private readonly tiles: Pool;
   private readonly marks: Record<Side, Pool>;
+  private readonly surfaces: Record<ShaderKind, Pool>;
+  private readonly lamp: PointLight;
+  private lampPower = 0;
+  private facing = 0;
+  private eye = Vector3.Zero();
+  private calm = false;
 
   constructor(
-    scene: Scene, private readonly paint: Paint, theme: Theme, private readonly looks: EffectLooks,
-    private readonly board: Board,
+    private readonly scene: Scene, private readonly paint: Paint, theme: Theme, private readonly board: Board,
+    private readonly tints: Tints,
   ) {
-    this.balls = new Pool(() => CreateSphere('spark', { diameter: 1, segments: 6 }, scene));
-    this.rings = new Pool(() => CreateTorus('ripple', { diameter: 1, thickness: 0.07, tessellation: 24 }, scene));
-    this.discs = new Pool(() => {
-      const disc = CreateDisc('patch', { radius: 0.9, tessellation: 6 }, scene);
-      disc.bakeCurrentTransformIntoVertices();
-      return disc;
+    const pool = (make: (n: number) => Mesh): Pool => {
+      const made = new Pool(make);
+      this.pools.push(made);
+      return made;
+    };
+    const plane = () => CreatePlane('fx', { size: 1 }, scene);
+    this.planes = pool(plane);
+    this.rocks = pool((n) => {
+      const rock = CreatePolyhedron('rock', { type: 2, size: 1 }, scene);
+      rock.material = this.paint.of(n % 3 ? this.tints.rock : this.tints.rockLight);
+      return rock;
     });
-    this.arcs = new Pool(() => arc(scene));
+    this.shards = pool(() => CreatePolyhedron('shard', { type: 1, sizeX: 0.35, sizeY: 1, sizeZ: 0.35 }, scene));
+    this.arrows = pool(() => this.arrowMesh());
+    this.ghosts = pool(() => CreateCapsule('ghost', { radius: 0.33, height: 1.45, tessellation: 10 }, scene));
+    this.tiles = pool(() => CreateDisc('lit', { radius: 0.93, tessellation: 6 }, scene));
     const marks = (side: Side) => {
       const material = warning(scene, theme.warning[side], side);
-      return new Pool(() => {
+      return pool(() => {
         const mark = CreateDisc('mark', { radius: 0.92, tessellation: 6 }, scene);
         mark.material = material;
         return mark;
       });
     };
     this.marks = { player: marks('player'), enemy: marks('enemy') };
+
+    const surface = (kind: ShaderKind, make: () => Mesh): Pool => pool((n) => {
+      const mesh = make();
+      // Each needs a material of its own, for its colour and strength are its own.
+      mesh.material = shader(kind, `${kind}-${n}`, scene);
+      return mesh;
+    });
+    const slashes = surface('slash', plane);
+    this.surfaces = {
+      ring: surface('ring', plane),
+      crack: surface('crack', plane),
+      beam: surface('beam', plane),
+      slash: slashes,
+      pillar: surface('pillar', () =>
+        CreateCylinder('pillar', { height: 1, diameter: 2, tessellation: 24, cap: Mesh.NO_CAP }, scene)),
+      dome: surface('dome', () => CreateSphere('dome', { diameter: 2, segments: 20 }, scene)),
+    };
+    this.lamp = new PointLight('flash', new Vector3(0, 2, 0), scene);
+    this.lamp.specular = Color3.Black();
+    this.lamp.range = 9;
+    this.lamp.intensity = 0;
   }
 
-  /** `where` gives the spot a unit is at, at a time. */
-  draw(effects: readonly Effect[], t: number, where: (id: number, at: number) => Point): void {
-    for (const pool of [this.balls, this.rings, this.discs, this.arcs, this.marks.player, this.marks.enemy]) pool.rest();
-    for (const effect of effects) this.one(effect, t, where);
+  /** Puts everything away before a frame is drawn. `eye` is where the camera is and `pitch` how it tips. */
+  begin(eye: Vector3, pitch: number, calm: boolean): void {
+    for (const pool of this.pools) pool.rest();
+    this.nudges.clear();
+    this.shaking = 0;
+    this.lampPower = 0;
+    this.lamp.intensity = 0;
+    this.eye = eye;
+    this.facing = pitch;
+    this.calm = calm;
   }
 
-  private color(effect: Effect): string {
-    const { colors, neutral } = this.looks;
-    return effect.element && Object.hasOwn(colors, effect.element) ? colors[effect.element] : neutral;
+  private color(hex: string): Color3 {
+    let color = this.colors.get(hex);
+    if (!color) this.colors.set(hex, (color = Color3.FromHexString(hex)));
+    return color;
   }
 
-  private one(effect: Effect, t: number, where: (id: number, at: number) => Point): void {
-    const color = this.color(effect);
-    const material = this.paint.of(color, true);
-    const from = where(effect.unitId, effect.impact);
-    const cells = effect.cells.map((cell) => cellPoint(cell, this.board));
-    const to = effect.targetId ? where(effect.targetId, effect.impact) : cells[0] ?? from;
-    // 0 to 1 on the way to the moment, then 0 to 1 after it.
-    const coming = clamp((t - effect.start) / Math.max(1, effect.impact - effect.start));
-    const after = clamp((t - effect.impact) / Math.max(1, effect.end - effect.impact));
-    const landed = t >= effect.impact;
-    const yaw = Math.atan2(to.x - from.x, to.z - from.z);
-
-    const ball = (x: number, y: number, z: number, size: number, visibility = 1) => {
-      const mesh = this.balls.take();
-      mesh.material = material;
-      mesh.position.set(x, y, z);
-      mesh.scaling.setAll(size);
-      mesh.visibility = visibility;
-    };
-    const ring = (x: number, z: number, size: number, visibility: number, y = 0.12) => {
-      const mesh = this.rings.take();
-      mesh.material = material;
-      mesh.position.set(x, y, z);
-      mesh.scaling.set(size, 1, size);
-      mesh.visibility = visibility;
-    };
-    const flight = (size: number, height: number) => {
-      // A head and a short tail behind it.
-      for (let i = 0; i < 4; i++) {
-        const part = coming - i * 0.07;
-        if (part < 0) continue;
-        ball(from.x + (to.x - from.x) * part, 1.1 + Math.sin(Math.PI * part) * height,
-          from.z + (to.z - from.z) * part, size * (1 - i * 0.2), 1 - i * 0.22);
-      }
-    };
-
-    switch (effect.pattern) {
-      case 'projectile':
-        if (!landed) flight(0.26, 0.5);
-        else ring(to.x, to.z, 0.5 + after, 1 - after, 0.9);
-        break;
-      case 'fireball':
-        if (!landed) {
-          flight(0.62, 1.1);
-        } else {
-          for (const cell of cells) {
-            ball(cell.x, 0.45, cell.z, 1.1 + 0.5 * after, 0.75 * (1 - after));
-            ring(cell.x, cell.z, 1 + after, 1 - after);
-          }
-          ball(to.x, 0.9, to.z, 1.2 + after * 2.4, 0.55 * (1 - after));
-        }
-        break;
-      case 'burst':
-        if (landed) {
-          for (const cell of cells) {
-            ring(cell.x, cell.z, 0.4 + 1.3 * after, 1 - after);
-            ball(cell.x, 0.4 + after, cell.z, 0.5, 0.8 * (1 - after));
-          }
-        }
-        break;
-      case 'spray': {
-        // Tongues going out from the hands to every cell.
-        const gone = clamp((t - effect.start) / (effect.end - effect.start));
-        for (const cell of cells) {
-          for (let i = 0; i < 6; i++) {
-            const part = gone * 1.6 - i * 0.12;
-            if (part <= 0 || part > 1) continue;
-            const wobble = Math.sin(i * 2.4 + cell.x) * 0.3;
-            ball(from.x + (cell.x + wobble - from.x) * part, 1 - 0.5 * part, from.z + (cell.z - wobble - from.z) * part,
-              0.18 + 0.45 * part, 0.95 - 0.5 * part);
-          }
-        }
-        break;
-      }
-      case 'swing':
-      case 'sweep': {
-        const wide = effect.pattern === 'sweep';
-        const mesh = this.arcs.take();
-        mesh.material = material;
-        mesh.position.set(from.x, 0.95, from.z);
-        const part = clamp((t - effect.start) / (effect.end - effect.start));
-        // It turns through the arc from one side to the other.
-        mesh.rotation.y = yaw + (part - 0.5) * (wide ? 1.6 : 1);
-        mesh.scaling.set(wide ? 2.3 : 1.25, 1, wide ? 2.3 : 1.25);
-        mesh.visibility = Math.sin(Math.PI * clamp(part * 0.9 + 0.1)) * (wide ? 0.9 : 0.75);
-        break;
-      }
-      case 'rise':
-        for (let i = 0; i < 6; i++) {
-          const part = clamp((t - effect.start) / (effect.end - effect.start) * 1.4 - i * 0.07);
-          const cell = cells[0];
-          ball(cell.x + Math.cos(i * 1.05) * 0.55, 0.2 + part * 1.8, cell.z + Math.sin(i * 1.05) * 0.55, 0.14,
-            Math.sin(Math.PI * part));
-        }
-        break;
-      case 'area':
-        for (const cell of cells) {
-          const disc = this.discs.take();
-          disc.material = this.paint.of(color, true, 0.38);
-          disc.position.set(cell.x, 0.02, cell.z);
-          disc.rotation.set(Math.PI / 2, 0, Math.PI / 6);
-          // Flickers with the time of the fight, so that it is the same at the same moment.
-          for (let i = 0; i < 3; i++) {
-            const phase = (t / 700 + i / 3 + cell.x * 0.17) % 1;
-            ball(cell.x + Math.cos(i * 2.1 + cell.z) * 0.45, 0.1 + phase * 0.7, cell.z + Math.sin(i * 2.1) * 0.45,
-              0.16 * (1 - phase) + 0.05, 1 - phase);
-          }
-        }
-        break;
-      case 'cells':
-        for (const cell of cells) {
-          const mark = this.marks[effect.side].take();
-          mark.position.set(cell.x, 0.035, cell.z);
-          mark.rotation.set(Math.PI / 2, 0, Math.PI / 6);
-          // Fills as the cast comes, fades once it has landed.
-          mark.visibility = landed ? 1 - after : 0.45 + 0.55 * coming;
-        }
-        break;
+  private texture(kind: Sprite | 'rune'): DynamicTexture {
+    let texture = this.textures.get(kind);
+    if (!texture) {
+      texture = new DynamicTexture(`fx-${kind}`, 128, this.scene, true);
+      picture(texture.getContext() as unknown as CanvasRenderingContext2D, kind);
+      texture.update();
+      texture.hasAlpha = true;
+      this.textures.set(kind, texture);
     }
+    return texture;
+  }
+
+  private flat(kind: Sprite | 'rune', hex: string, add: boolean): StandardMaterial {
+    const key = `${kind}|${hex}|${add}`;
+    let material = this.sprites.get(key);
+    if (!material) {
+      material = new StandardMaterial(key, this.scene);
+      material.emissiveColor = this.color(hex);
+      material.diffuseColor = Color3.Black();
+      material.specularColor = Color3.Black();
+      material.disableLighting = true;
+      material.opacityTexture = this.texture(kind);
+      material.backFaceCulling = false;
+      material.disableDepthWrite = true;
+      material.alphaMode = add ? Constants.ALPHA_ADD : Constants.ALPHA_COMBINE;
+      this.sprites.set(key, material);
+    }
+    return material;
+  }
+
+  private show(
+    pool: Pool, x: number, y: number, z: number, alpha: number,
+  ): Mesh | null {
+    if (alpha <= 0.004) return null;
+    const mesh = pool.take();
+    mesh.position.set(x, y, z);
+    mesh.visibility = Math.min(1, alpha);
+    mesh.renderingGroupId = 0;
+    return mesh;
+  }
+
+  sprite(
+    kind: Sprite, x: number, y: number, z: number, size: number, color: string, alpha: number, turn = 0,
+    add = true,
+  ): void {
+    // Great soft glows are what dazzles most: turned down for those who ask for calm.
+    const mesh = this.show(this.planes, x, y, z, this.calm && add && size > 1.4 ? alpha * 0.4 : alpha);
+    if (!mesh) return;
+    mesh.material = this.flat(kind, color, add);
+    mesh.scaling.set(size, size, 1);
+    mesh.rotationQuaternion = null;
+    mesh.rotation.set(this.facing, 0, turn);
+  }
+
+  rock(x: number, y: number, z: number, size: number, spin: number): void {
+    const mesh = size > 0.005 ? this.show(this.rocks, x, y, z, 1) : null;
+    mesh?.scaling.setAll(size);
+    mesh?.rotation.set(spin, spin * 0.7, 0);
+  }
+
+  shard(x: number, y: number, z: number, size: number, spin: number, color: string, alpha: number): void {
+    const mesh = this.show(this.shards, x, y, z, alpha);
+    if (!mesh) return;
+    mesh.material = this.paint.of(color, true, 0.85);
+    mesh.scaling.setAll(size);
+    mesh.rotation.set(spin, spin * 0.5, spin * 0.7);
+  }
+
+  private surface(
+    kind: ShaderKind, x: number, y: number, z: number, color: string, alpha: number, progress: number, time: number,
+  ): Mesh | null {
+    const mesh = this.show(this.surfaces[kind], x, y, z, alpha);
+    if (!mesh) return null;
+    const material = mesh.material as ShaderMaterial;
+    material.setColor3('c', this.color(color));
+    material.setFloat('a', Math.min(1.2, alpha));
+    material.setFloat('p', progress);
+    material.setFloat('t', time);
+    material.setVector3('eye', this.eye);
+    return mesh;
+  }
+
+  ring(x: number, z: number, radius: number, color: string, alpha: number, time: number, y = 0.06): void {
+    const mesh = this.surface('ring', x, y, z, color, alpha, 0, time);
+    mesh?.scaling.set(radius * 2, radius * 2, 1);
+    mesh?.rotation.set(FLAT, 0, 0);
+  }
+
+  crack(
+    x0: number, z0: number, x1: number, z1: number, progress: number, color: string, alpha: number, time: number,
+  ): void {
+    // From just ahead of the one who strikes to a little past the far end.
+    const long = Math.hypot(x1 - x0, z1 - z0) + 0.4;
+    const mesh = this.surface('crack', (x0 + x1) / 2, 0.035, (z0 + z1) / 2, color, alpha, progress, time);
+    mesh?.scaling.set(long, 2.2, 1);
+    mesh?.rotation.set(FLAT, Math.atan2(-(z1 - z0), x1 - x0), 0);
+  }
+
+  slash(x: number, y: number, z: number, turn: number, size: number, progress: number, color: string, alpha: number): void {
+    const mesh = this.surface('slash', x, y, z, color, alpha, progress, 0);
+    if (!mesh) return;
+    mesh.scaling.set(size, size, 1);
+    mesh.rotation.set(this.facing, 0, turn);
+    // Over the units, so that the cut is never hidden inside the one it cuts.
+    mesh.renderingGroupId = 1;
+  }
+
+  dome(x: number, y: number, z: number, radius: number, color: string, alpha: number): void {
+    const mesh = this.surface('dome', x, y, z, color, alpha, 0, 0);
+    mesh?.scaling.setAll(radius);
+  }
+
+  beam(
+    ax: number, ay: number, az: number, bx: number, by: number, bz: number, width: number, color: string,
+    alpha: number, over = false,
+  ): void {
+    const along = new Vector3(bx - ax, by - ay, bz - az);
+    const long = along.length();
+    if (long < 0.01 || width < 0.005) return;
+    const mesh = this.surface('beam', (ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, color, alpha, 0, 0);
+    if (!mesh) return;
+    // Over the units when what it strikes through would otherwise hide it.
+    if (over) mesh.renderingGroupId = 1;
+    along.scaleInPlace(1 / long);
+    // Turned about its own length to face the camera as well as it can.
+    const look = this.eye.subtract(mesh.position).normalize();
+    let up = Vector3.Cross(look, along);
+    if (up.lengthSquared() < 1e-4) up = Vector3.Cross(Vector3.Up(), along);
+    up.normalize();
+    mesh.rotationQuaternion ??= new Quaternion();
+    Quaternion.RotationQuaternionFromAxisToRef(along, up, Vector3.Cross(along, up), mesh.rotationQuaternion);
+    mesh.scaling.set(long, width, 1);
+  }
+
+  arrow(x: number, y: number, z: number, dx: number, dy: number, dz: number, length: number): void {
+    const mesh = this.show(this.arrows, x, y, z, 1);
+    if (!mesh) return;
+    const way = new Vector3(dx, dy, dz).normalize();
+    mesh.rotationQuaternion ??= new Quaternion();
+    Quaternion.FromUnitVectorsToRef(Vector3.Up(), way, mesh.rotationQuaternion);
+    mesh.scaling.setAll(length);
+  }
+
+  pillar(x: number, z: number, radius: number, height: number, color: string, alpha: number, time: number): void {
+    if (height <= 0.05) return;
+    const mesh = this.surface('pillar', x, height / 2, z, color, alpha, 0, time);
+    mesh?.scaling.set(radius, height, radius);
+  }
+
+  rune(x: number, z: number, radius: number, turn: number, color: string, alpha: number): void {
+    const mesh = this.show(this.planes, x, 0.05, z, alpha);
+    if (!mesh) return;
+    mesh.material = this.flat('rune', color, true);
+    mesh.scaling.set(radius * 2, radius * 2, 1);
+    mesh.rotationQuaternion = null;
+    mesh.rotation.set(FLAT, turn, 0);
+  }
+
+  stain(x: number, z: number, radius: number, color: string, alpha: number): void {
+    const mesh = this.show(this.planes, x, 0.025, z, alpha);
+    if (!mesh) return;
+    mesh.material = this.flat('glow', color, false);
+    mesh.scaling.set(radius * 2.6, radius * 2.6, 1);
+    mesh.rotationQuaternion = null;
+    mesh.rotation.set(FLAT, 0, 0);
+  }
+
+  ghost(x: number, y: number, z: number, color: string, alpha: number): void {
+    const mesh = this.show(this.ghosts, x, y + 0.75, z, alpha);
+    if (mesh) mesh.material = this.paint.of(color, true, 0.7);
+  }
+
+  tile(cell: Cell, color: string, alpha: number): void {
+    const at = cellPoint(cell, this.board);
+    const mesh = this.show(this.tiles, at.x, 0.015, at.z, alpha);
+    if (!mesh) return;
+    mesh.material = this.paint.of(color, true, 0.9);
+    mesh.rotation.set(FLAT, 0, Math.PI / 6);
+  }
+
+  mark(cell: Cell, side: Side, alpha: number): void {
+    const at = cellPoint(cell, this.board);
+    const mesh = this.show(this.marks[side], at.x, 0.03, at.z, alpha);
+    mesh?.rotation.set(FLAT, 0, Math.PI / 6);
+  }
+
+  light(x: number, y: number, z: number, color: string, power: number): void {
+    if (power <= this.lampPower) return;
+    this.lampPower = power;
+    this.lamp.position.set(x, y, z);
+    this.lamp.diffuse.copyFrom(this.color(color));
+    this.lamp.intensity = power;
+  }
+
+  shake(amount: number): void {
+    this.shaking = Math.max(this.shaking, amount);
+  }
+
+  unit(id: number, nudge: Nudge): void {
+    const all = this.nudges.get(id) ?? {};
+    this.nudges.set(id, {
+      dx: (all.dx ?? 0) + (nudge.dx ?? 0), dz: (all.dz ?? 0) + (nudge.dz ?? 0), dy: (all.dy ?? 0) + (nudge.dy ?? 0),
+      tilt: (all.tilt ?? 0) + (nudge.tilt ?? 0), squash: (all.squash ?? 1) * (nudge.squash ?? 1),
+      hidden: all.hidden || nudge.hidden, at: nudge.at ?? all.at,
+    });
+  }
+
+  private arrowMesh(): Mesh {
+    // Head at the origin, pointing up; the shaft trails below it.
+    const shaft = CreateCylinder('shaft', { height: 0.8, diameter: 0.055, tessellation: 6 }, this.scene);
+    shaft.position.y = -0.5;
+    const head = CreateCylinder('head', { height: 0.2, diameterTop: 0, diameterBottom: 0.17, tessellation: 4 }, this.scene);
+    head.position.y = -0.1;
+    const tail = CreateCylinder('tail', { height: 0.2, diameterTop: 0.05, diameterBottom: 0.2, tessellation: 3 }, this.scene);
+    tail.position.y = -0.88;
+    const arrow = Mesh.MergeMeshes([shaft, head, tail], true)!;
+    arrow.name = 'arrow';
+    arrow.material = this.paint.of(this.tints.wood, true);
+    return arrow;
   }
 }
 
-// A flat crescent in front of the unit, a third of a turn wide.
-function arc(scene: Scene): Mesh {
-  const positions: number[] = [];
-  const indices: number[] = [];
-  const steps = 14;
-  for (let i = 0; i <= steps; i++) {
-    const angle = (i / steps - 0.5) * 2.1;
-    const thick = 0.28 * Math.sin((Math.PI * i) / steps) + 0.02;
-    for (const radius of [0.8 - thick, 0.8]) positions.push(Math.sin(angle) * radius, 0, Math.cos(angle) * radius);
+// The flat pictures, painted once each: white on nothing, tinted by the material.
+function picture(paint: CanvasRenderingContext2D, kind: Sprite | 'rune'): void {
+  const white = Color3.White().toHexString();
+  const soft = (x: number, y: number, radius: number, stops: [number, number][]) => {
+    const fill = paint.createRadialGradient(x, y, 0, x, y, radius);
+    for (const [at, alpha] of stops) fill.addColorStop(at, white + Math.round(alpha * 255).toString(16).padStart(2, '0'));
+    paint.fillStyle = fill;
+    paint.fillRect(0, 0, 128, 128);
+  };
+  paint.clearRect(0, 0, 128, 128);
+  paint.fillStyle = paint.strokeStyle = white;
+  paint.lineCap = paint.lineJoin = 'round';
+  if (kind === 'glow') {
+    soft(64, 64, 64, [[0, 1], [0.25, 0.6], [1, 0]]);
+  } else if (kind === 'spark') {
+    soft(64, 64, 30, [[0, 1], [1, 0]]);
+    paint.fillStyle = white;
+    for (const [x, y] of [[60, 6], [6, 60]]) {
+      paint.beginPath();
+      paint.ellipse(64, 64, x === 60 ? 5 : 58, y === 6 ? 58 : 5, 0, 0, 2 * Math.PI);
+      paint.fill();
+    }
+  } else if (kind === 'smoke') {
+    for (let i = 0; i < 16; i++) {
+      const a = i * 2.4;
+      const r = 8 + i * 1.6;
+      soft(64 + Math.cos(a) * r, 64 + Math.sin(a) * r, 26, [[0, 0.3], [1, 0]]);
+    }
+  } else if (kind === 'note') {
+    paint.lineWidth = 10;
+    paint.beginPath();
+    paint.ellipse(44, 96, 22, 16, -0.4, 0, 2 * Math.PI);
+    paint.fill();
+    paint.beginPath();
+    paint.moveTo(62, 92);
+    paint.lineTo(62, 20);
+    paint.quadraticCurveTo(92, 32, 96, 60);
+    paint.stroke();
+  } else if (kind === 'bubble') {
+    soft(64, 64, 56, [[0, 0], [0.7, 0.15], [0.9, 0.9], [1, 0]]);
+    soft(46, 46, 16, [[0, 1], [1, 0]]);
+  } else if (kind === 'up' || kind === 'down') {
+    if (kind === 'down') {
+      paint.translate(64, 64);
+      paint.rotate(Math.PI);
+      paint.translate(-64, -64);
+    }
+    paint.beginPath();
+    for (const [x, y] of [[64, 10], [112, 62], [82, 62], [82, 116], [46, 116], [46, 62], [16, 62]]) paint.lineTo(x, y);
+    paint.closePath();
+    paint.fill();
+    paint.lineWidth = 7;
+    paint.strokeStyle = `${Color3.Black().toHexString()}a6`;
+    paint.stroke();
+    paint.setTransform(1, 0, 0, 1, 0, 0);
+  } else {
+    paint.lineWidth = 3;
+    for (const radius of [60, 48, 26]) {
+      paint.beginPath();
+      paint.arc(64, 64, radius, 0, 2 * Math.PI);
+      paint.stroke();
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * 2 * Math.PI;
+      const b = ((i + 2) / 6) * 2 * Math.PI;
+      paint.beginPath();
+      paint.moveTo(64 + 48 * Math.cos(a), 64 + 48 * Math.sin(a));
+      paint.lineTo(64 + 48 * Math.cos(b), 64 + 48 * Math.sin(b));
+      paint.stroke();
+    }
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * 2 * Math.PI;
+      paint.fillRect(64 + 54 * Math.cos(a) - 2, 64 + 54 * Math.sin(a) - 2, i % 2 ? 4 : 6, i % 3 ? 6 : 3);
+    }
   }
-  for (let i = 0; i < steps; i++) {
-    const a = i * 2;
-    indices.push(a, a + 1, a + 3, a, a + 3, a + 2, a, a + 3, a + 1, a, a + 2, a + 3);
-  }
-  const mesh = new Mesh('arc', scene);
-  const data = new VertexData();
-  data.positions = positions;
-  data.indices = indices;
-  data.applyToMesh(mesh);
-  return mesh;
 }
 
 // The mark of a cell under threat. The sides differ in shape as well as colour: an enemy's is striped

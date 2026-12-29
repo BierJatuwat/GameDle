@@ -7,6 +7,7 @@ import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
+import type { Nudge } from '../replay/kit/draw';
 import type { Clip, Pose } from '../replay/timeline';
 import type { Assets } from './assets';
 import type { ClipData, Models, Outfit, WeaponModel } from './models';
@@ -22,6 +23,7 @@ export function filesOf(outfit: Outfit): string[] {
 export class UnitView {
   private readonly root: TransformNode;
   private readonly ring: Mesh;
+  private readonly halo: Mesh | null;
   private readonly copies: InstantiatedEntries[] = [];
   private readonly clips = new Map<string, AnimationGroup>();
   /** How high above the ground the unit's bars sit. */
@@ -30,6 +32,8 @@ export class UnitView {
   constructor(
     scene: Scene, paint: Paint, assets: Assets, private readonly models: Models, readonly outfit: Outfit,
     sideColor: string, pawnColor: string,
+    /** For our own characters: the colour of the second ring that picks them out in a small picture. */
+    haloColor: string | null = null,
   ) {
     this.root = new TransformNode('unit', scene);
     const scale = outfit.unit?.scale ?? 1;
@@ -37,6 +41,13 @@ export class UnitView {
     this.ring = CreateTorus('ring', { diameter: 1.35 * Math.min(scale, 1.25), thickness: 0.11, tessellation: 32 }, scene);
     this.ring.material = paint.of(sideColor, true);
     this.ring.isPickable = false;
+    this.halo = haloColor === null ? null
+      : CreateTorus('halo', { diameter: 1.72, thickness: 0.2, tessellation: 32 }, scene);
+    if (this.halo) {
+      this.halo.material = paint.of(haloColor!, true);
+      this.halo.isPickable = false;
+      this.halo.setEnabled(false);
+    }
 
     if (!outfit.unit) {
       pawn(scene, paint, pawnColor).parent = this.root;
@@ -77,10 +88,47 @@ export class UnitView {
     }
   }
 
+  /** What an effect does to the body for this frame, on top of its pose. */
+  nudge(by: Nudge | undefined): void {
+    this.root.scaling.setAll(1);
+    this.root.rotation.z = 0;
+    this.root.rotation.x = 0;
+    if (!by) return;
+    if (by.hidden) {
+      this.root.setEnabled(false);
+      this.ring.setEnabled(false);
+      return;
+    }
+    if (by.at) {
+      this.root.position.x = by.at.x;
+      this.root.position.y = 0;
+      this.root.position.z = by.at.z;
+    }
+    this.root.position.x += by.dx ?? 0;
+    this.root.position.y += by.dy ?? 0;
+    this.root.position.z += by.dz ?? 0;
+    this.ring.position.set(this.root.position.x, 0.03, this.root.position.z);
+    this.root.scaling.y = by.squash ?? 1;
+    this.root.rotation.x = by.tilt ?? 0;
+  }
+
+  /** Where the body stands, after any nudge. */
+  get spot(): { x: number; y: number; z: number; shown: boolean } {
+    const { x, y, z } = this.root.position;
+    return { x, y, z, shown: this.root.isEnabled() };
+  }
+
+  /** The extra ring of our characters, shown only when the picture is small. */
+  mark(on: boolean): void {
+    this.halo?.setEnabled(on && this.root.isEnabled());
+    this.halo?.position.set(this.root.position.x, 0.05, this.root.position.z);
+  }
+
   /** `sample` turns a clip of the timeline into an animation and how far through it, 0-1. */
   pose(pose: Pose, sample: (clip: Clip) => { data: ClipData; part: number }): void {
     this.root.setEnabled(pose.visible);
     this.ring.setEnabled(pose.visible);
+    this.halo?.setEnabled(false);
     if (!pose.visible) return;
     this.root.position.set(pose.x, pose.y, pose.z);
     this.root.rotation.y = pose.yaw;
@@ -118,5 +166,6 @@ export class UnitView {
     for (const copy of this.copies) copy.dispose();
     this.root.dispose(false);
     this.ring.dispose();
+    this.halo?.dispose();
   }
 }

@@ -2,26 +2,21 @@ import {
   afterNextRender, ChangeDetectionStrategy, Component, ElementRef, OnDestroy, signal, viewChild,
 } from '@angular/core';
 import { describe } from '../replay/describe';
+import { problems, type Scripts } from '../replay/kit/script';
 import { between } from '../replay/playback';
 import type { Fight } from '../replay/types';
 import type { EffectLooks } from '../scene/effects';
 import type { Models } from '../scene/models';
 import { FightStage, type Words } from '../scene/stage';
 import { Clock, SPEEDS } from '../ui/clock';
+import { calmFirst, keepCalm } from '../ui/calm';
 import { requestOf, type FightChoice } from '../ui/fights';
+import { json } from '../ui/json';
 import { FrameComponent } from '../ui/frame.component';
 import { miniSupported, openMini } from '../ui/mini';
 import { loadTheme, themeId } from '../ui/theme';
 import { keepOn, typing, Windows, type WindowId } from '../ui/windows';
 
-const json = async <T>(path: string, body?: unknown): Promise<T> => {
-  const response = await fetch(path, body === undefined ? undefined : {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-  });
-  const answer = await response.json();
-  if (!response.ok) throw new Error(answer.error ?? response.statusText);
-  return answer as T;
-};
 
 interface Row {
   id: number;
@@ -68,6 +63,8 @@ export class AppComponent implements OnDestroy {
   readonly lines = signal<string[]>([]);
   readonly stats = signal('');
   readonly inMini = signal(false);
+  /** Less shaking and flashing; on from the start when the machine asks for less motion. */
+  readonly calm = signal(calmFirst());
   /** Bumped whenever a window changes, so that the page looks at them again. */
   readonly layout = signal(0);
 
@@ -95,14 +92,18 @@ export class AppComponent implements OnDestroy {
   private async begin(): Promise<void> {
     try {
       const theme = await loadTheme(themeId(location.search, ngDevMode !== false));
-      const [models, looks, words, presets, list] = await Promise.all([
+      const [models, looks, words, scripts, presets, list] = await Promise.all([
         json<Models>('models.json'), json<EffectLooks>('effects.json'), json<Words>('words.json'),
+        json<Scripts>('skill-scripts.json'),
         json<{ skillNames: Record<string, string> }>('/api/presets'), json<{ fights: FightChoice[] }>('fights.json'),
       ]);
+      const wrong = problems(scripts);
+      if (wrong.length > 0) throw new Error(`skill-scripts.json: ${wrong.join('; ')}`);
       this.words = words;
       this.skillNames = presets.skillNames;
       this.stage = new FightStage(
-        this.canvas().nativeElement, this.board().nativeElement, theme, models, looks, words);
+        this.canvas().nativeElement, this.board().nativeElement, theme, models, looks, words, scripts);
+      this.stage.calm = this.calm();
       this.fights.set(list.fights);
       await this.load();
       this.screenChanged();
@@ -143,7 +144,6 @@ export class AppComponent implements OnDestroy {
       this.clock.end = this.stage!.end;
       this.clock.seek(this.clock.start);
       this.clock.playing = true;
-      if (this.mini) this.stage!.follow = this.first();
       this.problem.set(null);
       this.loading.set(false);
       this.told = 0;
@@ -226,6 +226,12 @@ export class AppComponent implements OnDestroy {
     return lines;
   }
 
+  toggleCalm(): void {
+    this.calm.update((on) => !on);
+    if (this.stage) this.stage.calm = this.calm();
+    keepCalm(this.calm());
+  }
+
   playPause(): void {
     this.clock.toggle();
     this.told = 0;
@@ -292,24 +298,17 @@ export class AppComponent implements OnDestroy {
     event.preventDefault();
   }
 
-  private first(): number | null {
-    const found = Object.entries(this.fight?.units ?? {}).find(([, look]) => look.kind === 'character');
-    return found ? Number(found[0]) : null;
-  }
-
   async openSmall(): Promise<void> {
     const host = window;
     try {
-      const small = await openMini(this.board().nativeElement, () => {
+      const small = await openMini(this.board().nativeElement, this.stage!.shape, () => {
         small.cancelAnimationFrame(this.frame);
         this.mini = null;
-        this.stage!.follow = null;
         this.inMini.set(false);
         this.schedule();
       });
       host.cancelAnimationFrame(this.frame);
       this.mini = small;
-      this.stage!.follow = this.first();
       this.inMini.set(true);
       this.schedule();
     } catch (error) {
@@ -323,6 +322,7 @@ export class AppComponent implements OnDestroy {
       counts: () => this.stage!.counts(),
       time: () => this.clock.t,
       events: () => this.fight!.events,
+      cells: () => this.stage!.cellsOnScreen(),
       seek: (t: number) => {
         this.clock.playing = false;
         this.seek(t);

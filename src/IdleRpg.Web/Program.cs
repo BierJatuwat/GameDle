@@ -32,6 +32,7 @@ var battles = new BattleService(
 };
 var store = ContentStore.At(contentPath ?? Path.Combine(dataPath, "content", "stages"), data);
 var master = new GmService(data, battles, store);
+var demo = new SkillDemo(data, battles);
 builder.Services.AddSingleton(battles);
 
 builder.Services.AddSingleton(services => services.GetRequiredService<BattleService>().Editor);
@@ -84,6 +85,17 @@ app.MapPost("/api/editor/check", async (HttpRequest request, Editor editor) =>
         ? Results.Json(report, Editor.Options)
         : Results.BadRequest(new { error = problem });
 });
+
+// A fight made up so that one skill goes off, for the page that looks at effects.
+app.MapGet("/api/skill-demo", () => demo.Skills.Select(s => new
+{
+    id = s.Id, name = s.Name, classes = s.Classes.Select(c => c.Class.ToString()),
+}));
+
+app.MapGet("/api/skill-demo/{id}", (string id, string? weapon) =>
+    demo.Run(id, weapon ?? "melee", out var problem) is { } shown
+        ? Results.Ok(shown)
+        : Results.BadRequest(new { error = problem }));
 
 app.MapGet("/api/items", (BattleService battles) => battles.Items.All());
 

@@ -48,7 +48,8 @@ const own = <T>(table: Record<string, T>, key: string | null | undefined): T | n
 export function outfit(models: Models, look: UnitLook | undefined): Outfit {
   const unit = !look ? null
     : look.kind === 'character' ? own(models.character, look.class)
-    : own(look.kind === 'enemy' ? models.enemy : models.companion, look.ref);
+    // What rose from a fallen enemy goes by the enemy's name.
+    : own(look.kind === 'companion' ? models.companion : models.enemy, look.ref);
   // What is really held wins; a unit with no weapon of its own is drawn with the one that suits it.
   const weapon = own(models.weapons, look?.weapon ?? unit?.holds);
   const offHand = own(models.weapons, look?.offHand ?? unit?.offHand);
