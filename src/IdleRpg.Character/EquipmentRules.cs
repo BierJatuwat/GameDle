@@ -146,10 +146,15 @@ public static class EquipmentRules
     /// What works during the fight, as one passive for each item or set: modifiers, conditional flats,
     /// triggers and rules. A skill an item casts takes the worn patches.
     /// </summary>
-    public static IEnumerable<EquippedSkill> Passives(TagRegistry tags, EquipmentEffects equipment)
+    public static IEnumerable<EquippedSkill> Passives(
+        TagRegistry tags, EquipmentEffects equipment, WeaponDef? held = null)
     {
+        // The form of the weapon held, but no awake: those come with learning the skill.
+        SkillDef Formed(SkillDef skill) => WeaponRules.Reach(
+            WeaponRules.Resolve(skill with { Awakes = Array.Empty<AwakeDef>() }, held, 1, null, Array.Empty<int>()),
+            held);
         EffectDef Cast(EffectDef effect) =>
-            effect is CastSkillEffect cast ? cast with { Skill = Patch(tags, equipment, cast.Skill) } : effect;
+            effect is CastSkillEffect cast ? cast with { Skill = Patch(tags, equipment, Formed(cast.Skill)) } : effect;
 
         foreach (var source in equipment.Sources)
         {

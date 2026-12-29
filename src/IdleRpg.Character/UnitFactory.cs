@@ -70,6 +70,9 @@ public sealed class UnitFactory
         {
             CrowdedPenaltyBp = weapon?.CrowdedPenaltyBp ?? 0,
             WeaponGroup = weapon?.Group,
+            WeaponId = weapon?.Id,
+            BasicPattern = weapon?.Pattern,
+            BasicPierceBp = weapon?.ArmorPierceBp ?? 0,
             Skills = Skills(build, worn),
             Gauges = Gauges(build),
         };
@@ -175,7 +178,7 @@ public sealed class UnitFactory
             });
         }
 
-        equipped.AddRange(EquipmentRules.Passives(tags, worn));
+        equipped.AddRange(EquipmentRules.Passives(tags, worn, WeaponRules.Held(_weapons, build)));
 
         return equipped;
     }
