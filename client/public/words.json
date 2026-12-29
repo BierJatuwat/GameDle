@@ -1,0 +1,35 @@
+{
+  "note": "Short words the board writes over a unit. A status with no word here shows its id.",
+  "statuses": {
+    "stun": "มึน",
+    "knockdown": "ล้ม",
+    "hold": "ตรึงแน่น",
+    "sleep": "หลับ",
+    "daze": "งง",
+    "dance": "เต้น",
+    "blind": "บอด",
+    "slow": "ช้า",
+    "taunt": "ยั่ว",
+    "stealth": "ซ่อน",
+    "poison": "พิษ",
+    "bleed": "เลือดไหล",
+    "burn": "ไฟลุก",
+    "phantasm": "ภาพหลอน",
+    "curse": "สาป",
+    "deathMark": "หมายหัว",
+    "exposed": "เปิดช่อง",
+    "root": "ติดราก"
+  },
+  "miss": "พลาด",
+  "sources": {
+    "basic": "ตีปกติ",
+    "freeAttack": "ตีฟรี",
+    "reflect": "สะท้อนดาเมจ",
+    "spellblade": "ดาบเวท",
+    "inspiration": "แรงบันดาลใจ",
+    "overheal": "ฮีลล้น",
+    "poison": "พิษ",
+    "burn": "ไฟไหม้",
+    "bleed": "เลือดออก"
+  }
+}

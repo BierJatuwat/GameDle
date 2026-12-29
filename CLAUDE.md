@@ -13,7 +13,7 @@
 | item | `src/IdleRpg.Items` | `data/definitions/items/`, `data/balance/items/` | `docs/items/` |
 | stage | `src/IdleRpg.Stages` | `data/definitions/stages/`, `data/balance/stages/`, `data/content/stages/` | `docs/stages/` |
 | balance | `src/IdleRpg.Sim` | `data/balance/` | `docs/balance/` |
-| ui | `src/IdleRpg.Web` | – | – |
+| ui | `src/IdleRpg.Web`, `client/` | – | – |
 
 ทิศทางการอ้างอิง (มี test บังคับ): engine, character, item, stage และ Data อ้างได้แค่ contracts ส่วน Sim และ Web ประกอบทุกอย่างเข้าด้วยกัน
 

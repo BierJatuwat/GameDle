@@ -1,0 +1,145 @@
+{
+  "background": "#1b120d",
+  "lights": {
+    "sky": "#fff0dc",
+    "ground": "#3a2416",
+    "ambient": 0.6,
+    "sun": "#ffe0b8",
+    "sunIntensity": 0.55,
+    "sunDirection": [
+      -0.4,
+      -1,
+      0.35
+    ],
+    "flames": [
+      {
+        "at": [
+          -8.6,
+          4.5
+        ],
+        "color": "#ff9a3c",
+        "intensity": 0.45,
+        "range": 12
+      },
+      {
+        "at": [
+          8.8,
+          -2.5
+        ],
+        "color": "#ff9a3c",
+        "intensity": 0.35,
+        "range": 12
+      }
+    ]
+  },
+  "board": {
+    "player": "#8c6b45",
+    "playerAlt": "#7d5f3d",
+    "enemy": "#77533a",
+    "enemyAlt": "#694833",
+    "line": "#2a1a0e",
+    "rim": "#4a2d17"
+  },
+  "table": {
+    "color": "#5a3a22",
+    "groove": "#3d2615"
+  },
+  "sides": {
+    "player": "#4aa8b5",
+    "enemy": "#c2604a"
+  },
+  "bars": {
+    "back": "#14100c",
+    "hp": "#7cc36a",
+    "hpEnemy": "#d9775f",
+    "shield": "#d8e6f2"
+  },
+  "warning": {
+    "player": "#57b6ff",
+    "enemy": "#ff4d3d"
+  },
+  "props": [
+    {
+      "kind": "model",
+      "model": "adventurers/mug_full",
+      "at": [
+        -8.3,
+        1.5
+      ],
+      "scale": 2.2,
+      "turn": 0.6
+    },
+    {
+      "kind": "candle",
+      "at": [
+        -8.6,
+        4.5
+      ],
+      "scale": 1,
+      "color": "#e9dcc0",
+      "flame": "#ffb347"
+    },
+    {
+      "kind": "candle",
+      "at": [
+        8.8,
+        -2.5
+      ],
+      "scale": 0.8,
+      "color": "#e9dcc0",
+      "flame": "#ffb347"
+    },
+    {
+      "kind": "coins",
+      "at": [
+        8.4,
+        2.2
+      ],
+      "scale": 1,
+      "color": "#d8ae47"
+    },
+    {
+      "kind": "scroll",
+      "at": [
+        -8.2,
+        -3.6
+      ],
+      "scale": 1,
+      "turn": 1.1,
+      "color": "#d9c79c",
+      "ribbon": "#8a2f25"
+    },
+    {
+      "kind": "model",
+      "model": "adventurers/spellbook_closed",
+      "at": [
+        8.6,
+        5.0
+      ],
+      "scale": 2.4,
+      "turn": -0.5
+    }
+  ],
+  "dust": {
+    "color": "#ffd9a0",
+    "count": 60
+  },
+  "sound": {
+    "ambient": null
+  },
+  "ui": {
+    "--ui-back": "#1b120d",
+    "--ui-panel": "#2b1d13ee",
+    "--ui-border": "#8a6a3f",
+    "--ui-text": "#f3e7d0",
+    "--ui-muted": "#bda988",
+    "--ui-accent": "#e8b34f",
+    "--ui-accent-text": "#24170c",
+    "--ui-damage": "#fff1d6",
+    "--ui-hurt": "#ff8a70",
+    "--ui-heal": "#9fe58c",
+    "--ui-miss": "#c8c0b0",
+    "--ui-crit": "#ffd23f",
+    "--ui-shadow": "#000000aa"
+  }
+}

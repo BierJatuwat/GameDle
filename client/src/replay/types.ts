@@ -1,0 +1,81 @@
+// The shapes of what /api/battle and /api/gm/play send back. Only the server works anything out.
+
+export interface Cell {
+  col: number;
+  row: number;
+}
+
+export type Side = 'player' | 'enemy';
+
+/** One entry of the event log. Which of the optional fields it has goes by its type. */
+export interface FightEvent {
+  t: number;
+  type: string;
+  unitId?: number;
+  targetId?: number;
+  side?: Side;
+  name?: string;
+  cell?: Cell;
+  from?: Cell;
+  to?: Cell;
+  cells?: Cell[];
+  facing?: number;
+  hp?: number;
+  maxHp?: number;
+  hpLeft?: number;
+  shieldLeft?: number;
+  shieldTotal?: number;
+  amount?: number;
+  absorbed?: number;
+  crit?: boolean;
+  atkType?: string;
+  durationMs?: number;
+  castMs?: number;
+  skillId?: string;
+  sourceId?: string;
+  status?: string;
+  stacks?: number;
+  areaId?: number;
+  style?: string;
+  reason?: string;
+  outcome?: string;
+  wave?: number;
+  count?: number;
+  gaugeId?: string;
+  useId?: string;
+  value?: number;
+  max?: number;
+}
+
+export interface UnitLook {
+  kind: 'character' | 'companion' | 'enemy';
+  class: string | null;
+  ref: string | null;
+  weapon: string | null;
+  offHand: string | null;
+}
+
+export interface SourceLook {
+  kind: string[];
+  element: string[];
+  spread: string[];
+  reach: string[];
+}
+
+export interface Board {
+  cols: number;
+  rows: number;
+  playerRows: number;
+}
+
+export interface Fight {
+  outcome: string;
+  reason: string;
+  durationMs: number;
+  board: Board;
+  events: FightEvent[];
+  units: Record<string, UnitLook>;
+  looks: Record<string, SourceLook>;
+  formNames?: Record<string, string>;
+  counters?: string[];
+}

@@ -1,0 +1,10 @@
+{
+  "note": "Colour by element, and the skills drawn with a pattern of their own. An element or skill not listed gets the neutral look.",
+  "colors": {
+    "fire": "#ff7a22", "cold": "#8fdcff", "lightning": "#ffe95c", "radiant": "#fff2a8", "necrotic": "#8f6bbf",
+    "thunder": "#9fb4ff", "force": "#c58bff", "psychic": "#ff7ad1", "poison": "#86d93a",
+    "heal": "#7dff9a", "shield": "#bfe4ff"
+  },
+  "neutral": "#e9e2d0",
+  "overrides": { "fireball": "fireball", "burning-hands": "spray", "cleave": "sweep" }
+}

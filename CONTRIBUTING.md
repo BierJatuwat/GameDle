@@ -11,7 +11,7 @@ repo แบ่งเป็น node หลายคน (และ AI ของแ
 | item | ไอเทม |
 | stage | ศัตรู ด่าน |
 | balance | ตัวเลขและเครื่องจำลอง |
-| ui | หน้าเว็บ |
+| ui | หน้าเว็บ (`src/IdleRpg.Web`, `client/`) |
 
 ## กติกา 5 ข้อ
 1. **branch ชื่อ `<node>/<เรื่อง>`** เช่น `character/bard-songs` และ **1 PR อยู่ใน node เดียว** (CI จะเตือนถ้าแตะหลาย node)

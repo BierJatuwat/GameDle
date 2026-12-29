@@ -1,0 +1,54 @@
+{
+  "note": "Which model and animation stands for what. Weapons and shields hang from the hand slots; a shape is one the page builds itself because the packs have none (temporary).",
+  "height": 1.7,
+  "character": {
+    "Fighter": { "model": "adventurers/Knight", "holds": "sword" },
+    "Rogue": { "model": "adventurers/Rogue", "holds": "dagger" },
+    "Sorcerer": { "model": "adventurers/Mage", "holds": "wand" },
+    "Cleric": { "model": "adventurers/Knight", "holds": "hammer", "tint": "#fff0bd" },
+    "Bard": { "model": "adventurers/Rogue", "holds": "dagger", "tint": "#c79bff" }
+  },
+  "enemy": {
+    "grunt": { "model": "skeletons/Skeleton_Minion", "holds": "blade" },
+    "archer": { "model": "skeletons/Skeleton_Rogue", "holds": "bow" },
+    "skirmisher": { "model": "skeletons/Skeleton_Rogue", "holds": "dagger" },
+    "assassin": { "model": "skeletons/Skeleton_Rogue", "holds": "dagger", "offHand": "dagger" },
+    "shieldbearer": { "model": "skeletons/Skeleton_Warrior", "holds": "blade", "shield": "skeletons/Skeleton_Shield_Large_A" },
+    "shaman": { "model": "skeletons/Skeleton_Mage", "holds": "skullStaff" },
+    "brute": { "model": "skeletons/Skeleton_Warrior", "holds": "hammer", "scale": 1.45 },
+    "scorcher": { "model": "skeletons/Skeleton_Mage", "holds": "skullStaff", "scale": 1.45 }
+  },
+  "companion": {},
+  "weapons": {
+    "sword": { "model": "adventurers/sword_1handed", "attack": "slice" },
+    "greatsword": { "model": "adventurers/sword_2handed", "attack": "greatSlice", "idle": "idleTwoHanded" },
+    "dagger": { "model": "adventurers/dagger", "attack": "stab" },
+    "staff": { "model": "adventurers/staff", "attack": "cast" },
+    "wand": { "model": "adventurers/wand", "attack": "cast" },
+    "bow": { "shape": "bow", "attack": "shoot", "hand": "l" },
+    "spear": { "shape": "spear", "attack": "thrust" },
+    "hammer": { "shape": "hammer", "attack": "chop" },
+    "scepter": { "shape": "scepter", "attack": "cast" },
+    "blade": { "model": "skeletons/Skeleton_Blade", "attack": "slice" },
+    "skullStaff": { "model": "skeletons/Skeleton_Staff", "attack": "cast" }
+  },
+  "clips": {
+    "idle": { "animation": "Idle", "loop": true },
+    "idleTwoHanded": { "animation": "2H_Melee_Idle", "loop": true },
+    "walk": { "animation": "Walking_A", "loop": true },
+    "run": { "animation": "Running_A", "loop": true },
+    "leap": { "animation": "Jump_Full_Short", "lengthMs": 350 },
+    "die": { "animation": "Death_A", "lengthMs": 900 },
+    "hit": { "animation": "Hit_A", "lengthMs": 300 },
+    "slice": { "animation": "1H_Melee_Attack_Slice_Diagonal", "impact": 0.45 },
+    "stab": { "animation": "1H_Melee_Attack_Stab", "impact": 0.4 },
+    "greatSlice": { "animation": "2H_Melee_Attack_Slice", "impact": 0.45 },
+    "chop": { "animation": "2H_Melee_Attack_Chop", "impact": 0.5 },
+    "thrust": { "animation": "2H_Melee_Attack_Stab", "impact": 0.4 },
+    "shoot": { "animation": "2H_Ranged_Shoot", "impact": 0.3 },
+    "cast": { "animation": "Spellcast_Shoot", "impact": 0.35 },
+    "channel": { "animation": "Spellcasting", "loop": true },
+    "dual": { "animation": "Dualwield_Melee_Attack_Slice", "impact": 0.45 },
+    "offHand": { "animation": "Unarmed_Melee_Attack_Punch_A", "impact": 0.4 }
+  }
+}

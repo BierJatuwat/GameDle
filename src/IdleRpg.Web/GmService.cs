@@ -158,7 +158,7 @@ public sealed class GmService
 
             var played = runs.Value.Fights.Select(f => Played(f.Name, f.Input, f.Result)).ToList();
             var replay = request.Replay is { } at && at >= 0 && at < runs.Value.Fights.Count
-                ? _battles.Respond(runs.Value.Fights[at].Result, builds!)
+                ? _battles.Respond(runs.Value.Fights[at].Input, runs.Value.Fights[at].Result, builds!)
                 : null;
             return new PlayResponse(played, runs.Value.Completed, replay);
         }

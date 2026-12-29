@@ -1,0 +1,43 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": { "analytics": false },
+  "projects": {
+    "client": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts",
+            "index": "src/index.html",
+            "tsConfig": "tsconfig.json",
+            "baseHref": "/play/",
+            "outputPath": { "base": "../src/IdleRpg.Web/wwwroot/play", "browser": "" },
+            "styles": [
+              "node_modules/@fontsource/noto-sans-thai/thai-400.css",
+              "node_modules/@fontsource/noto-sans-thai/thai-700.css",
+              "node_modules/@fontsource/noto-sans-thai/latin-400.css",
+              "node_modules/@fontsource/noto-sans-thai/latin-700.css",
+              "src/styles.css"
+            ],
+            "assets": [{ "glob": "**/*", "input": "public" }]
+          },
+          "configurations": {
+            "production": { "outputHashing": "all", "optimization": { "fonts": false } },
+            "development": { "optimization": false, "sourceMap": true }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": { "proxyConfig": "proxy.conf.json" },
+          "configurations": { "development": { "buildTarget": "client:build:development" } },
+          "defaultConfiguration": "development"
+        }
+      }
+    }
+  }
+}

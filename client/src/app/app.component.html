@@ -1,0 +1,63 @@
+<main>
+  <div class="stage">
+    <div class="board" #board><canvas #canvas aria-label="กระดานการสู้"></canvas></div>
+    @if (inMini()) { <p class="away">กระดานอยู่ในหน้าต่างเล็ก ปิดหน้าต่างเล็กเพื่อเอากลับมา</p> }
+    @if (loading()) { <p class="notice">กำลังโหลด…</p> }
+    @if (problem()) { <p class="notice" role="alert">{{ problem() }}</p> }
+    @if (statsWanted) { <p class="stats">{{ stats() }}</p> }
+  </div>
+
+  <div class="controls">
+    <button type="button" (click)="playPause()">{{ time().playing ? '❚❚ หยุด' : '▶ เล่น' }}</button>
+    <input
+      type="range" aria-label="เวลาของการสู้" [min]="time().start" [max]="time().end" step="10" [value]="time().t"
+      (input)="seek($any($event.target).valueAsNumber)" />
+    <output>{{ (time().t > 0 ? time().t / 1000 : 0).toFixed(1) }} วิ</output>
+    @for (s of speeds; track s) {
+      <button type="button" [class.on]="time().speed === s" [attr.aria-pressed]="time().speed === s" (click)="speed(s)">×{{ s }}</button>
+    }
+    <label>ไฟต์
+      <select id="fight" (change)="choose($any($event.target).value)">
+        @for (f of fights(); track f.id) { <option [value]="f.id" [selected]="f.id === fightId()">{{ f.name }}</option> }
+      </select>
+    </label>
+    @if (variants; as list) {
+      <label>อาวุธ
+        <select id="weapon" (change)="chooseVariant($any($event.target).value)">
+          @for (v of list; track v.id) { <option [value]="v.id" [selected]="v.id === variantId()">{{ v.name }}</option> }
+        </select>
+      </label>
+    }
+    <button type="button" id="open-status" (click)="toggle('status')">สถานะ <kbd>S</kbd></button>
+    <button type="button" id="open-log" (click)="toggle('log')">บันทึก <kbd>L</kbd></button>
+    @if (miniAvailable) {
+      <button type="button" [disabled]="inMini()" (click)="openSmall()">หน้าต่างเล็ก</button>
+    } @else {
+      <span class="hint">เบราว์เซอร์นี้ไม่มีหน้าต่างเล็กลอยอยู่บนสุด (ต้องใช้ Chrome หรือ Edge บนคอมพิวเตอร์)</span>
+    }
+  </div>
+</main>
+
+@if (layout() >= 0) {
+  @if (windows.all.status.open) {
+    <app-window heading="สถานะ" hotkey="S" [x]="windows.all.status.x" [y]="windows.all.status.y" [z]="windows.all.status.z"
+      (front)="front('status')" (closed)="close('status')" (moved)="moved('status', $event)">
+      <table>
+        <thead><tr><th>ตัว</th><th>HP</th><th>โล่</th><th>สถานะ</th></tr></thead>
+        <tbody>
+          @for (row of rows(); track row.id) {
+            <tr [class.dead]="row.dead" [class.enemy]="row.side === 'enemy'">
+              <td>{{ row.name }}</td><td>{{ row.hp }}</td><td>{{ row.shield || '' }}</td><td>{{ row.statuses }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </app-window>
+  }
+  @if (windows.all.log.open) {
+    <app-window heading="บันทึกการสู้" hotkey="L" [x]="windows.all.log.x" [y]="windows.all.log.y" [z]="windows.all.log.z"
+      (front)="front('log')" (closed)="close('log')" (moved)="moved('log', $event)">
+      @for (line of lines(); track $index) { <p class="line">{{ line }}</p> }
+    </app-window>
+  }
+}
