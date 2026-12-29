@@ -40,14 +40,19 @@ public static class ContentVersion
         try
         {
             using var document = JsonDocument.Parse(text);
-            var written = new StringBuilder();
-            Write(written, document.RootElement);
-            return written.ToString();
+            return Canonical(document.RootElement);
         }
         catch (JsonException)
         {
             return text.Replace("\r\n", "\n");
         }
+    }
+
+    internal static string Canonical(JsonElement value)
+    {
+        var written = new StringBuilder();
+        Write(written, value);
+        return written.ToString();
     }
 
     private static void Write(StringBuilder to, JsonElement value)
@@ -56,21 +61,25 @@ public static class ContentVersion
         {
             case JsonValueKind.Object:
                 to.Append('{');
+                var first = true;
                 foreach (var property in value.EnumerateObject().OrderBy(p => p.Name, StringComparer.Ordinal))
                 {
+                    to.Append(first ? "" : ",");
+                    first = false;
                     to.Append(JsonSerializer.Serialize(property.Name)).Append(':');
                     Write(to, property.Value);
-                    to.Append(',');
                 }
 
                 to.Append('}');
                 break;
             case JsonValueKind.Array:
                 to.Append('[');
+                var started = false;
                 foreach (var item in value.EnumerateArray())
                 {
+                    to.Append(started ? "," : "");
+                    started = true;
                     Write(to, item);
-                    to.Append(',');
                 }
 
                 to.Append(']');
