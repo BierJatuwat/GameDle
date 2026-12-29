@@ -53,30 +53,35 @@ internal sealed partial class Battle
                 continue;
             }
 
-            var cells = _board.Cells()
-                .Where(_board.IsFree)
-                .OrderBy(c => c.DistanceTo(owner.Cell))
-                .ThenBy(c => c.Row)
-                .ThenBy(c => c.Col)
-                .ToList();
-            if (cells.Count == 0)
-            {
-                continue;
-            }
-
-            unit.ReturnAt = null;
-            unit.Removed = false;
-            unit.Hp = unit.MaxHp;
-            unit.Statuses.Clear();
-            unit.OverTimes.Clear();
-            unit.Modifiers.Clear();
-            unit.Shields.Clear();
-            unit.Triggers.Clear();
-            unit.Target = null;
-            unit.BusyUntil = _now;
-            Place(unit, cells[0]);
-            _events.Add(SpawnOf(unit));
+            ComeBack(unit, owner);
         }
+    }
+
+    private void ComeBack(BattleUnit unit, BattleUnit owner)
+    {
+        var cells = _board.Cells()
+            .Where(_board.IsFree)
+            .OrderBy(c => c.DistanceTo(owner.Cell))
+            .ThenBy(c => c.Row)
+            .ThenBy(c => c.Col)
+            .ToList();
+        if (cells.Count == 0)
+        {
+            return;
+        }
+
+        unit.ReturnAt = null;
+        unit.Removed = false;
+        unit.Hp = unit.MaxHp;
+        unit.Statuses.Clear();
+        unit.OverTimes.Clear();
+        unit.Modifiers.Clear();
+        unit.Shields.Clear();
+        unit.Triggers.Clear();
+        unit.Target = null;
+        unit.BusyUntil = _now;
+        Place(unit, cells[0]);
+        _events.Add(SpawnOf(unit));
     }
 
     // A helper keeps to its owner's side and hits what comes within reach.

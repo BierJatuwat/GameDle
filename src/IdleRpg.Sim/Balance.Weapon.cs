@@ -29,6 +29,8 @@ public sealed partial class Balance
 
         var presets = _data.Stage.Presets.Select(p => p.Id).Where(p => !CountedPresets.Contains(p)).ToList();
         var choices = new[] { (Name: OwnWeapon, Id: (string?)null, Stat: StatId.Str), (Name: Bow, Id: (string?)Bow, Stat: StatId.Dex) };
+        options = options with { Queue = Work(options) };
+        var queued = new List<(int Level, ClassId Class, string Choice, Task<(int[] Stages, HashSet<string> Used)[]> Found)>();
         foreach (var level in new[] { 5, 10 })
         {
             for (var c = 0; c < WeaponClasses.Length; c++)
@@ -43,33 +45,39 @@ public sealed partial class Balance
                             rng, "weapon", BuildGenerator.History(rng, (classId, level)), weapon: choice.Id);
                         return _generator.WithStats(build, options.CharacterLevels[level], new[] { choice.Stat });
                     }).ToList();
-                    var stages = new int[builds.Count, presets.Count];
-                    var used = new HashSet<string>[builds.Count];
-                    Parallel.For(0, builds.Count, new ParallelOptions { MaxDegreeOfParallelism = options.Threads }, i =>
+                    queued.Add((level, classId, choice.Name, Work(options).Add(builds.Count, i =>
                     {
                         var party = _units.CreateParty(builds[i], builds[i].StartCell!.Value);
-                        used[i] = new HashSet<string>(StringComparer.Ordinal);
+                        var stages = new int[presets.Count];
+                        var used = new HashSet<string>(StringComparer.Ordinal);
                         for (var p = 0; p < presets.Count; p++)
                         {
-                            stages[i, p] = MaxStage(options, party, presets[p]);
+                            stages[p] = MaxStage(options, party, presets[p]);
                             // One fight at the edge of what it can do shows what it reaches for.
-                            var fight = Fight(party, presets[p], Math.Max(1, stages[i, p]), options.Seed);
-                            used[i].UnionWith(fight.Events.OfType<CastEvent>()
+                            var fight = Fight(party, presets[p], Math.Max(1, stages[p]), options.Seed);
+                            used.UnionWith(fight.Events.OfType<CastEvent>()
                                 .Where(e => e.UnitId == 1 && builds[i].Loadout.Any(l => l.SkillId == e.SkillId))
                                 .Select(e => e.SkillId));
                         }
-                    });
-                    var skills = used.SelectMany(u => u).Distinct().Count();
-                    for (var p = 0; p < presets.Count; p++)
-                    {
-                        yield return new StudyRow(
-                            $"{WeaponStudy}-L{level}", $"{classId}:{choice.Name}:{presets[p]}", builds.Count,
-                            Mean(Enumerable.Range(0, builds.Count).Select(i => stages[i, p])))
-                        {
-                            SkillsUsed = skills,
-                        };
-                    }
+
+                        return (stages, used);
+                    })));
                 }
+            }
+        }
+
+        foreach (var (level, classId, choice, task) in queued)
+        {
+            var found = task.GetAwaiter().GetResult();
+            var skills = found.SelectMany(f => f.Used).Distinct().Count();
+            for (var p = 0; p < presets.Count; p++)
+            {
+                yield return new StudyRow(
+                    $"{WeaponStudy}-L{level}", $"{classId}:{choice}:{presets[p]}", found.Length,
+                    Mean(found.Select(f => f.Stages[p])))
+                {
+                    SkillsUsed = skills,
+                };
             }
         }
     }

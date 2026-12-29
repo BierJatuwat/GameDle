@@ -14,4 +14,8 @@
     <ProjectReference Include="..\IdleRpg.Contracts\IdleRpg.Contracts.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="IdleRpg.Engine.Tests" />
+  </ItemGroup>
+
 </Project>

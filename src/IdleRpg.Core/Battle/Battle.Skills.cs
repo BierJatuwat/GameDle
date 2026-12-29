@@ -10,8 +10,14 @@ internal sealed partial class Battle
     // Tick step 1.
     private void ExpireEffects()
     {
-        foreach (var unit in _units.Where(u => u.Alive))
+        for (var index = 0; index < _units.Count; index++)
         {
+            var unit = _units[index];
+            if (!unit.Alive)
+            {
+                continue;
+            }
+
             if (unit.ExpiresAt <= _now)
             {
                 unit.Hp = 0;
@@ -463,6 +469,13 @@ internal sealed partial class Battle
             return MobilityAim(caster, skill, checkConditions);
         }
 
+        // With nobody near enough there is nothing to choose, so no list is built and no area drawn.
+        if (targeting.Affects != Affects.Self && Reach(skill.Def, preferred) is { } reach
+            && !AnyoneWithin(caster, targeting.Affects, reach))
+        {
+            return null;
+        }
+
         var candidates = _units
             .Where(u => IsAffected(caster, u, targeting.Affects) && !Excluded(u)
                 && (targeting.RequiresTag is not { } tag || u.Spec.Tags.Contains(tag)))
@@ -502,9 +515,8 @@ internal sealed partial class Battle
                 return null;
             }
 
-            var centers = _board.Cells().Where(c => c.DistanceTo(caster.Cell) <= targeting.Range
-                && (!targeting.LockCellAtCastStart || c == currentCell));
-            if (!centers.Any())
+            var centers = CentersInRange(caster.Cell, targeting.Range, targeting.LockCellAtCastStart ? currentCell : null);
+            if (centers.Count == 0)
             {
                 return null;
             }
@@ -553,6 +565,71 @@ internal sealed partial class Battle
         return aim;
     }
 
+    // By (row, col); with only one given, that cell alone if it is in range.
+    private IReadOnlyList<HexCell> CentersInRange(HexCell from, int range, HexCell? only)
+    {
+        var inRange = _board.Within(from, range);
+        if (only is not { } wanted)
+        {
+            return inRange;
+        }
+
+        return inRange.Contains(wanted) ? new[] { wanted } : Array.Empty<HexCell>();
+    }
+
+    // How far from the caster the skill can touch anyone, or null when that is not settled by distance.
+    private static int? Reach(SkillDef def, BattleUnit? preferred)
+    {
+        var targeting = def.Targeting!;
+        var shape = targeting.Shape;
+        switch (shape.Type)
+        {
+            case ShapeType.Cone:
+                return shape.Depth;
+            case ShapeType.Line:
+                return shape.Length;
+            case ShapeType.Circle when def.Trait(SkillTrait.Centers) is null:
+                return targeting.Range + shape.Radius;
+            case ShapeType.Wall:
+                return targeting.Range + shape.Width;
+            // One chosen unit, unless the skill picks it from anywhere on the board.
+            case ShapeType.Single:
+            case ShapeType.Chain:
+                return preferred is null && def.Trait(SkillTrait.TargetsFarthest) is null && !JumpsToRearmost(def)
+                    ? targeting.Range
+                    : (int?)null;
+            default:
+                return null;
+        }
+    }
+
+    private bool AnyoneWithin(BattleUnit caster, Affects affects, int reach)
+    {
+        for (var i = 0; i < _units.Count; i++)
+        {
+            var unit = _units[i];
+            if (unit.Cell.DistanceTo(caster.Cell) <= reach && IsAffected(caster, unit, affects))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool JumpsToRearmost(SkillDef def)
+    {
+        foreach (var effect in def.Effects)
+        {
+            if (effect is DisplaceEffect { Mode: DisplaceMode.JumpToRearmost })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static CastAim AreaCast(IReadOnlyList<HexCell> cells, List<BattleUnit> candidates, int facing) =>
         new CastAim(null, candidates.Where(u => cells.Contains(u.Cell)).ToArray(), cells, facing);
 
@@ -577,7 +654,7 @@ internal sealed partial class Battle
         }
 
         // An ambush goes for whoever stands furthest back, not for whoever the category would pick.
-        if (skill.Def.Effects.Any(e => e is DisplaceEffect { Mode: DisplaceMode.JumpToRearmost }))
+        if (JumpsToRearmost(skill.Def))
         {
             preferred = candidates.OrderByDescending(Targeting.Rearness)
                 .ThenBy(u => u.Hp).ThenBy(u => u.Id).FirstOrDefault();

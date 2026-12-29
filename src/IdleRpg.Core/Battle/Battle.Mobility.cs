@@ -8,13 +8,39 @@ namespace IdleRpg.Core;
 internal sealed partial class Battle
 {
     /// <summary>The locked area of a big cast, or a lingering area, of the other side covers the cell.</summary>
-    private bool Dangerous(BattleUnit unit, HexCell cell) =>
-        BigCastOn(unit, cell)
-        || _areas.Any(a => a.Caster.Side != unit.Side && a.Cells.Contains(cell));
+    // Loops, not lambdas: asked for every unit with a way out on every tick.
+    private bool Dangerous(BattleUnit unit, HexCell cell)
+    {
+        if (BigCastOn(unit, cell))
+        {
+            return true;
+        }
 
-    private bool BigCastOn(BattleUnit unit, HexCell cell) =>
-        _units.Any(u => u.Alive && u.Side != unit.Side && u.Casting is { } cast && cast.Skill.Def.IsBig
-            && cast.Skill.Def.Targeting!.LockCellAtCastStart && cast.Aim.Cells.Contains(cell));
+        for (var i = 0; i < _areas.Count; i++)
+        {
+            if (_areas[i].Caster.Side != unit.Side && Holds(_areas[i].Cells, cell))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool BigCastOn(BattleUnit unit, HexCell cell)
+    {
+        for (var i = 0; i < _units.Count; i++)
+        {
+            var u = _units[i];
+            if (u.Alive && u.Side != unit.Side && u.Casting is { } cast && cast.Skill.Def.IsBig
+                && cast.Skill.Def.Targeting!.LockCellAtCastStart && Holds(cast.Aim.Cells, cell))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     internal bool InDanger(BattleUnit unit) => Dangerous(unit, unit.Cell);
 

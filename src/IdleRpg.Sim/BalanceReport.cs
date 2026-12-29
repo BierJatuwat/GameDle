@@ -78,6 +78,16 @@ public static partial class BalanceReport
         text.Append(data.RandomStats
             ? "build สุ่มมี stat เน้น 1–3 ตัว (ยกเว้นการทดลอง stat)\n\n"
             : "build สุ่มไม่มี stat (ยกเว้นการทดลอง stat)\n\n");
+        if (data.Quick)
+        {
+            text.Append("**โหมดเร็ว:** ออกจากด่านเมื่อ 5 ไฟต์แรกออกผลเหมือนกันหมด · เทียบได้กับรายงานโหมดเร็วด้วยกันเท่านั้น\n\n");
+        }
+
+        if (data.Only is { } only)
+        {
+            text.Append($"**รันเฉพาะ:** {string.Join(", ", only)}\n\n");
+        }
+
         text.Append("**ด่านสูงสุด** คือด่านสูงสุดที่ชนะ ≥ 50% (0 = แพ้ตั้งแต่ด่าน 1) ");
         text.Append($"**คะแนน** คือผลรวมด่านสูงสุดของ preset {string.Join(", ", data.Presets)} ");
         text.Append("เทียบกันได้เฉพาะใน level เดียวกัน\n\n");
@@ -489,15 +499,42 @@ public static partial class BalanceReport
         }
     }
 
+    // The studies a report holds, by the part of each row's study name before its level.
+    private static IEnumerable<string> Topics(BalanceData data) =>
+        data.Studies.Select(s => s.Study.Split('-')[0])
+            .Concat(data.Builds.Count > 0 ? new[] { Balance.SampleName } : Array.Empty<string>())
+            .Distinct(StringComparer.Ordinal);
+
+    // Numbers from runs that measured differently would read as changes to the game.
+    private static void Refuse(string what, string before, string after)
+    {
+        if (before != after)
+        {
+            throw new ArgumentException($"เทียบไม่ได้: {what} ต่างกัน (ก่อน {before}, หลัง {after})");
+        }
+    }
+
     /// <summary>What changed between two runs, to see the effect of editing numbers.</summary>
     public static string Compare(BalanceData before, BalanceData after)
     {
+        Refuse("โหมด", before.Quick ? "เร็ว" : "ละเอียด", after.Quick ? "เร็ว" : "ละเอียด");
+        Refuse("build ต่อ level", $"{before.BuildsPerLevel}", $"{after.BuildsPerLevel}");
+        Refuse("ไฟต์ต่อด่าน", $"{before.Fights}", $"{after.Fights}");
+        Refuse("ขนาดการทดลอง (--study-builds)", $"{before.StudyBuilds}", $"{after.StudyBuilds}");
         var text = new StringBuilder("# เทียบรายงาน balance\n\n");
-        if (before.Seed != after.Seed || before.BuildsPerLevel != after.BuildsPerLevel
-            || before.Fights != after.Fights || !before.Presets.SequenceEqual(after.Presets)
+        if (before.Seed != after.Seed || !before.Presets.SequenceEqual(after.Presets)
             || before.RandomStats != after.RandomStats)
         {
             text.Append("**เตือน:** สองรายงานใช้ค่าการรันต่างกัน ตัวเลขเทียบกันตรงๆ ไม่ได้\n\n");
+        }
+
+        var oneSided = Topics(before).Union(Topics(after))
+            .Except(Topics(before).Intersect(Topics(after)))
+            .OrderBy(t => t, StringComparer.Ordinal)
+            .ToList();
+        if (oneSided.Count > 0)
+        {
+            text.Append($"การทดลองที่มีฝั่งเดียว ข้ามไป: {string.Join(", ", oneSided)}\n\n");
         }
 
         var old = before.Builds.ToDictionary(b => b.Id, StringComparer.Ordinal);

@@ -97,15 +97,66 @@ internal sealed class BattleUnit : IUnitView
 
     public bool IsImmuneTo(StatusId status, int now) => ImmuneUntil[(int)status] > now;
 
-    public bool HasStatus(StatusId status) =>
-        Statuses.Any(s => s.Status == status) || OverTimes.Any(o => o.Status == status);
+    // Plain loops: these are asked for every unit on every tick.
+    public bool HasStatus(StatusId status)
+    {
+        if (Held(status))
+        {
+            return true;
+        }
+
+        for (var i = 0; i < OverTimes.Count; i++)
+        {
+            if (OverTimes[i].Status == status)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool Held(StatusId status)
+    {
+        for (var i = 0; i < Statuses.Count; i++)
+        {
+            if (Statuses[i].Status == status)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     public int PoisonStacks => OverTimes.Count(o => o.Status == StatusId.Poison);
 
     /// <summary>Held where it stands, but free to attack and cast.</summary>
-    public bool Rooted => Statuses.Any(s => s.Status == StatusId.Root);
+    public bool Rooted => Held(StatusId.Root);
 
-    public bool Immobilized => FrozenUntil > 0 || Statuses.Any(s => StatusRules.IsImmobilizing(s.Status));
+    public bool Immobilized
+    {
+        get
+        {
+            if (FrozenUntil > 0)
+            {
+                return true;
+            }
+
+            for (var i = 0; i < Statuses.Count; i++)
+            {
+                if (StatusRules.IsImmobilizing(Statuses[i].Status))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>The last way found into reach of a goal, good while nothing it was asked with has changed.</summary>
+    public KnownWay Way;
 
     /// <summary>The strongest value of a status such as slow or blind.</summary>
     public int StatusValue(StatusId status)
@@ -315,4 +366,21 @@ internal sealed class BattleUnit : IUnitView
     public long DamageDealt { get; set; }
 
     public long DamageTaken { get; set; }
+}
+
+/// <summary>
+/// The answer to "how do I get within Range of Goal from From" at one version of the board. A default
+/// value matches no question, since a board that holds a unit has a version above 0.
+/// </summary>
+internal struct KnownWay
+{
+    public int Version;
+    public HexCell From;
+    public HexCell Goal;
+    public int Range;
+    public IReadOnlyList<HexCell>? Path;
+
+    /// <summary>Whether this was the question asked, with the board as it is now.</summary>
+    public readonly bool Answers(int version, HexCell from, HexCell goal, int range) =>
+        Version == version && From == from && Goal == goal && Range == range;
 }

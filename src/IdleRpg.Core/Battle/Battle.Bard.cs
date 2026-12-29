@@ -108,40 +108,45 @@ internal sealed partial class Battle
                 continue;
             }
 
-            var gauge = unit.Spec.Gauges[index];
-            var charge = unit.Charges[0];
-            foreach (var choice in gauge.Uses.OrderBy(c => gauge.Def.Uses.First(u => u.Id == c.UseId).IsBase ? 1 : 0))
+            SpendCharge(unit, index);
+        }
+    }
+
+    private void SpendCharge(BattleUnit unit, int index)
+    {
+        var gauge = unit.Spec.Gauges[index];
+        var charge = unit.Charges[0];
+        foreach (var choice in gauge.Uses.OrderBy(c => gauge.Def.Uses.First(u => u.Id == c.UseId).IsBase ? 1 : 0))
+        {
+            var use = gauge.Def.Uses.First(u => u.Id == choice.UseId);
+            var context = new GaugeContext(this, unit, null, use.Id)
             {
-                var use = gauge.Def.Uses.First(u => u.Id == choice.UseId);
-                var context = new GaugeContext(this, unit, null, use.Id)
-                {
-                    Use = use,
-                    Tier = gauge.Tier,
-                    StrengthBp = charge.StrengthBp,
-                    Reach = unit.Passive("twoTargets") is not null ? 2 : 1,
-                };
-                if (_gaugeUses.Find(use.Effect) is not { } handler || !handler.CanUse(context)
-                    || !(choice.Condition is null
-                        ? handler.Wants(context)
-                        : _conditions.CasterAllows(unit, choice.Condition, _units)))
-                {
-                    continue;
-                }
-
-                unit.Charges.RemoveAt(0);
-                _events.Add(new GaugeUseEvent(_now, unit.Id, gauge.Def.Id, use.Id));
-                _events.Add(new GaugeChangeEvent(
-                    _now, unit.Id, ChargeGauge, unit.Charges.Count, gauge.Def.MaxCharges[gauge.Tier - 1]));
-                handler.Apply(context, (int)Bp.Mul(use.ValueAt(gauge.Tier), charge.StrengthBp));
-                ChargeSpent(unit);
-                if (charge.AllTypes && unit.Passive("notes") is { } notes)
-                {
-                    var amount = Bp.Mul(HigherAtk(unit), notes.Def.Param("allTypesHealBp"));
-                    Heal(unit, Weakest(unit), NoteHealSource, (int)amount);
-                }
-
-                break;
+                Use = use,
+                Tier = gauge.Tier,
+                StrengthBp = charge.StrengthBp,
+                Reach = unit.Passive("twoTargets") is not null ? 2 : 1,
+            };
+            if (_gaugeUses.Find(use.Effect) is not { } handler || !handler.CanUse(context)
+                || !(choice.Condition is null
+                    ? handler.Wants(context)
+                    : _conditions.CasterAllows(unit, choice.Condition, _units)))
+            {
+                continue;
             }
+
+            unit.Charges.RemoveAt(0);
+            _events.Add(new GaugeUseEvent(_now, unit.Id, gauge.Def.Id, use.Id));
+            _events.Add(new GaugeChangeEvent(
+                _now, unit.Id, ChargeGauge, unit.Charges.Count, gauge.Def.MaxCharges[gauge.Tier - 1]));
+            handler.Apply(context, (int)Bp.Mul(use.ValueAt(gauge.Tier), charge.StrengthBp));
+            ChargeSpent(unit);
+            if (charge.AllTypes && unit.Passive("notes") is { } notes)
+            {
+                var amount = Bp.Mul(HigherAtk(unit), notes.Def.Param("allTypesHealBp"));
+                Heal(unit, Weakest(unit), NoteHealSource, (int)amount);
+            }
+
+            break;
         }
     }
 
@@ -212,17 +217,22 @@ internal sealed partial class Battle
                 continue;
             }
 
-            var song = SongHolds(unit, HealSong, () => Friends(unit).Any(f =>
-                    (long)f.Hp * Bp.One < (long)f.MaxHp * songs.Def.Param("healHpBelowBp"))) ? HealSong
-                : SongHolds(unit, CharmSong, () => Enemies(unit).Any(e =>
-                    (e.IsBoss || e.Casting?.Skill.Def.IsBig == true) && e.Statuses.Count == 0)) ? CharmSong
-                : BattleSong;
-            if (song != unit.Song)
-            {
-                unit.Song = song;
-                unit.SongChangeAt = _now + songs.Def.Param("switchMs");
-                _events.Add(new GaugeUseEvent(_now, unit.Id, SongGauge, song));
-            }
+            ChooseSong(unit, songs.Def);
+        }
+    }
+
+    private void ChooseSong(BattleUnit unit, TierPassiveDef songs)
+    {
+        var song = SongHolds(unit, HealSong, () => Friends(unit).Any(f =>
+                (long)f.Hp * Bp.One < (long)f.MaxHp * songs.Param("healHpBelowBp"))) ? HealSong
+            : SongHolds(unit, CharmSong, () => Enemies(unit).Any(e =>
+                (e.IsBoss || e.Casting?.Skill.Def.IsBig == true) && e.Statuses.Count == 0)) ? CharmSong
+            : BattleSong;
+        if (song != unit.Song)
+        {
+            unit.Song = song;
+            unit.SongChangeAt = _now + songs.Param("switchMs");
+            _events.Add(new GaugeUseEvent(_now, unit.Id, SongGauge, song));
         }
     }
 

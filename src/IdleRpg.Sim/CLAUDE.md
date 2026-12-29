@@ -25,7 +25,17 @@ dotnet run -c Release --project src/IdleRpg.Sim -- balance --out docs/balance/af
 dotnet run -c Release --project src/IdleRpg.Sim -- compare --before docs/balance/balance.json --after docs/balance/after/balance.json
 dotnet test tests/IdleRpg.Balance.Tests -c Release
 dotnet test tests/IdleRpg.Balance.Tests -c Release --filter Category=Balance
+dotnet run -c Release --project src/IdleRpg.Sim -- balance --only swap,pair --out docs/balance/after
+dotnet run -c Release --project src/IdleRpg.Sim -- balance --quick --out docs/balance/after
+dotnet run -c Release --project src/IdleRpg.Sim -- bench
 ```
+
+## การรันรายงาน
+- งานของทุกการทดลองเข้าคิวเดียว (`WorkQueue`) การทดลองใหม่ต้องส่งงานผ่านคิวให้หมดก่อนรอผลตัวแรก ห้ามใช้ `Parallel.For` เอง และห้ามรอผลจากในงานที่อยู่ในคิว
+- ลำดับแถวและผลต้องไม่ขึ้นกับจำนวนเธรด
+- การทดลองใหม่ต้องมีชื่อใน `Balance.StudyNames` และชื่อ `Study` ของแถวขึ้นต้นด้วยชื่อที่ `compare` ใช้จับคู่ (ส่วนหน้าขีด)
+- `--quick` เทียบได้กับ `--quick` ด้วยกันเท่านั้น `compare` ไม่ยอมเทียบรายงานต่างโหมดหรือต่างขนาด
+- `bench` มีไว้ให้คนอ่าน ห้ามใช้เป็นเงื่อนไขของ test หรือ CI
 
 ## test ของการทดลอง
 test ของการทดลองใหม่ต้องเรียกเฉพาะการทดลองนั้น (ไม่ใช่ `Balance.Run` ทั้งชุด) ใช้ build น้อยและ `MaxStage` ต่ำ

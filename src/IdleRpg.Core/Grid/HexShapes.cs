@@ -15,19 +15,8 @@ public static class HexShapes
         return cells;
     }
 
-    public static IReadOnlyList<HexCell> Circle(Board board, HexCell center, int radius)
-    {
-        var cells = new List<HexCell>();
-        foreach (var cell in board.Cells())
-        {
-            if (cell.DistanceTo(center) <= radius)
-            {
-                cells.Add(cell);
-            }
-        }
-
-        return cells;
-    }
+    public static IReadOnlyList<HexCell> Circle(Board board, HexCell center, int radius) =>
+        board.Within(center, radius);
 
     public static IReadOnlyList<HexCell> Cone(Board board, HexCell origin, int direction, int depth)
     {

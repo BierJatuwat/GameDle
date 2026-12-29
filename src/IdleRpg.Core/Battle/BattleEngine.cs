@@ -189,7 +189,7 @@ internal sealed partial class Battle
         var range = unit.Stats.AttackRange;
         if (unit.Cell.DistanceTo(target.Cell) <= range
             || Taunter(unit) is not null
-            || _board.FindPath(unit.Cell, c => c.DistanceTo(target.Cell) <= range) is not null
+            || WayInto(unit, target.Cell, range) is not null
             || Targeting.NearestInReach(unit, _units) is not { } next)
         {
             return target;
@@ -310,7 +310,7 @@ internal sealed partial class Battle
         if (path is null && ground is not null && Route(unit, target, null) is not null)
         {
             // Only dangerous ground is in the way.
-            Wait(unit, heldByHazard: Route(unit, target, c => BigCastBars(unit, c)) is not null);
+            WaitAtHazard(unit, target);
             return;
         }
 
@@ -331,22 +331,81 @@ internal sealed partial class Battle
         }
     }
 
+    private void WaitAtHazard(BattleUnit unit, BattleUnit target) =>
+        Wait(unit, heldByHazard: Route(unit, target, c => BigCastBars(unit, c)) is not null);
+
+    /// <summary>
+    /// The way over open ground to within range of the goal. It stands until somebody takes or frees a
+    /// cell, so it is kept: a unit waiting its turn would otherwise search again on every tick. Ways that
+    /// keep out of dangerous ground are never kept, for that ground changes without the board changing.
+    /// </summary>
+    private IReadOnlyList<HexCell>? WayInto(BattleUnit unit, HexCell goal, int range)
+    {
+        ref var way = ref unit.Way;
+        if (!way.Answers(_board.Version, unit.Cell, goal, range))
+        {
+            way = new KnownWay
+            {
+                Version = _board.Version,
+                From = unit.Cell,
+                Goal = goal,
+                Range = range,
+                Path = FindWayInto(unit.Cell, goal, range, null),
+            };
+        }
+
+        return way.Path;
+    }
+
+    private IReadOnlyList<HexCell>? FindWayInto(HexCell from, HexCell goal, int range, Func<HexCell, bool>? barred) =>
+        // A goal with no free cell round it cannot be walked to, which is known without searching.
+        from.DistanceTo(goal) > range && !AnyFreeWithin(goal, range)
+            ? null
+            : SearchWayInto(from, goal, range, barred);
+
+    private bool AnyFreeWithin(HexCell goal, int range)
+    {
+        var cells = _board.Within(goal, range);
+        for (var i = 0; i < cells.Count; i++)
+        {
+            if (_board.IsFree(cells[i]))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private IReadOnlyList<HexCell>? SearchWayInto(HexCell from, HexCell goal, int range, Func<HexCell, bool>? barred) =>
+        _board.FindPath(from, c => c.DistanceTo(goal) <= range, barred);
+
     // The way to where the unit's habit wants to fight this target from.
     private IReadOnlyList<HexCell>? Route(BattleUnit unit, BattleUnit target, Func<HexCell, bool>? barred)
     {
-        bool InRange(HexCell c) => c.DistanceTo(target.Cell) <= unit.Stats.AttackRange;
-
         switch (unit.Spec.Behavior)
         {
             case Behavior.Flanker:
-                return _board.FindPath(unit.Cell, c => c.IsBehind(target.Cell, target.Facing), barred)
-                    ?? _board.FindPath(unit.Cell, InRange, barred);
+                return WayBehind(unit, target, barred) ?? WayToStrike(unit, target, barred);
             case Behavior.GuardBack when Targeting.Ward(unit, _units) is { } ward:
-                return _board.FindPath(unit.Cell, c => InRange(c) && NearWard(c, ward), barred);
+                return WayByWard(unit, target, ward, barred);
             default:
-                return _board.FindPath(unit.Cell, InRange, barred);
+                return WayToStrike(unit, target, barred);
         }
     }
+
+    private IReadOnlyList<HexCell>? WayToStrike(BattleUnit unit, BattleUnit target, Func<HexCell, bool>? barred) =>
+        barred is null
+            ? WayInto(unit, target.Cell, unit.Stats.AttackRange)
+            : FindWayInto(unit.Cell, target.Cell, unit.Stats.AttackRange, barred);
+
+    private IReadOnlyList<HexCell>? WayBehind(BattleUnit unit, BattleUnit target, Func<HexCell, bool>? barred) =>
+        _board.FindPath(unit.Cell, c => c.IsBehind(target.Cell, target.Facing), barred);
+
+    private IReadOnlyList<HexCell>? WayByWard(
+        BattleUnit unit, BattleUnit target, BattleUnit ward, Func<HexCell, bool>? barred) =>
+        _board.FindPath(
+            unit.Cell, c => c.DistanceTo(target.Cell) <= unit.Stats.AttackRange && NearWard(c, ward), barred);
 
     private bool NearWard(HexCell cell, BattleUnit ward) =>
         cell.DistanceTo(ward.Cell) <= _config.Behavior.GuardBackMaxDistance;
