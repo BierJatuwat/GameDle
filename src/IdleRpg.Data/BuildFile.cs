@@ -41,7 +41,7 @@ public static class BuildFile
         var builds = new List<NamedBuild>();
         try
         {
-            using var document = JsonDocument.Parse(source.Read(key).Text);
+            using var document = JsonDocument.Parse(BuildFormat.ToCurrent(source.Read(key).Text, file));
             builds = JsonObject.RootList(new JsonContext(file, errors), document.RootElement, Parse);
         }
         catch (Exception e) when (e is ContentUnreadableException || e is JsonException)
@@ -64,6 +64,7 @@ public static class BuildFile
 
     private static NamedBuild Parse(JsonObject o)
     {
+        o.OptionalInt("formatVersion", BuildFormat.Current);
         var id = o.String("id");
         var build = new CharacterBuild(
             id,

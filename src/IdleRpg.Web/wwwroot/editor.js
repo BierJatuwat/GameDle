@@ -5,6 +5,7 @@ import { PRESET_HINTS } from './enemies.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'build';
+let newer = false;
 const FIRST = () => ({
   name: 'hero', classHistory: ['Fighter'], currentJobLevel: 20, spentPoints: [], awakeChoices: {},
   subclasses: {}, loadout: [], ranks: {}, conditions: {}, startCell: { col: 3, row: 1 },
@@ -88,7 +89,8 @@ async function refresh() {
     if (turn !== asked) return;
     report = answer;
     $('error').textContent = '';
-    localStorage.setItem(STORE, JSON.stringify(build));
+    // A build saved by a newer game is left as it is.
+    if (!newer) localStorage.setItem(STORE, JSON.stringify({ ...build, formatVersion: answer.json.formatVersion }));
     render();
   } catch (error) {
     $('error').textContent = error.message;
@@ -849,8 +851,12 @@ async function init() {
   }
   showHint();
   try {
-    adopt(JSON.parse(localStorage.getItem(STORE)) ?? FIRST());
-    await ask(build);
+    const stored = JSON.parse(localStorage.getItem(STORE));
+    newer = (stored?.formatVersion ?? 1) > data.buildFormat;
+    adopt(stored ?? FIRST());
+    const answer = await ask(build);
+    // An older build is taken over as the server brought it up to date.
+    if (stored && (stored.formatVersion ?? 1) < data.buildFormat) adopt(answer.json);
   } catch {
     build = FIRST();
   }
@@ -884,6 +890,9 @@ async function init() {
   $('go').addEventListener('click', fight);
   window.addEventListener('resize', () => report && renderTree());
   await refresh();
+  if (newer) {
+    $('error').textContent = 'build ที่เก็บในเบราว์เซอร์นี้มาจากเกมรุ่นใหม่กว่า จึงยังเก็บไว้ตามเดิม และการแก้ในหน้านี้จะไม่ถูกบันทึก';
+  }
 }
 
 init().catch((error) => { $('error').textContent = `โหลดหน้าไม่ได้: ${error.message}`; });

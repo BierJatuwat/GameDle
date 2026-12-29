@@ -495,8 +495,11 @@ async function start(event) {
 }
 
 // Draws the fight in hand from its start.
+const showVersion = (content) => { $('version').textContent = content ? `DATA ${content.slice(0, 12)}` : ''; };
+
 function show(where, detail) {
   board = fight.board;
+  showVersion(fight.contentVersion);
   $('where').textContent = where;
   $('caption').textContent = `สนามหกเหลี่ยม ${board.cols}×${board.rows}${detail}`;
   showRoster();
@@ -558,6 +561,8 @@ async function init() {
   // The canvas is drawn again once the web fonts have arrived.
   document.fonts.ready.then(draw);
   requestAnimationFrame(frame);
+
+  showVersion((await (await fetch('/api/version')).json()).content);
 
   // A test fight handed over by the game master's page.
   const handed = location.hash === '#replay' && JSON.parse(localStorage.getItem('gm-replay') ?? 'null');
