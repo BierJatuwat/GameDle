@@ -101,6 +101,15 @@ public static class EventLogSerializer
                 Field(text, "facing", cast.Facing);
                 Field(text, "cells", cast.Cells);
                 break;
+            case AutoCastEvent auto:
+                Type(text, "autoCast");
+                Field(text, "unit", auto.UnitId);
+                Field(text, "source", Quote(auto.SkillId));
+                Field(text, "target", auto.TargetId);
+                Field(text, "facing", auto.Facing);
+                Field(text, "cells", auto.Cells);
+                Field(text, "reason", auto.Reason == AutoCastReason.Copy ? "copy" : "item");
+                break;
             case HealEvent h:
                 Type(text, "heal");
                 Field(text, "unit", h.UnitId);
