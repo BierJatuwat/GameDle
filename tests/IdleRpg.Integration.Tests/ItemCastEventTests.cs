@@ -134,8 +134,12 @@ public class ItemCastEventTests
 
         var result = Fight(id);
         var others = result.Events.Where(e => e is not AutoCastEvent).ToList();
-
         Assert.True(others.Count < result.Events.Count, "nothing went out");
+
+        // How many burns there are is told since then; that they are there is not new.
+        others = others.Where(e => e is not StatusExpireEvent { Status: StatusId.Burn, Stacks: > 0 })
+            .Select(e => e is StatusApplyEvent { Status: StatusId.Burn } burn ? burn with { Stacks = 1 } : e).ToList();
+
         Assert.Equal(was[1], Outcome(result, others));
     }
 

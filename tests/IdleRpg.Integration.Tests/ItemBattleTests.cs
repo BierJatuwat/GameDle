@@ -230,6 +230,18 @@ public class ItemBattleTests
     }
 
     [Fact]
+    public void The_log_tells_how_many_burns_there_are()
+    {
+        List<BattleEvent> Burns(params EquippedSkill[] skills) => Fight(Hero(3, 3, 1, skills), Dummy(4, 3))
+            .Where(e => e is StatusApplyEvent { Status: StatusId.Burn } or StatusExpireEvent { Status: StatusId.Burn }).ToList();
+        static int Left(BattleEvent e) => e is StatusApplyEvent on ? on.Stacks : ((StatusExpireEvent)e).Stacks;
+
+        // One who keeps two at once, and one who does not.
+        Assert.Equal(2, Burns(Burner(), Rule(ItemRules.BurnStacks, "2")).Max(Left));
+        Assert.All(Burns(Burner()), e => Assert.Equal(e is StatusApplyEvent ? 1 : 0, Left(e)));
+    }
+
+    [Fact]
     public void Fire_skills_detonate_what_is_left_of_a_burn()
     {
         var fireball = new EquippedSkill(Def("fireball"), 1);
