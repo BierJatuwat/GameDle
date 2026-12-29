@@ -1,0 +1,40 @@
+{
+  "baseSpreadBp": {
+    "$bal": "baseSpread"
+  },
+  "topFrom": {
+    "$bal": "topFrom"
+  },
+  "twoHanded": [
+    {
+      "type": "stat",
+      "scaleBp": {
+        "$bal": "twoHanded.stat.scaleBp"
+      }
+    },
+    {
+      "type": "flat",
+      "scaleBp": {
+        "$bal": "twoHanded.flat.scaleBp"
+      }
+    },
+    {
+      "type": "modifier",
+      "scaleBp": {
+        "$bal": "twoHanded.modifier.scaleBp"
+      }
+    },
+    {
+      "type": "capacity",
+      "scaleBp": {
+        "$bal": "twoHanded.capacity.scaleBp"
+      }
+    },
+    {
+      "type": "skillLevel",
+      "add": {
+        "$bal": "twoHanded.skillLevel.add"
+      }
+    }
+  ]
+}

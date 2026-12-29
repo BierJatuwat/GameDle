@@ -1,0 +1,60 @@
+[
+  {
+    "id": "ash",
+    "name": "เถ้าถ่าน",
+    "pieces": [
+      "ash-hood",
+      "ash-robe",
+      "ash-treads",
+      "ash-seal"
+    ],
+    "bonuses": [
+      {
+        "count": {
+          "$bal": "bonus2.count"
+        },
+        "effects": [
+          {
+            "type": "modifier",
+            "stat": "damageDealtBp",
+            "value": {
+              "$bal": "two"
+            },
+            "filter": {
+              "all": [
+                "element:fire"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "count": {
+          "$bal": "bonus3.count"
+        },
+        "effects": [
+          {
+            "type": "rule",
+            "rule": "burnStacks",
+            "params": {
+              "stacks": {
+                "$bal": "stacks"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "count": {
+          "$bal": "bonus4.count"
+        },
+        "effects": [
+          {
+            "type": "rule",
+            "rule": "detonateBurn"
+          }
+        ]
+      }
+    ]
+  }
+]

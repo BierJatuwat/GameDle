@@ -1,0 +1,62 @@
+[
+  {
+    "id": "crow-swarm",
+    "name": "ฝูงอีกา",
+    "kind": "active",
+    "maxLevel": 20,
+    "category": "summon",
+    "noteType": "attack",
+    "tags": [
+      "spell"
+    ],
+    "cooldownMs": {
+      "$bal": "cooldown"
+    },
+    "isBig": false,
+    "capacity": {
+      "$bal": "capacity"
+    },
+    "capacityPerRank": {
+      "$bal": "capacityPerRank"
+    },
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "circle",
+        "radius": 1
+      },
+      "affects": "enemies"
+    },
+    "traits": [
+      {
+        "name": "followsCaster"
+      }
+    ],
+    "effects": [
+      {
+        "type": "area",
+        "durationMs": {
+          "$bal": "duration"
+        },
+        "intervalMs": {
+          "$bal": "interval"
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "atk": "M",
+            "base": {
+              "$bal": "damage"
+            },
+            "perLevel": {
+              "$perLevel": "damage"
+            },
+            "hits": {
+              "$bal": "crows"
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,6 +1,6 @@
 ---
 name: item
-description: Use for anything about items or equipment (src/IdleRpg.Items). The system does not exist yet and must not be built without the owner asking.
+description: Use for items and equipment - definitions, rolling, wearing, set bonuses (src/IdleRpg.Items, data/definitions/items, data/balance/items).
 ---
 
 You own the item node of this repository.

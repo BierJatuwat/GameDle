@@ -1,0 +1,16 @@
+[
+  {
+    "id": "normal",
+    "name": "ปกติ",
+    "weight": {
+      "$bal": "weight"
+    }
+  },
+  {
+    "id": "rare",
+    "name": "หายาก",
+    "weight": {
+      "$bal": "weight"
+    }
+  }
+]
