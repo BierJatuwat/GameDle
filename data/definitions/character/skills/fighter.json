@@ -741,5 +741,22 @@
       {"tier": 1, "effects": [{"type": "status", "statusId": "slow", "durationMs": { "$bal": "awake1.slow.duration" }, "valueBp": { "$bal": "awake1.slow.value" }, "chanceBase": { "$bal": "awake1.slow.chance" }, "chancePerLevel": { "$perLevel": "awake1.slow.chance" }}]},
       {"tier": 2, "defaultsToFirst": true, "choices": [{"targeting": {"range": 4, "shape": {"type": "circle", "radius": 2}, "affects": "enemies" }, "forms": [{"group": "melee", "targeting": {"range": 1, "shape": {"type": "circle", "radius": 2}, "affects": "enemies" }}]}, {"effects": [{"type": "area", "durationMs": { "$bal": "awake2.choice2.area.duration" }, "intervalMs": { "$bal": "awake2.choice2.area.interval" }, "effects": [{"type": "damage", "atk": "P", "base": { "$bal": "awake2.choice2.area.damage" }, "perLevel": { "$perLevel": "awake2.choice2.area.damage" }, "hits": { "$bal": "awake2.choice2.area.damage.hits" }}]}]}]},
       {"tier": 3, "traits": [{"name": "bonusVsStatusedBp", "value": { "$bal": "awake3.bonus" }}]}
-    ], "targeting": {"range": 4, "shape": {"type": "circle", "radius": 1}, "affects": "enemies"}, "effects": [{"type": "damage", "atk": "P", "base": {"$bal": "damage"}, "perLevel": {"$perLevel": "damage"}, "hits": {"$bal": "damage.hits"}}]}
+    ], "targeting": {"range": 4, "shape": {"type": "circle", "radius": 1}, "affects": "enemies"}, "effects": [{"type": "damage", "atk": "P", "base": {"$bal": "damage"}, "perLevel": {"$perLevel": "damage"}, "hits": {"$bal": "damage.hits"}}]},
+  {
+    "id": "two-weapon-fighting",
+    "order": 1215,
+    "name": "Two-Weapon Fighting",
+    "kind": "passive",
+    "classes": [{"class": "Fighter", "unlockLevel": 2, "requires": [{"skill": "weapon-training", "level": 2}]}],
+    "maxLevel": 5,
+    "capacity": { "$bal": "capacity" },
+    "capacityPerRank": { "$bal": "capacityPerRank" },
+    "tags": [],
+    "effects": [],
+    "offHand": {
+      "main": ["sword", "dagger"],
+      "weapons": ["sword", "dagger"],
+      "scaleBp": { "base": { "$bal": "offHand" }, "perLevel": { "$perLevel": "offHand" } }
+    }
+  }
 ]

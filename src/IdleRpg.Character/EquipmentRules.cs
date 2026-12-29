@@ -142,6 +142,12 @@ public static class EquipmentRules
         return stats;
     }
 
+    /// <summary>How much more P.atk the other hand's weapon has of its own than the first hand's.</summary>
+    public static int OffHandPAtkDelta(EquipmentEffects equipment) => Own(equipment.OffHandBase) - Own(equipment.WeaponBase);
+
+    private static int Own(IReadOnlyList<ItemEffect> effects) =>
+        effects.OfType<FlatBonus>().Where(f => f.Stat == ItemStats.PAtk && f.While is null).Sum(f => f.Value);
+
     /// <summary>
     /// What works during the fight, as one passive for each item or set: modifiers, conditional flats,
     /// triggers and rules. A skill an item casts takes the worn patches.
@@ -186,6 +192,7 @@ public static class EquipmentRules
                     case ItemTrigger t:
                         effects.Add(t.Trigger with
                         {
+                            Hand = source.Hand,
                             ChanceBp = t.Value,
                             While = t.While,
                             Effects = t.Trigger.Effects.Select(Cast).ToList(),

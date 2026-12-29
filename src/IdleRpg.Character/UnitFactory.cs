@@ -73,9 +73,32 @@ public sealed class UnitFactory
             WeaponId = weapon?.Id,
             BasicPattern = weapon?.Pattern,
             BasicPierceBp = weapon?.ArmorPierceBp ?? 0,
+            OffHand = OffHand(build, worn),
             Skills = Skills(build, worn),
             Gauges = Gauges(build),
         };
+    }
+
+    // The hardest the learned passives let the other hand strike with what it holds; they do not add up.
+    private OffHandSpec? OffHand(CharacterBuild build, EquipmentEffects worn)
+    {
+        if (worn.OffHandWeapon is not { } held)
+        {
+            return null;
+        }
+
+        var scale = 0;
+        foreach (var skill in _skills.Where(s => s.OffHand is { } o && o.Weapons.Contains(held)))
+        {
+            var level = build.LevelOf(skill.Id);
+            if (level > 0)
+            {
+                var bonus = EquipmentRules.LevelBonus(_config.Tags, worn, skill);
+                scale = Math.Max(scale, skill.OffHand!.ScaleBp.At(level + bonus));
+            }
+        }
+
+        return scale == 0 ? null : new OffHandSpec(held, scale, EquipmentRules.OffHandPAtkDelta(worn));
     }
 
     /// <summary>The character and, when the build brings one, its companion.</summary>
