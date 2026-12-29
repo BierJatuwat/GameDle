@@ -79,6 +79,7 @@
     "--ui-back": "#8d9096",
     "--ui-panel": "#f2f3f5ee",
     "--ui-border": "#6b6e75",
+    "--ui-metal": "#6b6e75",
     "--ui-text": "#1d1e21",
     "--ui-muted": "#55585e",
     "--ui-accent": "#2f5d8a",

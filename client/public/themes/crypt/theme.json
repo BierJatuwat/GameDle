@@ -259,15 +259,16 @@
     "--ui-back": "#0c0a09",
     "--ui-panel": "#16120f",
     "--ui-border": "#4d4234",
+    "--ui-metal": "#7d6a4c",
     "--ui-text": "#e4dac6",
     "--ui-muted": "#a89c86",
     "--ui-accent": "#b8935a",
     "--ui-accent-text": "#14100c",
     "--ui-damage": "#e9dfca",
-    "--ui-hurt": "#e0563f",
-    "--ui-heal": "#8fbf72",
+    "--ui-hurt": "#d95440",
+    "--ui-heal": "#8db574",
     "--ui-miss": "#a39a8a",
-    "--ui-crit": "#dda73a",
+    "--ui-crit": "#cf9a35",
     "--ui-shadow": "#000000"
   }
 }
