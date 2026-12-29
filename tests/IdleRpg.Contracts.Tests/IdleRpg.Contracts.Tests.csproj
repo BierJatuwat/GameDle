@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <Compile Include="..\Shared\TestPaths.cs" Link="TestPaths.cs" />
+    <Compile Include="..\Shared\ItemFixtures.cs" Link="ItemFixtures.cs" />
   </ItemGroup>
 
 </Project>

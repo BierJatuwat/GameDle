@@ -1,0 +1,44 @@
+[
+  {
+    "id": "weapon",
+    "name": "อาวุธ",
+    "positions": 1,
+    "holdsWeapon": true
+  },
+  {
+    "id": "offhand",
+    "name": "มือรอง",
+    "positions": 1,
+    "takenByTwoHanded": true
+  },
+  {
+    "id": "head",
+    "name": "หัว",
+    "positions": 1
+  },
+  {
+    "id": "chest",
+    "name": "ตัว",
+    "positions": 1
+  },
+  {
+    "id": "legs",
+    "name": "ขา",
+    "positions": 1
+  },
+  {
+    "id": "feet",
+    "name": "เท้า",
+    "positions": 1
+  },
+  {
+    "id": "accessory",
+    "name": "ประดับ",
+    "positions": 2
+  },
+  {
+    "id": "back",
+    "name": "หลัง",
+    "positions": 1
+  }
+]

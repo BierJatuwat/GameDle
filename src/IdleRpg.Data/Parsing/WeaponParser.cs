@@ -16,5 +16,6 @@ internal static class WeaponParser
         {
             CrowdedPenaltyBp = o.Int("crowdedPenaltyBp"),
             Group = o.String("group"),
+            ItemOnly = o.OptionalBool("itemOnly"),
         };
 }

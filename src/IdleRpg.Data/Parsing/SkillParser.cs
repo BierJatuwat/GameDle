@@ -47,7 +47,7 @@ internal static class SkillParser
         var name = o.String("name");
         var kind = o.Enum<SkillKind>("kind");
         var classes = o.Objects("classes", Class);
-        if (o.Has("classes") && classes.Count == 0)
+        if (o.Has("classes") && classes.Count == 0 && !o.Context.Classless)
         {
             o.Error("classes", "needs at least one class");
         }
@@ -191,7 +191,7 @@ internal static class SkillParser
             : new AwakeDef(tier, Patch(o), Array.Empty<AwakePatch>());
     }
 
-    private static AwakePatch Patch(JsonObject o)
+    public static AwakePatch Patch(JsonObject o)
     {
         IReadOnlyList<EffectDef> Effects(string field) =>
             o.Has(field) ? o.Objects(field, EffectParser.Parse) : (IReadOnlyList<EffectDef>)Array.Empty<EffectDef>();
@@ -213,7 +213,27 @@ internal static class SkillParser
             OverTimeScaleBp = o.Has("overTimeScaleBp") ? o.Int("overTimeScaleBp") : (int?)null,
             ModifierScaleBp = o.Has("modifierScaleBp") ? o.Int("modifierScaleBp") : (int?)null,
             StatusDurationMs = o.Has("statusDurationMs") ? o.Ms("statusDurationMs") : (int?)null,
+            CooldownScaleBp = o.Has("cooldownScaleBp") ? o.Int("cooldownScaleBp") : (int?)null,
+            Copies = o.Has("copies") ? Copies(o) : null,
         };
+    }
+
+    private static CopiesDef? Copies(JsonObject owner)
+    {
+        var o = owner.Object("copies");
+        if (o == null)
+        {
+            return null;
+        }
+
+        var value = new CopiesDef(o.Int("count"), o.Int("damageScaleBp"), o.OptionalBool("repeatTargets"));
+        if (value.Count < 2)
+        {
+            o.Error("count", "must be 2 or more");
+        }
+
+        o.Finish();
+        return value;
     }
 
     private static SkillTrait Trait(JsonObject o)

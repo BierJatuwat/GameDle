@@ -1,0 +1,32 @@
+[
+  {
+    "rows": 1,
+    "chanceBp": {
+      "$bal": "chance"
+    }
+  },
+  {
+    "rows": 2,
+    "chanceBp": {
+      "$bal": "chance"
+    }
+  },
+  {
+    "rows": 3,
+    "chanceBp": {
+      "$bal": "chance"
+    }
+  },
+  {
+    "rows": 4,
+    "chanceBp": {
+      "$bal": "chance"
+    }
+  },
+  {
+    "rows": 5,
+    "chanceBp": {
+      "$bal": "chance"
+    }
+  }
+]

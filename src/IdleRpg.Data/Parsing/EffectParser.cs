@@ -53,7 +53,11 @@ internal static class EffectParser
                     Scaled(o),
                     o.NullableMs("durationMs"),
                     o.Enum<Affects>("target"),
-                    o.OptionalString("choice"));
+                    o.OptionalString("choice"))
+                {
+                    Filter = o.Has("filter") ? Filter(o.Object("filter")!) : null,
+                    While = o.Has("while") ? ItemParser.While(o) : null,
+                };
             case "displace":
                 var mode = o.Enum<DisplaceMode>("mode");
                 var needsDistance = mode != DisplaceMode.JumpBehind && mode != DisplaceMode.JumpToFarthest
@@ -84,6 +88,40 @@ internal static class EffectParser
                 {
                     Filter = o.Has("filter") ? Filter(o.Object("filter")!) : null,
                     View = o.Has("view") ? o.String("view") : null,
+                    ChanceBp = o.OptionalInt("chanceBp"),
+                    Every = o.OptionalInt("every"),
+                    OncePerAction = o.OptionalBool("oncePerAction"),
+                    While = o.Has("while") ? ItemParser.While(o) : null,
+                };
+            case "castSkill":
+                var id = o.String("skill");
+                var level = o.Int("level");
+                var cast = o.Context.Skills(id);
+                if (cast == null || cast.Kind != SkillKind.Active)
+                {
+                    o.Error("skill", $"'{id}' is not an active skill");
+                }
+                else if (cast.Category == SkillCategory.Mobility)
+                {
+                    o.Error("skill", $"'{id}' is a mobility skill and cannot be cast by an effect");
+                }
+
+                if (level < 1)
+                {
+                    o.Error("level", "must be 1 or more");
+                }
+
+                if (cast == null)
+                {
+                    return new CustomEffect("", new ReadOnlyDictionary<string, string>(new Dictionary<string, string>()));
+                }
+
+                return new CastSkillEffect(cast, level);
+            case "next":
+                return new NextActionEffect(
+                    o.OptionalInt("damageScaleBp", Bp.One), o.OptionalInt("copies", 1), o.OptionalBool("noCooldown"))
+                {
+                    Filter = o.Has("filter") ? Filter(o.Object("filter")!) : null,
                 };
             case "custom":
                 return new CustomEffect(o.String("handler"), Params(o));
@@ -140,7 +178,7 @@ internal static class EffectParser
         return result;
     }
 
-    private static TagFilterDef Filter(JsonObject o)
+    public static TagFilterDef Filter(JsonObject o)
     {
         var found = new TagFilterDef(
             o.Has("all") ? o.StringList("all") : Array.Empty<string>(),
@@ -150,7 +188,7 @@ internal static class EffectParser
         return found;
     }
 
-    private static IReadOnlyDictionary<string, string> Params(JsonObject o)
+    public static IReadOnlyDictionary<string, string> Params(JsonObject o)
     {
         var values = new Dictionary<string, string>(StringComparer.Ordinal);
         var parameters = o.Object("params");

@@ -91,6 +91,10 @@ public sealed record CharacterBuild(
 
     public string? Element { get; init; }
 
+    /// <summary>What is worn, by position key (see SlotDef.Key).</summary>
+    public IReadOnlyDictionary<string, ItemInstance> Equipment { get; init; } =
+        new Dictionary<string, ItemInstance>();
+
     /// <summary>In priority order; null opens each class's base mechanic.</summary>
     public IReadOnlyList<GaugeUseChoice>? GaugeUses { get; init; }
 

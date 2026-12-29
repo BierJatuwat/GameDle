@@ -1,0 +1,3323 @@
+[
+  {
+    "id": "test-sword",
+    "name": "Test Sword",
+    "description": "Test Sword",
+    "kind": "common",
+    "slot": "weapon",
+    "weapon": "test-blade",
+    "requires": {
+      "str": {
+        "$bal": "requires.str"
+      }
+    },
+    "base": [
+      {
+        "type": "flat",
+        "stat": "pAtk",
+        "value": {
+          "$bal": "base.patk"
+        }
+      },
+      {
+        "type": "modifier",
+        "stat": "attackSpeedBp",
+        "value": {
+          "$bal": "base.speed"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      },
+      {
+        "id": "rare1",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp",
+          "filter": {
+            "all": [
+              "element:fire"
+            ]
+          }
+        }
+      },
+      {
+        "id": "rare2",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "capacity"
+        }
+      }
+    ]
+  },
+  {
+    "id": "test-staff",
+    "name": "Test Staff",
+    "description": "Test Staff",
+    "kind": "common",
+    "slot": "weapon",
+    "weapon": "test-pole",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "mAtk",
+        "value": {
+          "$bal": "base.matk"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "int",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      },
+      {
+        "id": "lvl",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "skillLevel",
+          "skill": "fireball"
+        }
+      },
+      {
+        "id": "proc",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "trigger",
+          "on": "hit",
+          "filter": {
+            "all": [
+              "source:basic"
+            ]
+          },
+          "internalCooldownMs": 3000,
+          "effects": [
+            {
+              "type": "castSkill",
+              "skill": "burning-hands",
+              "level": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "vit",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "dmg",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp"
+        }
+      },
+      {
+        "id": "hp",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "flat",
+          "stat": "maxHp"
+        }
+      }
+    ]
+  },
+  {
+    "id": "test-shield",
+    "name": "Test Shield",
+    "description": "Test Shield",
+    "kind": "common",
+    "slot": "offhand",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "armor",
+        "value": {
+          "$bal": "base.armor"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      },
+      {
+        "id": "rare1",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp",
+          "filter": {
+            "all": [
+              "element:fire"
+            ]
+          }
+        }
+      },
+      {
+        "id": "rare2",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "capacity"
+        }
+      }
+    ]
+  },
+  {
+    "id": "test-ring",
+    "name": "Test Ring",
+    "description": "Test Ring",
+    "kind": "common",
+    "slot": "accessory",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      },
+      {
+        "id": "rare1",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp",
+          "filter": {
+            "all": [
+              "element:fire"
+            ]
+          }
+        }
+      },
+      {
+        "id": "rare2",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "capacity"
+        }
+      }
+    ]
+  },
+  {
+    "id": "test-tome",
+    "name": "Spell Tome",
+    "description": "Spell Tome",
+    "kind": "common",
+    "slot": "head",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      },
+      {
+        "id": "rare1",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp",
+          "filter": {
+            "all": [
+              "element:fire"
+            ]
+          }
+        }
+      },
+      {
+        "id": "rare2",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "capacity"
+        }
+      }
+    ],
+    "powers": [
+      {
+        "type": "skillLevel",
+        "tags": {
+          "all": [
+            "kind:spell"
+          ]
+        },
+        "value": {
+          "$bal": "tome.level"
+        }
+      }
+    ]
+  },
+  {
+    "id": "test-belt",
+    "name": "Rage Belt",
+    "description": "Rage Belt",
+    "kind": "common",
+    "slot": "legs",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      },
+      {
+        "id": "rare1",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp",
+          "filter": {
+            "all": [
+              "element:fire"
+            ]
+          }
+        }
+      },
+      {
+        "id": "rare2",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "capacity"
+        }
+      }
+    ],
+    "powers": [
+      {
+        "type": "modifier",
+        "stat": "damageDealtBp",
+        "value": {
+          "$bal": "rage"
+        },
+        "filter": {
+          "all": [
+            "kind:physical"
+          ]
+        },
+        "while": {
+          "selfHpBelowBp": {
+            "$bal": "rage.below"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "test-fifth",
+    "name": "Fifth Ring",
+    "description": "Fifth Ring",
+    "kind": "common",
+    "slot": "accessory",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      },
+      {
+        "id": "rare1",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp",
+          "filter": {
+            "all": [
+              "element:fire"
+            ]
+          }
+        }
+      },
+      {
+        "id": "rare2",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "capacity"
+        }
+      }
+    ],
+    "powers": [
+      {
+        "type": "trigger",
+        "on": "hit",
+        "filter": {
+          "all": [
+            "source:basic"
+          ]
+        },
+        "every": {
+          "$bal": "every"
+        },
+        "effects": [
+          {
+            "type": "castSkill",
+            "skill": "fireball",
+            "level": {
+              "$bal": "castLevel"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "test-flow",
+    "name": "Flow Boots",
+    "description": "Flow Boots",
+    "kind": "common",
+    "slot": "feet",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      },
+      {
+        "id": "rare1",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp",
+          "filter": {
+            "all": [
+              "element:fire"
+            ]
+          }
+        }
+      },
+      {
+        "id": "rare2",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "capacity"
+        }
+      }
+    ],
+    "powers": [
+      {
+        "type": "trigger",
+        "on": "cast",
+        "filter": {
+          "all": [
+            "kind:physical"
+          ]
+        },
+        "effects": [
+          {
+            "type": "next",
+            "filter": {
+              "all": [
+                "kind:spell"
+              ]
+            },
+            "noCooldown": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "big-head-0",
+    "name": "big-head-0",
+    "description": "big-head-0",
+    "kind": "set",
+    "slot": "head",
+    "set": "big",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      }
+    ]
+  },
+  {
+    "id": "big-chest-1",
+    "name": "big-chest-1",
+    "description": "big-chest-1",
+    "kind": "set",
+    "slot": "chest",
+    "set": "big",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      }
+    ]
+  },
+  {
+    "id": "big-legs-2",
+    "name": "big-legs-2",
+    "description": "big-legs-2",
+    "kind": "set",
+    "slot": "legs",
+    "set": "big",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      }
+    ]
+  },
+  {
+    "id": "big-feet-3",
+    "name": "big-feet-3",
+    "description": "big-feet-3",
+    "kind": "set",
+    "slot": "feet",
+    "set": "big",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      }
+    ]
+  },
+  {
+    "id": "big-back-4",
+    "name": "big-back-4",
+    "description": "big-back-4",
+    "kind": "set",
+    "slot": "back",
+    "set": "big",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      }
+    ]
+  },
+  {
+    "id": "big-accessory-5",
+    "name": "big-accessory-5",
+    "description": "big-accessory-5",
+    "kind": "set",
+    "slot": "accessory",
+    "set": "big",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      }
+    ]
+  },
+  {
+    "id": "big-accessory-6",
+    "name": "big-accessory-6",
+    "description": "big-accessory-6",
+    "kind": "set",
+    "slot": "accessory",
+    "set": "big",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      }
+    ]
+  },
+  {
+    "id": "big-offhand-7",
+    "name": "big-offhand-7",
+    "description": "big-offhand-7",
+    "kind": "set",
+    "slot": "offhand",
+    "set": "big",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      }
+    ]
+  },
+  {
+    "id": "four-head-0",
+    "name": "four-head-0",
+    "description": "four-head-0",
+    "kind": "set",
+    "slot": "head",
+    "set": "four",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      }
+    ]
+  },
+  {
+    "id": "four-chest-1",
+    "name": "four-chest-1",
+    "description": "four-chest-1",
+    "kind": "set",
+    "slot": "chest",
+    "set": "four",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      }
+    ]
+  },
+  {
+    "id": "four-legs-2",
+    "name": "four-legs-2",
+    "description": "four-legs-2",
+    "kind": "set",
+    "slot": "legs",
+    "set": "four",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      }
+    ]
+  },
+  {
+    "id": "four-feet-3",
+    "name": "four-feet-3",
+    "description": "four-feet-3",
+    "kind": "set",
+    "slot": "feet",
+    "set": "four",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      }
+    ]
+  },
+  {
+    "id": "two-offhand-0",
+    "name": "two-offhand-0",
+    "description": "two-offhand-0",
+    "kind": "set",
+    "slot": "offhand",
+    "set": "two",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      }
+    ]
+  },
+  {
+    "id": "two-back-1",
+    "name": "two-back-1",
+    "description": "two-back-1",
+    "kind": "set",
+    "slot": "back",
+    "set": "two",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      }
+    ]
+  },
+  {
+    "id": "heavy-head-0",
+    "name": "heavy-head-0",
+    "description": "heavy-head-0",
+    "kind": "set",
+    "slot": "head",
+    "set": "heavy",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      }
+    ]
+  },
+  {
+    "id": "heavy-chest-1",
+    "name": "heavy-chest-1",
+    "description": "heavy-chest-1",
+    "kind": "set",
+    "slot": "chest",
+    "set": "heavy",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      }
+    ]
+  },
+  {
+    "id": "heavy-weapon-2",
+    "name": "Heavy Staff",
+    "description": "Heavy Staff",
+    "kind": "set",
+    "slot": "weapon",
+    "set": "heavy",
+    "weapon": "test-pole",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      }
+    ]
+  },
+  {
+    "id": "test-relic",
+    "name": "Relic",
+    "description": "Relic",
+    "kind": "relic",
+    "slot": "back",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      }
+    ]
+  },
+  {
+    "id": "test-crown",
+    "name": "Crow Crown",
+    "description": "Crow Crown",
+    "kind": "unique",
+    "slot": "head",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      },
+      {
+        "id": "rare1",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp",
+          "filter": {
+            "all": [
+              "element:fire"
+            ]
+          }
+        }
+      },
+      {
+        "id": "rare2",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "capacity"
+        }
+      }
+    ],
+    "powers": [
+      {
+        "type": "grantSkill",
+        "skill": "test-crows"
+      }
+    ]
+  },
+  {
+    "id": "test-triple",
+    "name": "Triple Charm",
+    "description": "Triple Charm",
+    "kind": "unique",
+    "slot": "accessory",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      },
+      {
+        "id": "rare1",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp",
+          "filter": {
+            "all": [
+              "element:fire"
+            ]
+          }
+        }
+      },
+      {
+        "id": "rare2",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "capacity"
+        }
+      }
+    ],
+    "powers": [
+      {
+        "type": "skillPatch",
+        "skill": "fireball",
+        "patch": {
+          "copies": {
+            "count": {
+              "$bal": "copies"
+            },
+            "damageScaleBp": {
+              "$bal": "copyScale"
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "test-brand",
+    "name": "Fire Brand",
+    "description": "Fire Brand",
+    "kind": "unique",
+    "slot": "accessory",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      },
+      {
+        "id": "rare1",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp",
+          "filter": {
+            "all": [
+              "element:fire"
+            ]
+          }
+        }
+      },
+      {
+        "id": "rare2",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "capacity"
+        }
+      }
+    ],
+    "powers": [
+      {
+        "type": "skillPatch",
+        "skill": "fireball",
+        "patch": {
+          "damageScaleBp": {
+            "$bal": "brand"
+          },
+          "cooldownScaleBp": {
+            "$bal": "cooldown"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "test-heart",
+    "name": "Stone Heart",
+    "description": "Stone Heart",
+    "kind": "unique",
+    "slot": "chest",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      },
+      {
+        "id": "rare1",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp",
+          "filter": {
+            "all": [
+              "element:fire"
+            ]
+          }
+        }
+      },
+      {
+        "id": "rare2",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "capacity"
+        }
+      }
+    ],
+    "powers": [
+      {
+        "type": "convert",
+        "attack": "mAtk",
+        "from": "vit"
+      }
+    ]
+  },
+  {
+    "id": "test-echo",
+    "name": "Echo Ring",
+    "description": "Echo Ring",
+    "kind": "unique",
+    "slot": "accessory",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.hp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r0",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "r1",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "r2",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "r3",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      },
+      {
+        "id": "rare1",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp",
+          "filter": {
+            "all": [
+              "element:fire"
+            ]
+          }
+        }
+      },
+      {
+        "id": "rare2",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "capacity"
+        }
+      }
+    ],
+    "powers": [
+      {
+        "type": "trigger",
+        "on": "hit",
+        "allowProc": true,
+        "internalCooldownMs": {
+          "$bal": "icd"
+        },
+        "effects": [
+          {
+            "type": "castSkill",
+            "skill": "burning-hands",
+            "level": 1
+          }
+        ]
+      }
+    ]
+  }
+]

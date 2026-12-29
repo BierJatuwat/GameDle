@@ -1,0 +1,26 @@
+[
+  {
+    "id": "test-blade",
+    "name": "Blade",
+    "group": "melee",
+    "twoHanded": false,
+    "attackRange": 1,
+    "basicAttackAtk": "P",
+    "behavior": "frontline",
+    "pAtkStat": "str",
+    "crowdedPenaltyBp": 0,
+    "itemOnly": true
+  },
+  {
+    "id": "test-pole",
+    "name": "Pole",
+    "group": "melee",
+    "twoHanded": true,
+    "attackRange": 3,
+    "basicAttackAtk": "M",
+    "behavior": "keepDistance",
+    "pAtkStat": "str",
+    "crowdedPenaltyBp": 0,
+    "itemOnly": true
+  }
+]
