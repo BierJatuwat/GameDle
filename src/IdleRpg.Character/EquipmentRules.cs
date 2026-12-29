@@ -121,7 +121,22 @@ public static class EquipmentRules
 
     public static bool Converts(EquipmentEffects equipment) => All(equipment).OfType<StatConvert>().Any();
 
-    /// <summary>The flat amounts that are on for the whole fight.</summary>
+    /// <summary>
+    /// The items' own P.atk and M.atk that are on for the whole fight, added before the stats multiply so that
+    /// they grow with them too.
+    /// </summary>
+    public static UnitStats Attacks(EquipmentEffects equipment, UnitStats stats)
+    {
+        int Sum(string stat) =>
+            All(equipment).OfType<FlatBonus>().Where(f => f.While == null && f.Stat == stat).Sum(f => f.Value);
+
+        return stats with
+        {
+            PAtk = Math.Max(0, stats.PAtk + Sum(ItemStats.PAtk)), MAtk = Math.Max(0, stats.MAtk + Sum(ItemStats.MAtk)),
+        };
+    }
+
+    /// <summary>The other flat amounts that are on for the whole fight.</summary>
     public static UnitStats Flats(EquipmentEffects equipment, UnitStats stats)
     {
         foreach (var flat in All(equipment).OfType<FlatBonus>().Where(f => f.While == null))
@@ -130,8 +145,8 @@ public static class EquipmentRules
             stats = flat.Stat switch
             {
                 "maxHp" => stats with { MaxHp = Math.Max(1, stats.MaxHp + v) },
-                ItemStats.PAtk => stats with { PAtk = Math.Max(0, stats.PAtk + v) },
-                ItemStats.MAtk => stats with { MAtk = Math.Max(0, stats.MAtk + v) },
+                // Already in, before the stats.
+                ItemStats.PAtk or ItemStats.MAtk => stats,
                 "armor" => stats with { Armor = stats.Armor + v },
                 "magicResist" => stats with { MagicResist = stats.MagicResist + v },
                 "attackRange" => stats with { AttackRange = Math.Max(1, stats.AttackRange + v) },
@@ -162,8 +177,13 @@ public static class EquipmentRules
     /// What works during the fight, as one passive for each item or set: modifiers, conditional flats,
     /// triggers and rules. A skill an item casts takes the worn patches.
     /// </summary>
+    /// <param name="attack">
+    /// What a conditional amount of an attack stat comes to once the points put in have multiplied it; null
+    /// leaves it as written.
+    /// </param>
     public static IEnumerable<EquippedSkill> Passives(
-        TagRegistry tags, EquipmentEffects equipment, WeaponDef? held = null)
+        TagRegistry tags, EquipmentEffects equipment, WeaponDef? held = null,
+        Func<string, int, int>? attack = null)
     {
         // The form of the weapon held, but no awake: those come with learning the skill.
         SkillDef Formed(SkillDef skill) => WeaponRules.Reach(
@@ -197,7 +217,7 @@ public static class EquipmentRules
                         effects.Add(Modifier(m.Stat, m.Value, m.Filter, m.While));
                         break;
                     case FlatBonus { While: not null } f:
-                        effects.Add(Modifier("flat." + f.Stat, f.Value, null, f.While));
+                        effects.Add(Modifier("flat." + f.Stat, attack?.Invoke(f.Stat, f.Value) ?? f.Value, null, f.While));
                         break;
                     case ItemTrigger t:
                         effects.Add(t.Trigger with
