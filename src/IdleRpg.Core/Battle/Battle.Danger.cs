@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace IdleRpg.Core;
@@ -19,7 +20,7 @@ internal sealed partial class Battle
         {
             if (other.Alive && other.Side != unit.Side && other.Casting is { } cast && cast.Skill.Def.IsBig)
             {
-                return c => Barred(unit, c);
+                return Bars(unit);
             }
         }
 
@@ -27,21 +28,48 @@ internal sealed partial class Battle
         {
             if (Hazardous(area, unit))
             {
-                return c => Barred(unit, c);
+                return Bars(unit);
             }
         }
 
         return null;
     }
 
+    // Apart, so that asking about quiet ground allocates nothing.
+    private Func<HexCell, bool> Bars(BattleUnit unit) => c => Barred(unit, c);
+
     /// <summary>Whether moving to the cell would take the unit into ground it is not yet in.</summary>
     private bool Barred(BattleUnit unit, HexCell cell) =>
         BigCastBars(unit, cell) || (!unit.PushingThrough && HazardBars(unit, cell));
 
-    private bool BigCastBars(BattleUnit unit, HexCell cell) =>
-        _units.Any(u => u.Alive && u.Side != unit.Side && u.Casting is { } cast && cast.Skill.Def.IsBig
-            && cast.Skill.Def.Targeting!.LockCellAtCastStart
-            && cast.Aim.Cells.Contains(cell) && !cast.Aim.Cells.Contains(unit.Cell));
+    private bool BigCastBars(BattleUnit unit, HexCell cell)
+    {
+        for (var i = 0; i < _units.Count; i++)
+        {
+            var u = _units[i];
+            if (u.Alive && u.Side != unit.Side && u.Casting is { } cast && cast.Skill.Def.IsBig
+                && cast.Skill.Def.Targeting!.LockCellAtCastStart
+                && Holds(cast.Aim.Cells, cell) && !Holds(cast.Aim.Cells, unit.Cell))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool Holds(IReadOnlyList<HexCell> cells, HexCell cell)
+    {
+        for (var i = 0; i < cells.Count; i++)
+        {
+            if (cells[i] == cell)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private bool HazardBars(BattleUnit unit, HexCell cell) =>
         _areas.Any(a => Hazardous(a, unit) && a.Cells.Contains(cell) && !a.Cells.Contains(unit.Cell));
@@ -49,7 +77,9 @@ internal sealed partial class Battle
     private bool Hazardous(AreaZone area, BattleUnit unit) =>
         unit.Side == Side.Player && area.Caster.Side != unit.Side && IsAffected(area.Caster, unit, AreaAffects(area));
 
-    private bool InHazard(BattleUnit unit, HexCell cell) =>
+    private bool InHazard(BattleUnit unit, HexCell cell) => _areas.Count > 0 && HazardCovers(unit, cell);
+
+    private bool HazardCovers(BattleUnit unit, HexCell cell) =>
         _areas.Any(a => Hazardous(a, unit) && a.Cells.Contains(cell));
 
     /// <summary>
@@ -111,22 +141,23 @@ internal sealed partial class Battle
             return false;
         }
 
-        var ways = _board.Cells()
-            .Where(c => _board.IsFree(c) && !InHazard(unit, c))
-            .Select(c => (Cell: c, Path: _board.FindPath(unit.Cell, x => x == c, x => Barred(unit, x))))
-            .Where(w => w.Path is { Count: > 0 })
-            .OrderBy(w => w.Path!.Count)
-            .ThenBy(w => target is not null && w.Cell.DistanceTo(target.Cell) <= unit.Stats.AttackRange ? 0 : 1)
-            .ThenBy(w => w.Cell.Row)
-            .ThenBy(w => w.Cell.Col)
-            .Take(1)
-            .ToList();
-        if (ways.Count == 0)
+        return StepOut(unit, target);
+    }
+
+    private bool StepOut(BattleUnit unit, BattleUnit? target)
+    {
+        // Equally near: one that still reaches the target first.
+        var path = _board.FindNearest(
+            unit.Cell,
+            c => !InHazard(unit, c),
+            c => target is not null && c.DistanceTo(target.Cell) <= unit.Stats.AttackRange ? 0 : 1,
+            c => Barred(unit, c));
+        if (path is null)
         {
             return false;
         }
 
-        Move(unit, ways[0].Path![0], target);
+        Move(unit, path[0], target);
         return true;
     }
 }

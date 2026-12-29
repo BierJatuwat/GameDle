@@ -28,15 +28,29 @@ internal sealed class ConditionEvaluator
             var category = skill.Def.Category;
             if (category == SkillCategory.Buff || category == SkillCategory.Defense)
             {
-                return units.Any(u => u.Alive && u.Side != caster.Side
-                        && u.Cell.DistanceTo(caster.Cell) <= _config.SkillConditions.BuffEnemyRange)
+                return AnyEnemyWithin(units, caster, _config.SkillConditions.BuffEnemyRange)
                     && !Battle.StillActive(units, caster, skill.Def.Id);
             }
 
-            return category != SkillCategory.Summon || units.Any(u => u.Alive && u.Side != caster.Side);
+            return category != SkillCategory.Summon || AnyEnemyWithin(units, caster, int.MaxValue);
         }
 
         return CasterAllows(caster, c, units);
+    }
+
+    // A loop, so that asking about a skill makes no garbage.
+    private static bool AnyEnemyWithin(IReadOnlyList<BattleUnit> units, BattleUnit caster, int range)
+    {
+        for (var i = 0; i < units.Count; i++)
+        {
+            var u = units[i];
+            if (u.Alive && u.Side != caster.Side && u.Cell.DistanceTo(caster.Cell) <= range)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>The parts of a player condition that do not depend on a target.</summary>

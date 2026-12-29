@@ -33,9 +33,41 @@ public static class AreaAim
         IReadOnlyList<HexCell> enemies,
         HexCell? currentTarget)
     {
-        var ordered = new List<HexCell>(centers);
-        ordered.Sort(HexCell.CompareByRowCol);
+        if (centers is not IReadOnlyList<HexCell> ordered || !InOrder(ordered))
+        {
+            var sorted = new List<HexCell>(centers);
+            sorted.Sort(HexCell.CompareByRowCol);
+            ordered = sorted;
+        }
+
         return Best(ordered, cellsFor, enemies, currentTarget);
+    }
+
+    private static bool InOrder(IReadOnlyList<HexCell> cells)
+    {
+        for (var i = 1; i < cells.Count; i++)
+        {
+            if (HexCell.CompareByRowCol(cells[i - 1], cells[i]) > 0)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // An area is a handful of cells: looking through them costs less than building a set of them.
+    private static bool Covers(IReadOnlyList<HexCell> cells, HexCell cell)
+    {
+        for (var i = 0; i < cells.Count; i++)
+        {
+            if (cells[i] == cell)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // Choices arrive in tie-break order, so only a strictly better one replaces the best.
@@ -50,17 +82,16 @@ public static class AreaAim
         foreach (var choice in choices)
         {
             var cells = cellsFor(choice);
-            var covered = new HashSet<HexCell>(cells);
             var hits = 0;
             foreach (var enemy in enemies)
             {
-                if (covered.Contains(enemy))
+                if (Covers(cells, enemy))
                 {
                     hits++;
                 }
             }
 
-            var hasTarget = currentTarget is { } target && covered.Contains(target);
+            var hasTarget = currentTarget is { } target && Covers(cells, target);
             if (best is null || hits > best.Hits || (hits == best.Hits && hasTarget && !bestHasTarget))
             {
                 best = new Aim<T>(choice, cells, hits);
