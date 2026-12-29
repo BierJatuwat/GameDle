@@ -242,4 +242,35 @@ public sealed class FightLooksTests
         Assert.All(sent, s => Assert.Equal(s.Count(), response.Summary.Dealt.Single(x => x.Source == s.Key).Uses));
         Assert.All(sent, s => Assert.Contains(s.Key, response.Looks.Keys));
     }
+
+    [Fact]
+    public void A_companion_that_comes_back_is_still_the_same_companion()
+    {
+        // Nothing but its class, so that the companion surely falls and there is time for it to return.
+        var frail = JsonDocument.Parse(BuildJson.Write(new CharacterBuild(
+            "frail", new List<ClassId> { ClassId.Sorcerer }, new List<SkillLevel>(), new List<LoadoutEntry>())
+        {
+            Companion = new CompanionChoice("guardian", new[] { "roar" }),
+        })).RootElement;
+        var returned = 0;
+        for (var seed = 1; seed <= 10; seed++)
+        {
+            var response = Battles.Run(new BattleRequest(null, 8, "swarm", seed, frail), out var problem);
+
+            Assert.Null(problem);
+            var spawns = response!.Events.Where(e => (string?)e["type"] == "spawn").ToList();
+            var firsts = spawns.GroupBy(e => (int)e["unitId"]!).Select(g => g.First()).ToList();
+            returned += spawns.Count - firsts.Count;
+            foreach (var first in firsts)
+            {
+                var kind = response.Units[(int)first["unitId"]!].Kind;
+                Assert.Equal((string?)first["side"] == "enemy", kind == "enemy");
+                Assert.NotEqual("summon", kind);
+            }
+
+            Assert.Single(response.Units.Values, u => u.Kind == "companion");
+        }
+
+        Assert.True(returned > 0, "No companion came back, so nothing was tried.");
+    }
 }

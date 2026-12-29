@@ -60,7 +60,8 @@ public static class FightLooks
                 arriving += wave.Count;
             }
 
-            if (e is not SpawnEvent spawn)
+            // A companion that comes back spawns again with its own id, and keeps the look it has.
+            if (e is not SpawnEvent spawn || looks.ContainsKey(spawn.UnitId))
             {
                 continue;
             }
@@ -132,7 +133,11 @@ public static class FightLooks
             set.Add(unit);
         }
 
-        var sides = result.Events.OfType<SpawnEvent>().ToDictionary(s => s.UnitId, s => s.Side);
+        var sides = new Dictionary<int, Side>();
+        foreach (var spawn in result.Events.OfType<SpawnEvent>())
+        {
+            sides[spawn.UnitId] = spawn.Side;
+        }
         foreach (var e in result.Events)
         {
             switch (e)
