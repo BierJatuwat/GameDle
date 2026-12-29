@@ -1,0 +1,29 @@
+{
+  "formatVersion": 1,
+  "id": "shaman-circle",
+  "name": "วงหมอผี",
+  "note": "ขัดการฮีล",
+  "waves": [
+    {
+      "enterWhenLeft": 0,
+      "enemies": [
+        {
+          "enemy": "grunt",
+          "count": 3,
+          "levelOffset": 0,
+          "hpScaleBp": 10000,
+          "atkScaleBp": 10000,
+          "variant": "normal"
+        },
+        {
+          "enemy": "shaman",
+          "count": 2,
+          "levelOffset": 0,
+          "hpScaleBp": 10000,
+          "atkScaleBp": 10000,
+          "variant": "normal"
+        }
+      ]
+    }
+  ]
+}

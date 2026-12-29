@@ -1,0 +1,48 @@
+{
+  "formatVersion": 1,
+  "id": "lantern-road",
+  "name": "ถนนโคมดับ",
+  "description": "โคมไฟบนทางหลวงดับทีละดวง ตามไปหาว่าใครกำลังเก็บเปลวไฟ",
+  "author": "ทีมงาน",
+  "status": "published",
+  "partyMin": 1,
+  "partyMax": 4,
+  "recommendedLevel": 3,
+  "stages": [
+    {
+      "name": "โคมดวงแรก",
+      "intro": "ยามประจำด่านหายไป เหลือแต่รอยเท้าเล็กๆ รอบเสาโคม",
+      "encounter": "grunt-patrol",
+      "level": 1,
+      "healAfterBp": 3000
+    },
+    {
+      "name": "สะพานลูกธนู",
+      "intro": "สะพานเดียวข้ามแม่น้ำมีคนคอยยิงจากอีกฝั่ง",
+      "encounter": "archer-line",
+      "level": 2,
+      "healAfterBp": 3000
+    },
+    {
+      "name": "หมู่บ้านไร้แสง",
+      "intro": "ชาวบ้านปิดประตูหมด มีเงาเคลื่อนอยู่บนหลังคา",
+      "encounter": "night-ambush",
+      "level": 3,
+      "healAfterBp": 3000
+    },
+    {
+      "name": "พิธีเก็บเปลว",
+      "intro": "หมอผีล้อมกองไฟและร้องเพลงที่ไม่มีใครรู้จัก",
+      "encounter": "shaman-circle",
+      "level": 4,
+      "healAfterBp": 3000
+    },
+    {
+      "name": "เตาใต้ดิน",
+      "intro": "ผู้จุดไฟรออยู่กลางเตาหลอมที่กินแสงของทั้งหุบเขา",
+      "encounter": "scorcher-boss",
+      "level": 5,
+      "healAfterBp": 3000
+    }
+  ]
+}

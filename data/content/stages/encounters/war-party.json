@@ -1,0 +1,61 @@
+{
+  "formatVersion": 1,
+  "id": "war-party",
+  "name": "กองรบผสม",
+  "note": "ครบทุกบทบาท",
+  "waves": [
+    {
+      "enterWhenLeft": 0,
+      "enemies": [
+        {
+          "enemy": "grunt",
+          "count": 2,
+          "levelOffset": 0,
+          "hpScaleBp": 10000,
+          "atkScaleBp": 10000,
+          "variant": "normal"
+        },
+        {
+          "enemy": "archer",
+          "count": 1,
+          "levelOffset": 0,
+          "hpScaleBp": 10000,
+          "atkScaleBp": 10000,
+          "variant": "normal"
+        },
+        {
+          "enemy": "skirmisher",
+          "count": 1,
+          "levelOffset": 0,
+          "hpScaleBp": 10000,
+          "atkScaleBp": 10000,
+          "variant": "normal"
+        },
+        {
+          "enemy": "shieldbearer",
+          "count": 1,
+          "levelOffset": 0,
+          "hpScaleBp": 10000,
+          "atkScaleBp": 10000,
+          "variant": "normal"
+        },
+        {
+          "enemy": "shaman",
+          "count": 1,
+          "levelOffset": 0,
+          "hpScaleBp": 10000,
+          "atkScaleBp": 10000,
+          "variant": "normal"
+        },
+        {
+          "enemy": "assassin",
+          "count": 1,
+          "levelOffset": 0,
+          "hpScaleBp": 10000,
+          "atkScaleBp": 10000,
+          "variant": "normal"
+        }
+      ]
+    }
+  ]
+}

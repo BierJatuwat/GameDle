@@ -1,0 +1,29 @@
+{
+  "formatVersion": 1,
+  "id": "ember-court",
+  "name": "ราชสำนักเถ้าถ่าน",
+  "note": "บอสต้นเกมกลับมาเป็นลูกน้อง",
+  "waves": [
+    {
+      "enterWhenLeft": 0,
+      "enemies": [
+        {
+          "enemy": "scorcher",
+          "count": 1,
+          "levelOffset": 0,
+          "hpScaleBp": 10000,
+          "atkScaleBp": 10000,
+          "variant": "normal"
+        },
+        {
+          "enemy": "brute",
+          "count": 2,
+          "levelOffset": -5,
+          "hpScaleBp": 6000,
+          "atkScaleBp": 6000,
+          "variant": "normal"
+        }
+      ]
+    }
+  ]
+}

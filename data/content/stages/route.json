@@ -1,0 +1,95 @@
+{
+  "formatVersion": 1,
+  "segments": [
+    {
+      "from": 1,
+      "to": 10,
+      "choices": [
+        {
+          "name": "ถนนหลวง",
+          "encounter": "grunt-patrol",
+          "levelOffset": 0
+        },
+        {
+          "name": "ทุ่งธนู",
+          "encounter": "archer-line",
+          "levelOffset": 0
+        }
+      ]
+    },
+    {
+      "from": 11,
+      "to": 20,
+      "choices": [
+        {
+          "name": "ป่าหมอก",
+          "encounter": "quick-pack",
+          "levelOffset": 0
+        },
+        {
+          "name": "ด่านกำแพง",
+          "encounter": "shield-wall",
+          "levelOffset": 0
+        },
+        {
+          "name": "ค่ายกองหนุน",
+          "encounter": "two-waves",
+          "levelOffset": 0
+        }
+      ]
+    },
+    {
+      "from": 21,
+      "to": 30,
+      "choices": [
+        {
+          "name": "ลานพิธี",
+          "encounter": "shaman-circle",
+          "levelOffset": 0
+        },
+        {
+          "name": "ตรอกมืด",
+          "encounter": "night-ambush",
+          "levelOffset": 0
+        },
+        {
+          "name": "สมรภูมิ",
+          "encounter": "war-party",
+          "levelOffset": 0
+        }
+      ]
+    }
+  ],
+  "overrides": [
+    {
+      "stage": 10,
+      "choices": [
+        {
+          "name": "บอส: ยักษ์กระบอง",
+          "encounter": "brute-boss",
+          "levelOffset": 0
+        }
+      ]
+    },
+    {
+      "stage": 20,
+      "choices": [
+        {
+          "name": "บอส: ผู้จุดไฟ",
+          "encounter": "scorcher-boss",
+          "levelOffset": 0
+        }
+      ]
+    },
+    {
+      "stage": 30,
+      "choices": [
+        {
+          "name": "บอส: ราชสำนักเถ้าถ่าน",
+          "encounter": "ember-court",
+          "levelOffset": 0
+        }
+      ]
+    }
+  ]
+}

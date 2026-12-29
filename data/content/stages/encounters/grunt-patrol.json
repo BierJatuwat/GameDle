@@ -1,0 +1,21 @@
+{
+  "formatVersion": 1,
+  "id": "grunt-patrol",
+  "name": "หน่วยลาดตระเวน",
+  "note": "ฝึกมือ",
+  "waves": [
+    {
+      "enterWhenLeft": 0,
+      "enemies": [
+        {
+          "enemy": "grunt",
+          "count": 4,
+          "levelOffset": 0,
+          "hpScaleBp": 10000,
+          "atkScaleBp": 10000,
+          "variant": "normal"
+        }
+      ]
+    }
+  ]
+}
