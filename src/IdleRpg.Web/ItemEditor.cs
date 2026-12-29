@@ -46,6 +46,10 @@ public sealed class ItemEditor
             {
                 key = p.Key,
                 slot = p.Slot.Id,
+                // A position for a second weapon also offers the one-handed ones.
+                slots = p.Slot.TakesSecondWeapon
+                    ? items.Slots.Where(s => s.HoldsWeapon).Select(s => s.Id).Prepend(p.Slot.Id).ToArray()
+                    : new[] { p.Slot.Id },
                 name = p.Slot.Positions == 1 ? p.Slot.Name : $"{p.Slot.Name} {p.Key.Split(':')[^1]}",
             }),
             items = items.Items.Select(i =>
@@ -56,12 +60,13 @@ public sealed class ItemEditor
                     id = i.Id,
                     name = i.Name,
                     slot = i.Slot,
+                    twoHanded = Wearing.TwoHanded(items, i),
                     kind = kind.Name,
                     rolled = kind.RollByTier,
                     description = i.Description,
                     weapon = _data.Weapons.FirstOrDefault(w => w.Id == i.Weapon) is { } w ? SkillText.Weapon(w) : null,
                     requires = i.Requires.Select(r => $"{r.Key.ToString().ToUpperInvariant()} {r.Value}"),
-                    possible = i.Rows.Select(r => new { group = r.Group, text = _text.Range(r) }),
+                    possible = i.Rows.Select(r => new { group = r.Group, text = _text.Range(r, i.Weapon != null) }),
                 };
             }),
             tiers = items.Tiers.Select(t => t.Rows),
@@ -126,15 +131,16 @@ public sealed class ItemEditor
                 .Select(r => r.Def is null
                     ? new RowReport(r.RowId, "", r.RowId, r.Position)
                     : new RowReport(
-                        r.RowId, r.Def.Group, _text.Describe(ItemValues.Row(_data.Items, r.Def, r.Position, heavy)), r.Position))
+                        r.RowId, r.Def.Group, _text.Describe(ItemValues.Row(_data.Items, r.Def, r.Position, heavy), item.Weapon != null), r.Position))
                 .ToList(),
-            item.Powers.Concat(piece.Extras.Select(e => e.Effect)).Select(_text.Describe).ToList());
+            item.Powers.Concat(piece.Extras.Select(e => e.Effect))
+                .Select(e => _text.Describe(e, item.Weapon != null)).ToList());
     }
 
     private SetReport Set(WornSet worn) => new(
         worn.Set.Id, worn.Set.Name, worn.Count, worn.Set.Pieces.Count,
         worn.Set.Bonuses.OrderBy(b => b.Count)
-            .Select(b => new BonusReport(b.Count, b.Count <= worn.Count, b.Effects.Select(_text.Describe).ToList()))
+            .Select(b => new BonusReport(b.Count, b.Count <= worn.Count, b.Effects.Select(e => _text.Describe(e)).ToList()))
             .ToList());
 
     // Class levels, stats and items alone: skills do not change these numbers, and may not be valid yet.

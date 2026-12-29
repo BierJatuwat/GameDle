@@ -22,11 +22,14 @@ public class ItemContentTests
                 "w", new[] { ClassId.Fighter }, Array.Empty<SkillLevel>(), Array.Empty<LoadoutEntry>())
             {
                 CharacterLevel = 100,
-                Stats = new StatAllocation(25, 25, 25, 25, 25, 25),
+                // Exactly what the item asks for.
+                Stats = new StatAllocation(
+                    Need(item, StatId.Str), Need(item, StatId.Agi), Need(item, StatId.Vit),
+                    Need(item, StatId.Int), Need(item, StatId.Dex), Need(item, StatId.Luk)),
                 Equipment = new Dictionary<string, ItemInstance> { [slot.Key(0)] = piece },
             };
 
-            var outfit = Wearing.Of(Game.Items, build);
+            var outfit = Wearing.Of(Game.Items, build, Game.Skills);
             var spec = new UnitFactory(
                     Game.Skills, Game.ClassStats, Game.ClassTiers, Game.Combat,
                     new BaseStatCalculator(Game.ClassStats), Game.Companions, Game.Stats, Game.Weapons)
@@ -37,6 +40,8 @@ public class ItemContentTests
             Assert.True(spec.Stats.MaxHp > 0);
         }
     }
+
+    private static int Need(ItemDef item, StatId stat) => item.Requires.TryGetValue(stat, out var need) ? need : 0;
 
     [Fact]
     public void Item_skills_belong_to_no_class()

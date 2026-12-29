@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>รายการไอเทม</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&family=Noto+Sans+Thai:wght@400;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&display=block">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="items.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand"><b>HX</b> HEXBOUND</span>
+    <nav class="modes"><a href="editor.html"><span class="icon" aria-hidden="true">account_tree</span>จัด Build</a><a href="index.html"><span class="icon" aria-hidden="true">play_circle</span>ดู Replay</a><a href="items.html" aria-current="page"><span class="icon" aria-hidden="true">inventory_2</span>ไอเทม</a><a href="gm.html"><span class="icon" aria-hidden="true">map</span>GM</a></nav>
+    <span class="spacer"></span>
+    <span id="error" role="alert"></span>
+    <input id="search" type="search" placeholder="ค้นชื่อ คำอธิบาย สกิล ชุด หรือผล" aria-label="ค้นหาไอเทม">
+    <label class="boxed"><span>เรียง</span><select id="sort"><option value="name">ชื่อ</option><option value="slot">ช่อง</option><option value="need">เงื่อนไข stat</option></select></label>
+  </header>
+  <main class="list">
+    <details id="side" open>
+      <summary>ตัวกรอง</summary>
+      <label id="wearRow" class="wear"><input type="checkbox" id="wear"> ตัวละครนี้ใส่ได้</label>
+      <button type="button" id="clear">ล้างตัวกรอง</button>
+      <div id="facets"></div>
+    </details>
+    <section>
+      <p id="count" aria-live="polite"></p>
+      <div id="cards"></div>
+    </section>
+  </main>
+  <dialog id="detail" aria-labelledby="detailTitle"></dialog>
+  <script type="module" src="items.js"></script>
+</body>
+</html>

@@ -181,3 +181,6 @@ pinning-shot,awake2.choice1.root.duration,1500,,ms
 pinning-shot,awake2.choice1.root.chance,10000,0,bp
 pinning-shot,awake2.choice2.evasion,-2000,0,bp
 pinning-shot,awake2.choice2.evasion.duration,5000,,ms
+twin-fangs,offHand,4000,500,bp
+twin-fangs,capacity,0,,flat
+twin-fangs,capacityPerRank,0,,flat

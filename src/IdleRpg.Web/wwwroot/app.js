@@ -317,6 +317,7 @@ function describe(e) {
   const mine = (id) => state.units.get(id)?.side === 'player';
   const skill = (id) => [skillName(id), 'skill'];
   switch (e.type) {
+    case 'offHandAttack': return [`${who(e.unitId)} ตีตามด้วยอาวุธมือรอง`];
     case 'cast': return [`${who(e.unitId)} ใช้ `, skill(e.skillId)];
     case 'mobility': return [`${who(e.unitId)} ย้ายช่องด้วย `, skill(e.skillId)];
     case 'jump': return [`${who(e.unitId)} กระโดด`];
