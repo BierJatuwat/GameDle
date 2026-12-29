@@ -194,3 +194,6 @@ td:first-child { font-family: var(--body); }
 .formula ul { margin: 2px 0; padding-left: 18px; font-size: 12px; }
 .formula li.uncounted { color: var(--warning); }
 .formula .why { color: var(--error); margin: 0; }
+
+/* Who is signed in, in team mode (task 41). */
+.who { color: var(--ink-soft); font-size: 12px; margin-left: 12px; white-space: nowrap; }
