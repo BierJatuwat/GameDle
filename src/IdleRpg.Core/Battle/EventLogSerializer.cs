@@ -49,6 +49,12 @@ public static class EventLogSerializer
                 Field(text, "target", a.TargetId);
                 Field(text, "facing", a.Facing);
                 break;
+            case OffHandAttackEvent o:
+                Type(text, "offHandAttack");
+                Field(text, "unit", o.UnitId);
+                Field(text, "target", o.TargetId);
+                Field(text, "facing", o.Facing);
+                break;
             case MissEvent miss:
                 Type(text, "miss");
                 Field(text, "unit", miss.UnitId);

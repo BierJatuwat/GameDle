@@ -216,6 +216,11 @@ internal sealed partial class Battle
         }
 
         target.Modifiers.RemoveAll(m => m.Stat == stat && m.CasterId == caster.Id && m.SourceId == sourceId);
+        if (durationMs is { } timed && caster.Side == target.Side && caster.Sum(Stat.BuffDuration) is var more && more != 0)
+        {
+            durationMs = (int)Math.Max(_config.TickMs, Bp.Mul(timed, Bp.One + more));
+        }
+
         durationMs += target.FreezeLeft(_now);
         var expiresAt = durationMs is { } ms ? _now + ms : ActiveModifier.Never;
         target.Modifiers.Add(new ActiveModifier(stat, valueBp, expiresAt, caster.Id, sourceId));

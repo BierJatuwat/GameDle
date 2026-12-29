@@ -102,6 +102,9 @@ public sealed record TriggerEffect(
     /// <summary>Goes off only on every this many occurrences; 0 on each.</summary>
     public int Every { get; init; }
 
+    /// <summary>Set for the trigger of a weapon: the hand it is in, 1 or 2; 0 answers every swing.</summary>
+    public int Hand { get; init; }
+
     /// <summary>One try per action, however many units the action reaches.</summary>
     public bool OncePerAction { get; init; }
 

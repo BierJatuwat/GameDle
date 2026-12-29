@@ -74,6 +74,9 @@ public sealed record SkillDef(
     /// <summary>A passive that adds to the capacity pool at its level. Null for every other skill.</summary>
     public ScaledValue? CapacityBonus { get; init; }
 
+    /// <summary>A passive that lets a weapon be worn in the other hand and strike with it.</summary>
+    public OffHandDef? OffHand { get; init; }
+
     public IReadOnlyList<AwakeDef> Awakes { get; init; } = Array.Empty<AwakeDef>();
 
     /// <summary>Added by awakes: applied once to the caster on each cast.</summary>
@@ -95,3 +98,8 @@ public sealed record SkillDef(
 
     public SkillTrait? Trait(string name) => Traits.FirstOrDefault(t => t.Name == name);
 }
+
+/// <summary>
+/// Which weapon the first hand must hold, which may go in the other, and how hard the other strikes.
+/// </summary>
+public sealed record OffHandDef(IReadOnlyList<string> Main, IReadOnlyList<string> Weapons, ScaledValue ScaleBp);

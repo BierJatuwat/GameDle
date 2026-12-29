@@ -213,3 +213,6 @@ arrow-rain,awake2.choice2.area.interval,1000,,ms
 arrow-rain,awake2.choice2.area.damage,3000,0,bp
 arrow-rain,awake2.choice2.area.damage.hits,1,,flat
 arrow-rain,awake3.bonus,3000,,bp
+two-weapon-fighting,offHand,4000,500,bp
+two-weapon-fighting,capacity,0,,flat
+two-weapon-fighting,capacityPerRank,0,,flat

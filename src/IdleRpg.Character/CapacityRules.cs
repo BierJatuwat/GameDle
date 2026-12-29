@@ -31,7 +31,7 @@ public static class CapacityRules
         CapacityConfig rules, IReadOnlyList<SkillDef> skills, CharacterBuild build,
         EquipmentEffects? equipment = null, TagRegistry? tags = null)
     {
-        int Level(SkillDef passive) => build.LevelOf(passive.Id) + Bonus(passive, equipment, tags);
+        int Level(SkillDef passive) => build.LevelOf(passive.Id) + Bonus(build, passive, equipment, tags);
         return new CapacityPool(
             rules.Base,
             (int)Bp.Mul(build.CharacterLevel, rules.PerCharacterLevelBp),
@@ -44,8 +44,9 @@ public static class CapacityRules
         };
     }
 
-    private static int Bonus(SkillDef skill, EquipmentEffects? equipment, TagRegistry? tags) =>
-        equipment == null || tags == null ? 0 : EquipmentRules.LevelBonus(tags, equipment, skill);
+    private static int Bonus(
+        CharacterBuild build, SkillDef skill, EquipmentEffects? equipment, TagRegistry? tags) =>
+        equipment == null || tags == null ? 0 : EquipmentRules.LevelBonus(tags, equipment, build, skill);
 
     /// <summary>The share taken off this skill's cost: passives and stats add up, then stop at the cap.</summary>
     public static int DiscountBp(
@@ -60,7 +61,7 @@ public static class CapacityRules
             // A skill only an item gives costs what it says.
             if (level > 0 && outside && skill.Classes.Count > 0)
             {
-                discount += passive.CapacityDiscountBp!.At(level + Bonus(passive, equipment, tags));
+                discount += passive.CapacityDiscountBp!.At(level + Bonus(build, passive, equipment, tags));
             }
         }
 
@@ -107,7 +108,7 @@ public static class CapacityRules
             var level = skill == null ? 0 : build.LevelOf(skill.Id);
             // A skill an item lends or gives sits at rank 0 and costs that in full.
             var lent = skill != null && level < 1
-                && (Bonus(skill, equipment, tags) > 0 || granted.Any(s => s.Id == skill.Id));
+                && (Bonus(build, skill, equipment, tags) > 0 || granted.Any(s => s.Id == skill.Id));
             if (skill == null || skill.Kind != SkillKind.Active || (level < 1 && !lent) || !seen.Add(skill.Id))
             {
                 continue;
