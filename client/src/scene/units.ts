@@ -7,7 +7,7 @@ import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
-import type { Pose } from '../replay/timeline';
+import type { Clip, Pose } from '../replay/timeline';
 import type { Assets } from './assets';
 import type { ClipData, Models, Outfit, WeaponModel } from './models';
 import type { Paint } from './paint';
@@ -77,16 +77,16 @@ export class UnitView {
     }
   }
 
-  /** `clip` turns a name of the timeline into an animation; `part` is how far through it, 0-1. */
-  pose(pose: Pose, sample: (name: string, time: number) => { data: ClipData; part: number }): void {
+  /** `sample` turns a clip of the timeline into an animation and how far through it, 0-1. */
+  pose(pose: Pose, sample: (clip: Clip) => { data: ClipData; part: number }): void {
     this.root.setEnabled(pose.visible);
     this.ring.setEnabled(pose.visible);
     if (!pose.visible) return;
     this.root.position.set(pose.x, pose.y, pose.z);
     this.root.rotation.y = pose.yaw;
     this.ring.position.set(pose.x, 0.03, pose.z);
-    this.apply(sample(pose.clip.name, pose.clip.time), 1);
-    if (pose.over && pose.over.weight > 0) this.apply(sample(pose.over.name, pose.over.time), pose.over.weight);
+    this.apply(sample(pose.clip), 1);
+    if (pose.over && pose.over.weight > 0) this.apply(sample(pose.over), pose.over.weight);
   }
 
   // The animations are never played: each frame reads them at the one moment wanted.

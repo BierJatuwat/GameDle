@@ -8,13 +8,15 @@ import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Scene } from '@babylonjs/core/scene';
+import { activeAt, buildEffects, type Effect } from '../replay/effects';
 import { boardExtent } from '../replay/hex';
 import { between, Playback } from '../replay/playback';
 import type { FightState } from '../replay/state';
-import { buildTimeline, poseAt, type Timeline } from '../replay/timeline';
+import { buildTimeline, poseAt, positionAt, type Clip, type Timeline } from '../replay/timeline';
 import type { Fight, FightEvent } from '../replay/types';
 import { Assets } from './assets';
 import { buildBoard, type Built } from './board';
+import { EffectLayer, type EffectLooks } from './effects';
 import { fitDistance, type Vec } from './fit';
 import { outfit, type ClipData, type Models } from './models';
 import { Overlay, type Note, type Tag } from './overlay';
@@ -41,6 +43,8 @@ export class FightStage {
   private readonly assets: Assets;
   private readonly overlay: Overlay;
   private board: Built | null = null;
+  private effects: EffectLayer | null = null;
+  private planned: Effect[] = [];
   private units = new Map<number, UnitView>();
   private fight: Fight | null = null;
   private timeline: Timeline | null = null;
@@ -51,7 +55,7 @@ export class FightStage {
 
   constructor(
     private readonly canvas: HTMLCanvasElement, container: HTMLElement, private readonly theme: Theme,
-    private readonly models: Models, private readonly words: Words,
+    private readonly models: Models, private readonly looks: EffectLooks, private readonly words: Words,
   ) {
     this.engine = new Engine(canvas, true, { stencil: true }, true);
     this.scene = new Scene(this.engine);
@@ -89,6 +93,8 @@ export class FightStage {
     this.timeline = buildTimeline(fight.events, fight.board, fight.durationMs);
     this.playback = new Playback(fight.events);
     this.board ??= buildBoard(this.scene, this.paint, this.assets, this.theme, fight.board);
+    this.effects ??= new EffectLayer(this.scene, this.paint, this.theme, this.looks, fight.board);
+    this.planned = buildEffects(fight, this.looks);
     for (const track of this.timeline.tracks.values()) {
       const worn = outfits.get(track.id) ?? outfit(this.models, undefined);
       this.units.set(track.id, new UnitView(
@@ -119,18 +125,28 @@ export class FightStage {
     const state = this.state(t)!;
     for (const [id, view] of this.units) {
       const pose = poseAt(timeline, timeline.tracks.get(id)!, t);
-      view.pose(pose, (name, time) => this.sample(view, name, time));
+      view.pose(pose, (clip) => this.sample(view, clip));
     }
+    this.effects!.draw(activeAt(this.planned, t), t, (id, at) => positionAt(timeline, timeline.tracks.get(id)!, at));
     this.aim(t);
     this.scene.render();
     this.write(t, state);
   }
 
-  private sample(view: UnitView, name: string, time: number): { data: ClipData; part: number } {
+  private sample(view: UnitView, { name, time, phase }: Clip): { data: ClipData; part: number } {
     const { clips } = this.models;
-    const data = clips[name === 'idle' ? view.outfit.weapon?.idle ?? 'idle' : name] ?? clips['idle'];
+    const { weapon } = view.outfit;
+    const named = name === 'idle' ? weapon?.idle ?? 'idle'
+      : name === 'attack' ? weapon?.attack ?? 'slice'
+      : name;
+    const data = clips[named] ?? clips['idle'];
     const length = data.lengthMs ?? view.lengthOf(data.animation);
-    const part = data.loop ? (((time % length) + length) % length) / length : Math.max(0, Math.min(1, time / length));
+    let part = data.loop ? (((time % length) + length) % length) / length : Math.max(0, Math.min(1, time / length));
+    if (phase !== undefined) {
+      // The moment the animation strikes is put on the moment of the event.
+      const impact = data.impact ?? 0.5;
+      part = phase < 1 ? impact * phase : impact + (1 - impact) * Math.min(1, phase - 1);
+    }
     return { data, part };
   }
 

@@ -1,5 +1,6 @@
 import { Component, ElementRef, OnDestroy, signal, viewChild, afterNextRender } from '@angular/core';
 import type { Fight } from '../replay/types';
+import type { EffectLooks } from '../scene/effects';
 import type { Models } from '../scene/models';
 import { FightStage, type Words } from '../scene/stage';
 import { loadTheme, themeId } from '../ui/theme';
@@ -39,12 +40,12 @@ export class AppComponent implements OnDestroy {
   private async begin(): Promise<void> {
     try {
       const theme = await loadTheme(themeId(location.search, ngDevMode !== false));
-      const [models, words, presets] = await Promise.all([
-        json<Models>('models.json'), json<Words>('words.json'),
+      const [models, looks, words, presets] = await Promise.all([
+        json<Models>('models.json'), json<EffectLooks>('effects.json'), json<Words>('words.json'),
         json<{ skillNames: Record<string, string> }>('/api/presets'),
       ]);
       this.stage = new FightStage(
-        this.canvas().nativeElement, this.board().nativeElement, theme, models, words);
+        this.canvas().nativeElement, this.board().nativeElement, theme, models, looks, words);
       const fight = await json<Fight>('/api/battle', { build: 'fighter-aoe', stage: 5, preset: 'swarm', seed: 4 });
       await this.stage.show(fight, presets.skillNames);
       const stage = this.stage;
