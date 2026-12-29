@@ -41,6 +41,14 @@ export interface Frame {
   unitId: number | null;
   casterId: number;
   tints: Tints;
+  /** For what stays: milliseconds since it was over, below 0 until then. */
+  left: number;
+  /** For what is on someone: how much of it. */
+  stacks: number;
+  /** For what stays: whom it hurt, and when. */
+  hits: readonly { t: number; targetId: number }[];
+  t: number;
+  whereIs(unitId: number, t: number): Place;
 }
 
 export type Piece = (draw: Draw, f: Frame) => void;
@@ -59,7 +67,15 @@ const between = (a: Place, b: Place, k: number): Place => ({ x: a.x + (b.x - a.x
 /** Where a shot is at k of the way, arched by `height`. */
 function arc(f: Frame, k: number, height: number): { x: number; y: number; z: number } {
   const p = between(f.from, f.at, k);
-  return { x: p.x, y: 1.1 + Math.sin(Math.PI * clamp(k)) * height, z: p.z };
+  const [dx, dz] = heading(f.from, f.at);
+  // Its own way round, and from the tip of what sends it.
+  const side = Math.sin(Math.PI * clamp(k)) * (f.extra.bend ?? 0);
+  const near = 1 - clamp(k);
+  return {
+    x: p.x - dz * side + (f.extra.sx ?? 0) * near,
+    y: 1.1 + ((f.extra.sy ?? 1.1) - 1.1) * near + Math.sin(Math.PI * clamp(k)) * height,
+    z: p.z + dx * side + (f.extra.sz ?? 0) * near,
+  };
 }
 
 /** Things that burn, and things that are more smoke than light. */
@@ -302,7 +318,8 @@ export const PIECES: Record<string, Piece> = {
   // A ball of the element with a tail, from the caster to the anchor over its time.
   bolt(draw, f) {
     const height = f.extra.height ?? 0.8;
-    const way = Math.atan2(f.at.z - f.from.z, f.at.x - f.from.x) - Math.PI / 2;
+    const [here, next] = [arc(f, f.u, height), arc(f, f.u + 0.03, height)];
+    const way = Math.atan2(next.z - here.z, next.x - here.x) - Math.PI / 2;
     for (let i = 9; i >= 0; i--) {
       const k = f.u - i * 0.032;
       if (k < 0) continue;
@@ -612,6 +629,136 @@ export const PIECES: Record<string, Piece> = {
     sparks(draw, f, f.extra.y ?? 0.95, 1, 10 * f.count);
     draw.sprite('glow', f.at.x, f.extra.y ?? 0.95, f.at.z - 0.2, 0.95 * f.size, f.color, 0.55 * (1 - part(f.u, 0, 0.45)));
   },
+  // Birds round someone, whom they follow. Each leaves the ring for the moment it draws blood and comes back;
+  // when it is over they climb away. `tail` is how long that takes.
+  flock(draw, f) {
+    const birds = 7 * f.count;
+    const tail = f.extra.tail ?? 700;
+    const gone = part(f.left, 0, tail);
+    const begun = f.t - f.ms;
+    const dark = f.tints.black;
+    const edge = blend(f.tints.steel, f.tints.soot, 0.35);
+
+    const at = (i: number, t: number): { x: number; y: number; z: number } => {
+      const ms = t - begun;
+      const mid = f.whereIs(f.casterId, t);
+      const born = easeOut(part(ms, i * 45, 420 + i * 45));
+      const away = easeIn(part(t - (f.t - f.left), 0, tail)) * (f.left > 0 ? 1 : 0);
+      const a = (i / birds) * TAU + ms / (430 + 50 * noise(i + 3)) + noise(i) * 0.6;
+      const r = (1.3 + 0.35 * noise(i + 11) + 0.12 * Math.sin(ms / 260 + i)) * born + away * 4;
+      const p = {
+        x: mid.x + Math.cos(a) * r, z: mid.z + Math.sin(a) * r * 0.95,
+        y: 1.5 + 0.75 * noise(i + 23) + 0.16 * Math.sin(ms / 190 + i * 2) + away * 4.5,
+      };
+      for (let k = i; k < f.hits.length; k += birds) {
+        const hit = f.hits[k];
+        if (Math.abs(t - hit.t) > 380) continue;
+        const near = Math.sin((1 - Math.abs(t - hit.t) / 380) * Math.PI / 2) ** 2;
+        const prey = f.whereIs(hit.targetId, t);
+        p.x += (prey.x - p.x) * near;
+        p.z += (prey.z - 0.2 - p.z) * near;
+        p.y += (1.15 - p.y) * near;
+      }
+      return p;
+    };
+    const { x, z } = f.at;
+    draw.stain(x, z, 1.7, f.tints.shadow, 0.4 * clamp(f.ms / 500) * (1 - gone));
+    draw.ring(x, z, 1.9, f.color, 0.3 * clamp(f.ms / 500) * (1 - gone), f.ms / 1000);
+    for (let i = 0; i < birds; i++) {
+      const p = at(i, f.t);
+      const q = at(i, f.t - 40);
+      const way = Math.atan2((p.z - q.z) * 0.8 + (p.y - q.y) * 0.6, p.x - q.x) - Math.PI / 2;
+      const beat = Math.sin(f.t / 42 + i * 2.1) > 0 ? 'crow' : 'crowIn';
+      const size = 0.92 * f.size;
+      const seen = clamp(f.ms / 200) * (1 - gone);
+      draw.sprite(beat, p.x, p.y, p.z, size * 1.14, edge, 0.85 * seen, way, false);
+      draw.sprite(beat, p.x, p.y, p.z - 0.02, size, dark, seen, way, false);
+    }
+    // Where one has just struck, and the feather it lost.
+    for (const [k, hit] of f.hits.entries()) {
+      const since = f.t - hit.t;
+      if (since < 0 || since > 900) continue;
+      const prey = f.whereIs(hit.targetId, hit.t);
+      if (since < 240) {
+        const v = since / 240;
+        draw.sprite('spark', prey.x, 1.15, prey.z - 0.3, 0.75 * (1 - v), f.tints.steel, 1 - v, k);
+        draw.beam(prey.x - 0.3, 1.35, prey.z - 0.35, prey.x + 0.3, 0.95, prey.z - 0.35, 0.12 * (1 - v), f.tints.steel, 1 - v);
+      }
+      const v = since / 900;
+      draw.sprite('feather', prey.x + Math.sin(v * 7 + k) * 0.35, 1.3 - 1.2 * v, prey.z - 0.3, 0.34, edge, 1 - v ** 3, Math.sin(v * 9 + k), false);
+    }
+    // Feathers coming down where they were lost, not going along.
+    for (let i = 0; i < 6; i++) {
+      const fall = 1500 + 400 * noise(i + 5);
+      const phase = ((f.ms + noise(i) * fall) % fall) / fall;
+      if (f.ms < phase * fall) continue;
+      const from = f.whereIs(f.casterId, f.t - phase * fall);
+      const a = noise(i + Math.floor((f.ms + noise(i) * fall) / fall) * 7) * TAU;
+      draw.sprite('feather', from.x + Math.cos(a) * 1.1 + Math.sin(phase * 8 + i) * 0.22, 1.7 * (1 - phase) + 0.06, from.z + Math.sin(a) * 0.9,
+        0.36, i % 2 ? edge : blend(f.tints.steel, f.tints.soot, 0.6), swell(phase) * (1 - gone), Math.sin(phase * 9 + i) * 0.9, false);
+    }
+  },
+  // Feathers thrown out from someone.
+  feathers(draw, f) {
+    const g = easeOut(f.u);
+    for (let i = 0; i < 12 * f.count; i++) {
+      const a = noise(f.seed + i) * TAU;
+      const r = g * (0.8 + 0.9 * noise(f.seed + i * 3)) * f.size;
+      draw.sprite('feather', f.at.x + Math.cos(a) * r, 1.4 + 0.9 * Math.sin(f.u * 2.6) * noise(f.seed + i * 5) - 1.1 * f.u, f.at.z + Math.sin(a) * r * 0.8,
+        0.4, blend(f.tints.steel, f.tints.soot, i % 2 ? 0.35 : 0.65), 1 - easeIn(f.u), a + f.u * 5, false);
+    }
+  },
+  // Fire on someone who burns: a few low tongues, and with every one more on them higher, nearer to white.
+  alight(draw, f) {
+    const much = clamp((f.stacks - 1) / 2);
+    const flame = { ...f, nature: 'fire' };
+    const on = clamp(f.ms / 250);
+    const tongues = 2 + Math.min(6, f.stacks);
+    for (let i = 0; i < tongues; i++) {
+      const a = (i / tongues) * TAU + 0.5;
+      const phase = (f.ms / (430 - 90 * much) + noise(f.seed + i)) % 1;
+      // Round their feet, and higher only beside and behind them, so that who it is stays to be seen.
+      const behind = Math.sin(a) > -0.3;
+      lick(draw, flame, f.at.x + Math.cos(a) * 0.56, 0.28 + (0.3 + (behind ? 0.9 * much : 0)) * phase + (behind ? 0.5 * much * noise(i + 4) : 0),
+        f.at.z + Math.sin(a) * 0.42, (0.5 + 0.36 * much) * (0.8 + 0.4 * noise(i + 9)) * f.size, phase, on, Math.cos(a) * -0.2, 0.6);
+    }
+    if (much > 0) {
+      draw.sprite('glow', f.at.x, 0.8, f.at.z + 0.25, (1.2 + 0.7 * much) * f.size, f.tints.ember, 0.35 * much * on);
+      for (let i = 0; i < f.stacks; i++) {
+        const phase = (f.ms / 700 + noise(f.seed + i * 13)) % 1;
+        draw.sprite('glow', f.at.x + Math.sin(i * 2.3 + phase * 4) * 0.45, 0.5 + phase * 1.7, f.at.z, 0.09, f.tints.core, (1 - phase) * on);
+      }
+      draw.shine(f.at.x, 0.8, f.at.z - 0.3, f.tints.ember, 0.5 * much * on);
+    }
+  },
+  // Fire on someone drawn in to one hard point.
+  implode(draw, f) {
+    const k = easeIn(f.u);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * TAU + k * 1.4;
+      const r = (1 - k) * 1.35 * f.size;
+      lick(draw, f, f.at.x + Math.cos(a) * r, 0.95 + Math.sin(a) * r * 0.75, f.at.z - 0.2, (0.62 - 0.3 * k) * f.size, 0.2 + 0.25 * noise(i), 0.9, a + Math.PI / 2, 0.3);
+      draw.beam(f.at.x + Math.cos(a) * r * 1.5, 0.95 + Math.sin(a) * r * 1.1, f.at.z - 0.22, f.at.x + Math.cos(a) * r * 0.8,
+        0.95 + Math.sin(a) * r * 0.6, f.at.z - 0.22, 0.07 * f.size, f.tints.ember, k);
+    }
+    draw.sprite('glow', f.at.x, 0.95, f.at.z - 0.3, (0.3 + 0.6 * k) * f.size, f.tints.core, k);
+    draw.shine(f.at.x, 1, f.at.z - 0.4, f.color, k);
+  },
+  // Ash let go over a place: pale flakes that drift aside as they sink, a few still glowing.
+  ash(draw, f) {
+    for (let i = 0; i < 20 * f.count; i++) {
+      const a = noise(f.seed + i) * TAU;
+      const r = (0.25 + 1.15 * noise(f.seed + i * 3)) * easeOut(part(f.u, 0, 0.35)) * f.size;
+      const high = 0.9 + 1.2 * noise(f.seed + i * 5);
+      const y = high * (1 - 0.8 * f.u) + 0.5 * Math.sin(part(f.u, 0, 0.4) * Math.PI);
+      const hot = i % 5 === 0;
+      draw.sprite(hot ? 'glow' : 'feather', f.at.x + Math.cos(a) * r + 0.45 * f.u + 0.12 * Math.sin(f.u * 9 + i), y,
+        f.at.z + Math.sin(a) * r * 0.7, hot ? 0.13 : 0.26 + 0.14 * noise(i), hot ? f.tints.ember : blend(f.tints.steel, f.tints.smoke, i % 2 ? 0.3 : 0.7),
+        (hot ? 1 - part(f.u, 0.2, 0.6) : 0.85 * (1 - part(f.u, 0.6, 1))) * clamp(f.u * 12), a + f.u * 4, hot);
+    }
+    puffs(draw, f, 7, 0.8, 1.5, blend(f.tints.smoke, f.tints.soot, 0.5), 0.45);
+  },
+
   // One arrow up or down over whoever was strengthened or weakened.
   up(draw, f) {
     draw.sprite('up', f.at.x + 0.45, 1.9 + 0.5 * easeOut(f.u), f.at.z, 0.55, f.tints.up, 1 - part(f.u, 0.7, 1), 0, false);

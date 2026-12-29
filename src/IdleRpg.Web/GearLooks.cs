@@ -23,12 +23,11 @@ public static class GearLooks
     {
         var worn = new SortedDictionary<string, string>(StringComparer.Ordinal);
         var copies = new SortedDictionary<string, string>(StringComparer.Ordinal);
-        foreach (var piece in fielded.Build.Equipment.Values)
+        // By what it does in the fight: a piece the wearer may not use does nothing, and is not told of.
+        var sources = fielded.Worn.Sources.Select(s => s.Id).ToHashSet();
+        foreach (var item in data.Items.Items.Where(i => sources.Contains("item:" + i.Id)))
         {
-            if (data.Items.Items.FirstOrDefault(i => i.Id == piece.DefId) is { } item)
-            {
-                worn["item:" + item.Id] = item.Slot;
-            }
+            worn["item:" + item.Id] = item.Slot;
         }
 
         var skills = data.Skills.Concat(data.ItemSkills).ToList();

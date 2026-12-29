@@ -220,7 +220,7 @@ public sealed class FightLooksTests
     [Fact]
     public void What_each_wears_is_told_with_the_item_that_repeats_a_skill()
     {
-        var plain = Build("a", Levels((ClassId.Fighter, 5)), null, null, ("weapon", "veteran-sword"), ("accessory1", "ember-ring"));
+        var plain = Build("a", Levels((ClassId.Fighter, 5)), null, null, ("weapon", "veteran-sword"), ("accessory:1", "ember-ring"));
         var staff = Build(
             "b", Levels((ClassId.Sorcerer, 5)), new[] { new SkillLevel("burning-hands", 3), new SkillLevel("scorching-ray", 3), new SkillLevel("fireball", 3) },
             new[] { "fireball" }, ("weapon", "triple-flame-staff"));

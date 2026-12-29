@@ -25,6 +25,8 @@ export interface Step {
   count?: number;
   /** A colour of its own; without it the element's, or the class's. */
   color?: string;
+  /** 1 when it goes where the one it is on goes. */
+  follow?: number;
   [extra: string]: string | number | undefined;
 }
 
@@ -35,6 +37,8 @@ export interface Script {
   ranged?: Step[];
   /** What the ground it leaves looks like, for as long as it lasts. */
   area?: Step[];
+  /** What is seen on whoever it leaves something on, for as long as that lasts; it goes where they go. */
+  lasting?: Step[];
   /** Milliseconds from one cell to the next as they light. */
   ripple?: number;
 }
@@ -44,6 +48,8 @@ export interface Slot {
   y: number;
   side: number;
   front: number;
+  /** How much higher its tip is, for what flies from there. */
+  tip?: number;
 }
 
 export interface Scripts {
@@ -52,9 +58,13 @@ export interface Scripts {
   tints: Tints;
   /** By the slot of the item; `body` is for a set and for any slot not named. */
   slots: Record<string, Slot>;
+  /** What a status looks like on whoever has it, by its id. */
+  statuses: Record<string, Step[]>;
   /** Scripts for what has none of its own, by the kind of thing it does. */
   generic: Record<string, Script>;
   skills: Record<string, Script>;
+  /** For what an item or a set does that is no skill, by the name it has in the log. */
+  items: Record<string, Script>;
 }
 
 /** Every kind the choice below can come to. */
@@ -116,23 +126,23 @@ export function problems(file: Scripts): string[] {
   for (const kind of GENERIC_KINDS) {
     if (!file.generic?.[kind]?.any) found.push(`generic.${kind}: missing`);
   }
-  for (const [group, scripts] of [['generic', file.generic], ['skills', file.skills]] as const) {
+  const check = (steps: readonly Step[], where: string): void => steps.forEach((step, i) => {
+    const at = `${where}[${i}]`;
+    if (!Object.hasOwn(PIECES, step.p)) found.push(`${at}: there is no piece "${step.p}"`);
+    if (!ANCHORS.includes(step.on)) found.push(`${at}: there is no place "${step.on}"`);
+    if (!Number.isInteger(step.at)) found.push(`${at}: "at" must be whole milliseconds`);
+    if (!Number.isInteger(step.ms) || step.ms <= 0) found.push(`${at}: "ms" must be above 0`);
+    if (step.color !== undefined && !colour.test(step.color)) found.push(`${at}: not a #rrggbb colour`);
+  });
+  for (const [id, steps] of Object.entries(file.statuses ?? {})) check(steps, `statuses.${id}`);
+  for (const [group, scripts] of [['generic', file.generic], ['skills', file.skills], ['items', file.items]] as const) {
     for (const [id, script] of Object.entries(scripts ?? {})) {
       const where = `${group}.${id}`;
       for (const key of Object.keys(script)) {
-        if (!['any', 'melee', 'ranged', 'area', 'ripple'].includes(key)) found.push(`${where}.${key}: not a part`);
+        if (!['any', 'melee', 'ranged', 'area', 'lasting', 'ripple'].includes(key)) found.push(`${where}.${key}: not a part`);
       }
       if (!script.any && !(script.melee && script.ranged)) found.push(`${where}: needs "any", or melee and ranged`);
-      for (const part of ['any', 'melee', 'ranged', 'area'] as const) {
-        script[part]?.forEach((step, i) => {
-          const at = `${where}.${part}[${i}]`;
-          if (!Object.hasOwn(PIECES, step.p)) found.push(`${at}: there is no piece "${step.p}"`);
-          if (!ANCHORS.includes(step.on)) found.push(`${at}: there is no place "${step.on}"`);
-          if (!Number.isInteger(step.at)) found.push(`${at}: "at" must be whole milliseconds`);
-          if (!Number.isInteger(step.ms) || step.ms <= 0) found.push(`${at}: "ms" must be above 0`);
-          if (step.color !== undefined && !colour.test(step.color)) found.push(`${at}: not a #rrggbb colour`);
-        });
-      }
+      for (const part of ['any', 'melee', 'ranged', 'area', 'lasting'] as const) check(script[part] ?? [], `${where}.${part}`);
     }
   }
   return found;

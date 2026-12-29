@@ -1191,6 +1191,186 @@
     "seed": 11,
     "replay": 0
    }
+  },
+  {
+   "id": "fx-item-crows",
+   "name": "ไอเทม: มงกุฎอีกากับคทาสามเปลว",
+   "skills": [
+    "crow-swarm",
+    "fireball"
+   ],
+   "play": {
+    "draft": {
+     "encounters": [
+      {
+       "formatVersion": 1,
+       "id": "demo",
+       "name": "demo",
+       "note": "",
+       "waves": [
+        {
+         "enterWhenLeft": 0,
+         "enemies": [
+          {
+           "enemy": "grunt",
+           "count": 9,
+           "levelOffset": 0,
+           "hpScaleBp": 120000,
+           "atkScaleBp": 4000,
+           "variant": "normal"
+          },
+          {
+           "enemy": "archer",
+           "count": 2,
+           "levelOffset": 0,
+           "hpScaleBp": 120000,
+           "atkScaleBp": 4000,
+           "variant": "normal"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "route": null,
+     "campaigns": []
+    },
+    "party": [
+     {
+      "col": 3,
+      "row": 3,
+      "custom": {
+       "formatVersion": 1,
+       "name": "Sorcerer",
+       "classHistory": [
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer"
+       ],
+       "currentJobLevel": 1,
+       "characterLevel": 100,
+       "skills": [
+        {
+         "skill": "burning-hands",
+         "level": 3
+        },
+        {
+         "skill": "scorching-ray",
+         "level": 3
+        },
+        {
+         "skill": "fireball",
+         "level": 3
+        }
+       ],
+       "loadout": [
+        "fireball",
+        "crow-swarm"
+       ],
+       "conditions": {
+        "fireball": {
+         "minTargets": 1
+        },
+        "crow-swarm": {
+         "minTargets": 1
+        }
+       },
+       "stats": {
+        "str": 0,
+        "agi": 30,
+        "vit": 0,
+        "int": 60,
+        "dex": 0,
+        "luk": 0
+       },
+       "equipment": {
+        "weapon": {
+         "formatVersion": 1,
+         "uid": "triple-flame-staff-1",
+         "item": "triple-flame-staff",
+         "tier": 0,
+         "base": [
+          8737
+         ],
+         "rows": [
+          {
+           "row": "int",
+           "position": 3413
+          },
+          {
+           "row": "fire",
+           "position": 5701
+          },
+          {
+           "row": "burn",
+           "position": 5274
+          },
+          {
+           "row": "crit",
+           "position": 198
+          },
+          {
+           "row": "spell",
+           "position": 7974
+          },
+          {
+           "row": "skill-level",
+           "position": 8104
+          }
+         ],
+         "extras": []
+        },
+        "head": {
+         "formatVersion": 1,
+         "uid": "crow-crown-1",
+         "item": "crow-crown",
+         "tier": 0,
+         "base": [
+          8737
+         ],
+         "rows": [
+          {
+           "row": "vit",
+           "position": 3413
+          },
+          {
+           "row": "hp",
+           "position": 5701
+          },
+          {
+           "row": "armor",
+           "position": 5274
+          },
+          {
+           "row": "kill-heal",
+           "position": 198
+          },
+          {
+           "row": "resist",
+           "position": 7974
+          },
+          {
+           "row": "skill-level",
+           "position": 8104
+          }
+         ],
+         "extras": []
+        }
+       }
+      }
+     }
+    ],
+    "mode": "encounter",
+    "id": "demo",
+    "level": 3,
+    "seed": 2,
+    "replay": 0
+   }
   }
  ]
 }

@@ -498,6 +498,40 @@ function picture(paint: CanvasRenderingContext2D, kind: Picture): void {
     paint.beginPath();
     paint.arc(64, 82, 32, 0.1, Math.PI - 0.1);
     paint.fill();
+  } else if (kind === 'crow' || kind === 'crowIn') {
+    // Seen from above, flying up the picture: wings spread for the stroke or swept back after it.
+    const swept = kind === 'crowIn';
+    const wing = swept
+      ? [[64, 44], [80, 40], [92, 52], [100, 78], [104, 104], [94, 96], [84, 86], [70, 76]]
+      : [[64, 44], [84, 36], [104, 40], [127, 58], [116, 60], [121, 67], [108, 67], [110, 74], [96, 72], [82, 74], [70, 72]];
+    for (const side of [1, -1]) {
+      paint.beginPath();
+      for (const [x, y] of wing) paint.lineTo(64 + (x - 64) * side, y);
+      paint.closePath();
+      paint.fill();
+    }
+    paint.beginPath();
+    paint.ellipse(64, 60, 11, 27, 0, 0, 2 * Math.PI);
+    paint.ellipse(64, 31, 10, 11, 0, 0, 2 * Math.PI);
+    paint.fill();
+    // Beak and tail.
+    for (const shape of [[[58, 27], [64, 6], [70, 27]], [[56, 76], [48, 108], [57, 114], [71, 114], [80, 108], [72, 76]]]) {
+      paint.beginPath();
+      for (const [x, y] of shape) paint.lineTo(x, y);
+      paint.closePath();
+      paint.fill();
+    }
+  } else if (kind === 'feather') {
+    paint.beginPath();
+    paint.moveTo(64, 10);
+    paint.quadraticCurveTo(96, 50, 66, 104);
+    paint.quadraticCurveTo(34, 62, 64, 10);
+    paint.fill();
+    paint.lineWidth = 4;
+    paint.beginPath();
+    paint.moveTo(66, 100);
+    paint.lineTo(70, 122);
+    paint.stroke();
   } else if (kind === 'up' || kind === 'down') {
     if (kind === 'down') {
       paint.translate(64, 64);

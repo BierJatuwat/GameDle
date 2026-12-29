@@ -14,6 +14,9 @@ export const COPY_GAP_MS = 110;
 /** An item that works more often than this sparks once. */
 export const SPARK_GAP_MS = 250;
 const SPARK_MS = 380;
+/** How far apart the ways of two shots of one use lie at their widest. */
+const BEND = 1.5;
+const SHOTS = new Set(['bolt', 'arrow']);
 
 /** What moves the body of whoever acts, gathers in its hands, or shakes the whole picture. */
 const OWN = new Set(['crouch', 'raise', 'lunge', 'vanish', 'arrive', 'ghosts', 'gather', 'skyward', 'shake']);
@@ -37,6 +40,14 @@ export function spark(slot: Slot, facing: number, at: number): Step {
     dx: Math.cos(yaw) * slot.side + Math.sin(yaw) * slot.front,
     dz: -Math.sin(yaw) * slot.side + Math.cos(yaw) * slot.front,
   };
+}
+
+/** The nth shot of several, from the tip of the item, on a way of its own. */
+export function parted(steps: readonly Step[], nth: number, of: number, slot: Slot, facing: number): Step[] {
+  const tip = spark(slot, facing, 0);
+  return steps.map((step) => (SHOTS.has(step.p) ? {
+    ...step, bend: (nth - (of - 1) / 2) * BEND, sx: tip['dx'], sy: slot.y + (slot.tip ?? 0), sz: tip['dz'],
+  } : step));
 }
 
 /** Where a picture ends that goes nowhere: a little further on, away from the one who wears the item. */

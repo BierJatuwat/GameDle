@@ -34,6 +34,7 @@ export interface FightEvent {
   skillId?: string;
   sourceId?: string;
   status?: string;
+  stat?: string;
   stacks?: number;
   areaId?: number;
   style?: string;

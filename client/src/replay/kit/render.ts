@@ -26,7 +26,8 @@ export function render(plan: Plan, t: number, draw: Draw, options: Calm = {}): v
       if (step.p === 'flash' && (!scene.flash || options.calm)) return;
       if (step.p === 'shake' && (options.calm || options.still)) return;
       const begin = timeOf(scene, step.at);
-      const dur = timeOf(scene, step.at + step.ms) - begin;
+      // On whoever something is left on, for as long as it is.
+      const dur = scene.stacks.length > 0 ? scene.end - begin : timeOf(scene, step.at + step.ms) - begin;
       // A wind-up that there was no room for is not drawn at all.
       if (dur <= 0) return;
       if (scene.cut !== null && (t >= scene.cut || step.at >= 0)) return;
@@ -36,7 +37,7 @@ export function render(plan: Plan, t: number, draw: Draw, options: Calm = {}): v
         const extra: Record<string, number> = {};
         for (const [key, value] of Object.entries(step)) if (typeof value === 'number') extra[key] = value;
         PIECES[step.p](draw, {
-          at: spot.place,
+          at: spot.unitId !== null && (step.follow || scene.stacks.length > 0) ? plan.whereIs(spot.unitId, t) : spot.place,
           from: spot.from ?? (step.on === 'target' || step.on === 'targets' ? scene.land : scene.from),
           to: scene.spots.end[0].place,
           u: ms / dur, ms, dur,
@@ -49,6 +50,11 @@ export function render(plan: Plan, t: number, draw: Draw, options: Calm = {}): v
           unitId: spot.unitId,
           casterId: scene.unitId,
           tints: plan.tints,
+          left: scene.over === null ? -1 : t - scene.over,
+          stacks: scene.stacks.findLast((stack) => stack.t <= t)?.count ?? 1,
+          hits: scene.hits,
+          t,
+          whereIs: plan.whereIs,
         });
       }
     });
