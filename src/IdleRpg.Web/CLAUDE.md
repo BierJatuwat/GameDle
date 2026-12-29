@@ -23,6 +23,14 @@ dotnet run --project src/IdleRpg.Web
 dotnet test tests/IdleRpg.Ui.Tests -c Release
 ```
 
+## หน้า Replay (`wwwroot/index.html`)
+- `app.js` หน้าและกระดาน 2D, `replay-clock.js` นาฬิกาตัวเดียวของทั้งสองแบบ, `view3d.js` โหลดกระดาน 3D และกลับ 2D เมื่อใช้ไม่ได้
+- เลือก 2D อยู่ต้องไม่โหลดอะไรจาก `play/` และ 2D ต้องใช้ได้เสมอแม้ไม่ได้ build 3D
+- `showcase.json` ไฟต์ในกลุ่ม "ตัวอย่างเอฟเฟกต์" เป็นข้อมูลของหน้าเว็บ ไม่ใช่ `test-builds.json` สกิลใน `skills` ต้องออกจริงในไฟต์ (มี test)
+  ถ้าปรับสมดุลแล้ว test นี้ล้ม ให้เปลี่ยน stage, preset หรือ seed ของไฟต์นั้น
+- `enemies.js` และ `names.js` ใช้ร่วมกับกระดาน 3D แก้แล้วต้อง build ใน `client/`
+- `?stats=1` แสดงความเร็วการวาด และเปิด `window.hexbound` ให้ `client/tools/check-in-chrome.mjs`
+
 ## ข้อผิดพลาดที่พบบ่อย
 - เว็บที่เปิดค้างไว้ล็อกไฟล์ Debug ให้ build ด้วย `-c Release`
 - trigger หรือ stat ใหม่ต้องเพิ่มคำอธิบายใน `SkillText.cs`

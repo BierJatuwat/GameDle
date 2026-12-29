@@ -41,6 +41,12 @@ export class ReplayClock {
     this.t = Math.max(0, Math.min(this.duration, t));
   }
 
+  /** Plays from a moment before `t`, so that what leads up to it is seen; before the fight, if there is room. */
+  approach(t, before) {
+    this.t = Math.max(0 - this.#lead, Math.min(this.duration, t) - before);
+    this.playing = true;
+  }
+
   /** Playing from the start, or again from the end, has the armies stand ready first. */
   toggle() {
     if (!this.playing && (this.done || this.t === 0)) this.restart();

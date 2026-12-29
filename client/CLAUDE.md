@@ -1,6 +1,21 @@
-# node: ui – หน้าดูการสู้แบบ 3D
+# node: ui – กระดานการสู้แบบ 3D
 
-เสิร์ฟที่ `/play/` ของเว็บเดิม วาดจาก event log ของ server เท่านั้น **ห้ามคำนวณกติกาหรือดาเมจซ้ำ**
+วาดจาก event log ของ server เท่านั้น **ห้ามคำนวณกติกาหรือดาเมจซ้ำ** ของที่ build ออกมามีสองอย่าง อยู่ที่ `/play/` ของเว็บเดิม
+- `board.js` กระดาน 3D ที่หน้าไหนก็เรียกได้ ไม่มี Angular หน้า Replay (`index.html`) ใช้ตัวนี้
+- หน้าดูเอฟเฟกต์ทีละสกิล `/play/?view=effects` (Angular) ใช้โค้ดกระดานชุดเดียวกัน `/play/` เฉยๆ พาไปหน้า Replay
+
+## โมดูลกระดาน (`src/ui/board.ts`)
+```
+const { createBoard } = await import('/play/board.js');
+const board = await createBoard(กล่อง, { lost });       // ไฟล์ข้อมูลและโมเดลหาจากที่อยู่ของ board.js เอง
+await board.show(fight, skillNames);                     // false ถ้ามีไฟต์ใหม่กว่ามาแทนระหว่างโหลด
+board.draw(t);                                           // เรียกทุกเฟรม t อยู่ในช่วง board.start ถึง board.end
+board.dispose();                                         // คืนทุกอย่าง
+```
+- **ไม่มีนาฬิกาของตัวเอง** ผู้เรียกเป็นคนบอกเวลา
+- ใช้ไม่ได้จะโยน `BoardError` ที่มี `trouble`: `webgl` `fight` `model` `data` ส่วนภาพหลุดกลางคันเรียก `lost`
+- CSS อยู่ใน shadow root (`src/scene/look.ts`) ไม่กระทบหน้าที่เรียก และหน้าที่เรียกไม่กระทบมัน
+- รูปและสีของศัตรู (`enemies.js`) และชื่อสกิล (`names.js`) มาจาก `src/IdleRpg.Web/wwwroot/` แหล่งเดียวกับ 2D แก้แล้วต้อง build ใหม่
 
 ## ชั้นและทิศทางการอ้างอิง (มี lint และ test บังคับ)
 | ชั้น | หน้าที่ | ห้ามอ้าง |
@@ -13,10 +28,11 @@
 ```
 npm ci
 npm start          # หน้าพัฒนา ส่ง /api ไป localhost:5228 (ต้องเปิดเว็บ .NET ไว้)
-npm run build      # ออกที่ src/IdleRpg.Web/wwwroot/play/ (ไม่ commit)
+npm run build      # ออกที่ src/IdleRpg.Web/wwwroot/play/ (ไม่ commit) ทั้งหน้าดูเอฟเฟกต์และ board.js
+npm run build:board   # เฉพาะ board.js หลังเคย build เต็มแล้ว
 npm run lint
 npm test
-node tools/check-in-chrome.mjs <โฟลเดอร์ภาพ>   # ลองสามไฟต์ใน Chrome จริง (เปิดเว็บ .NET และ build แล้ว)
+node tools/check-in-chrome.mjs <โฟลเดอร์ภาพ>   # ตรวจหน้า Replay ทั้ง 2D และ 3D ใน Chrome จริง ราวหนึ่งนาที (เปิดเว็บ .NET และ build แล้ว)
 ```
 
 ## เอฟเฟกต์สกิล (งาน 36)

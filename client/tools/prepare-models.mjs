@@ -24,8 +24,8 @@ const animations = new Set([
 const packs = [
   {
     name: 'adventurers', from: adventurers, inside: 'addons/kaykit_character_pack_adventures',
-    characters: ['Knight', 'Mage', 'Rogue'],
-    items: ['sword_1handed', 'sword_2handed', 'dagger', 'staff', 'wand', 'shield_round', 'spellbook_closed',
+    characters: ['Knight', 'Mage', 'Rogue', 'Barbarian', 'Rogue_Hooded'],
+    items: ['sword_1handed', 'sword_2handed', 'axe_1handed', 'dagger', 'staff', 'wand', 'shield_round', 'shield_round_barbarian', 'spellbook_closed',
       'mug_full'],
   },
   {

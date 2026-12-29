@@ -132,6 +132,9 @@ aside { display: flex; flex-direction: column; gap: 16px; background: var(--low)
 #log .whiff { color: var(--ink-soft); }
 #log li.castStart { color: var(--warning); }
 #log li.tagged { cursor: pointer; }
+#log .jump { flex: none; align-self: start; height: 18px; min-height: 0; padding: 0 4px; border: 0; background: none; color: var(--ink-soft); line-height: 1; }
+#log .jump .icon { font-size: 16px; }
+#log .jump:hover, #log .jump:focus-visible { color: var(--cobalt-soft); }
 .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .tag { font-size: 11px; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; color: var(--ink-soft); }
 #log li.end { color: var(--success); font-weight: 600; }

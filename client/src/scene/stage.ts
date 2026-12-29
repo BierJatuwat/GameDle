@@ -14,7 +14,7 @@ import { render } from '../replay/kit/render';
 import type { Scripts } from '../replay/kit/script';
 import { cellPoint } from '../replay/hex';
 import { between, Playback } from '../replay/playback';
-import type { FightState } from '../replay/state';
+import type { FightState, UnitState } from '../replay/state';
 import { buildTimeline, poseAt, type Clip, type Timeline } from '../replay/timeline';
 import type { Fight, FightEvent } from '../replay/types';
 import { Assets } from './assets';
@@ -23,7 +23,7 @@ import { isCompact } from './detail';
 import { EffectLayer, type EffectLooks } from './effects';
 import { fitDistance, framing, shapeOf } from './fit';
 import { outfit, type ClipData, type Models } from './models';
-import { Overlay, type Note, type Tag } from './overlay';
+import { Overlay, type Card, type Kind, type Note, type Tag } from './overlay';
 import { Paint } from './paint';
 import type { Theme } from './theme';
 import { filesOf, UnitView } from './units';
@@ -42,11 +42,16 @@ const HEX: [number, number][] = [
   [0, 0], [0, 0.94], [0, -0.94], [0.81, 0.47], [0.81, -0.47], [-0.81, 0.47], [-0.81, -0.47],
 ];
 
+/** What a source is called when that unit uses it. */
+export type NameOf = (source: string, unitId: number) => string;
+
 export interface Words {
   statuses: Record<string, string>;
   /** One sign per status, for where there is no room for the word. */
   symbols: Record<string, string>;
   miss: string;
+  /** Who a unit of our side is, for the card about it. */
+  who: { own: string; mate: string; companion: string; shield: string };
   /** Damage and healing that no skill's name goes with. */
   sources: Record<string, string>;
 }
@@ -73,7 +78,14 @@ export class FightStage {
   private fight: Fight | null = null;
   private timeline: Timeline | null = null;
   private playback: Playback | null = null;
-  private skillNames: Record<string, string> = {};
+  private nameOf: NameOf = (source) => source;
+  /** Our own character: the first of the party. */
+  private own: number | null = null;
+  /** The unit under the pointer, and the one that was pressed. */
+  private hovered: number | null = null;
+  private pressed: number | null = null;
+  /** Those alive in the last picture. */
+  private living = new Set<number>();
   private compact = false;
   /** Counts the fights asked for, so that only the latest is put on the board. */
   private asked = 0;
@@ -81,7 +93,7 @@ export class FightStage {
   constructor(
     private readonly canvas: HTMLCanvasElement, container: ShadowRoot, private readonly theme: Theme,
     private readonly models: Models, private readonly looks: EffectLooks, private readonly words: Words,
-    private readonly scripts: Scripts, base: string,
+    private readonly scripts: Scripts, private readonly kinds: Record<string, Kind>, base: string,
   ) {
     this.engine = new Engine(canvas, true, { stencil: true, loseContextOnDispose: true }, true);
     this.scene = new Scene(this.engine);
@@ -104,13 +116,19 @@ export class FightStage {
     this.paint = new Paint(this.scene);
     this.assets = new Assets(this.scene, base);
     this.overlay = new Overlay(container, theme);
+    canvas.addEventListener('pointermove', (e) => (this.hovered = this.unitAt(e.offsetX, e.offsetY)));
+    canvas.addEventListener('pointerleave', () => (this.hovered = null));
+    canvas.addEventListener('pointerdown', (e) => {
+      const at = this.unitAt(e.offsetX, e.offsetY);
+      this.pressed = at === this.pressed ? null : at;
+    });
   }
 
   /**
    * Takes on a fight: loads what its units need and stands them on a fresh board. False when another was
    * asked for, or the stage was taken down, before that was done.
    */
-  async show(fight: Fight, skillNames: Record<string, string>): Promise<boolean> {
+  async show(fight: Fight, nameOf: NameOf): Promise<boolean> {
     const turn = ++this.asked;
     const outfits = new Map(
       Object.entries(fight.units).map(([id, look]) => [Number(id), outfit(this.models, look)]));
@@ -121,18 +139,21 @@ export class FightStage {
     if (turn !== this.asked) return false;
     this.clear();
     this.fight = fight;
-    this.skillNames = { ...skillNames, ...fight.formNames };
+    this.nameOf = nameOf;
+    this.hovered = this.pressed = null;
     this.timeline = buildTimeline(fight.events, fight.board, fight.durationMs);
     this.playback = new Playback(fight.events);
     this.board ??= buildBoard(this.scene, this.paint, this.assets, this.theme, fight.board);
     this.effects ??= new EffectLayer(this.scene, this.paint, this.theme, fight.board, this.scripts.tints);
     this.plan = buildPlan(fight, this.scripts, this.looks);
+    const kindOf = (id: number) => fight.units[id]?.kind;
+    this.own = [...this.timeline.tracks.values()].find((t) => t.side === 'player' && kindOf(t.id) === 'character')?.id ?? null;
     for (const track of this.timeline.tracks.values()) {
       const worn = outfits.get(track.id) ?? outfit(this.models, undefined);
       this.units.set(track.id, new UnitView(
         this.scene, this.paint, this.assets, this.models, worn,
-        this.theme.sides[track.side], this.theme.board.rim,
-        track.side === 'player' && fight.units[track.id]?.kind === 'character' ? this.theme.ui['--ui-crit'] : null));
+        this.theme.sides[track.id === this.own ? 'own' : kindOf(track.id) === 'companion' ? 'companion' : track.side],
+        this.theme.board.rim, track.id === this.own ? this.theme.ui['--ui-crit'] : null));
     }
     // The board appears whole, not piece by piece as its materials are made ready.
     await Promise.race([this.scene.whenReadyAsync(), new Promise((done) => setTimeout(done, READY_MS))]);
@@ -149,10 +170,6 @@ export class FightStage {
 
   state(t: number): FightState | null {
     return this.playback?.at(t) ?? null;
-  }
-
-  nameOf(source: string): string {
-    return this.skillNames[source.slice(source.lastIndexOf('/') + 1)] ?? this.skillNames[source] ?? source;
   }
 
   draw(t: number): void {
@@ -238,12 +255,17 @@ export class FightStage {
       const { x, y, z, shown } = view.spot;
       return { shown, at: this.project(x, y + view.head + lift, z) };
     };
+    let card: Card | null = null;
+    this.living = new Set([...state.units.values()].filter((unit) => !unit.dead).map((unit) => unit.id));
+    const told = this.hovered ?? this.pressed;
     for (const unit of state.units.values()) {
       if (unit.dead) continue;
       const { shown, at } = above(unit.id);
       if (!shown) continue;
       const look = fight!.units[unit.id];
       const { statuses, symbols } = this.words;
+      const kind = unit.side === 'enemy' ? this.kinds[unit.name] ?? null : null;
+      if (unit.id === told) card = this.cardOf(unit, kind, at);
       tags.push({
         x: at.x, y: at.y, hp: unit.hp / unit.maxHp, shield: unit.shield / unit.maxHp, enemy: unit.side === 'enemy',
         big: [...unit.statuses.keys()].filter((status) => CONTROLS.has(status))
@@ -253,10 +275,41 @@ export class FightStage {
           .map(([status, stacks]) =>
             (this.compact ? symbols[status] ?? '•' : statuses[status] ?? status) + (stacks > 1 ? `×${stacks}` : ''))
           .join(this.compact ? '' : ' '),
-        name: this.compact || this.units.get(unit.id)!.outfit.unit ? null : look?.ref ?? unit.name,
+        name: this.compact || this.units.get(unit.id)!.outfit.unit ? null   : look?.ref ?? unit.name,
+        kind,
       });
     }
     this.overlay.draw(tags, this.notes(t, fight!.events, above), this.compact);
+    this.overlay.tell(card, this.canvas.clientWidth, this.canvas.clientHeight);
+  }
+
+  private cardOf(unit: UnitState, kind: Kind | null, at: { x: number; y: number }): Card {
+    const look = this.fight!.units[unit.id];
+    const { statuses, who } = this.words;
+    const shield = unit.shield > 0 ? ` · ${who.shield} ${unit.shield}` : '';
+    return {
+      x: at.x, y: at.y + 30,
+      title: `${kind?.label ?? unit.name} #${unit.id}`,
+      hp: `HP ${unit.hp} / ${unit.maxHp}${shield}`,
+      statuses: [...unit.statuses].map(([id, stacks]) => (statuses[id] ?? id) + (stacks > 1 ? ` ×${stacks}` : '')).join(', '),
+      about: kind?.about ?? (unit.id === this.own ? `${who.own} · ${look?.class ?? ''}`
+        : look?.kind === 'companion' ? who.companion : look?.class ? `${who.mate} · ${look.class}` : ''),
+    };
+  }
+
+  /** The unit whose body is at a point of the canvas; of several, the one in front. */
+  private unitAt(px: number, py: number): number | null {
+    let best: { id: number; y: number } | null = null;
+    for (const [id, view] of this.units) {
+      const { x, y, z, shown } = view.spot;
+      if (!shown || !this.living.has(id)) continue;
+      const foot = this.project(x, y, z);
+      const head = this.project(x, y + view.head, z);
+      const half = Math.max(12, (foot.y - head.y) * 0.38);
+      if (Math.abs(px - foot.x) > half || py < head.y - 14 || py > foot.y + 10) continue;
+      if (!best || foot.y > best.y) best = { id, y: foot.y };
+    }
+    return best?.id ?? null;
   }
 
   private notes(
@@ -277,7 +330,7 @@ export class FightStage {
       if (this.compact && (e.type === 'miss' || (e.type === 'damage' && !e.crit))) continue;
       if (e.type === 'cast' || e.type === 'castStart') {
         const { at } = above(id, 0.75);
-        notes.push({ x: at.x, y: at.y, text: this.nameOf(e.skillId!), kind: 'skill', fade: 1 });
+        notes.push({ x: at.x, y: at.y, text: this.nameOf(e.skillId!, id), kind: 'skill', fade: 1 });
         continue;
       }
       if (age >= NOTE_MS) continue;

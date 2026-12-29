@@ -18,10 +18,14 @@
     "brute": { "model": "skeletons/Skeleton_Warrior", "holds": "hammer", "scale": 1.45 },
     "scorcher": { "model": "skeletons/Skeleton_Mage", "holds": "skullStaff", "scale": 1.45 }
   },
-  "companion": {},
+  "companion": {
+    "guardian": { "model": "adventurers/Barbarian", "holds": "axe", "shield": "adventurers/shield_round_barbarian", "tint": "#a8e0a0" },
+    "helper": { "model": "adventurers/Rogue_Hooded", "holds": "dagger", "tint": "#a8e0a0" }
+  },
   "weapons": {
     "sword": { "model": "adventurers/sword_1handed", "attack": "slice" },
     "greatsword": { "model": "adventurers/sword_2handed", "attack": "greatSlice", "idle": "idleTwoHanded" },
+    "axe": { "model": "adventurers/axe_1handed", "attack": "slice" },
     "dagger": { "model": "adventurers/dagger", "attack": "stab" },
     "staff": { "model": "adventurers/staff", "attack": "cast" },
     "wand": { "model": "adventurers/wand", "attack": "cast" },

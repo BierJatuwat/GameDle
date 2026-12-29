@@ -2,12 +2,15 @@
 // clock of its own. Built on its own as play/board.js (tools/build-board.mjs) for pages without Angular;
 // the page for looking at effects uses this same code.
 
+import { ENEMIES, SHAPES } from '../../../src/IdleRpg.Web/wwwroot/enemies.js';
+import { namer } from '../../../src/IdleRpg.Web/wwwroot/names.js';
 import { problems, type Scripts } from '../replay/kit/script';
 import type { FightState } from '../replay/state';
 import type { Fight } from '../replay/types';
 import type { EffectLooks } from '../scene/effects';
 import { BOARD_FONT, BOARD_STYLE } from '../scene/look';
 import type { Models } from '../scene/models';
+import type { Kind } from '../scene/overlay';
 import { FightStage, type Words } from '../scene/stage';
 import { calmFirst, keepCalm } from './calm';
 import { json } from './json';
@@ -56,6 +59,10 @@ function lendFonts(to: Window, base: string): void {
   }
 }
 
+// The kinds of enemy as the 2D board draws them: one list for both.
+const KINDS: Record<string, Kind> = Object.fromEntries(Object.entries(ENEMIES).map(([id, enemy]) =>
+  [id, { ...enemy, boss: 'boss' in enemy, corners: SHAPES[enemy.shape as keyof typeof SHAPES] }]));
+
 /** A fight kept from before the server sent what the board needs has none of it, or only a part. */
 const drawable = (fight: Fight): boolean =>
   !!fight?.units && !!fight.looks && !!fight.board && Object.values(fight.looks).every((look) => !!look.poses && !!look.effects);
@@ -94,7 +101,7 @@ export class Board {
     lendFonts(window, base);
     box.append(element);
     try {
-      const stage = new FightStage(canvas, inside, theme, models, looks, words, scripts, base);
+      const stage = new FightStage(canvas, inside, theme, models, looks, words, scripts, KINDS, base);
       stage.calm = calmFirst();
       const board = new Board(element, stage, base, Object.keys(scripts.skills));
       canvas.addEventListener('webglcontextlost', () => {
@@ -111,7 +118,7 @@ export class Board {
   async show(fight: Fight, skillNames: Record<string, string>): Promise<boolean> {
     if (!drawable(fight)) throw new BoardError('fight', 'no units or looks');
     try {
-      return await this.stage.show(fight, skillNames);
+      return await this.stage.show(fight, namer(fight, skillNames));
     } catch (error) {
       if (this.disposed) return false;
       throw new BoardError('model', error);

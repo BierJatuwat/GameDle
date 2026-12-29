@@ -71,6 +71,17 @@ describe('the clock of the replay page', () => {
     expect(clock.t).toBe(10_000);
   });
 
+  it('goes to just before an event and plays from there', () => {
+    const clock = fight(500, 2700);
+    clock.toggle();
+    clock.approach(4000, 800);
+    expect([clock.t, clock.playing]).toEqual([3200, true]);
+    clock.approach(100, 800);
+    expect([clock.t, clock.shown]).toEqual([-500, 0]);
+    clock.approach(10_000, 800);
+    expect([clock.t, clock.playing]).toEqual([9200, true]);
+  });
+
   it('stays put while paused', () => {
     const clock = fight();
     clock.toggle();

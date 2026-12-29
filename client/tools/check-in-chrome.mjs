@@ -413,6 +413,73 @@ async function effects() {
   await context.close();
 }
 
+// --- telling who is who, jumping to an event, and names by weapon
+async function readable() {
+  const { page, context } = await visit('/index.html?stats=1#replay', { local: handed(manyWaves), width: 1920, height: 1080 });
+  await settled(page);
+  await at(page, 4000);
+  const inside = (code) => page.evaluate((body) => new Function('root', `return ${body}`)(document.querySelector('.board-3d').shadowRoot), code);
+  const kinds = await inside("[...root.querySelectorAll('.tag:not([hidden]) .kind:not([hidden]) text')].map((n) => n.textContent).sort().join('')");
+  const living = await page.evaluate(() => window.hexbound.units(true).filter((u) => !u.dead).length);
+  check(kinds.length > 0 && kinds.length < living, `each enemy has the sign of its kind (${kinds})`);
+
+  // Point at one: words about it, the same as under the board.
+  const tag = await inside("(() => { const n = [...root.querySelectorAll('.tag.boss:not([hidden]) .bar')][0].getBoundingClientRect(); return { x: n.x + n.width / 2, y: n.y + 60 }; })()");
+  await page.mouse.move(tag.x, tag.y);
+  await page.waitForTimeout(150);
+  const card = await inside("[...root.querySelectorAll('.card:not([hidden]) > *')].map((n) => n.textContent)");
+  const roster = await page.textContent('#roster');
+  check(card.length === 4 && /HP \d+ \/ \d+/.test(card[1]) && roster.includes(card[3]), `pointing at a boss tells about it (${card.filter(Boolean).join(' | ')})`);
+  await shot(page, 'readable-3d');
+  await page.mouse.click(tag.x, tag.y);
+  await page.mouse.move(5, 500);
+  await page.waitForTimeout(100);
+  check(await inside("!root.querySelector('.card').hidden"), 'pressing keeps the words there');
+  await page.click('[data-view="2d"]');
+  await page.waitForTimeout(100);
+  await shot(page, 'readable-2d');
+
+  // The log: a jump in both views, and tags as before.
+  for (const view of ['2d', '3d']) {
+    await page.click(`[data-view="${view}"]`);
+    await at(page, 6000);
+    const line = page.locator('#log li').nth(3);
+    const t = await line.evaluate((n) => window.hexbound.events()[Number(n.dataset.index)].t);
+    await line.locator('.jump').click();
+    const s = await now(page);
+    check(s.playing && s.t >= t - 800 && s.t < t, `a jump from the log in ${view} starts just before the event`);
+  }
+  await at(page, 6000);
+  await page.locator('#log li.tagged p').first().click();
+  check((await page.locator('#log .tags').count()) === 1, 'pressing a line still shows its tags');
+  await page.locator('#log li .jump').first().focus();
+  await page.keyboard.press('Enter');
+  check((await now(page)).playing, 'the jump works from the keyboard');
+
+  // Two with one skill and different weapons.
+  const rainer = (weapon, col) => ({ col, row: 1, custom: {
+    formatVersion: 1, name: weapon ?? 'sword', classHistory: Array(5).fill('Fighter'), currentJobLevel: 1, characterLevel: 100, ...(weapon ? { weapon } : {}),
+    skills: [{ skill: 'power-strike', level: 3 }, { skill: 'piercing-shot', level: 3 }, { skill: 'arrow-rain', level: 1 }],
+    loadout: ['arrow-rain'], conditions: { 'arrow-rain': { minTargets: 1 } },
+  } });
+  const twins = (await post('/api/gm/play', { ...full, party: [rainer(null, 2), rainer('bow', 4)] })).replay;
+  await context.close();
+  const two = await visit('/index.html?stats=1#replay', { local: handed(twins) });
+  await settled(two.page);
+  const bow = Number(Object.keys(twins.units).find((id) => twins.units[id].weapon === 'bow'));
+  for (const [id, name] of [[bow, 'Arrow Rain'], [Object.keys(twins.units).map(Number).find((i) => twins.units[i].kind === 'character' && i !== bow), 'Blade Flurry']]) {
+    const cast = twins.events.find((e) => e.type === 'cast' && e.unitId === id);
+    await at(two.page, cast.t);
+    const seen = await two.page.evaluate(() => ({
+      log: document.getElementById('log').textContent,
+      deep: [...document.querySelector('.board-3d').shadowRoot.querySelectorAll('.note.skill:not([hidden])')].map((n) => n.textContent),
+    }));
+    check(seen.log.includes(`#${id} ใช้ ${name}`) && seen.deep.includes(name), `unit ${id} uses it as ${name}, in the log and in 3D`);
+  }
+  await shot(two.page, 'two-weapons');
+  await two.context.close();
+}
+
 // --- pictures, and what it costs to draw
 async function pictures() {
   const { page, context } = await visit('/index.html?stats=1', { width: 1920, height: 1080 });
@@ -455,6 +522,7 @@ const part = async (...parts) => Promise.all(parts.filter((f) => !only || only.i
 await part(pictures);
 await part(direct, flat, same);
 await part(missing, others, effects);
+await part(readable);
 await part(leftovers, forgetful, impatient);
 
 check(errors.length === 0, `no errors on the console${errors.length ? `: ${errors.slice(0, 5).join(' | ')}` : ''}`);

@@ -24,6 +24,8 @@
   "table": null,
   "sides": {
     "player": "#1f7f9c",
+    "own": "#2b4fe0",
+    "companion": "#2f8f3f",
     "enemy": "#a8452f"
   },
   "bars": {

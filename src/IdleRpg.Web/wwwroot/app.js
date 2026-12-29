@@ -1,4 +1,5 @@
 import { advance, emptyState, stateAt } from './replay.js';
+import { namer } from './names.js';
 import { ReplayClock } from './replay-clock.js';
 import { View3d } from './view3d.js';
 import { ENEMIES, FRIENDLY_SKILLS, PRESET_HINTS, enemyPath } from './enemies.js';
@@ -43,9 +44,8 @@ let wanted = firstView(); // what the player chose, whatever can be shown
 let waiting = 0; // until when a new fight holds still for the 3D board
 const view = new View3d($('board3d'), viewChanged);
 
-// A skill an item casts is logged as "item:<id>/<skill>", so both are named.
-const skillName = (id) =>
-  id?.includes('/') ? id.split('/').map(skillName).join(' → ') : ({ basic: 'โจมตีปกติ', freeAttack: 'Free Attack', empowered: 'Empowered' })[id] ?? fight?.formNames?.[id] ?? skillNames[id] ?? id;
+// What `unitId` calls it; without one, what the party does.
+const skillName = (id, unitId) => namer(fight, skillNames)(id, unitId);
 const seconds = (ms) => (ms / 1000).toFixed(1);
 const MONO = '"IBM Plex Mono", ui-monospace, monospace';
 const THAI = '"Noto Sans Thai", system-ui, sans-serif';
@@ -288,10 +288,10 @@ function draw() {
     text(`⚠ ${seconds(area.end - time)}`, x, y + HEX * 0.55, 12, '#ff8787');
   }
 
-  for (const cast of state.casts.values()) {
+  for (const [unitId, cast] of state.casts) {
     if (cast.cells.length) {
       const { x, y } = centre(cast.cells[0]);
-      text(`⚠ ${skillName(cast.skillId)}`, x, y - 24, 13, '#ffd43b');
+      text(`⚠ ${skillName(cast.skillId, unitId)}`, x, y - 24, 13, '#ffd43b');
     }
   }
 
@@ -310,7 +310,7 @@ function draw() {
     } else if (e.type === 'miss') {
       text('พลาด', x + 14, y - 14 - rise, 12, '#adb5bd');
     } else if (e.type === 'cast') {
-      text(skillName(e.skillId), x, y - 36, 13, '#a5d8ff');
+      text(skillName(e.skillId, e.unitId), x, y - 36, 13, '#a5d8ff');
       continue;
     } else {
       continue;
@@ -326,18 +326,18 @@ function describe(e) {
     return u ? `${u.name} #${id}` : `#${id}`;
   };
   const mine = (id) => state.units.get(id)?.side === 'player';
-  const skill = (id) => [skillName(id), 'skill'];
+  const skill = (id) => [skillName(id, e.unitId), 'skill'];
   switch (e.type) {
     case 'offHandAttack': return [`${who(e.unitId)} ตีตามด้วยอาวุธมือรอง`];
     case 'cast': return [`${who(e.unitId)} ใช้ `, skill(e.skillId)];
     case 'mobility': return [`${who(e.unitId)} ย้ายช่องด้วย `, skill(e.skillId)];
     case 'jump': return [`${who(e.unitId)} กระโดด`];
-    case 'castStart': return [`⚠ ${who(e.unitId)} กำลังร่าย ${skillName(e.skillId)}`];
+    case 'castStart': return [`⚠ ${who(e.unitId)} กำลังร่าย ${skillName(e.skillId, e.unitId)}`];
     case 'castInterrupted': return [skill(e.skillId), ` ของ ${who(e.unitId)} ถูกยกเลิก`];
     case 'gaugeUse': return [`${who(e.unitId)} ใช้ `, skill(e.useId)];
-    case 'damage': return [[`${who(e.unitId)} → ${who(e.targetId)} ${e.amount}${e.crit ? '! (คริ)' : ''} · ${skillName(e.sourceId)}`,
+    case 'damage': return [[`${who(e.unitId)} → ${who(e.targetId)} ${e.amount}${e.crit ? '! (คริ)' : ''} · ${skillName(e.sourceId, e.unitId)}`,
       mine(e.targetId) ? 'hurt' : '']];
-    case 'heal': return [[`${who(e.targetId)} ฟื้น +${e.amount} HP จาก ${skillName(e.sourceId)}`, 'mend']];
+    case 'heal': return [[`${who(e.targetId)} ฟื้น +${e.amount} HP จาก ${skillName(e.sourceId, e.unitId)}`, 'mend']];
     case 'miss': return [[`${who(e.unitId)} โจมตี ${who(e.targetId)} — พลาด`, 'whiff']];
     case 'statusApply': return [`${who(e.targetId)} ติด ${STATUS[e.status] ?? e.status}`];
     case 'spawn': return e.t > 0 && companions.includes(e.name) ? [`${e.name} #${e.unitId} กลับมา`] : null;
@@ -353,12 +353,27 @@ const opened = new Set();
 
 // The list is redrawn as the fight plays, so the press is heard by the list and taken as it goes down.
 $('log').addEventListener('pointerdown', (e) => {
+  if (e.target.closest('.jump')) return jumpTo(e.target.closest('li'));
   const line = e.target.closest('li.tagged');
   if (!line) return;
   const index = Number(line.dataset.index);
   if (!opened.delete(index)) opened.add(index);
   showLog();
 });
+
+// From the keyboard there is no pointer to go down.
+$('log').addEventListener('click', (e) => {
+  if (e.detail === 0 && e.target.closest('.jump')) jumpTo(e.target.closest('li'));
+});
+
+/** How long before an event a jump to it starts: about the longest wind-up there is. */
+const LEAD_MS = 800;
+
+function jumpTo(line) {
+  waiting = 0;
+  clock.approach(fight.events[Number(line.dataset.index)].t, LEAD_MS);
+  seekTo(clock.shown);
+}
 
 let logged = '';
 
@@ -379,7 +394,9 @@ function showLog() {
     el('p', {}, ...parts.map((part) => (typeof part === 'string' ? part
       : el('span', { className: part[1], textContent: part[0] }))),
     ...(tags && opened.has(i) ? [el('span', { className: 'tags' },
-      ...tags.map((tag) => el('span', { className: 'tag', title: tag.axisName, textContent: tag.name })))] : [])))));
+      ...tags.map((tag) => el('span', { className: 'tag', title: tag.axisName, textContent: tag.name })))] : [])),
+    el('button', { type: 'button', className: 'jump', title: 'ดูตั้งแต่ก่อนเหตุการณ์นี้เล็กน้อย', ariaLabel: `ดูเหตุการณ์ที่ ${seconds(t)} วินาที` },
+      icon('replay')))));
   [...$('log').children].forEach((node, n) => { node.dataset.index = lines[n].i; });
   tabLabel('log', `เหตุการณ์ล่าสุด (${lines.length})`);
 }

@@ -26,6 +26,7 @@
     "phantasm": "🌀", "curse": "🔮", "deathMark": "🎯", "exposed": "🎈", "root": "🌿"
   },
   "miss": "พลาด",
+  "who": { "own": "ตัวเรา", "mate": "เพื่อนร่วมปาร์ตี้", "companion": "คู่หู", "shield": "โล่" },
   "sources": {
     "basic": "ตีปกติ",
     "freeAttack": "ตีฟรี",
