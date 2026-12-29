@@ -59,3 +59,4 @@ dialog form { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wra
 #replay { width: min(1240px, 96vw); max-width: none; height: 92vh; max-height: none; padding: 8px; }
 #replay[open] { display: flex; flex-direction: column; gap: 8px; }
 #replay iframe { flex: 1; width: 100%; border: 0; border-radius: 6px; }
+.row input[type=number] { width: 68px; }
