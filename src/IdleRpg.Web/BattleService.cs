@@ -48,12 +48,12 @@ public sealed class BattleService
 
     public ItemList Items => new(_data);
 
-    public IReadOnlyList<string>? Wearable(string json, out string? problem)
+    public IReadOnlyList<string>? Wearable(string json, string? position, out string? problem)
     {
         try
         {
             problem = null;
-            return Items.Wearable(BuildJson.Read(json));
+            return Items.Wearable(BuildJson.Read(json), position);
         }
         catch (GameDataException e)
         {

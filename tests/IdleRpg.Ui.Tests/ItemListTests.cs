@@ -38,6 +38,24 @@ public class ItemListTests
     }
 
     [Fact]
+    public void Picking_for_the_other_hand_offers_weapons_only_to_one_who_may_hold_two()
+    {
+        var one = new CharacterBuild(
+            "w", new[] { ClassId.Fighter, ClassId.Fighter }, Array.Empty<SkillLevel>(), Array.Empty<LoadoutEntry>())
+        {
+            CharacterLevel = 100,
+        };
+        var two = one with { SkillLevels = new[] { new SkillLevel("two-weapon-fighting", 1) } };
+        one = one with { Weapon = "sword" };
+        two = two with { Weapon = "sword" };
+        var list = new ItemList(Game);
+
+        Assert.DoesNotContain("veteran-sword", list.Wearable(one, "offhand"));
+        Assert.Contains("veteran-sword", list.Wearable(two, "offhand"));
+        Assert.DoesNotContain("blaze-staff", list.Wearable(two, "offhand"));
+    }
+
+    [Fact]
     public void Every_answer_of_an_item_is_a_choice_of_its_filter()
     {
         foreach (var item in Report.Items)

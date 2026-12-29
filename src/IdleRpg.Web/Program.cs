@@ -55,7 +55,7 @@ app.MapGet("/api/items", (BattleService battles) => battles.Items.All());
 app.MapPost("/api/items/wearable", async (HttpRequest request, BattleService battles) =>
 {
     using var reader = new StreamReader(request.Body);
-    return battles.Wearable(await reader.ReadToEndAsync(), out var problem) is { } ids
+    return battles.Wearable(await reader.ReadToEndAsync(), request.Query["position"].FirstOrDefault(), out var problem) is { } ids
         ? Results.Ok(ids)
         : Results.BadRequest(new { error = problem });
 });

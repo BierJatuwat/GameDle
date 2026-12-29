@@ -72,10 +72,11 @@ public sealed class ItemList
 
     /// <summary>
     /// The items this build could put on, each tried alone in a position of its slot beside what is already worn.
+    /// Asked for one position, only what could go there counts.
     /// </summary>
-    public IReadOnlyList<string> Wearable(CharacterBuild build)
+    public IReadOnlyList<string> Wearable(CharacterBuild build, string? position = null)
     {
-        var positions = Wearing.Positions(_data.Items).ToList();
+        var positions = Wearing.Positions(_data.Items).Where(p => position is null || p.Key == position).ToList();
         return _data.Items.Items
             .Where(item => positions.Where(p => p.Slot.Id == item.Slot || (p.Slot.TakesSecondWeapon && item.Weapon != null)).Any(p =>
             {

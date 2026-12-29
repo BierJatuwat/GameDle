@@ -193,7 +193,7 @@ async function init() {
   const build = stored();
   if (build) {
     try {
-      wearable = new Set(await json('/api/items/wearable', { method: 'POST', body: JSON.stringify(build) }));
+      wearable = new Set(await json(pick ? `/api/items/wearable?position=${encodeURIComponent(pick)}` : '/api/items/wearable', { method: 'POST', body: JSON.stringify(build) }));
     } catch {
       wearable = null;
     }
