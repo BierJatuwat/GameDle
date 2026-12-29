@@ -179,7 +179,7 @@ public sealed class TeamSite : IAsyncLifetime
             {
                 "--gm", "--content", Path.Combine(_folder, "data", "content", "stages"),
                 "--team", Path.Combine(_folder, "team.json"), "--port", Owner.ToString(),
-                "--contentRoot", Path.Combine(TestPaths.Root, "src", "IdleRpg.Web"), "--environment", "Production",
+                "--records", Path.Combine(_folder, "records"), "--contentRoot", Path.Combine(TestPaths.Root, "src", "IdleRpg.Web"), "--environment", "Production",
             },
             new AccessTokens(FakeAccess.Issuer, FakeAccess.Audience, Access.Certs), out var error);
         App = app ?? throw new InvalidOperationException(error);
@@ -252,6 +252,9 @@ public sealed class TeamSiteTests : IClassFixture<TeamSite>
         ["POST /api/workshop/retire/{id}"] = Role.Owner,
         ["POST /api/workshop/revert/{id}"] = Role.Owner,
         ["POST /api/workshop/try"] = Role.Tester,
+        ["POST /api/share"] = Role.Tester,
+        ["POST /api/reports"] = Role.Tester,
+        ["POST /api/reports/{id}/close"] = Role.Gm,
     };
 
     private readonly TeamSite _site;
@@ -345,6 +348,116 @@ public sealed class TeamSiteTests : IClassFixture<TeamSite>
             headers: new[] { ("Origin", origin), (GmGuard.Header, header) });
 
         Assert.Equal(expected == HttpStatusCode.Forbidden, response.StatusCode == HttpStatusCode.Forbidden);
+    }
+
+    private async Task<(HttpStatusCode Status, JsonElement Body)> As(
+        string email, HttpMethod method, string path, object? body = null)
+    {
+        var response = await _site.Send(
+            method, path, _site.Tunnel, _site.Access.Token(email), body: body is null ? null : JsonSerializer.Serialize(body),
+            headers: new[] { ("Origin", "https://" + TeamSite.Domain), (GmGuard.Header, "1") });
+        var text = await response.Content.ReadAsStringAsync();
+        return (response.StatusCode, text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone());
+    }
+
+    [Fact]
+    public async Task The_later_of_two_savers_is_told_who_was_first_and_nothing_is_lost()
+    {
+        const string path = "/api/gm/encounters/unit-test-group";
+        var (_, content) = await As("gm@example.com", HttpMethod.Get, "/api/gm/content");
+        var enemy = content.GetProperty("enemies")[0].GetProperty("id").GetString();
+        object Saving(string name) => new
+        {
+            revision = "",
+            data = new { formatVersion = 1, id = "unit-test-group", name, waves = new[] { new { enemies = new[] { new { enemy, count = 1 } } } } },
+        };
+
+        var first = await As("gm@example.com", HttpMethod.Put, path, Saving("first"));
+        var second = await As("owner@example.com", HttpMethod.Put, path, Saving("second"));
+
+        Assert.True(first.Status == HttpStatusCode.OK, first.Body.ToString());
+        Assert.Equal(HttpStatusCode.Conflict, second.Status);
+        Assert.Contains("Gm", second.Body.GetProperty("error").GetString());
+        var (_, after) = await As("gm@example.com", HttpMethod.Get, "/api/gm/content");
+        Assert.Contains("first", after.GetProperty("encounters").ToString());
+        Assert.DoesNotContain("second", after.GetProperty("encounters").ToString());
+    }
+
+    [Fact]
+    public async Task What_is_shared_comes_back_to_another_person()
+    {
+        var what = new { kind = "fight", seed = 7, time = 1200 };
+        var (_, made) = await As("tester@example.com", HttpMethod.Post, "/api/share", new { what });
+
+        var (status, got) = await As("gm@example.com", HttpMethod.Get, "/api/share/" + made.GetProperty("id").GetString());
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal(7, got.GetProperty("share").GetProperty("what").GetProperty("seed").GetInt32());
+        Assert.False(got.GetProperty("changed").GetBoolean());
+        Assert.Equal(HttpStatusCode.NotFound, (await As("gm@example.com", HttpMethod.Get, "/api/share/..%2F..%2Fteam")).Status);
+    }
+
+    [Fact]
+    public async Task A_reported_problem_is_listed_until_it_is_closed()
+    {
+        var message = "<script>alert(1)</script> " + Guid.NewGuid().ToString("N");
+        var sent = await As(
+            "tester@example.com", HttpMethod.Post, "/api/reports", new { page = "index.html", message, link = "index.html" });
+        Assert.Equal(HttpStatusCode.OK, sent.Status);
+
+        JsonElement Mine(JsonElement all) =>
+            all.EnumerateArray().Single(r => r.GetProperty("message").GetString() == message);
+        var report = Mine((await As("gm@example.com", HttpMethod.Get, "/api/reports")).Body);
+        Assert.Equal("Tester", report.GetProperty("by").GetString());
+        Assert.NotEqual("", report.GetProperty("codeVersion").GetString());
+        Assert.NotEqual("", report.GetProperty("dataVersion").GetString());
+        Assert.Equal(HttpStatusCode.Forbidden, (await As("tester@example.com", HttpMethod.Get, "/api/reports")).Status);
+
+        await As("gm@example.com", HttpMethod.Post, $"/api/reports/{report.GetProperty("id").GetString()}/close", new { });
+
+        report = Mine((await As("gm@example.com", HttpMethod.Get, "/api/reports")).Body);
+        Assert.Equal("Gm", report.GetProperty("closedBy").GetString());
+    }
+
+    [Fact]
+    public async Task Too_large_a_request_is_refused_and_says_so()
+    {
+        var response = await _site.Send(
+            HttpMethod.Post, "/api/share", _site.Tunnel, _site.Access.Token(), body: new string('x', 600_000),
+            // The server drops a connection whose body it would not read, so this one is not used again.
+            headers: new[] { ("Origin", "https://" + TeamSite.Domain), ("Connection", "close") });
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task No_more_fights_run_at_once_than_allowed_and_none_is_waited_for_too_long()
+    {
+        var gate = new FightGate(1, TimeSpan.FromMilliseconds(200), TimeSpan.FromMilliseconds(50));
+        var release = new TaskCompletionSource<object?>();
+
+        var slow = await gate.Run(() => new ValueTask<object?>(release.Task));
+        var refused = await gate.Run(() => new ValueTask<object?>("never"));
+        release.SetResult(null);
+        await Task.Delay(100);
+
+        Assert.Equal(503, ((Microsoft.AspNetCore.Http.IStatusCodeHttpResult)slow!).StatusCode);
+        Assert.Equal(429, ((Microsoft.AspNetCore.Http.IStatusCodeHttpResult)refused!).StatusCode);
+        Assert.Equal("next", await gate.Run(() => new ValueTask<object?>("next")));
+    }
+
+    [Fact]
+    public void One_person_asking_too_often_is_held_back_and_others_are_not()
+    {
+        var now = DateTimeOffset.UnixEpoch;
+        var gate = new RateGate(2, () => now);
+
+        Assert.True(gate.Allows("a@example.com"));
+        Assert.True(gate.Allows("a@example.com"));
+        Assert.False(gate.Allows("a@example.com"));
+        Assert.True(gate.Allows("b@example.com"));
+        now += TimeSpan.FromMinutes(1);
+        Assert.True(gate.Allows("a@example.com"));
     }
 
     [Fact]

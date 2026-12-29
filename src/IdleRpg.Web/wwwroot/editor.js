@@ -1,6 +1,7 @@
 // The build editor. It holds the build exactly as the JSON file spells it and shows what the server
 // says about it; every rule lives in the server.
 
+import { offer, shared } from './team.js';
 import { PRESET_HINTS } from './enemies.js';
 import { formulaPanel } from './formula.js';
 
@@ -937,6 +938,34 @@ async function load(text) {
   }
 }
 
+// A build from a link takes the place of the one in the browser, which is kept to go back to.
+async function openShared(link) {
+  const note = document.createElement('p');
+  note.className = 'shared-note';
+  document.querySelector('header').after(note);
+  if (link.error || link.what.kind !== 'build') {
+    note.textContent = link.error ?? 'ลิงก์นี้ไม่ใช่ build';
+    return;
+  }
+  // Once only: a reload must not throw away what was changed since.
+  history.replaceState(null, '', location.pathname);
+  const before = localStorage.getItem(STORE);
+  if (before) localStorage.setItem(`${STORE}-before-link`, before);
+  adopt(link.what.build);
+  localStorage.setItem(STORE, JSON.stringify(build));
+  note.textContent = `${link.note} `;
+  if (before) {
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.textContent = 'กลับไป build เดิมของฉัน';
+    back.onclick = () => {
+      localStorage.setItem(STORE, before);
+      location.reload();
+    };
+    note.append(back);
+  }
+}
+
 function fight() {
   sessionStorage.setItem('fight', JSON.stringify({
     custom: build, stage: Number($('stage').value), preset: $('preset').value, seed: Number($('seed').value),
@@ -967,6 +996,9 @@ async function init() {
   } catch {
     build = FIRST();
   }
+  offer(() => ({ page: 'editor.html', kind: 'build', build }));
+  const link = await shared();
+  if (link) await openShared(link);
   // Coming back from the item list, or a link to it, opens the items tab.
   if (location.hash === '#items') tab = ITEMS;
   $('name').addEventListener('change', () => change(() => { build.name = $('name').value; }));

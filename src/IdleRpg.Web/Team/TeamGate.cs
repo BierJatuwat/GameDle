@@ -71,8 +71,9 @@ public static class TeamGate
     }
 
     /// <summary>After routing: the route says what it takes.</summary>
-    public static void UseRoles(this WebApplication app)
+    public static void UseRoles(this WebApplication app, TeamConfig? team)
     {
+        var rate = team is null ? null : new RateGate(team.Limits.PerMinute);
         app.Use(async (context, next) =>
         {
             var method = context.Request.Method;
@@ -85,6 +86,29 @@ public static class TeamGate
                 await Refuse(
                     context, StatusCodes.Status403Forbidden,
                     needed is null ? "route นี้ยังไม่ได้กำหนดสิทธิ์" : $"ต้องมีสิทธิ์ {needed.Role.ToString().ToLowerInvariant()} ขึ้นไป");
+                return;
+            }
+
+            var who = context.Who();
+            if (team != null && who.Tunnel)
+            {
+                // Access keeps a cookie, so another site must not be able to have this browser send things.
+                if (!reads && context.Request.Headers.Origin != team.Origin)
+                {
+                    await Refuse(context, StatusCodes.Status403Forbidden, "คำขอนี้ไม่ได้มาจากหน้าเว็บนี้");
+                    return;
+                }
+
+                if (context.Request.Path.StartsWithSegments("/api") && !rate!.Allows(who.Email))
+                {
+                    await Refuse(context, StatusCodes.Status429TooManyRequests, "ส่งคำขอถี่เกินไป รอสักหนึ่งนาที");
+                    return;
+                }
+            }
+
+            if (team != null && context.Request.ContentLength > team.Limits.BodyKb * 1024L)
+            {
+                await Refuse(context, StatusCodes.Status413PayloadTooLarge, $"ข้อมูลที่ส่งใหญ่เกิน {team.Limits.BodyKb} KB");
                 return;
             }
 

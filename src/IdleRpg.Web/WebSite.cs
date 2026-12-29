@@ -49,6 +49,11 @@ public static class WebSite
 
         builder.WebHost.ConfigureKestrel(options =>
         {
+            if (team != null)
+            {
+                options.Limits.MaxRequestBodySize = team.Limits.BodyKb * 1024L;
+            }
+
             if (team is null)
             {
                 options.ListenLocalhost(port);
@@ -100,7 +105,14 @@ public static class WebSite
         });
         // After the files, so that the catch-all below does not stand in front of them.
         app.UseRouting();
-        app.UseRoles();
+        app.UseRoles(team);
+        // Kept with the server, not with the data: they hold emails.
+        var records = new Records(new FileContentStore(Path.GetFullPath(
+            builder.Configuration["records"] ?? Path.Combine(AppContext.BaseDirectory, "records"))));
+        var fights = team is null ? null : new FightGate(team.Limits.Fights, TimeSpan.FromSeconds(team.Limits.Seconds));
+        RouteHandlerBuilder Guarded(RouteHandlerBuilder route) => fights is null
+            ? route
+            : route.AddEndpointFilter((context, next) => fights.Run(() => next(context)));
 
         // The 3D page is built from client/ and is not in the repository; without it, say how to get it.
         app.MapGet("/play/{**rest}", (string? rest, IWebHostEnvironment web) =>
@@ -133,10 +145,10 @@ public static class WebSite
             skills = b.Build.SkillLevels.Select(s => new { id = s.SkillId, level = s.Level }),
         }));
 
-        app.MapPost("/api/battle", (BattleRequest request, BattleService battles) =>
+        Guarded(app.MapPost("/api/battle", (BattleRequest request, BattleService battles) =>
             battles.Run(request, out var problem) is { } response
                 ? Results.Ok(response)
-                : Results.BadRequest(new { error = problem })).Needs(Role.Tester);
+                : Results.BadRequest(new { error = problem })).Needs(Role.Tester));
 
         app.MapGet("/api/editor/data", (Editor editor) => editor.Data());
 
@@ -216,20 +228,20 @@ public static class WebSite
         });
 
         // These two only read, so they need no permission.
-        app.MapPost("/api/gm/preview", (PreviewRequest request) => Results.Json(live.Now.Master.Preview(request), GmJson.Options))
-            .Needs(Role.Tester);
+        Guarded(app.MapPost("/api/gm/preview", (PreviewRequest request) => Results.Json(live.Now.Master.Preview(request), GmJson.Options))
+            .Needs(Role.Tester));
 
         app.MapPost("/api/gm/arrange", (ArrangeRequest request) =>
             live.Now.Master.Arrange(request.Draft, request.Encounter, request.Wave) is { } cells
                 ? Results.Ok(new { cells })
                 : Results.BadRequest(new { error = "จัดตำแหน่งให้กลุ่มนี้ไม่ได้" })).Needs(Role.Tester);
 
-        app.MapPost("/api/gm/play", (PlayRequest request) =>
+        Guarded(app.MapPost("/api/gm/play", (PlayRequest request) =>
             live.Now.Master.Play(request, out var problem) is { } played
                 ? Results.Ok(played)
-                : Results.BadRequest(new { error = problem })).Needs(Role.Tester);
+                : Results.BadRequest(new { error = problem })).Needs(Role.Tester));
 
-        IResult Change(HttpRequest request, Func<SaveResult> change)
+        IResult Change(HttpRequest request, string kind, string id, string action, Func<SaveResult> change)
         {
             var refusal = GmGuard.Refusal(gm, request, port, team);
             if (refusal is not null)
@@ -238,7 +250,15 @@ public static class WebSite
             }
 
             var result = change();
-            var body = new { revision = result.Revision, error = result.Message, issues = result.Issues };
+            if (result.Status == SaveStatus.Saved)
+            {
+                records.Changed(kind, id, request.HttpContext.Who(), action);
+            }
+
+            var message = result.Status == SaveStatus.Conflict
+                ? TeamEndpoints.After(records, kind, id, result.Message)
+                : result.Message;
+            var body = new { revision = result.Revision, error = message, issues = result.Issues };
             return Results.Json(body, GmJson.Options, statusCode: result.Status switch
             {
                 SaveStatus.Saved => StatusCodes.Status200OK,
@@ -250,17 +270,18 @@ public static class WebSite
 
         // Deleting one that was published retires it, which is the owner's to do.
         app.MapPut("/api/gm/encounters/{id}", (string id, SaveRequest body, HttpRequest request) =>
-            Change(request, () => live.Now.Store.SaveEncounter(id, body.Data.GetRawText(), body.Revision))).Needs(Role.Gm);
+            Change(request, "encounter", id, "save", () => live.Now.Store.SaveEncounter(id, body.Data.GetRawText(), body.Revision))).Needs(Role.Gm);
         app.MapDelete("/api/gm/encounters/{id}", (string id, string revision, HttpRequest request) =>
-            Change(request, () => live.Now.Store.DeleteEncounter(id, revision))).Needs(Role.Owner);
+            Change(request, "encounter", id, "delete", () => live.Now.Store.DeleteEncounter(id, revision))).Needs(Role.Owner);
         app.MapPut("/api/gm/route", (SaveRequest body, HttpRequest request) =>
-            Change(request, () => live.Now.Store.SaveRoute(body.Data.GetRawText(), body.Revision))).Needs(Role.Gm);
+            Change(request, "route", "route", "save", () => live.Now.Store.SaveRoute(body.Data.GetRawText(), body.Revision))).Needs(Role.Gm);
         app.MapPut("/api/gm/campaigns/{id}", (string id, SaveRequest body, HttpRequest request) =>
-            Change(request, () => live.Now.Store.SaveCampaign(id, body.Data.GetRawText(), body.Revision))).Needs(Role.Gm);
+            Change(request, "campaign", id, "save", () => live.Now.Store.SaveCampaign(id, body.Data.GetRawText(), body.Revision))).Needs(Role.Gm);
         app.MapDelete("/api/gm/campaigns/{id}", (string id, string revision, HttpRequest request) =>
-            Change(request, () => live.Now.Store.DeleteCampaign(id, revision))).Needs(Role.Owner);
+            Change(request, "campaign", id, "delete", () => live.Now.Store.DeleteCampaign(id, revision))).Needs(Role.Owner);
 
-        app.MapItemWorkshop(live, gm, own, team, port);
+        app.MapItemWorkshop(live, gm, own, team, port, records, Guarded);
+        app.MapTeam(records, live);
         return app;
     }
 

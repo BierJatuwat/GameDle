@@ -16,6 +16,8 @@ public sealed record TeamConfig(
     string Domain, string AccessTeam, string Audience, IReadOnlyList<Member> Members, int TunnelPort,
     string TunnelAddress, string OwnerAddress, string Contact)
 {
+    public Limits Limits { get; init; } = new();
+
     public string Origin => "https://" + Domain;
 
     public Member? Find(string email) =>
@@ -79,6 +81,29 @@ public sealed record TeamConfig(
             }
         }
 
+        var limits = new Limits();
+        if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("limits", out var set))
+        {
+            int Limit(string name, int standing)
+            {
+                if (set.ValueKind != JsonValueKind.Object || !set.TryGetProperty(name, out var found))
+                {
+                    return standing;
+                }
+
+                if (!found.TryGetInt32(out var number) || number <= 0)
+                {
+                    missing.Add($"limits.{name} ต้องเป็นจำนวนเต็มบวก");
+                }
+
+                return number;
+            }
+
+            limits = new Limits(
+                Limit("fights", limits.Fights), Limit("seconds", limits.Seconds), Limit("bodyKb", limits.BodyKb),
+                Limit("perMinute", limits.PerMinute));
+        }
+
         var members = new List<Member>();
         if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("members", out var list)
             && list.ValueKind == JsonValueKind.Array)
@@ -110,6 +135,6 @@ public sealed record TeamConfig(
 
         return missing.Count > 0
             ? (null, missing.Distinct().ToList())
-            : (new TeamConfig(domain, team, audience, members, port, tunnel, owner, contact), missing);
+            : (new TeamConfig(domain, team, audience, members, port, tunnel, owner, contact) { Limits = limits }, missing);
     }
 }

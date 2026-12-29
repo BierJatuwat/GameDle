@@ -36,12 +36,13 @@ public static class WorkshopEndpoints
         return written.RootElement.Clone();
     }
 
-    public static void MapItemWorkshop(this WebApplication app, LiveGame live, bool gm, bool own, TeamConfig? team, int port)
+    public static void MapItemWorkshop(this WebApplication app, LiveGame live, bool gm, bool own, TeamConfig? team, int port, Records records,
+        Func<RouteHandlerBuilder, RouteHandlerBuilder> guarded)
     {
         // One write and the reading again that follows it are not mixed with another.
         var writing = new object();
 
-        IResult Change(HttpRequest request, bool reload, Func<ItemWorkshop, SaveResult> change)
+        IResult Change(HttpRequest request, string id, string action, bool reload, Func<ItemWorkshop, SaveResult> change)
         {
             var refusal = GmGuard.Refusal(gm, request, port, team)
                 ?? (own ? null : "ต้องชี้ --content ไปที่ data/content/stages ของ repo จึงจะแก้ไอเทมได้");
@@ -58,7 +59,15 @@ public static class WorkshopEndpoints
                     live.Reload();
                 }
 
-                return Results.Json(new { revision = result.Revision, error = result.Message }, statusCode: result.Status switch
+                if (result.Status == SaveStatus.Saved)
+                {
+                    records.Changed("item", id, request.HttpContext.Who(), action);
+                }
+
+                var message = result.Status == SaveStatus.Conflict
+                    ? TeamEndpoints.After(records, "item", id, result.Message)
+                    : result.Message;
+                return Results.Json(new { revision = result.Revision, error = message }, statusCode: result.Status switch
                 {
                     SaveStatus.Saved => StatusCodes.Status200OK,
                     SaveStatus.Conflict => StatusCodes.Status409Conflict,
@@ -67,6 +76,9 @@ public static class WorkshopEndpoints
                 });
             }
         }
+
+        static string Id(ItemChange body) =>
+            body.Definition["id"] is JsonValue value && value.TryGetValue<string>(out var id) ? id : "";
 
         // A name, not an address: history may be committed to a public repository.
         static string Actor(HttpRequest request) => request.HttpContext.Who().Name;
@@ -100,27 +112,27 @@ public static class WorkshopEndpoints
             Results.Json(live.Now.Workshop.Check(new ItemDraft(body.Definition, body.Numbers)), Editor.Options))
             .Needs(Role.Tester);
 
-        app.MapPut("/api/workshop/drafts", (ItemChange body, HttpRequest request) => Change(request, false, w =>
+        app.MapPut("/api/workshop/drafts", (ItemChange body, HttpRequest request) => Change(request, Id(body), "draft", false, w =>
             w.SaveDraft(new ItemDraft(body.Definition, body.Numbers), body.Revision ?? "", Actor(request))))
             .Needs(Role.Tester);
 
         app.MapDelete("/api/workshop/drafts/{id}", (string id, string revision, HttpRequest request) =>
-            Change(request, false, w => w.DeleteDraft(id, revision))).Needs(Role.Tester);
+            Change(request, id, "delete draft", false, w => w.DeleteDraft(id, revision))).Needs(Role.Tester);
 
-        app.MapPost("/api/workshop/publish", (ItemChange body, HttpRequest request) => Change(request, true, w =>
+        app.MapPost("/api/workshop/publish", (ItemChange body, HttpRequest request) => Change(request, Id(body), "publish", true, w =>
             w.Publish(new ItemDraft(body.Definition, body.Numbers), body.Revision ?? "", Actor(request), body.Note ?? "")))
             .Needs(Role.Gm);
 
         app.MapPost("/api/workshop/retire/{id}", (string id, RetireRequest body, HttpRequest request) =>
-            Change(request, true, w => w.Retire(id, body.Revision, Actor(request), body.Note ?? "")))
+            Change(request, id, "retire", true, w => w.Retire(id, body.Revision, Actor(request), body.Note ?? "")))
             .Needs(Role.Owner);
 
         app.MapPost("/api/workshop/revert/{id}", (string id, RevertRequest body, HttpRequest request) =>
-            Change(request, true, w => w.Revert(id, body.Entry, body.Revision, Actor(request))))
+            Change(request, id, "revert", true, w => w.Revert(id, body.Entry, body.Revision, Actor(request))))
             .Needs(Role.Owner);
 
         // A fight with the item as it is on the page. Nothing is saved.
-        app.MapPost("/api/workshop/try", (TryRequest body) =>
+        guarded(app.MapPost("/api/workshop/try", (TryRequest body) =>
         {
             var (data, errors) = live.Now.Workshop.With(new ItemDraft(body.Definition, body.Numbers));
             if (data is null)
@@ -143,6 +155,6 @@ public static class WorkshopEndpoints
                 is { } response
                 ? Results.Ok(response)
                 : Results.BadRequest(new { error = problem });
-        }).Needs(Role.Tester);
+        }).Needs(Role.Tester));
     }
 }
