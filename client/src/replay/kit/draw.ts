@@ -3,7 +3,7 @@
 
 import type { Cell, Side } from '../types';
 
-export type Sprite = 'glow' | 'spark' | 'smoke' | 'note' | 'bubble' | 'up' | 'down';
+export type Sprite = 'glow' | 'spark' | 'smoke' | 'note' | 'bubble' | 'flask' | 'up' | 'down';
 
 export interface Nudge {
   dx?: number;
