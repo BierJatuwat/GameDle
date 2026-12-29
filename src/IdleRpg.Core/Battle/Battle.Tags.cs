@@ -28,7 +28,8 @@ internal sealed partial class Battle
     private bool _summonStrike;
 
     private EquippedSkill? SkillOf(BattleUnit unit, string sourceId) =>
-        unit.Spec.Skills.FirstOrDefault(s => s.Def.Id == sourceId);
+        _casting?.Def.Id == sourceId ? _casting
+            : unit.Spec.Skills.FirstOrDefault(s => s.Def.Id == sourceId);
 
     /// <summary>The tags of one strike, before what only its outcome tells.</summary>
     private TagSet StrikeTags(BattleUnit unit, SkillDef? skill, string sourceId, AtkType type, string? element)

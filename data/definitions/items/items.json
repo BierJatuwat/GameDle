@@ -1,0 +1,1964 @@
+[
+  {
+    "id": "viper-fang-dagger",
+    "name": "มีดเขี้ยวงู",
+    "description": "เขี้ยวงูที่ลับจนเป็นใบมีด",
+    "kind": "common",
+    "slot": "weapon",
+    "weapon": "dagger",
+    "requires": {
+      "agi": {
+        "$bal": "requires.agi"
+      }
+    },
+    "base": [
+      {
+        "type": "flat",
+        "stat": "pAtk",
+        "value": {
+          "$bal": "base.pAtk"
+        }
+      },
+      {
+        "type": "modifier",
+        "stat": "attackSpeedBp",
+        "value": {
+          "$bal": "base.attackSpeedBp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "agi",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "crit",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "flat",
+          "stat": "critChanceBp"
+        }
+      },
+      {
+        "id": "poison",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp",
+          "filter": {
+            "all": [
+              "element:poison"
+            ]
+          }
+        }
+      },
+      {
+        "id": "single",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp",
+          "filter": {
+            "all": [
+              "spread:single"
+            ]
+          }
+        }
+      },
+      {
+        "id": "skill-level",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "skillLevel",
+          "skill": "backstab"
+        }
+      },
+      {
+        "id": "proc",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "trigger",
+          "on": "hit",
+          "internalCooldownMs": {
+            "$bal": "proc.cooldown"
+          },
+          "effects": [
+            {
+              "type": "castSkill",
+              "skill": "throwing-knives",
+              "level": 3
+            }
+          ],
+          "filter": {
+            "all": [
+              "source:basic"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "thorn-shield",
+    "name": "โล่หนาม",
+    "description": "โล่ที่ติดหนามไว้รับแขก",
+    "kind": "common",
+    "slot": "offhand",
+    "requires": {
+      "vit": {
+        "$bal": "requires.vit"
+      }
+    },
+    "base": [
+      {
+        "type": "flat",
+        "stat": "armor",
+        "value": {
+          "$bal": "base.armor"
+        }
+      },
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.maxHp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "vit",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "armor",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "flat",
+          "stat": "armor"
+        }
+      },
+      {
+        "id": "control",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "statusResistBp",
+          "filter": {
+            "all": [
+              "status:control"
+            ]
+          }
+        }
+      },
+      {
+        "id": "reflect",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "reflectBp"
+        }
+      },
+      {
+        "id": "skill-level",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "skillLevel",
+          "skill": "riposte"
+        }
+      },
+      {
+        "id": "proc",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "trigger",
+          "on": "defended",
+          "internalCooldownMs": {
+            "$bal": "proc.cooldown"
+          },
+          "effects": [
+            {
+              "type": "castSkill",
+              "skill": "shield-bash",
+              "level": 3
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "sage-cap",
+    "name": "หมวกนักปราชญ์",
+    "description": "หมวกที่จำบทเรียนได้ดีกว่าคนใส่",
+    "kind": "common",
+    "slot": "head",
+    "requires": {
+      "int": {
+        "$bal": "requires.int"
+      }
+    },
+    "base": [
+      {
+        "type": "flat",
+        "stat": "mAtk",
+        "value": {
+          "$bal": "base.mAtk"
+        }
+      },
+      {
+        "type": "flat",
+        "stat": "magicResist",
+        "value": {
+          "$bal": "base.magicResist"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "int",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      },
+      {
+        "id": "hp",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "flat",
+          "stat": "maxHp"
+        }
+      },
+      {
+        "id": "spell",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp",
+          "filter": {
+            "all": [
+              "kind:spell"
+            ]
+          }
+        }
+      },
+      {
+        "id": "weakened",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "statusResistBp",
+          "filter": {
+            "all": [
+              "status:weakened"
+            ]
+          }
+        }
+      },
+      {
+        "id": "capacity",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "capacity"
+        }
+      },
+      {
+        "id": "skill-level",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "skillLevel",
+          "skill": "magic-missile"
+        }
+      }
+    ]
+  },
+  {
+    "id": "thunder-plate",
+    "name": "เกราะอสนี",
+    "description": "เกราะหนักที่ยังมีเสียงฟ้าค้างอยู่",
+    "kind": "common",
+    "slot": "chest",
+    "requires": {
+      "str": {
+        "$bal": "requires.str"
+      },
+      "vit": {
+        "$bal": "requires.vit"
+      }
+    },
+    "base": [
+      {
+        "type": "flat",
+        "stat": "armor",
+        "value": {
+          "$bal": "base.armor"
+        }
+      },
+      {
+        "type": "flat",
+        "stat": "moveMsPerHex",
+        "value": {
+          "$bal": "base.moveMsPerHex"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "str",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "hp",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "flat",
+          "stat": "maxHp"
+        }
+      },
+      {
+        "id": "area",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp",
+          "filter": {
+            "all": [
+              "spread:multi"
+            ]
+          }
+        }
+      },
+      {
+        "id": "mr",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "flat",
+          "stat": "magicResist"
+        }
+      },
+      {
+        "id": "skill-level",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "skillLevel",
+          "skill": "cleave"
+        }
+      },
+      {
+        "id": "proc",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "trigger",
+          "on": "damageTaken",
+          "internalCooldownMs": {
+            "$bal": "proc.cooldown"
+          },
+          "effects": [
+            {
+              "type": "castSkill",
+              "skill": "thunderwave",
+              "level": 3
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "traveler-trousers",
+    "name": "กางเกงนักเดินทาง",
+    "description": "ผ่านมาหลายเมืองแล้ว",
+    "kind": "common",
+    "slot": "legs",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "evasionBp",
+        "value": {
+          "$bal": "base.evasionBp"
+        }
+      },
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.maxHp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "dex",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "dex"
+        }
+      },
+      {
+        "id": "luk",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "luk"
+        }
+      },
+      {
+        "id": "hp",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "flat",
+          "stat": "maxHp"
+        }
+      },
+      {
+        "id": "evasion",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "flat",
+          "stat": "evasionBp"
+        }
+      },
+      {
+        "id": "capacity",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "capacity"
+        }
+      },
+      {
+        "id": "skill-level",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "skillLevel",
+          "skill": "tumble"
+        }
+      }
+    ]
+  },
+  {
+    "id": "storm-boots",
+    "name": "รองเท้าพายุ",
+    "description": "ก้าวแรกมาก่อนเสียง",
+    "kind": "common",
+    "slot": "feet",
+    "requires": {
+      "agi": {
+        "$bal": "requires.agi"
+      }
+    },
+    "base": [
+      {
+        "type": "flat",
+        "stat": "moveMsPerHex",
+        "value": {
+          "$bal": "base.moveMsPerHex"
+        }
+      },
+      {
+        "type": "flat",
+        "stat": "evasionBp",
+        "value": {
+          "$bal": "base.evasionBp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "agi",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "agi"
+        }
+      },
+      {
+        "id": "evasion",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "flat",
+          "stat": "evasionBp"
+        }
+      },
+      {
+        "id": "melee",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp",
+          "filter": {
+            "all": [
+              "reach:melee"
+            ]
+          }
+        }
+      },
+      {
+        "id": "speed",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "attackSpeedBp"
+        }
+      },
+      {
+        "id": "skill-level",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "skillLevel",
+          "skill": "charge"
+        }
+      },
+      {
+        "id": "proc",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "trigger",
+          "on": "cast",
+          "internalCooldownMs": {
+            "$bal": "proc.cooldown"
+          },
+          "effects": [
+            {
+              "type": "castSkill",
+              "skill": "cleave",
+              "level": 3
+            }
+          ],
+          "filter": {
+            "all": [
+              "role:mobility"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "ember-ring",
+    "name": "แหวนถ่านไฟ",
+    "description": "ถ่านที่ไม่เคยมอด",
+    "kind": "common",
+    "slot": "accessory",
+    "requires": {
+      "int": {
+        "$bal": "requires.int"
+      }
+    },
+    "base": [
+      {
+        "type": "flat",
+        "stat": "mAtk",
+        "value": {
+          "$bal": "base.mAtk"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "int",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      },
+      {
+        "id": "fire",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp",
+          "filter": {
+            "all": [
+              "element:fire"
+            ]
+          }
+        }
+      },
+      {
+        "id": "burn",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "statusDurationBp",
+          "filter": {
+            "all": [
+              "status:burn"
+            ]
+          }
+        }
+      },
+      {
+        "id": "crit",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "flat",
+          "stat": "critChanceBp"
+        }
+      },
+      {
+        "id": "skill-level",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "skillLevel",
+          "skill": "burning-hands"
+        }
+      },
+      {
+        "id": "proc",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "trigger",
+          "on": "hit",
+          "internalCooldownMs": {
+            "$bal": "proc.cooldown"
+          },
+          "effects": [
+            {
+              "type": "castSkill",
+              "skill": "burning-hands",
+              "level": 3
+            }
+          ],
+          "filter": {
+            "all": [
+              "source:basic"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "healer-necklace",
+    "name": "สร้อยผู้เยียวยา",
+    "description": "อุ่นอยู่เสมอ",
+    "kind": "common",
+    "slot": "accessory",
+    "requires": {
+      "vit": {
+        "$bal": "requires.vit"
+      },
+      "int": {
+        "$bal": "requires.int"
+      }
+    },
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.maxHp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "vit",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "heal",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "healPowerBp"
+        }
+      },
+      {
+        "id": "mr",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "flat",
+          "stat": "magicResist"
+        }
+      },
+      {
+        "id": "shield",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "shieldTakenBp"
+        }
+      },
+      {
+        "id": "skill-level",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "skillLevel",
+          "skill": "cure-wounds"
+        }
+      },
+      {
+        "id": "proc",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "trigger",
+          "on": "healed",
+          "internalCooldownMs": {
+            "$bal": "proc.cooldown"
+          },
+          "effects": [
+            {
+              "type": "castSkill",
+              "skill": "bless",
+              "level": 3
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "ash-hood",
+    "name": "ฮู้ดเถ้าถ่าน",
+    "description": "ฮู้ดเถ้าถ่าน",
+    "kind": "set",
+    "slot": "head",
+    "set": "ash",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "magicResist",
+        "value": {
+          "$bal": "base.magicResist"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "int",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      },
+      {
+        "id": "fire",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp",
+          "filter": {
+            "all": [
+              "element:fire"
+            ]
+          }
+        }
+      },
+      {
+        "id": "burn",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "statusDurationBp",
+          "filter": {
+            "all": [
+              "status:burn"
+            ]
+          }
+        }
+      },
+      {
+        "id": "mr",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "flat",
+          "stat": "magicResist"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ash-robe",
+    "name": "เสื้อคลุมเถ้าถ่าน",
+    "description": "เสื้อคลุมเถ้าถ่าน",
+    "kind": "set",
+    "slot": "chest",
+    "set": "ash",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "armor",
+        "value": {
+          "$bal": "base.armor"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "vit",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "fire",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp",
+          "filter": {
+            "all": [
+              "element:fire"
+            ]
+          }
+        }
+      },
+      {
+        "id": "hp",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "flat",
+          "stat": "maxHp"
+        }
+      },
+      {
+        "id": "armor",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "flat",
+          "stat": "armor"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ash-treads",
+    "name": "รองเท้าเถ้าถ่าน",
+    "description": "รองเท้าเถ้าถ่าน",
+    "kind": "set",
+    "slot": "feet",
+    "set": "ash",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "evasionBp",
+        "value": {
+          "$bal": "base.evasionBp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "dex",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "dex"
+        }
+      },
+      {
+        "id": "fire",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp",
+          "filter": {
+            "all": [
+              "element:fire"
+            ]
+          }
+        }
+      },
+      {
+        "id": "burn",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "statusDurationBp",
+          "filter": {
+            "all": [
+              "status:burn"
+            ]
+          }
+        }
+      },
+      {
+        "id": "evasion",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "flat",
+          "stat": "evasionBp"
+        }
+      }
+    ]
+  },
+  {
+    "id": "ash-seal",
+    "name": "ตราเถ้าถ่าน",
+    "description": "ตราเถ้าถ่าน",
+    "kind": "set",
+    "slot": "accessory",
+    "set": "ash",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "mAtk",
+        "value": {
+          "$bal": "base.mAtk"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "int",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      },
+      {
+        "id": "fire",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp",
+          "filter": {
+            "all": [
+              "element:fire"
+            ]
+          }
+        }
+      },
+      {
+        "id": "crit",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "flat",
+          "stat": "critChanceBp"
+        }
+      },
+      {
+        "id": "burn",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "statusDurationBp",
+          "filter": {
+            "all": [
+              "status:burn"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "crow-crown",
+    "name": "มงกุฎอีกา",
+    "description": "เจ้าของคนก่อนยังถูกอีกาตามอยู่",
+    "kind": "unique",
+    "slot": "head",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "maxHp",
+        "value": {
+          "$bal": "base.maxHp"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "vit",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "hp",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "flat",
+          "stat": "maxHp"
+        }
+      },
+      {
+        "id": "armor",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "flat",
+          "stat": "armor"
+        }
+      },
+      {
+        "id": "kill-heal",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "trigger",
+          "on": "kill",
+          "effects": [
+            {
+              "type": "heal",
+              "ofMaxHp": true,
+              "base": {
+                "$bal": "heal"
+              },
+              "perLevel": {
+                "$bal": "healPerLevel"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "resist",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "statusResistBp"
+        }
+      },
+      {
+        "id": "skill-level",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "skillLevel",
+          "skill": "crow-swarm"
+        }
+      }
+    ],
+    "powers": [
+      {
+        "type": "grantSkill",
+        "skill": "crow-swarm"
+      }
+    ]
+  },
+  {
+    "id": "triple-flame-staff",
+    "name": "คทาสามเปลว",
+    "description": "เปลวไฟสามดวงไม่เคยเลือกเป้าเดียวกัน",
+    "kind": "unique",
+    "slot": "weapon",
+    "weapon": "staff",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "mAtk",
+        "value": {
+          "$bal": "base.mAtk"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "int",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "int"
+        }
+      },
+      {
+        "id": "fire",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp",
+          "filter": {
+            "all": [
+              "element:fire"
+            ]
+          }
+        }
+      },
+      {
+        "id": "burn",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "statusDurationBp",
+          "filter": {
+            "all": [
+              "status:burn"
+            ]
+          }
+        }
+      },
+      {
+        "id": "crit",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "flat",
+          "stat": "critChanceBp"
+        }
+      },
+      {
+        "id": "spell",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp",
+          "filter": {
+            "all": [
+              "kind:spell"
+            ]
+          }
+        }
+      },
+      {
+        "id": "skill-level",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "skillLevel",
+          "skill": "fireball"
+        }
+      }
+    ],
+    "powers": [
+      {
+        "type": "skillPatch",
+        "skill": "fireball",
+        "patch": {
+          "copies": {
+            "count": {
+              "$bal": "copies"
+            },
+            "damageScaleBp": {
+              "$bal": "copyScale"
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "stone-heart",
+    "name": "หัวใจหิน",
+    "description": "เต้นช้า แต่ไม่เคยหยุด",
+    "kind": "unique",
+    "slot": "accessory",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "armor",
+        "value": {
+          "$bal": "base.armor"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "vit",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "vit"
+        }
+      },
+      {
+        "id": "hp",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "flat",
+          "stat": "maxHp"
+        }
+      },
+      {
+        "id": "armor",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "flat",
+          "stat": "armor"
+        }
+      },
+      {
+        "id": "mr",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "flat",
+          "stat": "magicResist"
+        }
+      },
+      {
+        "id": "resist",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "statusResistBp"
+        }
+      },
+      {
+        "id": "shield",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "shieldTakenBp"
+        }
+      }
+    ],
+    "powers": [
+      {
+        "type": "convert",
+        "attack": "mAtk",
+        "from": "vit"
+      }
+    ]
+  }
+]

@@ -1,0 +1,151 @@
+[
+  {
+    "id": "big",
+    "name": "Big Set",
+    "pieces": [
+      "big-head-0",
+      "big-chest-1",
+      "big-legs-2",
+      "big-feet-3",
+      "big-back-4",
+      "big-accessory-5",
+      "big-accessory-6",
+      "big-offhand-7"
+    ],
+    "bonuses": [
+      {
+        "count": 2,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "str",
+            "value": {
+              "$bal": "two"
+            }
+          }
+        ]
+      },
+      {
+        "count": 5,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "agi",
+            "value": {
+              "$bal": "five"
+            }
+          }
+        ]
+      },
+      {
+        "count": 8,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "vit",
+            "value": {
+              "$bal": "eight"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "four",
+    "name": "Four Set",
+    "pieces": [
+      "four-head-0",
+      "four-chest-1",
+      "four-legs-2",
+      "four-feet-3"
+    ],
+    "bonuses": [
+      {
+        "count": 2,
+        "effects": [
+          {
+            "type": "modifier",
+            "stat": "damageDealtBp",
+            "value": {
+              "$bal": "two"
+            },
+            "filter": {
+              "all": [
+                "element:fire"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "count": 3,
+        "effects": [
+          {
+            "type": "rule",
+            "rule": "burnStacks",
+            "params": {
+              "stacks": {
+                "$bal": "stacks"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "count": 4,
+        "effects": [
+          {
+            "type": "rule",
+            "rule": "detonateBurn"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "two",
+    "name": "Two Set",
+    "pieces": [
+      "two-offhand-0",
+      "two-back-1"
+    ],
+    "bonuses": [
+      {
+        "count": 2,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "luk",
+            "value": {
+              "$bal": "two"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "heavy",
+    "name": "Heavy Set",
+    "pieces": [
+      "heavy-head-0",
+      "heavy-chest-1",
+      "heavy-weapon-2"
+    ],
+    "bonuses": [
+      {
+        "count": 4,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "int",
+            "value": {
+              "$bal": "four"
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -32,8 +32,9 @@ let playing = false;
 let speed = 1;
 let previous = 0;
 
+// A skill an item casts is logged as "item:<id>/<skill>", so both are named.
 const skillName = (id) =>
-  ({ basic: 'โจมตีปกติ', freeAttack: 'Free Attack', empowered: 'Empowered' })[id] ?? fight?.formNames?.[id] ?? skillNames[id] ?? id;
+  id?.includes('/') ? id.split('/').map(skillName).join(' → ') : ({ basic: 'โจมตีปกติ', freeAttack: 'Free Attack', empowered: 'Empowered' })[id] ?? fight?.formNames?.[id] ?? skillNames[id] ?? id;
 const seconds = (ms) => (ms / 1000).toFixed(1);
 const MONO = '"IBM Plex Mono", ui-monospace, monospace';
 const THAI = '"Noto Sans Thai", system-ui, sans-serif';

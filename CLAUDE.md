@@ -10,7 +10,7 @@
 | contracts | `src/IdleRpg.Contracts`, `src/IdleRpg.Data` | – | `docs/shared/` |
 | engine | `src/IdleRpg.Core` | `data/definitions/engine/`, `data/balance/engine/` | `docs/engine/` |
 | character | `src/IdleRpg.Character` | `data/definitions/character/`, `data/balance/character/` | `docs/character/` |
-| item | `src/IdleRpg.Items` (ยังว่าง) | `data/definitions/items/` | – |
+| item | `src/IdleRpg.Items` | `data/definitions/items/`, `data/balance/items/` | `docs/items/` |
 | stage | `src/IdleRpg.Stages` | `data/definitions/stages/`, `data/balance/stages/` | `docs/stages/` |
 | balance | `src/IdleRpg.Sim` | `data/balance/` | `docs/balance/` |
 | ui | `src/IdleRpg.Web` | – | – |
@@ -37,7 +37,8 @@
 
 ```
 dotnet build -c Release
-dotnet test -c Release
+dotnet test -c Release                               # ปกติ ไม่รันชุดศึกษาสมดุล
+dotnet test -c Release --filter Category=Balance     # ชุดศึกษาสมดุล เมื่อเจ้าของเกมสั่งตรวจ balance
 dotnet run -c Release --project src/IdleRpg.Sim -- --help
 dotnet run --project src/IdleRpg.Web
 ```

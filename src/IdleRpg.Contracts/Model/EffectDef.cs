@@ -43,7 +43,23 @@ public sealed record NextHitEffect(ScaledValue DamageBp, bool Crit) : EffectDef;
 
 /// <summary>DurationMs is null for permanent (passive) modifiers.</summary>
 public sealed record ModifierEffect(
-    string Stat, ScaledValue Value, int? DurationMs, Affects Target, string? Choice) : EffectDef;
+    string Stat, ScaledValue Value, int? DurationMs, Affects Target, string? Choice) : EffectDef
+{
+    /// <summary>Counts only for what has these tags; null is everything.</summary>
+    public TagFilterDef? Filter { get; init; }
+
+    /// <summary>Counts only while this holds; only the conditions about oneself.</summary>
+    public SkillConditions? While { get; init; }
+}
+
+/// <summary>Sends out a skill at a level, at no cost of time or cooldown.</summary>
+public sealed record CastSkillEffect(SkillDef Skill, int Level) : EffectDef;
+
+/// <summary>Strengthens the next skill that matches the filter.</summary>
+public sealed record NextActionEffect(int DamageScaleBp, int Copies, bool NoCooldown) : EffectDef
+{
+    public TagFilterDef? Filter { get; init; }
+}
 
 /// <summary>Distance is how far a push or pull goes, or the farthest an emerge may be.</summary>
 public sealed record DisplaceEffect(DisplaceMode Mode, int Distance) : EffectDef
@@ -79,6 +95,20 @@ public sealed record TriggerEffect(
 
     /// <summary>"doer" or "receiver" to hear the event from that end; null takes the event's own.</summary>
     public string? View { get; init; }
+
+    /// <summary>The chance it goes off once everything else allows it; 0 goes off without a roll.</summary>
+    public int ChanceBp { get; init; }
+
+    /// <summary>Goes off only on every this many occurrences; 0 on each.</summary>
+    public int Every { get; init; }
+
+    /// <summary>One try per action, however many units the action reaches.</summary>
+    public bool OncePerAction { get; init; }
+
+    /// <summary>Does not answer what a proc did.</summary>
+    public bool IgnoresProc { get; init; }
+
+    public SkillConditions? While { get; init; }
 }
 
 /// <summary>Parameter values are kept as their source text for the handler to interpret.</summary>

@@ -15,8 +15,11 @@ public sealed class GameData
     private GameData(
         IReadOnlyList<SkillDef> skills, IReadOnlyList<EnemyDef> enemies,
         StageConfig stage, CombatConfig combat, ClassBaseStats classStats, ClassTiers classTiers,
-        CompanionRules companions, StatConfig stats, IReadOnlyList<WeaponDef> weapons)
+        CompanionRules companions, StatConfig stats, IReadOnlyList<WeaponDef> weapons,
+        ItemCatalog items, IReadOnlyList<SkillDef> itemSkills)
     {
+        Items = items;
+        ItemSkills = itemSkills;
         Weapons = weapons;
         Companions = companions;
         Stats = stats;
@@ -51,6 +54,12 @@ public sealed class GameData
 
     public CapacityConfig Capacity => Combat.Capacity;
 
+    /// <summary>Empty when the data has no items.</summary>
+    public ItemCatalog Items { get; }
+
+    /// <summary>Skills only items give, apart from Skills so that no class or tool picks them.</summary>
+    public IReadOnlyList<SkillDef> ItemSkills { get; }
+
     private const string Definitions = "definitions";
 
     private const string Balance = "balance";
@@ -62,7 +71,8 @@ public sealed class GameData
     /// Loads the data directory: definitions/ says what things do, balance/ holds their numbers.
     /// Throws with every problem found, not just the first.
     /// </summary>
-    public static GameData Load(string path)
+    /// <param name="rules">Item rules besides the built-in ones, whose handlers the caller registers.</param>
+    public static GameData Load(string path, IReadOnlyList<RuleDef>? rules = null)
     {
         var errors = new List<DataError>();
         var read = new HashSet<string>(StringComparer.Ordinal);
@@ -154,6 +164,11 @@ public sealed class GameData
         var tags = Shared("tags.json", TagParser.ParseTags);
         var events = Shared("events.json", TagParser.ParseEvents);
 
+        // Items are read after the skills are settled; their numbers are claimed here.
+        var hasItems = Directory.Exists(Path.Combine(path, Definitions, "items"))
+            && Directory.GetFiles(Path.Combine(path, Definitions, "items"), "*.json").Length > 0;
+        var itemTables = Table(CsvFiles(path, Balance + "/items"));
+
         foreach (var stray in CsvFiles(path, Balance).Where(f => !read.Contains(f)))
         {
             errors.Add(new DataError(stray, "", "", "nothing reads this balance file"));
@@ -191,7 +206,125 @@ public sealed class GameData
                 .ToList().AsReadOnly(),
         };
 
-        return new GameData(skills, enemies, stage!, combat!, classStats!, classTiers!, companions, stats!, weapons!);
+        var items = ItemCatalog.Empty with { Weapons = weapons! };
+        IReadOnlyList<SkillDef> itemSkills = Array.Empty<SkillDef>();
+        if (hasItems)
+        {
+            (items, itemSkills) = ReadItems(
+                path, itemTables, skills, weapons!, rules == null ? ItemRules.Known : ItemRules.Known.Concat(rules).ToList(),
+                errors, typed => Typed(typed.Tags, typed.Category, typed.Effects, tags!));
+            Validator.ValidateItems(items, itemSkills, skills, tags!, events!, errors);
+            if (errors.Count > 0)
+            {
+                throw new GameDataException(errors);
+            }
+        }
+
+        return new GameData(
+            skills, enemies, stage!, combat!, classStats!, classTiers!, companions, stats!, weapons!, items, itemSkills);
+    }
+
+    // The files of definitions/items, each one a part of one object.
+    private static (ItemCatalog, IReadOnlyList<SkillDef>) ReadItems(
+        string path, BalanceTable table, IReadOnlyList<SkillDef> skills, IReadOnlyList<WeaponDef> weapons,
+        IReadOnlyList<RuleDef> rules, List<DataError> errors, Func<SkillDef, IReadOnlyList<string>> typed)
+    {
+        var directory = Path.Combine(path, Definitions, "items");
+        JsonNode Part(string name, Func<JsonNode> missing)
+        {
+            var file = Path.Combine(directory, name);
+            if (!File.Exists(file))
+            {
+                return missing();
+            }
+
+            try
+            {
+                return JsonNode.Parse(File.ReadAllText(file)) ?? missing();
+            }
+            catch (Exception e) when (e is IOException || e is JsonException || e is UnauthorizedAccessException)
+            {
+                errors.Add(new DataError(name, "", "", e.Message));
+                return missing();
+            }
+        }
+
+        JsonArray List(string name) => Part(name, () => new JsonArray()) as JsonArray ?? new JsonArray();
+
+        static IEnumerable<System.Text.Json.Nodes.JsonObject> Objects(JsonNode? list) =>
+            (list as JsonArray)?.OfType<System.Text.Json.Nodes.JsonObject>()
+                ?? Enumerable.Empty<System.Text.Json.Nodes.JsonObject>();
+
+        // Each balance line is found by an id: give every holder of numbers one of its own.
+        var items = List("items.json");
+        foreach (var item in Objects(items))
+        {
+            foreach (var row in Objects(item["rows"]))
+            {
+                row["id"] = item["id"]?.ToString() + "/" + row["id"]?.ToString();
+            }
+        }
+
+        var sets = List("sets.json");
+        foreach (var set in Objects(sets))
+        {
+            foreach (var bonus in Objects(set["bonuses"]))
+            {
+                bonus["$id"] = set["id"]?.ToString();
+            }
+        }
+
+        var tiers = List("tiers.json");
+        foreach (var tier in Objects(tiers))
+        {
+            tier["$id"] = "tier" + tier["rows"]?.ToString();
+        }
+
+        var rolls = Part("rolls.json", () => new System.Text.Json.Nodes.JsonObject());
+        if (rolls is System.Text.Json.Nodes.JsonObject rollRules)
+        {
+            rollRules["$id"] = "rolls";
+        }
+
+        var definitionSkills = new JsonArray();
+        foreach (var skill in Objects(List("skills.json")).ToList())
+        {
+            var copy = (System.Text.Json.Nodes.JsonObject)JsonNode.Parse(skill.ToJsonString())!;
+            copy["classes"] = new JsonArray();
+            definitionSkills.Add(copy);
+        }
+
+        var all = new System.Text.Json.Nodes.JsonObject
+        {
+            ["slots"] = List("slots.json"),
+            ["kinds"] = List("kinds.json"),
+            ["tiers"] = tiers,
+            ["groups"] = List("groups.json"),
+            ["rolls"] = rolls,
+            ["items"] = items,
+            ["sets"] = sets,
+        };
+        var resolvedSkills = table.Resolve(definitionSkills, "skills.json")!;
+        var resolved = table.Resolve(all, "items.json")!;
+        table.ReportUnused();
+
+        var context = new JsonContext("items/skills.json", errors) { Classless = true };
+        context.Skills = id => skills.FirstOrDefault(s => s.Id == id);
+        using var skillDocument = JsonDocument.Parse(resolvedSkills.ToJsonString());
+        var itemSkills = SkillParser.ParseSkills(context, skillDocument.RootElement)
+            .Select(s => s with { Tags = typed(s) })
+            .ToList()
+            .AsReadOnly();
+
+        SkillDef? Own(string id) => itemSkills.FirstOrDefault(s => s.Id == id);
+        var itemContext = new JsonContext("items.json", errors)
+        {
+            Skills = id => Own(id) ?? skills.FirstOrDefault(s => s.Id == id),
+            ItemSkills = Own,
+            Rules = rules,
+        };
+        using var document = JsonDocument.Parse(resolved.ToJsonString());
+        return (ItemParser.Parse(itemContext, document.RootElement, weapons), itemSkills);
     }
 
     private static IReadOnlyList<string> Typed(

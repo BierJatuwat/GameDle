@@ -85,6 +85,9 @@ public sealed record SkillDef(
     /// <summary>The cooldown loses CooldownStepMs for every CooldownStepEvery levels; 0 for a fixed one.</summary>
     public int CooldownStepEvery { get; init; }
 
+    /// <summary>Set by a skill patch: the skill goes off several times.</summary>
+    public CopiesDef? Copies { get; init; }
+
     public int CooldownStepMs { get; init; }
 
     public int CooldownAt(int level) =>

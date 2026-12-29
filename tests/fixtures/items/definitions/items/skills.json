@@ -1,0 +1,57 @@
+[
+  {
+    "id": "test-crows",
+    "name": "Crows",
+    "kind": "active",
+    "maxLevel": 10,
+    "category": "summon",
+    "noteType": "attack",
+    "tags": [
+      "spell"
+    ],
+    "cooldownMs": {
+      "$bal": "cooldown"
+    },
+    "isBig": false,
+    "capacity": {
+      "$bal": "capacity"
+    },
+    "capacityPerRank": {
+      "$bal": "capacityPerRank"
+    },
+    "targeting": {
+      "range": 1,
+      "affects": "enemies",
+      "shape": {
+        "type": "circle",
+        "radius": 1
+      }
+    },
+    "effects": [
+      {
+        "type": "area",
+        "durationMs": {
+          "$bal": "duration"
+        },
+        "intervalMs": 1000,
+        "effects": [
+          {
+            "type": "damage",
+            "atk": "M",
+            "base": {
+              "$bal": "damage"
+            },
+            "perLevel": {
+              "$perLevel": "damage"
+            }
+          }
+        ]
+      }
+    ],
+    "traits": [
+      {
+        "name": "followsCaster"
+      }
+    ]
+  }
+]

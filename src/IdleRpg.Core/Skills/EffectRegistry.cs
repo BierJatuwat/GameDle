@@ -71,6 +71,8 @@ public sealed class EffectRegistry : IEffectRegistry
         registry.RegisterCustom(RandomHitsHandler.Name, new RandomHitsHandler());
         registry.RegisterCustom(RuptureHandler.Name, new RuptureHandler());
         registry.RegisterCustom(TimeStopHandler.Name, new TimeStopHandler());
+        registry.RegisterCustom(ItemRules.BurnStacks, new BurnStacksHandler());
+        registry.RegisterCustom(ItemRules.DetonateBurn, new DetonateBurnHandler());
         return registry;
     }
 

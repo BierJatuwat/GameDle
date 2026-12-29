@@ -24,6 +24,7 @@ dotnet run -c Release --project src/IdleRpg.Sim -- gate
 dotnet run -c Release --project src/IdleRpg.Sim -- balance --out docs/balance/after
 dotnet run -c Release --project src/IdleRpg.Sim -- compare --before docs/balance/balance.json --after docs/balance/after/balance.json
 dotnet test tests/IdleRpg.Balance.Tests -c Release
+dotnet test tests/IdleRpg.Balance.Tests -c Release --filter Category=Balance
 ```
 
 ## test ของการทดลอง

@@ -1,0 +1,21 @@
+[
+  {
+    "id": "common",
+    "name": "ทั่วไป",
+    "rows": 6,
+    "roll": "rolled"
+  },
+  {
+    "id": "set",
+    "name": "ชุด",
+    "rows": 4,
+    "roll": "all"
+  },
+  {
+    "id": "unique",
+    "name": "เอกลักษณ์",
+    "rows": 6,
+    "roll": "all",
+    "allowsProcTriggers": true
+  }
+]

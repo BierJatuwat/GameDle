@@ -219,6 +219,205 @@ internal static class Validator
         }
     }
 
+    public static void ValidateItems(
+        ItemCatalog catalog, IReadOnlyList<SkillDef> itemSkills, IReadOnlyList<SkillDef> skills, TagRegistry tags,
+        EventRegistry events, List<DataError> errors)
+    {
+        void Add(string file, string id, string field, string message) =>
+            errors.Add(new DataError(file, id, field, message));
+
+        Duplicates("items.json", catalog.Items.Select(i => i.Id), errors);
+        Duplicates("sets.json", catalog.Sets.Select(s => s.Id), errors);
+        Duplicates("slots.json", catalog.Slots.Select(s => s.Id), errors);
+        Duplicates("kinds.json", catalog.Kinds.Select(k => k.Id), errors);
+        Duplicates("groups.json", catalog.Groups.Select(g => g.Id), errors);
+        Duplicates("items/skills.json", skills.Concat(itemSkills).Select(s => s.Id), errors);
+        Duplicates("tiers.json", catalog.Tiers.Select(t => "tier" + t.Rows), errors);
+        Duplicates("rolls.json", catalog.TwoHanded.Select(t => t.Type), errors);
+
+        if (catalog.Tiers.Count > 0 && catalog.Tiers.Sum(t => t.ChanceBp) != Bp.One)
+        {
+            Add("tiers.json", "", "chanceBp", "the chances must add up to 10000");
+        }
+
+        if (catalog.Slots.Count(s => s.HoldsWeapon) > 1 || catalog.Slots.Any(s => s.HoldsWeapon && s.Positions != 1))
+        {
+            Add("slots.json", "", "holdsWeapon", "one slot of one position holds the weapon");
+        }
+
+        void Effects(string file, string id, IEnumerable<ItemEffect> effects, bool allowsProc)
+        {
+            foreach (var effect in effects)
+            {
+                var filter = effect switch
+                {
+                    ModifierBonus m => m.Filter,
+                    SkillLevelBonus l => l.Skills.Tags,
+                    SkillPatchBonus p => p.Skills.Tags,
+                    _ => null,
+                };
+                if (filter != null)
+                {
+                    Compile(file, id, filter);
+                }
+
+                if (effect is ItemTrigger { Trigger: var trigger })
+                {
+                    Trigger(file, id, trigger);
+                    if (!trigger.IgnoresProc && !allowsProc)
+                    {
+                        Add(file, id, "allowProc", "this kind of item may not answer procs");
+                    }
+                }
+                else if (effect is SkillPatchBonus patch)
+                {
+                    foreach (var inner in Deep(patch.Patch.Effects.Concat(patch.Patch.SelfEffects)))
+                    {
+                        if (inner is TriggerEffect t)
+                        {
+                            Trigger(file, id, t);
+                        }
+                    }
+                }
+            }
+        }
+
+        void Trigger(string file, string id, TriggerEffect trigger)
+        {
+            CheckTrigger(tags, events, file, id, trigger, errors);
+            foreach (var inner in Deep(trigger.Effects))
+            {
+                if (inner is DamageEffect { Element: { } element }
+                    && (tags.Written(element) is var i && (i < 0 || tags.Tags[i].Axis != "element")))
+                {
+                    Add(file, id, "element", $"unknown element '{element}'");
+                }
+
+                if (inner is NextActionEffect { Filter: { } wanted })
+                {
+                    Compile(file, id, wanted);
+                }
+
+                if (inner is CustomEffect custom)
+                {
+                    Add(file, id, "handler", $"an item's custom effect is written as a rule, not '{custom.Handler}'");
+                }
+            }
+        }
+
+        void Compile(string file, string id, TagFilterDef filter)
+        {
+            try
+            {
+                tags.Compile(filter);
+            }
+            catch (ArgumentException e)
+            {
+                Add(file, id, "filter", e.Message);
+            }
+        }
+
+        foreach (var skill in itemSkills)
+        {
+            foreach (var tag in skill.Tags.Where(t => tags.Written(t) < 0))
+            {
+                Add("items/skills.json", skill.Id, "tags", $"unknown tag '{tag}'");
+            }
+        }
+
+        foreach (var item in catalog.Items)
+        {
+            const string File = "items.json";
+            var kind = catalog.Kinds.FirstOrDefault(k => k.Id == item.Kind);
+            var slot = catalog.Slots.FirstOrDefault(s => s.Id == item.Slot);
+            if (kind == null)
+            {
+                Add(File, item.Id, "kind", $"unknown kind '{item.Kind}'");
+            }
+            else if (item.Rows.Count != kind.Rows)
+            {
+                Add(File, item.Id, "rows", $"a {kind.Id} item lists {kind.Rows} rows, not {item.Rows.Count}");
+            }
+            else if (kind.RollByTier && catalog.Tiers.Any(t => t.Rows > item.Rows.Count))
+            {
+                Add(File, item.Id, "rows", "fewer rows than the highest tier draws");
+            }
+
+            if (slot == null)
+            {
+                Add(File, item.Id, "slot", $"unknown slot '{item.Slot}'");
+            }
+            else if (slot.HoldsWeapon != (item.Weapon != null))
+            {
+                Add(File, item.Id, "weapon", "a weapon id goes with the weapon slot, and that slot needs one");
+            }
+
+            if (item.Weapon != null && catalog.Weapons.All(w => w.Id != item.Weapon))
+            {
+                Add(File, item.Id, "weapon", $"unknown weapon '{item.Weapon}'");
+            }
+
+            foreach (var tag in item.Tags.Where(t => tags.Written(t) < 0))
+            {
+                Add(File, item.Id, "tags", $"unknown tag '{tag}'");
+            }
+
+            if (item.Base.Count == 0)
+            {
+                Add(File, item.Id, "base", "needs at least one base value");
+            }
+
+            if (item.Requires.Values.Any(v => v < 0))
+            {
+                Add(File, item.Id, "requires", "cannot be below 0");
+            }
+
+            Duplicates(File, item.Rows.Select(r => item.Id + "/" + r.Id), errors);
+            foreach (var row in item.Rows.Where(r => catalog.Groups.All(g => g.Id != r.Group)))
+            {
+                Add(File, item.Id, "group", $"unknown row group '{row.Group}'");
+            }
+
+            Effects(
+                File, item.Id, item.Base.Concat(item.Rows.Select(r => r.Effect)).Concat(item.Powers),
+                kind?.AllowsProcTriggers ?? false);
+            if (item.Set is { } set && !catalog.Sets.Any(s => s.Id == set && s.Pieces.Contains(item.Id)))
+            {
+                Add(File, item.Id, "set", $"set '{set}' does not list this item");
+            }
+        }
+
+        foreach (var set in catalog.Sets)
+        {
+            const string File = "sets.json";
+            var size = 0;
+            foreach (var piece in set.Pieces)
+            {
+                var item = catalog.Find(piece);
+                if (item == null || item.Set != set.Id)
+                {
+                    Add(File, set.Id, "pieces", $"'{piece}' is not an item of this set");
+                    continue;
+                }
+
+                size += catalog.Weapons.Any(w => w.Id == item.Weapon && w.TwoHanded) ? 2 : 1;
+            }
+
+            if (size < 2 || size > 8 || set.Pieces.Distinct().Count() != set.Pieces.Count)
+            {
+                Add(File, set.Id, "pieces", "a set is from 2 to 8 different pieces");
+            }
+
+            if (set.Bonuses.Count == 0 || set.Bonuses.Any(b => b.Count < 2 || b.Count > size)
+                || set.Bonuses.Select(b => b.Count).Distinct().Count() != set.Bonuses.Count)
+            {
+                Add(File, set.Id, "bonuses", "each bonus needs its own count from 2 to the size of the set");
+            }
+
+            Effects(File, set.Id, set.Bonuses.SelectMany(b => b.Effects), false);
+        }
+    }
+
     public static void Validate(
         IReadOnlyList<SkillDef>? skills, IReadOnlyList<EnemyDef>? enemies, StageConfig? stage,
         List<DataError> errors)

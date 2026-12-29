@@ -17,6 +17,17 @@ internal sealed class JsonContext
 
     public string File { get; }
 
+    /// <summary>Every skill an effect may name; set while item data is read.</summary>
+    public Func<string, IdleRpg.Core.SkillDef?> Skills { get; set; } = _ => null;
+
+    /// <summary>The skills only items give.</summary>
+    public Func<string, IdleRpg.Core.SkillDef?> ItemSkills { get; set; } = _ => null;
+
+    public IReadOnlyList<IdleRpg.Core.RuleDef> Rules { get; set; } = Array.Empty<IdleRpg.Core.RuleDef>();
+
+    /// <summary>Item skills belong to no class.</summary>
+    public bool Classless { get; set; }
+
     public void Error(string id, string field, string message) =>
         _errors.Add(new DataError(File, id, field, message));
 }
@@ -56,6 +67,8 @@ internal sealed class JsonObject
     }
 
     public string Id { get; set; }
+
+    public JsonContext Context => _context;
 
     public static JsonObject? From(JsonContext context, JsonElement element, string id, string path)
     {

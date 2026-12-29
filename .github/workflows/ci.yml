@@ -7,6 +7,9 @@ on:
       - 'prompts/**'
       - 'docs/balance/**'
   pull_request:
+    # labeled: adding the "balance" label starts the balance job.
+    types: [opened, synchronize, reopened, labeled]
+  workflow_dispatch:
 
 # A new push to a pull request cancels the run before it. Runs on main are never cancelled.
 concurrency:
@@ -40,9 +43,12 @@ jobs:
             echo "::warning::This pull request touches more than one node: $nodes"
           fi
 
-  # When balance numbers change, posts gate and a small balance run, before and after.
+  # Only when asked for: run by hand, or a pull request labelled "balance".
+  # Runs the balance studies, and when balance numbers changed, gate and a small balance run, before and after.
   balance:
-    if: github.event_name == 'pull_request'
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'balance'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -54,19 +60,20 @@ jobs:
       - name: Look for balance changes
         id: changed
         run: |
-          if git diff --quiet "origin/${{ github.base_ref }}...HEAD" -- data/balance; then
+          if git diff --quiet "origin/${{ github.base_ref || 'main' }}...HEAD" -- data/balance; then
             echo "balance=false" >> "$GITHUB_OUTPUT"
           else
             echo "balance=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/setup-dotnet@v4
-        if: steps.changed.outputs.balance == 'true'
         with:
           global-json-file: global.json
+      - name: Balance tests
+        run: dotnet test -c Release --filter Category=Balance
       - name: Run before and after
         if: steps.changed.outputs.balance == 'true'
         run: |
-          git worktree add ../base "origin/${{ github.base_ref }}"
+          git worktree add ../base "origin/${{ github.base_ref || 'main' }}"
           run() {
             (cd "$1" && dotnet build -c Release > /dev/null \
               && { dotnet run -c Release --no-build --project src/IdleRpg.Sim -- gate > "$2/gate.txt" || true; } \
@@ -91,7 +98,9 @@ jobs:
           cat "$RUNNER_TEMP/comment.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Comment on the pull request
         # A pull request from a fork has a read-only token; the job summary still has the result.
-        if: steps.changed.outputs.balance == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+        if: >-
+          github.event_name == 'pull_request' && steps.changed.outputs.balance == 'true' &&
+          github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh pr comment "${{ github.event.pull_request.number }}" --body-file "$RUNNER_TEMP/comment.md"

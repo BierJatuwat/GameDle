@@ -194,6 +194,12 @@ internal sealed partial class Battle
         unit.Facing = aim.Facing;
         unit.BusyUntil = _now + _config.ActionLockMs;
         RecordSkill(unit, skill.Def);
+        // Taken before the cast is heard, so a skill cannot spend what it sets up.
+        var next = TakeNext(unit, skill.Def.Id, "skill");
+        if (next is { NoCooldown: true })
+        {
+            unit.SkillReadyAt[IndexOfSkill(unit, skill)] = _now;
+        }
         _events.Add(new CastEvent(
             _now, unit.Id, skill.Def.Id, aim.Primary?.Id ?? 0, aim.Facing, aim.Cells)
         {
@@ -223,6 +229,11 @@ internal sealed partial class Battle
 
         var action = new GaugeAction(unit) { CritBonusBp = unit.NextSkillCritBp, FromStealth = fromStealth };
         unit.NextSkillCritBp = 0;
+        if (next is not null)
+        {
+            action.DamageBonusBp += next.DamageScaleBp - Bp.One;
+        }
+
         if (skill.Def.Tags.Contains("spell") && unit.NextSpellBp > 0)
         {
             action.DamageBonusBp += unit.NextSpellBp;
@@ -282,6 +293,13 @@ internal sealed partial class Battle
             : targets.OrderBy(t => t.Cell.DistanceTo(unit.Cell)).ThenBy(t => t.Id).FirstOrDefault();
         var struck = 0;
 
+        // A repeated action may strike the same unit again; a skill's own copies may not unless it says.
+        var copies = next is { Copies: > 1 }
+            ? new CopiesDef(
+                next.Copies + (skill.Def.Copies?.Count ?? 1) - 1, skill.Def.Copies?.DamageScaleBp ?? Bp.One, true)
+            : skill.Def.Copies;
+        var copyBp = copies?.DamageScaleBp ?? Bp.One;
+
         // Targets in id order; all of one target's effects before the next target.
         // A jump that was stopped on the way loses the rest of the cast.
         for (var index = 0; index < targets.Count && !action.Intercepted; index++)
@@ -291,7 +309,7 @@ internal sealed partial class Battle
             {
                 TargetIndex = target == twin ? 0 : index,
                 TargetCount = twin is null ? targets.Count : 1,
-                ScaleBp = target == twin ? action.TwinBp : Bp.One,
+                ScaleBp = (int)Bp.Mul(target == twin ? action.TwinBp : Bp.One, copyBp),
                 BonusBp = BonusAgainst(skill.Def, target, lead),
             };
             foreach (var (effect, handler) in perTarget)
@@ -311,6 +329,13 @@ internal sealed partial class Battle
             {
                 CancelCast(target, CastInterruptReason.Interrupted);
             }
+        }
+
+        if (copies is not null && skill.Def.Mobility is null && !action.Intercepted)
+        {
+            ExtraCopies(
+                unit, skill, copies, aim with { Targets = targets }, perTarget,
+                () => Aim(unit, skill, checkConditions: false));
         }
 
         var self = new EffectContext(this, unit, unit, skill, aim.Cells);
@@ -439,7 +464,7 @@ internal sealed partial class Battle
         }
 
         var candidates = _units
-            .Where(u => IsAffected(caster, u, targeting.Affects)
+            .Where(u => IsAffected(caster, u, targeting.Affects) && !Excluded(u)
                 && (targeting.RequiresTag is not { } tag || u.Spec.Tags.Contains(tag)))
             .ToList();
         if (candidates.Count == 0)
@@ -709,6 +734,11 @@ internal sealed partial class Battle
         BattleUnit caster, BattleUnit target, string sourceId, int amount, int durationMs,
         IReadOnlyList<SkillTrait> traits)
     {
+        if (target.Sum(Stat.ShieldTaken) is var taken && taken != 0)
+        {
+            amount = (int)Bp.Mul(amount, Math.Max(0, Bp.One + taken));
+        }
+
         if (amount <= 0)
         {
             return;

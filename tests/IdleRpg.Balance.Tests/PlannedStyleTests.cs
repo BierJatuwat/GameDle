@@ -44,6 +44,7 @@ public class PlannedStyleTests
         Assert.Contains(spent, id => Def(id).Forms.Any(f => f.Group == "ranged"));
     }
 
+    [Trait("Category", "Balance")]
     [Fact]
     public void The_planned_study_covers_each_class_style_and_measure()
     {

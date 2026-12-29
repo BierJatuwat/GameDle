@@ -1,0 +1,30 @@
+{
+  "baseSpreadBp": {
+    "$bal": "baseSpread"
+  },
+  "topFrom": {
+    "$bal": "topFrom"
+  },
+  "twoHanded": [
+    {
+      "type": "stat",
+      "scaleBp": 20000
+    },
+    {
+      "type": "flat",
+      "scaleBp": 20000
+    },
+    {
+      "type": "modifier",
+      "scaleBp": 20000
+    },
+    {
+      "type": "capacity",
+      "scaleBp": 20000
+    },
+    {
+      "type": "skillLevel",
+      "add": 1
+    }
+  ]
+}

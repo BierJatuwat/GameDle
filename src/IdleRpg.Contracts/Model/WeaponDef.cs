@@ -12,4 +12,7 @@ public sealed record WeaponDef(
 
     /// <summary>How much weaker a direct P hit is while an enemy stands beside the holder.</summary>
     public int CrowdedPenaltyBp { get; init; }
+
+    /// <summary>Held only as the weapon of an item; a build cannot name it, and tools do not offer it.</summary>
+    public bool ItemOnly { get; init; }
 }

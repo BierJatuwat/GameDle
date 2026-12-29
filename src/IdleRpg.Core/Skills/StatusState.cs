@@ -20,6 +20,8 @@ internal sealed record ActiveModifier(string Stat, int ValueBp, int ExpiresAt, i
     public bool Permanent => ExpiresAt == Never;
 }
 
+internal sealed record ConditionalModifier(string Stat, int ValueBp, TagFilter? Filter, SkillConditions? While);
+
 /// <summary>Damage or healing delivered in equal beats; the last beat carries the remainder.</summary>
 internal sealed class ActiveOverTime
 {
@@ -88,6 +90,12 @@ internal sealed class ActiveTrigger
     public int ExpiresAt { get; }
 
     public int ReadyAt { get; set; }
+
+    /// <summary>Occurrences seen, for a trigger that goes off on every so many.</summary>
+    public int Seen { get; set; }
+
+    /// <summary>The action it last weighed, for a trigger that weighs each action once.</summary>
+    public object? LastAction { get; set; }
 }
 
 internal sealed record AreaZone(
@@ -157,6 +165,16 @@ internal static class Stat
     public const string AllSongs = "allSongsBp";
     public const string Echo = "echoBp";
     public const string CritTaken = "critTakenBp";
+    public const string ShieldTaken = "shieldTakenBp";
+    public const string StatusDuration = "statusDurationBp";
+
+    /// <summary>A flat amount that counts only at some moments: "flat." and the stat.</summary>
+    public const string Flat = "flat.";
+
+    public const string FlatPAtk = "flat.pAtk";
+    public const string FlatMAtk = "flat.mAtk";
+    public const string FlatArmor = "flat.armor";
+    public const string FlatMagicResist = "flat.magicResist";
 
     /// <summary>Stats that are fixed for the fight, so only passives may change them.</summary>
     public static bool PermanentOnly(string stat) => stat == MaxHp;
@@ -168,5 +186,6 @@ internal static class Stat
             or SkillSpeed or Reflect or Undying or FreeAttack or MomentumFull
             or HealTaken or SneakBonus or FirstHitTaken or AreaTaken or HitFloor or SureStrike or Clone
             or MetamagicAll or DeathWard or OverhealCap
-            or InspireBonus or CrossAtk or Encore or AllSongs or Echo or CritTaken;
+            or InspireBonus or CrossAtk or Encore or AllSongs or Echo or CritTaken
+            or ShieldTaken or StatusDuration or Flat;
 }

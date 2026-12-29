@@ -40,6 +40,7 @@ public class BalanceStatTests
         Assert.Equal(new StatAllocation(Str: 70), statted.Stats);
     }
 
+    [Trait("Category", "Balance")]
     [Fact]
     public void The_stat_study_covers_every_class_and_stat()
     {
@@ -57,6 +58,7 @@ public class BalanceStatTests
         Assert.Contains("## ผลของ stat", BalanceReport.Markdown(data, ""));
     }
 
+    [Trait("Category", "Balance")]
     [Fact]
     public void The_refit_study_covers_single_and_multiclass_builds()
     {

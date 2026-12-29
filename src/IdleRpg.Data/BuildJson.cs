@@ -181,6 +181,11 @@ public static class BuildJson
                 json.WriteString("element", element);
             }
 
+            if (build.Equipment.Count > 0)
+            {
+                Equipment(json, build.Equipment);
+            }
+
             if (build.StartCell is { } cell)
             {
                 json.WriteStartObject("startCell");
@@ -193,6 +198,120 @@ public static class BuildJson
         }
 
         return Encoding.UTF8.GetString(stream.ToArray());
+    }
+
+    private static void Equipment(Utf8JsonWriter json, IReadOnlyDictionary<string, ItemInstance> worn)
+    {
+        json.WriteStartObject("equipment");
+        foreach (var pair in worn.OrderBy(p => p.Key, StringComparer.Ordinal))
+        {
+            var item = pair.Value;
+            json.WriteStartObject(pair.Key);
+            json.WriteNumber("formatVersion", item.FormatVersion);
+            json.WriteString("uid", item.Uid);
+            json.WriteString("item", item.DefId);
+            json.WriteNumber("tier", item.Tier);
+            json.WriteStartArray("base");
+            foreach (var position in item.Base)
+            {
+                json.WriteNumberValue(position);
+            }
+
+            json.WriteEndArray();
+            json.WriteStartArray("rows");
+            foreach (var row in item.Rows)
+            {
+                json.WriteStartObject();
+                json.WriteString("row", row.RowId);
+                json.WriteNumber("position", row.Position);
+                json.WriteEndObject();
+            }
+
+            json.WriteEndArray();
+            json.WriteStartArray("extras");
+            foreach (var extra in item.Extras)
+            {
+                json.WriteStartObject();
+                json.WriteString("source", extra.Source);
+                json.WritePropertyName("effect");
+                using (var effect = JsonDocument.Parse(extra.Json))
+                {
+                    effect.RootElement.WriteTo(json);
+                }
+
+                json.WriteEndObject();
+            }
+
+            json.WriteEndArray();
+            json.WriteEndObject();
+        }
+
+        json.WriteEndObject();
+    }
+
+    private static IReadOnlyDictionary<string, ItemInstance> Equipment(JsonObject owner)
+    {
+        var worn = new Dictionary<string, ItemInstance>(StringComparer.Ordinal);
+        if (!owner.Has("equipment") || owner.Object("equipment") is not { } all)
+        {
+            return worn;
+        }
+
+        foreach (var key in all.FieldNames())
+        {
+            if (all.Object(key) is not { } o)
+            {
+                continue;
+            }
+
+            var version = o.Int("formatVersion");
+            if (version != ItemInstance.CurrentFormat)
+            {
+                o.Error("formatVersion", $"this game reads format {ItemInstance.CurrentFormat}");
+            }
+
+            worn[key] = new ItemInstance(o.String("uid"), o.String("item"))
+            {
+                FormatVersion = version,
+                Tier = o.Int("tier"),
+                Base = o.IntList("base"),
+                Rows = o.Objects("rows", r => new ItemRowRoll(r.String("row"), r.Int("position"))),
+                Extras = o.Has("extras") ? o.Objects("extras", Extra) : Array.Empty<ItemExtra>(),
+            };
+            if (worn[key].Base.Concat(worn[key].Rows.Select(r => r.Position))
+                .Any(p => p < 0 || p >= ItemInstance.Positions))
+            {
+                o.Error("position", $"must be from 0 to {ItemInstance.Positions - 1}");
+            }
+
+            o.Finish();
+        }
+
+        return worn;
+    }
+
+    // An effect added to a piece later: anything that needs no skill of its own.
+    private static ItemExtra Extra(JsonObject o)
+    {
+        var source = o.String("source");
+        var json = o.RawText("effect");
+        ItemEffect effect = new CapacityGrant();
+        if (o.Object("effect") is { } written)
+        {
+            effect = ItemParser.Effect(written);
+            written.Finish();
+        }
+
+        using (var document = JsonDocument.Parse(json.Length == 0 ? "{}" : json))
+        {
+            using var stream = new MemoryStream();
+            using (var writer = new Utf8JsonWriter(stream))
+            {
+                document.RootElement.WriteTo(writer);
+            }
+
+            return new ItemExtra(source, effect, Encoding.UTF8.GetString(stream.ToArray()));
+        }
     }
 
     private static CharacterBuild Parse(JsonObject o)
@@ -292,6 +411,7 @@ public static class BuildJson
             // Empty means the same as leaving it out.
             Weapon = o.OptionalString("weapon") is { Length: > 0 } weapon ? weapon : null,
             StartCell = start,
+            Equipment = Equipment(o),
             Companion = Companion(o),
             MagicalSecrets = o.Has("magicalSecrets") ? o.StringList("magicalSecrets") : Array.Empty<string>(),
             UnknownClasses = unknown,

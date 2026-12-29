@@ -24,6 +24,9 @@ public sealed record SkillReport(
     /// <summary>Its name with the weapon held.</summary>
     public required string Name { get; init; }
 
+    /// <summary>Levels the worn items add; an unlearned active skill with some can still be equipped.</summary>
+    public int Bonus { get; init; }
+
     /// <summary>One for each weapon group, for a skill that comes out differently; else empty.</summary>
     public IReadOnlyList<FormReport> Forms { get; init; } = Array.Empty<FormReport>();
 }
@@ -54,6 +57,8 @@ public sealed record BuildReport(
     public required StatReport Stats { get; init; }
 
     public required CapacityReport Capacity { get; init; }
+
+    public required EquipmentReport Equipment { get; init; }
 }
 
 /// <summary>
@@ -65,23 +70,28 @@ public sealed class BuildAdvisor
     private readonly GameData _data;
     private readonly BuildValidator _validator;
     private readonly Progression _progression;
+    private readonly ItemEditor _items;
 
     public BuildAdvisor(GameData data)
     {
         _data = data;
-        _validator = new BuildValidator(data.Skills, data.ClassTiers, data.Combat, data.Companions, data.Stats, data.Weapons);
+        _validator = new BuildValidator(data.Skills, data.ClassTiers, data.Combat, data.Companions, data.Stats, data.Weapons, data.ItemSkills);
+        _items = new ItemEditor(data);
         _progression = new Progression(data.Skills, data.Combat.Progression, data.ClassTiers);
     }
 
     public BuildReport Check(CharacterBuild build)
     {
-        var errors = _validator.Validate(build);
+        var outfit = Wearing.Of(_data.Items, build);
+        var worn = outfit.Effects;
+        var errors = _validator.Validate(build, worn);
         var classes = build.ClassLevels.Where(c => Enum.IsDefined(c)).Distinct().ToList();
         var secrets = _data.Skills.Where(s => _progression.CanBeSecret(build, s)).Select(s => s.Id).ToList();
         var skills = _data.Skills
             .Where(s => s.Classes.Any(t => classes.Contains(t.Class))
-                || build.LevelOf(s.Id) > 0 || build.MagicalSecrets.Contains(s.Id))
-            .Select(s => Skill(build, s, classes))
+                || build.LevelOf(s.Id) > 0 || build.MagicalSecrets.Contains(s.Id) || Bonus(worn, s) > 0)
+            .Concat(EquipmentRules.Granted(worn))
+            .Select(s => Skill(build, worn, s, classes))
             .ToList();
 
         return new BuildReport(
@@ -95,18 +105,23 @@ public sealed class BuildAdvisor
             _data.Skills.Any(s => build.LevelOf(s.Id) > 0
                 && s.Effects.Any(e => e is ModifierEffect { Choice: "element" })))
         {
-            Stats = Stats(build, errors),
-            Capacity = Capacity(build),
+            Stats = Stats(build, worn, errors),
+            Capacity = Capacity(build, worn),
+            Equipment = _items.Report(build, outfit),
         };
     }
 
-    private CapacityReport Capacity(CharacterBuild build)
+    private int Bonus(EquipmentEffects worn, SkillDef skill) =>
+        EquipmentRules.LevelBonus(_data.Combat.Tags, worn, skill);
+
+    private CapacityReport Capacity(CharacterBuild build, EquipmentEffects worn)
     {
-        var use = CapacityRules.Use(_data.Capacity, _data.Skills, _data.Combat.Progression.AwakeLevels, build);
+        var use = CapacityRules.Use(
+            _data.Capacity, _data.Skills, _data.Combat.Progression.AwakeLevels, build, worn, _data.Combat.Tags);
         return new CapacityReport(use.Pool, use.Used, use.Sources);
     }
 
-    private SkillCapacity Cost(CharacterBuild build, SkillDef skill)
+    private SkillCapacity Cost(CharacterBuild build, EquipmentEffects worn, SkillDef skill)
     {
         var awakeLevels = _data.Combat.Progression.AwakeLevels;
         var level = build.LevelOf(skill.Id);
@@ -117,17 +132,17 @@ public sealed class BuildAdvisor
             .Select(rank => new RankOption(
                 rank,
                 rank <= unlocked,
-                CapacityRules.Line(_data.Capacity, _data.Skills, build, skill, rank).Cost,
-                level == 0 ? 0 : Awakening.LevelAtRank(level, rank, awakeLevels)))
+                CapacityRules.Line(_data.Capacity, _data.Skills, build, skill, rank, worn, _data.Combat.Tags).Cost,
+                EquipmentRules.Level(_data.Combat.Tags, worn, build, skill, rank, awakeLevels)))
             .ToList();
         var asked = build.Loadout.FirstOrDefault(l => l.SkillId == skill.Id)?.Rank;
         return new SkillCapacity(
-            CapacityRules.DiscountBp(_data.Capacity, _data.Skills, build, skill),
+            CapacityRules.DiscountBp(_data.Capacity, _data.Skills, build, skill, worn, _data.Combat.Tags),
             asked ?? Math.Min(unlocked, top),
             ranks);
     }
 
-    private StatReport Stats(CharacterBuild build, IReadOnlyList<BuildError> errors)
+    private StatReport Stats(CharacterBuild build, EquipmentEffects worn, IReadOnlyList<BuildError> errors)
     {
         var rules = _data.Stats;
         var lines = Enum.GetValues<StatId>()
@@ -136,7 +151,7 @@ public sealed class BuildAdvisor
                 var value = build.Stats.Of(id);
                 var more = build with { Stats = build.Stats.With(id, value + 1) };
                 // Only what the point itself would newly break counts against it.
-                var problem = _validator.Validate(more).Except(errors).FirstOrDefault(e =>
+                var problem = _validator.Validate(more, worn).Except(errors).FirstOrDefault(e =>
                     e.Code is BuildErrorCodes.StatPointsExceeded or BuildErrorCodes.StatAboveCap);
                 return new StatLine(id, value, StatRules.NextCost(rules, value), problem?.Message);
             })
@@ -184,7 +199,7 @@ public sealed class BuildAdvisor
                 .All(e => e.Code != BuildErrorCodes.GaugeUseNotAvailable))
             .ToList();
 
-    private SkillReport Skill(CharacterBuild build, SkillDef skill, List<ClassId> classes)
+    private SkillReport Skill(CharacterBuild build, EquipmentEffects worn, SkillDef skill, List<ClassId> classes)
     {
         var level = build.LevelOf(skill.Id);
         var cap = _progression.Cap(build, skill);
@@ -193,9 +208,13 @@ public sealed class BuildAdvisor
         var choiceAwake = skill.Awakes.FirstOrDefault(a => a.Choices.Count > 0);
         var valid = choiceAwake is null || choice is null || (choice >= 0 && choice < choiceAwake.Choices.Count);
 
-        var weapon = WeaponRules.Held(_data.Weapons, build);
-        SkillDef Held(int at, int? picked, WeaponDef? with) => WeaponRules.Reach(
-            WeaponRules.Resolve(skill, with, at, picked, awakeLevels), with);
+        var weapon = WeaponRules.Held(_data.Weapons, EquipmentRules.Worn(build, worn));
+        SkillDef Held(int at, int? picked, WeaponDef? with) => EquipmentRules.Patch(
+            _data.Combat.Tags, worn,
+            WeaponRules.Reach(WeaponRules.Resolve(skill, with, at, picked, awakeLevels), with));
+        // Items raise a learned skill past its cap and lend an unlearned active one.
+        var bonus = Bonus(worn, skill);
+        var fights = level > 0 || skill.Kind == SkillKind.Active ? level + bonus : 0;
         string Text(int at) => SkillText.Describe(Held(at, valid ? choice : null, weapon), at);
 
         // Each choice as it would read at the level that opens it, or the current one if higher.
@@ -209,7 +228,7 @@ public sealed class BuildAdvisor
                 })
                 .ToList();
 
-        var shown = Math.Max(1, level);
+        var shown = Math.Max(1, fights);
         var forms = skill.Forms.Count == 0
             ? new List<FormReport>()
             : _data.Weapons.Select(w => w.Group).Prepend(WeaponGroups.Melee).Distinct()
@@ -235,13 +254,14 @@ public sealed class BuildAdvisor
             skill.Id,
             level,
             cap,
-            level > 0 ? Text(level) : null,
-            level < skill.MaxLevel ? Text(level + 1) : null,
+            fights > 0 ? Text(fights) : null,
+            level < skill.MaxLevel ? Text(fights + 1) : null,
             payers.Select(from => Option(build, skill, from)).ToList(),
             choices,
             choiceAwake is not null && level >= awakeLevels[choiceAwake.Tier - 1])
         {
-            Capacity = Cost(build, skill),
+            Capacity = Cost(build, worn, skill),
+            Bonus = bonus,
             Name = Held(shown, null, weapon).Name,
             Forms = forms,
         };

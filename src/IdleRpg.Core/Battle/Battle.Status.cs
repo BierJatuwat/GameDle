@@ -26,7 +26,12 @@ internal sealed partial class Battle
         {
             foreach (var effect in skill.Def.Effects)
             {
-                if (effect is ModifierEffect modifier)
+                if (effect is ModifierEffect { Filter: not null } or ModifierEffect { While: not null })
+                {
+                    var only = (ModifierEffect)effect;
+                    AddConditional(unit, skill.Def.Id, only, only.Value.At(skill.Level));
+                }
+                else if (effect is ModifierEffect modifier)
                 {
                     var stat = modifier.Stat;
                     if (stat == Stat.ElementDamage)
@@ -47,7 +52,15 @@ internal sealed partial class Battle
                 {
                     AddTrigger(unit, unit, skill, trigger);
                 }
-                else if (effect is not CustomEffect { Handler: InterceptHandler or LowHpRegenHandler or PlagueHandler })
+                else if (effect is CustomEffect { Handler: InterceptHandler or LowHpRegenHandler or PlagueHandler })
+                {
+                    // Read where it matters.
+                }
+                else if (effect is CustomEffect rule && _effects.Find(rule) is { } handler)
+                {
+                    handler.Apply(new EffectContext(this, unit, unit, skill, new[] { unit.Cell }), rule);
+                }
+                else
                 {
                     Debug($"{skill.Def.Id}: passive {effect.GetType().Name} skipped");
                 }
@@ -115,6 +128,11 @@ internal sealed partial class Battle
         {
             var bp = chanceBp + chanceBonusBp + caster.StatusPowerBp + SongBp(caster, CharmSong)
                 - target.StatusResistBp;
+            if (target.Conditional.Count > 0)
+            {
+                bp -= target.Filtered(Stat.StatusResist, StatusTags(caster, sourceId, status));
+            }
+
             if (!_rng.Roll(Math.Max(_config.StatusMinBp, Math.Min(_config.StatusMaxBp, bp))))
             {
                 _events.Add(new StatusResistEvent(_now, caster.Id, target.Id, status, sourceId, false));
@@ -129,6 +147,11 @@ internal sealed partial class Battle
                 caster, target, sourceId, OverTimeKind.Damage, status, AtkType.P, total,
                 _config.Poison.DurationMs, DamageDealtBp(caster, null), skill);
             return;
+        }
+
+        if (StatusDurationBp(caster, target, sourceId, status) is var longer && longer != 0)
+        {
+            durationMs = (int)Math.Max(_config.TickMs, Bp.Mul(durationMs, Bp.One + longer));
         }
 
         if (status == StatusId.Slow && valueBp == 0)
@@ -228,6 +251,13 @@ internal sealed partial class Battle
                 target.OverTimes.RemoveAt(target.OverTimes.FindIndex(o => o.Status == StatusId.Poison));
             }
         }
+        else if (status == StatusId.Burn && caster.BurnStacks > 1)
+        {
+            while (target.OverTimes.Count(o => o.Source == caster && o.Status == status) >= caster.BurnStacks)
+            {
+                target.OverTimes.RemoveAt(target.OverTimes.FindIndex(o => o.Source == caster && o.Status == status));
+            }
+        }
         else
         {
             target.OverTimes.RemoveAll(o =>
@@ -244,6 +274,15 @@ internal sealed partial class Battle
             total = (int)((long)total * longer / beats);
             beats = longer;
             canCrit = true;
+        }
+
+        // A longer status does the same damage per beat for more beats.
+        if (status is { } lasting && StatusDurationBp(caster, target, sourceId, lasting) is var more && more != 0)
+        {
+            durationMs = (int)Math.Max(_config.OverTimeIntervalMs, Bp.Mul(durationMs, Bp.One + more));
+            var changed = Math.Max(1, durationMs / _config.OverTimeIntervalMs);
+            total = (int)((long)total * changed / beats);
+            beats = changed;
         }
 
         target.OverTimes.Add(new ActiveOverTime(
@@ -343,15 +382,17 @@ internal sealed partial class Battle
     }
 
     // No hit, crit or variance rolls; it neither wakes a sleeper nor gains the wake bonus.
-    private void DamageOverTime(ActiveOverTime effect, BattleUnit target, int amount)
+    private void DamageOverTime(ActiveOverTime effect, BattleUnit target, int amount, string? sourceId = null)
     {
         var defense = Defense(target, effect.AtkType);
         var source = effect.Source;
         var crit = effect.CanCrit && _rng.Roll(source.Stats.CritChanceBp + source.Sum(Stat.CritChance));
         var damage = DamageFormula.Damage(
-            _config, amount, Bp.One, effect.DamageDealtBp, target.Sum(Stat.DamageTaken), crit,
+            _config, amount, Bp.One, effect.DamageDealtBp + source.Filtered(Stat.DamageDealt, effect.Tags),
+            target.Sum(Stat.DamageTaken) + target.Filtered(Stat.DamageTaken, effect.Tags), crit,
             source.Stats.CritDamageBp + source.Sum(Stat.CritDamage), Bp.One, defense);
-        var broken = ApplyDamage(source, target, effect.SourceId, damage, crit, effect.AtkType, effect.Tags);
+        var broken = ApplyDamage(
+            source, target, sourceId ?? effect.SourceId, damage, crit, effect.AtkType, effect.Tags);
         AfterDamage(effect.Source, target, broken, target.Hp <= 0);
     }
 
@@ -360,6 +401,7 @@ internal sealed partial class Battle
         var (value, stat) = type == AtkType.M
             ? (target.Stats.MagicResist, Stat.MagicResist)
             : (target.Stats.Armor, Stat.Armor);
+        value += target.Sum(type == AtkType.M ? Stat.FlatMagicResist : Stat.FlatArmor);
         return (int)Math.Max(0, Bp.Mul(value, Bp.One + target.Sum(stat)));
     }
 
@@ -407,10 +449,13 @@ internal sealed partial class Battle
             else if (pulse)
             {
                 area.NextPulseAt += interval;
+                _areaPulse = new object();
                 foreach (var target in InArea(area))
                 {
                     StrikeWithArea(area, target);
                 }
+
+                _areaPulse = null;
             }
 
             var spent = onEntry || area.NextPulseAt > area.ExpiresAt;

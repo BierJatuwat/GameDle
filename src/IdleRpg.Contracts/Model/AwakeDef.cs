@@ -135,7 +135,15 @@ public sealed record AwakePatch
     public int? ModifierScaleBp { get; init; }
 
     public int? StatusDurationMs { get; init; }
+
+    public int? CooldownScaleBp { get; init; }
+
+    /// <summary>The skill goes off several times at once.</summary>
+    public CopiesDef? Copies { get; init; }
 }
+
+/// <summary>How many times a skill goes off, at what share of its strength, and whether one unit may take more than one.</summary>
+public sealed record CopiesDef(int Count, int DamageScaleBp, bool RepeatTargets);
 
 /// <summary>Either one patch, or Choices the player picks one of.</summary>
 public sealed record AwakeDef(int Tier, AwakePatch? Patch, IReadOnlyList<AwakePatch> Choices)

@@ -1,3 +1,7 @@
 id,param,base,perLevel,unit
 bow,range,4,,flat
 bow,crowdedPenalty,2000,,bp
+dagger,range,1,,flat
+dagger,crowdedPenalty,0,,bp
+staff,range,3,,flat
+staff,crowdedPenalty,0,,bp

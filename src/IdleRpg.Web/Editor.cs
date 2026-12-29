@@ -19,11 +19,13 @@ public sealed class Editor
 
     private readonly GameData _data;
     private readonly BuildAdvisor _advisor;
+    private readonly ItemEditor _items;
 
     public Editor(GameData data)
     {
         _data = data;
         _advisor = new BuildAdvisor(data);
+        _items = new ItemEditor(data);
     }
 
     public BuildReport? Check(string json, out string? problem)
@@ -39,6 +41,8 @@ public sealed class Editor
             return null;
         }
     }
+
+    public object? Roll(string item, long seed, int? tier) => _items.Roll(item, seed, tier);
 
     /// <summary>Class names are sent as the build JSON spells them.</summary>
     public IResult Data() => Results.Json(new
@@ -58,7 +62,8 @@ public sealed class Editor
             name = s.ToString().ToUpperInvariant(),
             text = SkillText.Stat(_data.Stats, _data.Capacity, s),
         }),
-        skills = _data.Skills.Select(s => new
+        equipment = _items.Catalog(),
+        skills = _data.Skills.Concat(_data.ItemSkills).Select(s => new
         {
             id = s.Id,
             name = s.Name,
@@ -87,7 +92,8 @@ public sealed class Editor
             }),
         }),
         maxCompanionSkills = _data.Companions.MaxSkills,
-        weapons = _data.Weapons.Select(w => new { id = w.Id, name = w.Name, text = SkillText.Weapon(w) }),
+        // A weapon only an item gives is worn, not chosen.
+        weapons = _data.Weapons.Where(w => !w.ItemOnly).Select(w => new { id = w.Id, name = w.Name, text = SkillText.Weapon(w) }),
         behaviors = new[] { "frontline", "keepDistance", "flanker", "guardBack" },
         elements = _data.Combat.Tags.Tags.Where(t => t.Axis == "element" && t.Selectable).Select(t => t.Id).ToList(),
         statuses = Enum.GetValues<StatusId>().Select(s =>

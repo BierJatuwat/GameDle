@@ -35,7 +35,8 @@ public static class StatRules
     /// Every stat's share is summed before the one rounding down.
     /// </summary>
     public static UnitStats Apply(
-        StatConfig rules, UnitStats unit, StatAllocation stats, StatId pAtkStat = StatId.Str)
+        StatConfig rules, UnitStats unit, StatAllocation stats, StatId pAtkStat = StatId.Str,
+        StatId mAtkStat = StatId.Int)
     {
         if (stats == StatAllocation.None)
         {
@@ -44,13 +45,13 @@ public static class StatRules
 
         static int Raised(int value, int bp) => (int)Bp.Mul(value, Bp.One + bp);
 
-        var (str, agi, vit, inte, dex, luk) = (stats.Str, stats.Agi, stats.Vit, stats.Int, stats.Dex, stats.Luk);
+        var (str, agi, vit, dex, luk) = (stats.Str, stats.Agi, stats.Vit, stats.Dex, stats.Luk);
         return unit with
         {
             MaxHp = Raised(unit.MaxHp, str * rules.Str.HpBp + vit * rules.Vit.HpBp),
             // A weapon may take its P.atk from another stat, at the rate STR gives.
             PAtk = Raised(unit.PAtk, stats.Of(pAtkStat) * rules.Str.PAtkBp),
-            MAtk = Raised(unit.MAtk, inte * rules.Int.MAtkBp),
+            MAtk = Raised(unit.MAtk, stats.Of(mAtkStat) * rules.Int.MAtkBp),
             AttackIntervalMs = (int)((long)unit.AttackIntervalMs * Bp.One / (Bp.One + agi * rules.Agi.AttackSpeedBp)),
             EvasionBp = unit.EvasionBp + agi * rules.Agi.EvasionBp,
             CooldownSpeedBp = unit.CooldownSpeedBp + agi * rules.Agi.CooldownSpeedBp,

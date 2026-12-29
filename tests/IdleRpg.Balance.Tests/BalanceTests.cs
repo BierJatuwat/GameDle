@@ -17,6 +17,7 @@ public class BalanceTests
     private static BuildValidator Validator() =>
         new(Data.Skills, Data.ClassTiers, Data.Combat, Data.Companions);
 
+    [Trait("Category", "Balance")]
     [Fact]
     public void The_same_seed_gives_the_same_report_whatever_the_thread_count()
     {
