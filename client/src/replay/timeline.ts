@@ -48,7 +48,10 @@ export interface Track {
   side: Side;
   spawnT: number;
   spawnCell: Cell;
+  /** When it fell and has not come back since. */
   deathT: number | null;
+  /** The times it came back after falling, in order. */
+  returns: { died: number; t: number; cell: Cell }[];
   walks: Walk[];
   /** What it faces from each moment on, in time order. */
   turns: { t: number; facing: number }[];
@@ -69,8 +72,16 @@ export function buildTimeline(events: readonly FightEvent[], board: Board, durat
   const tracks = new Map<number, Track>();
   for (const e of events) {
     if (e.type === 'spawn') {
+      // A companion that comes back is the same unit: what it did before stays.
+      const back = tracks.get(e.unitId!);
+      if (back) {
+        back.returns.push({ died: back.deathT ?? e.t, t: e.t, cell: e.cell! });
+        back.deathT = null;
+        back.turns.push({ t: e.t, facing: e.facing! });
+        continue;
+      }
       tracks.set(e.unitId!, {
-        id: e.unitId!, side: e.side!, spawnT: e.t, spawnCell: e.cell!, deathT: null, walks: [],
+        id: e.unitId!, side: e.side!, spawnT: e.t, spawnCell: e.cell!, deathT: null, returns: [], walks: [],
         turns: [{ t: e.t, facing: e.facing! }], actions: [], channels: [], hurts: [],
       });
       continue;
@@ -109,7 +120,8 @@ function act(track: Track, type: string, t: number): void {
   }
   const kind = type === 'cast' ? 'cast' : type === 'offHandAttack' ? 'offHand' : 'attack';
   const windup = kind === 'cast' ? CAST_WINDUP_MS : WINDUP_MS;
-  const start = Math.max(t - windup, last?.impact ?? -INTRO_MS, track.spawnT > 0 ? track.spawnT : -INTRO_MS);
+  const since = track.returns[track.returns.length - 1]?.t ?? track.spawnT;
+  const start = Math.max(t - windup, last?.impact ?? -INTRO_MS, since > 0 ? since : -INTRO_MS);
   track.actions.push({ kind, start, impact: t, end: t + RECOVER_MS });
 }
 
@@ -166,7 +178,11 @@ export function yawAt(track: Track, t: number): number {
 /** Where a unit stands at t, on the way between cells when it is moving. */
 export function positionAt(timeline: Timeline, track: Track, t: number): Point & { y: number; walk: Walk | null } {
   const i = lastAt(track.walks, t, (walk) => walk.start);
-  if (i < 0) return { ...cellPoint(track.spawnCell, timeline.board), y: 0, walk: null };
+  const back = track.returns[lastAt(track.returns, t, (r) => r.t)];
+  // Nothing walked since it last came in: it stands where it came in.
+  if (i < 0 || (back && track.walks[i].start < back.t)) {
+    return { ...cellPoint(back?.cell ?? track.spawnCell, timeline.board), y: 0, walk: null };
+  }
   const walk = track.walks[i];
   const to = cellPoint(walk.to, timeline.board);
   if (t >= walk.end) return { ...to, y: 0, walk: null };
@@ -186,7 +202,9 @@ export function poseAt(timeline: Timeline, track: Track, t: number): Pose {
     visible: present, x: at.x, y: at.y, z: at.z, yaw: yawAt(track, t),
     clip: { name: 'idle', time: t - timeline.start }, over: null,
   };
-  if (track.spawnT > 0) pose.y += -2 * (1 - clamp((t - track.spawnT) / APPEAR_MS));
+  const r = lastAt(track.returns, t, (back) => back.t);
+  const since = r < 0 ? track.spawnT : track.returns[r].t;
+  if (since > 0) pose.y += -2 * (1 - clamp((t - since) / APPEAR_MS));
   if (at.walk) {
     const name = at.walk.style === 'leap' ? 'leap' : at.walk.style === 'walk' ? 'walk' : 'run';
     pose.clip = { name, time: t - at.walk.start };
@@ -196,12 +214,14 @@ export function poseAt(timeline: Timeline, track: Track, t: number): Pose {
     }
   }
   pose.over = overlay(track, t);
-  if (track.deathT !== null && t >= track.deathT) {
+  // The fall that ends the time it is in at t.
+  const died = track.returns[r + 1]?.died ?? track.deathT;
+  if (died !== null && t >= died) {
     pose.over = null;
-    const since = t - track.deathT;
-    pose.clip = { name: 'die', time: since };
-    pose.y -= 1.5 * clamp((since - SINK_AFTER_MS) / SINK_MS);
-    pose.visible &&= since < SINK_AFTER_MS + SINK_MS;
+    const down = t - died;
+    pose.clip = { name: 'die', time: down };
+    pose.y -= 1.5 * clamp((down - SINK_AFTER_MS) / SINK_MS);
+    pose.visible &&= down < SINK_AFTER_MS + SINK_MS;
   }
   return pose;
 }

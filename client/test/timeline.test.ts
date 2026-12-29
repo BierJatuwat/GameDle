@@ -95,3 +95,27 @@ describe('playing and seeking', () => {
     }
   });
 });
+
+describe('a companion that comes back', () => {
+  const events: FightEvent[] = [
+    spawn(1, 3, 3),
+    spawn(2, 1, 1),
+    { t: 500, type: 'move', unitId: 2, from: { col: 1, row: 1 }, to: { col: 2, row: 1 }, durationMs: 300, facing: 1 },
+    { t: 1000, type: 'death', unitId: 2 },
+    { ...spawn(2, 5, 2), t: 9000 },
+  ];
+  const timeline = buildTimeline(events, board, 12000);
+  const at = (t: number) => poseAt(timeline, timeline.tracks.get(2)!, t);
+
+  it('is still there and still falls in the time before', () => {
+    expect(at(600)).toMatchObject({ visible: true, clip: { name: 'walk' } });
+    expect(at(1100)).toMatchObject({ visible: true, clip: { name: 'die' } });
+    expect(at(8000).visible).toBe(false);
+  });
+
+  it('stands on its new cell afterwards', () => {
+    const there = cellPoint({ col: 5, row: 2 }, board);
+    expect(at(10000)).toMatchObject({ visible: true, x: there.x, y: 0, z: there.z, clip: { name: 'idle' } });
+  });
+});
+
