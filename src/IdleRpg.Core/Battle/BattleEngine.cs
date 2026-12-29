@@ -386,13 +386,21 @@ internal sealed partial class Battle
         unit.NextAttackAt = _now + AttackInterval(unit);
         _events.Add(new BasicAttackEvent(_now, unit.Id, target.Id, unit.Facing));
         var action = new GaugeAction(unit) { FromStealth = unit.HasStatus(StatusId.Stealth) };
+        var next = TakeNext(unit, BasicAttackSource, "basic");
+        var nextBp = next is null ? 0 : next.DamageScaleBp - Bp.One;
         _action = action;
         var spellblade = unit.Spellblade;
         unit.Spellblade = null;
-        if (Strike(unit, target, unit.Spec.BasicAttackAtk, _config.BasicAttackBp, BasicAttackSource)
+        if (Strike(unit, target, unit.Spec.BasicAttackAtk, _config.BasicAttackBp, BasicAttackSource, damageDealtBp: nextBp)
             && spellblade is { } wasSpell)
         {
             SpellbladeHit(unit, target, wasSpell);
+        }
+
+        for (var copy = 1; copy < (next?.Copies ?? 1) && target.Alive; copy++)
+        {
+            Strike(
+                unit, target, unit.Spec.BasicAttackAtk, _config.BasicAttackBp, BasicAttackSource, damageDealtBp: nextBp);
         }
 
         CountHits(unit, action, target);
@@ -504,6 +512,9 @@ internal sealed partial class Battle
         }
 
         var pierce = skill?.Trait(SkillTrait.ArmorPierce)?.Value ?? 0;
+        var tags = StrikeTags(unit, skill, sourceId, type, element);
+        damageDealtBp += unit.Filtered(Stat.DamageDealt, tags);
+        takenBp += target.Filtered(Stat.DamageTaken, tags);
         var amount = DamageFormula.Damage(
             _config, unit.Atk(type) + CrossAtkBonus(unit, skill, type), skillBp, DamageDealtBp(unit, skill) + damageDealtBp + sneakBp,
             takenBp, crit,
@@ -511,7 +522,6 @@ internal sealed partial class Battle
 
         // Hits of one number count once, unless an awake counts each target.
         CountPAtkHit(unit, type, skill?.Trait(SkillTrait.GaugePerTarget) is null ? hit : target.Id * 1000 + hit);
-        var tags = StrikeTags(unit, skill, sourceId, type, element);
         var broken = ApplyDamage(
             unit, target, sourceId, amount, crit, type, tags, skill?.Trait(SkillTrait.PiercesShields) is not null);
         if (crit && skill?.Trait(SkillTrait.ResetCooldownOnCrit) is not null)
@@ -552,6 +562,11 @@ internal sealed partial class Battle
         FireAttacked(direct, target, unit);
         GlowNote(unit, target);
         AfterDamage(unit, target, broken, killed, struck: true);
+        if (skill is not null && unit.DetonateSource is not null && target.Alive
+            && _config.Tags.Has(tags, "element", "fire"))
+        {
+            Detonate(unit, target);
+        }
 
         return true;
     }

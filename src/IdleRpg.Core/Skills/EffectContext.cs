@@ -127,6 +127,10 @@ public sealed class EffectContext
         _target.GuidedRadiantBp = Skill.Def.Trait(SkillTrait.GuideRadiant)?.Value ?? 0;
     }
 
+    internal void SetBurnStacks(int stacks) => _caster.BurnStacks = System.Math.Max(_caster.BurnStacks, stacks);
+
+    internal void DetonateBurns() => _caster.DetonateSource = SourceId;
+
     internal void CutMaxHp(int bp) => _battle.CutMaxHp(_caster, _target, SourceId, bp);
 
     internal void MassHeal() => _battle.MassHeal(_caster, _target, SourceId);
@@ -233,5 +237,8 @@ public sealed class EffectContext
         _battle.AddTrigger(_caster, _target.Side == _caster.Side ? _target : _caster, Skill, trigger);
 
     private int WithHealPower(int amount) =>
-        (int)Bp.Mul(amount, Bp.One + _caster.HealPowerBp + Skill.SynergyBp + _battle.ClassHealBp(_caster));
+        (int)Bp.Mul(
+            amount,
+            Bp.One + _caster.HealPowerBp + Skill.SynergyBp + _battle.ClassHealBp(_caster)
+                + _battle.FilteredHealBp(_caster, SourceId));
 }

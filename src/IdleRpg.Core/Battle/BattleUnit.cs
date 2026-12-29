@@ -149,13 +149,53 @@ internal sealed class BattleUnit : IUnitView
             }
         }
 
+        foreach (var m in Conditional)
+        {
+            if (m.Filter is null && m.Stat == stat && Active(m.While))
+            {
+                permanent += m.ValueBp;
+            }
+        }
+
         return permanent + bonus + penalty;
     }
 
+    /// <summary>What counts only for things with these tags, on top of Sum.</summary>
+    public int Filtered(string stat, TagSet tags)
+    {
+        var total = 0;
+        foreach (var m in Conditional)
+        {
+            if (m.Filter is { } filter && m.Stat == stat && Active(m.While) && filter.Matches(tags))
+            {
+                total += m.ValueBp;
+            }
+        }
+
+        return total;
+    }
+
+    public bool Active(SkillConditions? when) => when is null || Holds is null || Holds(when);
+
+    /// <summary>Modifiers for some tags or some moments; they last the whole fight.</summary>
+    public List<ConditionalModifier> Conditional { get; } = new List<ConditionalModifier>();
+
+    /// <summary>Whether a condition about this unit holds now.</summary>
+    public Func<SkillConditions, bool>? Holds { get; set; }
+
+    /// <summary>Next actions waiting to be spent.</summary>
+    public List<NextActionEffect> Pending { get; } = new List<NextActionEffect>();
+
+    /// <summary>How many of its own burns this unit can keep on one target.</summary>
+    public int BurnStacks { get; set; } = 1;
+
+    /// <summary>Set when its fire skills detonate burns: the source to log that under.</summary>
+    public string? DetonateSource { get; set; }
+
     public int Atk(AtkType type) =>
         (int)Math.Max(0, type == AtkType.M
-            ? Bp.Mul(Stats.MAtk, Bp.One + Sum(Stat.MAtk))
-            : Bp.Mul(Stats.PAtk, Bp.One + Sum(Stat.PAtk)));
+            ? Bp.Mul(Stats.MAtk + Sum(Stat.FlatMAtk), Bp.One + Sum(Stat.MAtk))
+            : Bp.Mul(Stats.PAtk + Sum(Stat.FlatPAtk), Bp.One + Sum(Stat.PAtk)));
 
     public int StatusPowerBp => Stats.StatusPowerBp + Sum(Stat.StatusPower);
 

@@ -70,8 +70,31 @@ internal sealed partial class Battle
             foreach (var trigger in holder.Triggers.ToArray())
             {
                 if (!Answers(trigger, events[i], side) || AnsweredEarlier(trigger, events, i, side)
-                    || trigger.ReadyAt > _now || !trigger.Filter.Matches(tags)
-                    || (holder.Hp <= 0 && events[i] != OnSelfDeath[0]))
+                    || !trigger.Filter.Matches(tags)
+                    || (holder.Hp <= 0 && events[i] != OnSelfDeath[0])
+                    || (trigger.Effect.IgnoresProc && _config.Tags.Has(tags, "source", "proc"))
+                    || !holder.Active(trigger.Effect.While))
+                {
+                    continue;
+                }
+
+                if (trigger.Effect.OncePerAction && (_areaPulse ?? _action) is { } action)
+                {
+                    if (trigger.LastAction == action)
+                    {
+                        continue;
+                    }
+
+                    trigger.LastAction = action;
+                }
+
+                if (trigger.Effect.Every > 1 && ++trigger.Seen % trigger.Effect.Every != 0)
+                {
+                    continue;
+                }
+
+                // Rolled last, so nothing else decides how often the dice are used.
+                if (trigger.ReadyAt > _now || (trigger.Effect.ChanceBp > 0 && !_rng.Roll(trigger.Effect.ChanceBp)))
                 {
                     continue;
                 }
@@ -130,6 +153,22 @@ internal sealed partial class Battle
         var missed = false;
         foreach (var effect in trigger.Effect.Effects)
         {
+            if (effect is CastSkillEffect cast)
+            {
+                CastFromItem(holder, other, cast, trigger.Skill.Def.Id);
+                continue;
+            }
+
+            if (effect is NextActionEffect next)
+            {
+                if (!holder.Pending.Contains(next))
+                {
+                    holder.Pending.Add(next);
+                }
+
+                continue;
+            }
+
             var toHolder = effect is HealEffect or ShieldEffect
                 || effect is ModifierEffect { Target: Affects.Self };
             var target = toHolder ? holder : other;
