@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using IdleRpg.Core;
 using IdleRpg.Data;
 using IdleRpg.Sim;
 
@@ -14,6 +15,10 @@ const string Help = """
       enemies [--out <file>] [--study-builds N] [--fights N] [--seed N] [--threads N]
       compare --before <balance.json> --after <balance.json> [--out <file>]
       snapshot [--out <file>]
+      whole [--count N] [--seed N] --out <dir>
+      score --build <file> [--presets <name,name>] [--companion build|none|all|<type:skill+skill>]
+            [--rolls [N]] [--fights N] [--seed N] [--threads N] [--quick] [--out <dir>]
+      trial [--builds-per-line N] [--fights N] [--seed N] [--threads N] [--quick] [--out <file>]
       bench [--seed N] [--threads N]
       ids [--data <dir>]
 
@@ -26,6 +31,11 @@ const string Help = """
     --study-builds sets the size of the targeted studies (30). --only runs just those studies and
     what they need. --quick leaves a stage once its first five fights agree; compare refuses to set
     a quick report against a thorough one. Ctrl+C stops a run without writing anything.
+    whole writes random builds with stats, items and a companion, as files the web page opens.
+    score measures such a file: the highest stage against each enemy group and the time to clear it.
+    --rolls also measures low, middle and high item values and N seeded throws (20). --out writes
+    score.json and score.md to a folder.
+    trial sets the same random builds bare, with stats, with items and with a companion.
     bench times a fixed set of fights and counts the memory they take.
     enemies measures only the presets with counted enemies and the control skills, as markdown.
     compare shows what changed between two balance.json files.
@@ -51,6 +61,12 @@ try
             "--out", "--notes", "--builds-per-level", "--fights", "--seed", "--threads", "--stats", "--study-builds",
             "--only", "--quick",
         },
+        "whole" => new[] { "--count", "--seed", "--out" },
+        "score" => new[]
+        {
+            "--build", "--presets", "--companion", "--rolls", "--fights", "--seed", "--threads", "--quick", "--out",
+        },
+        "trial" => new[] { "--builds-per-line", "--fights", "--seed", "--threads", "--quick", "--out" },
         "bench" => new[] { "--seed", "--threads" },
         "enemies" => new[] { "--out", "--study-builds", "--fights", "--seed", "--threads" },
         "compare" => new[] { "--before", "--after", "--out" },
@@ -66,6 +82,15 @@ try
         if (args[i] == "--quick" && known.Contains(args[i]))
         {
             options[args[i]] = "";
+            i--;
+            continue;
+        }
+
+        // Left without a number, --rolls takes its usual one.
+        if (args[i] == "--rolls" && known.Contains(args[i])
+            && (i + 1 >= args.Length || args[i + 1].StartsWith("--", StringComparison.Ordinal)))
+        {
+            options[args[i]] = "20";
             i--;
             continue;
         }
@@ -128,6 +153,109 @@ try
     var simulator = new Simulator(GameData.Load(dataPath));
     var seed = (ulong)Number("--seed", 1);
     var threads = Number("--threads", Environment.ProcessorCount);
+
+    if (command is "score" or "trial")
+    {
+        var data = GameData.Load(dataPath);
+        var version = ContentVersion.Of(new FileContentSource(dataPath));
+        var settings = new BalanceOptions(seed, 1, Number("--fights", 20), threads)
+        {
+            Quick = options.ContainsKey("--quick"),
+        };
+        using var stop = new CancellationTokenSource();
+        Console.CancelKeyPress += (_, e) =>
+        {
+            e.Cancel = true;
+            stop.Cancel();
+        };
+        var watch = Stopwatch.StartNew();
+        var said = TimeSpan.Zero;
+        void Progress(BalanceProgress step)
+        {
+            if (watch.Elapsed - said >= TimeSpan.FromSeconds(10))
+            {
+                said = watch.Elapsed;
+                Console.Error.WriteLine($"{watch.Elapsed.TotalSeconds:0}s {step.Done}/{step.Total}");
+            }
+        }
+
+        if (command == "trial")
+        {
+            var tables = Trial.Run(data, settings, Number("--builds-per-line", 20), version, Progress, stop.Token);
+            if (options.TryGetValue("--out", out var trialFile))
+            {
+                File.WriteAllText(trialFile, tables);
+                Console.WriteLine($"Wrote {trialFile}.");
+            }
+            else
+            {
+                Console.Write(tables);
+            }
+
+            Console.Error.WriteLine($"{watch.Elapsed.TotalSeconds:0.0}s on {threads} threads");
+            return 0;
+        }
+
+        if (!options.TryGetValue("--build", out var path))
+        {
+            throw new ArgumentException("score needs --build <file>.");
+        }
+
+        var build = BuildJson.Read(File.ReadAllText(path));
+        var scorer = new BuildScorer(data);
+        var presets = options.TryGetValue("--presets", out var named)
+            ? named.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            : scorer.Presets.ToArray();
+        var pets = BuildGenerator.Companions(data.Companions);
+        var asked = options.GetValueOrDefault("--companion", "build");
+        IReadOnlyList<CompanionChoice?>? companions = asked switch
+        {
+            "build" => null,
+            "none" => new CompanionChoice?[] { null },
+            "all" => pets,
+            _ => pets.Where(c => BuildScorer.Label(c) == asked).ToList() is { Count: 1 } one
+                ? one
+                : throw new ArgumentException(
+                    "--companion must be build, none, all or one of: "
+                    + string.Join(", ", pets.Where(c => c is not null).Select(BuildScorer.Label)) + "."),
+        };
+        var report = scorer.Score(
+            settings, build, presets, options.ContainsKey("--rolls") ? Number("--rolls", 20) : 0, companions,
+            version, Progress, stop.Token);
+        if (options.TryGetValue("--out", out var folder))
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, "score.json"), ScoreText.Json(report));
+            File.WriteAllText(Path.Combine(folder, "score.md"), ScoreText.Markdown(report));
+            Console.WriteLine($"Wrote score.json and score.md to {folder} in {watch.Elapsed.TotalSeconds:0}s.");
+        }
+        else
+        {
+            Console.Write(ScoreText.Markdown(report));
+        }
+
+        return 0;
+    }
+
+    if (command == "whole")
+    {
+        if (!options.TryGetValue("--out", out var folder))
+        {
+            throw new ArgumentException("whole needs --out <dir>.");
+        }
+
+        var generator = new BuildGenerator(GameData.Load(dataPath));
+        Directory.CreateDirectory(folder);
+        var count = Number("--count", 6);
+        for (var i = 0; i < count; i++)
+        {
+            var build = generator.WholeAt(seed, i);
+            File.WriteAllText(Path.Combine(folder, build.Name + ".json"), BuildJson.Write(build));
+        }
+
+        Console.WriteLine($"Wrote {count} builds to {folder}.");
+        return 0;
+    }
 
     if (command == "balance")
     {

@@ -28,6 +28,9 @@ dotnet test tests/IdleRpg.Balance.Tests -c Release --filter Category=Balance
 dotnet run -c Release --project src/IdleRpg.Sim -- balance --only swap,pair --out docs/balance/after
 dotnet run -c Release --project src/IdleRpg.Sim -- balance --quick --out docs/balance/after
 dotnet run -c Release --project src/IdleRpg.Sim -- bench
+dotnet run -c Release --project src/IdleRpg.Sim -- whole --count 12 --out ../whole
+dotnet run -c Release --project src/IdleRpg.Sim -- score --build ../whole/W1-0001.json --rolls --out ../score
+dotnet run -c Release --project src/IdleRpg.Sim -- trial --out docs/balance/whole-build-trial.md
 ```
 
 ## การรันรายงาน
@@ -36,6 +39,12 @@ dotnet run -c Release --project src/IdleRpg.Sim -- bench
 - การทดลองใหม่ต้องมีชื่อใน `Balance.StudyNames` และชื่อ `Study` ของแถวขึ้นต้นด้วยชื่อที่ `compare` ใช้จับคู่ (ส่วนหน้าขีด)
 - `--quick` เทียบได้กับ `--quick` ด้วยกันเท่านั้น `compare` ไม่ยอมเทียบรายงานต่างโหมดหรือต่างขนาด
 - `bench` มีไว้ให้คนอ่าน ห้ามใช้เป็นเงื่อนไขของ test หรือ CI
+
+## build เต็มตัว (งาน 43)
+- สร้างด้วย `BuildGenerator.WholeAt` / `Refit` ให้คะแนนด้วย `BuildScorer` เรียงด้วย `Score.Rank` ที่เดียว
+- "เลเวลตัน" อ่านจากข้อมูล ห้ามใช้ `CharacterLevels` ของรายงานเดิมกับงานนี้
+- ชุดสกิลจัดตามความจุของค่าไอเทมที่แย่ที่สุด build เดียวจึงถูกกติกาทุกค่าสุ่ม
+- stat หรือค่าไอเทมใหม่ที่ "น้อยคือดี" ต้องเพิ่มใน `ItemRolls`
 
 ## test ของการทดลอง
 test ของการทดลองใหม่ต้องเรียกเฉพาะการทดลองนั้น (ไม่ใช่ `Balance.Run` ทั้งชุด) ใช้ build น้อยและ `MaxStage` ต่ำ
