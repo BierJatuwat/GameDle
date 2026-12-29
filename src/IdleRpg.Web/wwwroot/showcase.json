@@ -1370,7 +1370,10 @@
     "level": 3,
     "seed": 2,
     "replay": 0
-   }
+   },
+   "acts": [
+    "fireball"
+   ]
   },
   {
    "id": "fx-steel",
@@ -1892,6 +1895,627 @@
     "seed": 1,
     "replay": 0
    }
+  },
+  {
+   "id": "fx-item-many",
+   "name": "ไอเทม: ทำงานถี่หลายชิ้นพร้อมกัน",
+   "skills": [],
+   "play": {
+    "draft": {
+     "encounters": [
+      {
+       "formatVersion": 1,
+       "id": "demo",
+       "name": "demo",
+       "note": "",
+       "waves": [
+        {
+         "enterWhenLeft": 0,
+         "enemies": [
+          {
+           "enemy": "grunt",
+           "count": 7,
+           "levelOffset": 0,
+           "hpScaleBp": 60000,
+           "atkScaleBp": 6000,
+           "variant": "normal"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "route": null,
+     "campaigns": []
+    },
+    "party": [
+     {
+      "col": 3,
+      "row": 3,
+      "custom": {
+       "formatVersion": 1,
+       "name": "Fighter",
+       "classHistory": [
+        "Fighter",
+        "Fighter",
+        "Fighter",
+        "Fighter",
+        "Fighter"
+       ],
+       "currentJobLevel": 1,
+       "characterLevel": 100,
+       "skills": [
+        {
+         "skill": "cleave",
+         "level": 3
+        }
+       ],
+       "loadout": [
+        "cleave"
+       ],
+       "conditions": {
+        "cleave": {
+         "minTargets": 1
+        }
+       },
+       "stats": {
+        "str": 30,
+        "agi": 0,
+        "vit": 20,
+        "int": 15,
+        "dex": 0,
+        "luk": 0
+       },
+       "equipment": {
+        "weapon": {
+         "formatVersion": 1,
+         "uid": "veteran-sword-40",
+         "item": "veteran-sword",
+         "tier": 4,
+         "base": [
+          7250
+         ],
+         "rows": [
+          {
+           "row": "hp",
+           "position": 4131
+          },
+          {
+           "row": "armor",
+           "position": 4345
+          },
+          {
+           "row": "basic",
+           "position": 9485
+          },
+          {
+           "row": "proc",
+           "position": 7123
+          }
+         ],
+         "extras": []
+        },
+        "offhand": {
+         "formatVersion": 1,
+         "uid": "thorn-shield-40",
+         "item": "thorn-shield",
+         "tier": 4,
+         "base": [
+          7250,
+          4131
+         ],
+         "rows": [
+          {
+           "row": "armor",
+           "position": 4345
+          },
+          {
+           "row": "control",
+           "position": 9485
+          },
+          {
+           "row": "reflect",
+           "position": 7123
+          },
+          {
+           "row": "proc",
+           "position": 8655
+          }
+         ],
+         "extras": []
+        },
+        "chest": {
+         "formatVersion": 1,
+         "uid": "thunder-plate-40",
+         "item": "thunder-plate",
+         "tier": 4,
+         "base": [
+          7250,
+          4131
+         ],
+         "rows": [
+          {
+           "row": "hp",
+           "position": 4345
+          },
+          {
+           "row": "area",
+           "position": 9485
+          },
+          {
+           "row": "mr",
+           "position": 7123
+          },
+          {
+           "row": "proc",
+           "position": 8655
+          }
+         ],
+         "extras": []
+        },
+        "accessory:1": {
+         "formatVersion": 1,
+         "uid": "ember-ring-40",
+         "item": "ember-ring",
+         "tier": 4,
+         "base": [
+          7250
+         ],
+         "rows": [
+          {
+           "row": "fire",
+           "position": 4131
+          },
+          {
+           "row": "burn",
+           "position": 4345
+          },
+          {
+           "row": "crit",
+           "position": 9485
+          },
+          {
+           "row": "proc",
+           "position": 7123
+          }
+         ],
+         "extras": []
+        }
+       }
+      }
+     },
+     {
+      "col": 2,
+      "row": 3,
+      "custom": {
+       "formatVersion": 1,
+       "name": "Rogue",
+       "classHistory": [
+        "Rogue",
+        "Rogue",
+        "Rogue",
+        "Rogue",
+        "Rogue",
+        "Rogue"
+       ],
+       "currentJobLevel": 1,
+       "characterLevel": 100,
+       "skills": [],
+       "loadout": [],
+       "conditions": {},
+       "stats": {
+        "str": 0,
+        "agi": 30,
+        "vit": 0,
+        "int": 0,
+        "dex": 30,
+        "luk": 0
+       },
+       "equipment": {
+        "weapon": {
+         "formatVersion": 1,
+         "uid": "viper-fang-dagger-40",
+         "item": "viper-fang-dagger",
+         "tier": 4,
+         "base": [
+          7250,
+          4131
+         ],
+         "rows": [
+          {
+           "row": "crit",
+           "position": 4345
+          },
+          {
+           "row": "poison",
+           "position": 9485
+          },
+          {
+           "row": "single",
+           "position": 7123
+          },
+          {
+           "row": "proc",
+           "position": 8655
+          }
+         ],
+         "extras": []
+        }
+       }
+      }
+     }
+    ],
+    "mode": "encounter",
+    "id": "demo",
+    "level": 3,
+    "seed": 6,
+    "replay": 0
+   },
+   "acts": [
+    "item:ember-ring/burning-hands",
+    "item:thorn-shield/shield-bash",
+    "item:thunder-plate/thunderwave",
+    "item:veteran-sword/cleave",
+    "item:viper-fang-dagger/throwing-knives"
+   ]
+  },
+  {
+   "id": "fx-item-ash",
+   "name": "ไอเทม: ชุดเถ้าถ่านครบชุด",
+   "skills": [
+    "burning-hands",
+    "fireball"
+   ],
+   "play": {
+    "draft": {
+     "encounters": [
+      {
+       "formatVersion": 1,
+       "id": "demo",
+       "name": "demo",
+       "note": "",
+       "waves": [
+        {
+         "enterWhenLeft": 0,
+         "enemies": [
+          {
+           "enemy": "grunt",
+           "count": 6,
+           "levelOffset": 0,
+           "hpScaleBp": 300000,
+           "atkScaleBp": 4000,
+           "variant": "normal"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "route": null,
+     "campaigns": []
+    },
+    "party": [
+     {
+      "col": 3,
+      "row": 3,
+      "custom": {
+       "formatVersion": 1,
+       "name": "เถ้าครบชุด",
+       "classHistory": [
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer"
+       ],
+       "currentJobLevel": 1,
+       "characterLevel": 100,
+       "skills": [
+        {
+         "skill": "burning-hands",
+         "level": 6
+        },
+        {
+         "skill": "scorching-ray",
+         "level": 3
+        },
+        {
+         "skill": "fireball",
+         "level": 3
+        }
+       ],
+       "loadout": [
+        "burning-hands",
+        "fireball"
+       ],
+       "conditions": {
+        "burning-hands": {
+         "minTargets": 1
+        },
+        "fireball": {
+         "minTargets": 1
+        }
+       },
+       "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 30,
+        "dex": 0,
+        "luk": 0
+       },
+       "equipment": {
+        "head": {
+         "formatVersion": 1,
+         "uid": "ash-hood-1",
+         "item": "ash-hood",
+         "tier": 0,
+         "base": [
+          8737
+         ],
+         "rows": [
+          {
+           "row": "int",
+           "position": 3413
+          },
+          {
+           "row": "fire",
+           "position": 5701
+          },
+          {
+           "row": "burn",
+           "position": 5274
+          },
+          {
+           "row": "mr",
+           "position": 198
+          }
+         ],
+         "extras": []
+        },
+        "chest": {
+         "formatVersion": 1,
+         "uid": "ash-robe-1",
+         "item": "ash-robe",
+         "tier": 0,
+         "base": [
+          8737
+         ],
+         "rows": [
+          {
+           "row": "vit",
+           "position": 3413
+          },
+          {
+           "row": "fire",
+           "position": 5701
+          },
+          {
+           "row": "hp",
+           "position": 5274
+          },
+          {
+           "row": "armor",
+           "position": 198
+          }
+         ],
+         "extras": []
+        },
+        "feet": {
+         "formatVersion": 1,
+         "uid": "ash-treads-1",
+         "item": "ash-treads",
+         "tier": 0,
+         "base": [
+          8737
+         ],
+         "rows": [
+          {
+           "row": "dex",
+           "position": 3413
+          },
+          {
+           "row": "fire",
+           "position": 5701
+          },
+          {
+           "row": "burn",
+           "position": 5274
+          },
+          {
+           "row": "evasion",
+           "position": 198
+          }
+         ],
+         "extras": []
+        },
+        "accessory:1": {
+         "formatVersion": 1,
+         "uid": "ash-seal-1",
+         "item": "ash-seal",
+         "tier": 0,
+         "base": [
+          8737
+         ],
+         "rows": [
+          {
+           "row": "int",
+           "position": 3413
+          },
+          {
+           "row": "fire",
+           "position": 5701
+          },
+          {
+           "row": "crit",
+           "position": 5274
+          },
+          {
+           "row": "burn",
+           "position": 198
+          }
+         ],
+         "extras": []
+        }
+       }
+      }
+     },
+     {
+      "col": 2,
+      "row": 3,
+      "custom": {
+       "formatVersion": 1,
+       "name": "เถ้า 3 ชิ้น",
+       "classHistory": [
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer",
+        "Sorcerer"
+       ],
+       "currentJobLevel": 1,
+       "characterLevel": 100,
+       "skills": [
+        {
+         "skill": "burning-hands",
+         "level": 6
+        },
+        {
+         "skill": "scorching-ray",
+         "level": 3
+        },
+        {
+         "skill": "fireball",
+         "level": 3
+        }
+       ],
+       "loadout": [
+        "burning-hands"
+       ],
+       "conditions": {
+        "burning-hands": {
+         "minTargets": 1
+        },
+        "fireball": {
+         "minTargets": 1
+        }
+       },
+       "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 30,
+        "dex": 0,
+        "luk": 0
+       },
+       "equipment": {
+        "head": {
+         "formatVersion": 1,
+         "uid": "ash-hood-1",
+         "item": "ash-hood",
+         "tier": 0,
+         "base": [
+          8737
+         ],
+         "rows": [
+          {
+           "row": "int",
+           "position": 3413
+          },
+          {
+           "row": "fire",
+           "position": 5701
+          },
+          {
+           "row": "burn",
+           "position": 5274
+          },
+          {
+           "row": "mr",
+           "position": 198
+          }
+         ],
+         "extras": []
+        },
+        "chest": {
+         "formatVersion": 1,
+         "uid": "ash-robe-1",
+         "item": "ash-robe",
+         "tier": 0,
+         "base": [
+          8737
+         ],
+         "rows": [
+          {
+           "row": "vit",
+           "position": 3413
+          },
+          {
+           "row": "fire",
+           "position": 5701
+          },
+          {
+           "row": "hp",
+           "position": 5274
+          },
+          {
+           "row": "armor",
+           "position": 198
+          }
+         ],
+         "extras": []
+        },
+        "feet": {
+         "formatVersion": 1,
+         "uid": "ash-treads-1",
+         "item": "ash-treads",
+         "tier": 0,
+         "base": [
+          8737
+         ],
+         "rows": [
+          {
+           "row": "dex",
+           "position": 3413
+          },
+          {
+           "row": "fire",
+           "position": 5701
+          },
+          {
+           "row": "burn",
+           "position": 5274
+          },
+          {
+           "row": "evasion",
+           "position": 198
+          }
+         ],
+         "extras": []
+        }
+       }
+      }
+     }
+    ],
+    "mode": "encounter",
+    "id": "demo",
+    "level": 3,
+    "seed": 1,
+    "replay": 0
+   },
+   "acts": [
+    "set:ash"
+   ]
   }
  ]
 }

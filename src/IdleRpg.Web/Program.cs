@@ -33,6 +33,7 @@ var battles = new BattleService(
 var store = ContentStore.At(contentPath ?? Path.Combine(dataPath, "content", "stages"), data);
 var master = new GmService(data, battles, store);
 var demo = new SkillDemo(data, battles);
+var itemDemo = new ItemDemo(data, battles);
 builder.Services.AddSingleton(battles);
 
 builder.Services.AddSingleton(services => services.GetRequiredService<BattleService>().Editor);
@@ -111,6 +112,14 @@ app.MapGet("/api/skill-demo", () => demo.Skills.Select(s => new
 
 app.MapGet("/api/skill-demo/{id}", (string id, string? weapon) =>
     demo.Run(id, weapon ?? "melee", out var problem) is { } shown
+        ? Results.Ok(shown)
+        : Results.BadRequest(new { error = problem }));
+
+// The same for an item: one that does its work in it.
+app.MapGet("/api/item-demo", () => itemDemo.Items);
+
+app.MapGet("/api/item-demo/{id}", (string id) =>
+    itemDemo.Run(id, out var problem) is { } shown
         ? Results.Ok(shown)
         : Results.BadRequest(new { error = problem }));
 

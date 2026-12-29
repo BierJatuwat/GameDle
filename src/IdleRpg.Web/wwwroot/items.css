@@ -41,3 +41,4 @@ dialog form { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12
   #cards { grid-template-columns: minmax(0, 1fr); }
   #search { max-width: none; flex-basis: 100%; }
 }
+.see { margin-top: 6px; }

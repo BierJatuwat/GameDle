@@ -1,4 +1,4 @@
-// One skill's effect at a time, over and over: for looking at how each skill is drawn.
+// One skill's or one item's effect at a time, over and over: for looking at how each is drawn.
 
 import {
   afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, OnDestroy, signal, viewChild,
@@ -17,14 +17,23 @@ interface Skill {
   classes: string[];
 }
 
+interface Item {
+  id: string;
+  name: string;
+  /** Why there is nothing to see of it. */
+  problem: string | null;
+}
+
 interface Demo {
-  skillId: string;
+  /** What the log has it under. */
+  source: string;
   casterId: number;
   atMs: number;
   replay: Fight;
 }
 
 type Weapon = 'melee' | 'ranged';
+type Tab = 'skill' | 'item';
 
 /** One frame back or forward. */
 const FRAME_MS = 1000 / 60;
@@ -43,7 +52,9 @@ export class EffectViewerComponent implements OnDestroy {
   private readonly box = viewChild.required<ElementRef<HTMLDivElement>>('board');
 
   readonly speeds = [0.25, 1] as const;
+  readonly tab = signal<Tab>('skill');
   readonly skills = signal<Skill[]>([]);
+  private readonly items = signal<Item[]>([]);
   private readonly scripted = signal<ReadonlySet<string>>(new Set());
   readonly search = signal('');
   readonly classFilter = signal('');
@@ -74,6 +85,11 @@ export class EffectViewerComponent implements OnDestroy {
     .filter((s) => !this.drawn() || this.scripted().has(s.id) === (this.drawn() === 'own'))
     .map((s) => ({ ...s, own: this.scripted().has(s.id) })));
 
+  private readonly found = computed(() => this.items().filter((i) =>
+    `${i.name} ${i.id}`.toLowerCase().includes(this.search().toLowerCase())));
+  readonly seen = computed(() => this.found().filter((i) => !i.problem));
+  readonly unseen = computed(() => this.found().filter((i) => i.problem));
+
   private readonly clock = new Clock();
   private stage: Board | null = null;
   private skillNames: Record<string, string> = {};
@@ -91,20 +107,24 @@ export class EffectViewerComponent implements OnDestroy {
       const theme = themeId(location.search, ngDevMode !== false);
       const base = document.baseURI;
       dress(document.documentElement, await loadTheme(theme, base));
-      const [stage, presets, skills] = await Promise.all([
+      const [stage, presets, skills, items] = await Promise.all([
         createBoard(this.box().nativeElement, { base, theme }),
         json<{ skillNames: Record<string, string> }>('/api/presets'), json<Skill[]>('/api/skill-demo'),
+        json<Item[]>('/api/item-demo'),
       ]);
       this.stage = stage;
       this.skillNames = presets.skillNames;
       this.scripted.set(new Set(stage.scripted));
       this.skills.set([...skills].sort((a, b) => a.name.localeCompare(b.name)));
+      this.items.set([...items].sort((a, b) => a.name.localeCompare(b.name, 'th')));
 
       const asked = new URLSearchParams(location.search);
       this.weapon.set(asked.get('weapon') === 'ranged' ? 'ranged' : 'melee');
       this.small.set(asked.get('size') === 'small');
-      const skill = skills.find((s) => s.id === asked.get('skill')) ?? this.skills()[0];
-      await this.pick(skill.id);
+      const item = items.find((i) => i.id === asked.get('item'));
+      if (item || asked.get('tab') === 'item') this.tab.set('item');
+      await this.pick(this.tab() === 'item' ? (item ?? this.seen()[0]).id
+        : (skills.find((s) => s.id === asked.get('skill')) ?? this.skills()[0]).id);
       if (asked.has('t')) this.hold(Number(asked.get('t')));
       this.schedule();
       this.expose();
@@ -119,6 +139,20 @@ export class EffectViewerComponent implements OnDestroy {
     this.problem.set(error instanceof Error ? error.message : String(error));
   }
 
+  show(tab: Tab): void {
+    if (tab === this.tab()) return;
+    this.tab.set(tab);
+    this.search.set('');
+    void this.pick(tab === 'item' ? this.seen()[0].id : this.skills()[0].id);
+  }
+
+  private demo(id: string): Promise<Demo> {
+    return this.tab() === 'item'
+      ? json<Demo>(`/api/item-demo/${encodeURIComponent(id)}`)
+      : json<Omit<Demo, 'source'>>(`/api/skill-demo/${encodeURIComponent(id)}?weapon=${this.weapon()}`)
+        .then((demo) => ({ ...demo, source: id }));
+  }
+
   pick(id: string): Promise<void> {
     this.chosen.set(id);
     this.loading.set(true);
@@ -128,15 +162,16 @@ export class EffectViewerComponent implements OnDestroy {
       if (this.chosen() !== id) return;
       let demo: Demo;
       try {
-        const answer = await json<Omit<Demo, 'replay'> & { replay: Fight }>(
-          `/api/skill-demo/${encodeURIComponent(id)}?weapon=${this.weapon()}`);
-        demo = answer;
+        demo = await this.demo(id);
       } catch (error) {
-        // Some skills cannot be shown this way; say why and keep the page going.
+        // Some cannot be shown this way; say why and keep the page going.
+        if (this.chosen() !== id) return;
+        this.pieces.set('');
         this.loading.set(false);
         this.problem.set(error instanceof Error ? error.message : String(error));
         return;
       }
+      if (this.chosen() !== id) return;
       await this.stage!.show(demo.replay, this.skillNames);
       this.frameSkill(demo);
       this.loading.set(false);
@@ -147,7 +182,7 @@ export class EffectViewerComponent implements OnDestroy {
 
   // Plays from just before the skill is first seen until it has faded.
   private frameSkill(demo: Demo): void {
-    const scenes = this.stage!.scenesOf(demo.skillId)
+    const scenes = this.stage!.scenesOf(demo.source)
       .filter((scene) => scene.unitId === demo.casterId && scene.impact >= demo.atMs && scene.impact < demo.atMs + 500);
     this.impact = demo.atMs;
     const start = Math.min(demo.atMs, ...scenes.map((s) => s.start)) - BEFORE_MS;
@@ -157,7 +192,9 @@ export class EffectViewerComponent implements OnDestroy {
     this.clock.seek(start);
     this.clock.playing = true;
     const used = [...new Set(scenes.flatMap((s) => s.steps.map((step) => step.p)))];
-    const plain = scenes.find((s) => s.generic)?.generic;
+    // What it does to someone's numbers has a plain sign beside whatever is drawn of its own.
+    const own = scenes.some((s) => !s.generic && s.steps.some((step) => step.p !== 'glint'));
+    const plain = own ? undefined : scenes.find((s) => s.generic)?.generic;
     this.pieces.set((plain ? `สคริปต์ทั่วไป (${plain}): ` : 'สคริปต์เฉพาะ: ') + used.join(', '));
   }
 
@@ -223,7 +260,9 @@ export class EffectViewerComponent implements OnDestroy {
 
   link(): string {
     const asked = new URLSearchParams({
-      view: 'effects', skill: this.chosen(), weapon: this.weapon(), t: String(this.time().ms),
+      view: 'effects',
+      ...(this.tab() === 'item' ? { item: this.chosen() } : { skill: this.chosen(), weapon: this.weapon() }),
+      t: String(this.time().ms),
       ...(this.small() ? { size: 'small' } : {}),
     });
     return `${location.origin}${location.pathname}?${asked}`;
@@ -247,12 +286,21 @@ export class EffectViewerComponent implements OnDestroy {
   private expose(): void {
     (window as unknown as { hexbound: unknown }).hexbound = {
       seek: async (skill: string, ms: number, weapon?: Weapon) => {
-        if (skill !== this.chosen() || (weapon && weapon !== this.weapon())) {
+        if (this.tab() !== 'skill' || skill !== this.chosen() || (weapon && weapon !== this.weapon())) {
+          this.tab.set('skill');
           if (weapon) this.weapon.set(weapon);
           await this.pick(skill);
         }
         this.hold(ms);
       },
+      seekItem: async (item: string, ms: number) => {
+        if (this.tab() !== 'item' || item !== this.chosen()) {
+          this.tab.set('item');
+          await this.pick(item);
+        }
+        this.hold(ms);
+      },
+      counts: () => this.stage!.counts(),
       problem: () => this.problem(),
       span: () => ({ start: this.clock.start - this.impact, end: this.clock.end - this.impact }),
     };

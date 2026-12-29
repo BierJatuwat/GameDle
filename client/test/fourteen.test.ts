@@ -53,6 +53,20 @@ describe('the fourteen that items send out', () => {
     }
   });
 
+  it('are all that any item sends out, but for those with a picture from before', () => {
+    const items: { rows: { effect: unknown }[] }[] = JSON.parse(readFileSync(new URL('../../data/definitions/items/items.json', import.meta.url), 'utf8'));
+    const sent = new Set<string>();
+    const look = (at: unknown): void => {
+      if (!at || typeof at !== 'object') return;
+      const { type, skill } = at as { type?: string; skill?: unknown };
+      if (type === 'castSkill' && typeof skill === 'string') sent.add(skill);
+      Object.values(at).forEach(look);
+    };
+    look(items);
+    expect(sent.size).toBeGreaterThan(10);
+    for (const skill of sent) expect(scripts.skills[skill], skill).toBeDefined();
+  });
+
   it('are none of them another one over again', () => {
     expect(new Set(skills.map(pieces)).size).toBe(skills.length);
   });

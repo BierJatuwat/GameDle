@@ -1,26 +1,45 @@
 <main>
   <div class="viewer">
-    <aside aria-label="รายการสกิล">
-      <input type="search" aria-label="ค้นหาสกิล" placeholder="ค้นหาสกิล" [value]="search()"
+    <aside aria-label="รายการสกิลและไอเทม">
+      <div class="tabs" role="group" aria-label="ดูเอฟเฟกต์ของ">
+        <button type="button" [class.on]="tab() === 'skill'" [attr.aria-pressed]="tab() === 'skill'" (click)="show('skill')">สกิล</button>
+        <button type="button" [class.on]="tab() === 'item'" [attr.aria-pressed]="tab() === 'item'" (click)="show('item')">ไอเทม</button>
+      </div>
+      <input type="search" [attr.aria-label]="tab() === 'item' ? 'ค้นหาไอเทม' : 'ค้นหาสกิล'"
+        [placeholder]="tab() === 'item' ? 'ค้นหาไอเทม' : 'ค้นหาสกิล'" [value]="search()"
         (input)="search.set($any($event.target).value)" />
-      <select aria-label="อาชีพ" (change)="classFilter.set($any($event.target).value)">
-        <option value="">ทุกอาชีพ</option>
-        @for (c of classes(); track c) { <option [value]="c">{{ c }}</option> }
-      </select>
-      <select aria-label="สคริปต์" (change)="drawn.set($any($event.target).value)">
-        <option value="">ทั้งหมด {{ counts().own + counts().generic }}</option>
-        <option value="own">มีสคริปต์ {{ counts().own }}</option>
-        <option value="generic">ใช้แบบทั่วไป {{ counts().generic }}</option>
-      </select>
-      <ul>
-        @for (s of listed(); track s.id) {
-          <li>
-            <button type="button" [class.on]="s.id === chosen()" (click)="pick(s.id)">
-              {{ s.name }} <small>{{ s.own ? '★' : '' }} {{ s.classes.join('/') }}</small>
-            </button>
-          </li>
-        }
-      </ul>
+      @if (tab() === 'skill') {
+        <select aria-label="อาชีพ" (change)="classFilter.set($any($event.target).value)">
+          <option value="">ทุกอาชีพ</option>
+          @for (c of classes(); track c) { <option [value]="c">{{ c }}</option> }
+        </select>
+        <select aria-label="สคริปต์" (change)="drawn.set($any($event.target).value)">
+          <option value="">ทั้งหมด {{ counts().own + counts().generic }}</option>
+          <option value="own">มีสคริปต์ {{ counts().own }}</option>
+          <option value="generic">ใช้แบบทั่วไป {{ counts().generic }}</option>
+        </select>
+        <ul>
+          @for (s of listed(); track s.id) {
+            <li>
+              <button type="button" [class.on]="s.id === chosen()" (click)="pick(s.id)">
+                {{ s.name }} <small>{{ s.own ? '★' : '' }} {{ s.classes.join('/') }}</small>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <ul>
+          @for (i of seen(); track i.id) {
+            <li><button type="button" [class.on]="i.id === chosen()" (click)="pick(i.id)">{{ i.name }}</button></li>
+          }
+          @if (unseen().length) {
+            <li class="unseen">
+              <p>ไม่มีผลให้ดู {{ unseen().length }} ชิ้น</p>
+              @for (i of unseen(); track i.id) { <p>{{ i.name }} <small>{{ i.problem }}</small></p> }
+            </li>
+          }
+        </ul>
+      }
     </aside>
     <div class="stage">
       <div class="board" #board [class.small]="small()"></div>
@@ -40,8 +59,10 @@
     @for (s of speeds; track s) {
       <button type="button" [class.on]="time().speed === s" [attr.aria-pressed]="time().speed === s" (click)="speed(s)">×{{ s }}</button>
     }
-    <button type="button" [class.on]="weapon() === 'melee'" [attr.aria-pressed]="weapon() === 'melee'" (click)="choose('melee')">ประชิด</button>
-    <button type="button" [class.on]="weapon() === 'ranged'" [attr.aria-pressed]="weapon() === 'ranged'" (click)="choose('ranged')">ระยะไกล</button>
+    @if (tab() === 'skill') {
+      <button type="button" [class.on]="weapon() === 'melee'" [attr.aria-pressed]="weapon() === 'melee'" (click)="choose('melee')">ประชิด</button>
+      <button type="button" [class.on]="weapon() === 'ranged'" [attr.aria-pressed]="weapon() === 'ranged'" (click)="choose('ranged')">ระยะไกล</button>
+    }
     <button type="button" [class.on]="small()" [attr.aria-pressed]="small()" (click)="small.set(!small())">ขนาดหน้าต่างเล็ก</button>
     <button type="button" [class.on]="calm()" [attr.aria-pressed]="calm()" (click)="toggleCalm()">ลดการสั่นและแสงวาบ</button>
     <select aria-label="คุณภาพภาพ 3D" [value]="quality()" (change)="chooseQuality($any($event.target).value)">

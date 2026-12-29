@@ -791,7 +791,7 @@ async function init() {
   samples = new Map(showcase.fights.map((f) => [f.id, f]));
   $('build').replaceChildren(group('Build ทดสอบ', builds.map((b) => new Option(
     `ทดสอบ: ${b.id} — ${b.skills.map((s) => `${skillName(s.id)} Lv${s.level}`).join(', ')}${b.companion ? ` + ${b.companion}` : ''}`, b.id))),
-  group('ตัวอย่างเอฟเฟกต์', showcase.fights.map((f) => new Option(`${f.name} — ${f.skills.map(skillName).join(', ')}`, f.id))));
+  group('ตัวอย่างเอฟเฟกต์', showcase.fights.map((f) => new Option([f.name, f.skills.map(skillName).join(', ')].filter(Boolean).join(' — '), f.id))));
 
   canvas.width = (Math.ceil(W * (board.cols + 0.5)) + 16) * SHARPNESS;
   canvas.height = (Math.ceil(HEX * (1.5 * board.rows + 0.5)) + 16) * SHARPNESS;
