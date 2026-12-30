@@ -9,7 +9,11 @@ public sealed record SearchProgress(string Step, long Done, long Total, int? Sec
 /// <summary>What a run came to. ElapsedMs adds up every sitting of a resumed run.</summary>
 public sealed record SearchResult(
     string ContentVersion, string CodeVersion, SearchOptions Options, IReadOnlyList<SearchState> Searches,
-    long ElapsedMs);
+    long ElapsedMs)
+{
+    /// <summary>The boards, once the run has been through its final round.</summary>
+    public LeaderboardResults? Boards { get; init; }
+}
 
 /// <summary>
 /// One run of the search from a data folder to a result folder: takes up a checkpoint, saves as it goes, and
@@ -20,6 +24,12 @@ public sealed class SearchRun
     public const string StopFile = "stop";
 
     private const int SaveEveryMs = 20_000;
+
+    // The final round saves and looks for a stop after this many measurements.
+    private const int Chunk = 240;
+
+    // A final measurement takes about as long as two of the search.
+    private const int FinalWeight = 2;
 
     private readonly GameData _data;
     private readonly string _contentVersion;
@@ -66,12 +76,20 @@ public sealed class SearchRun
         var before = saved?.ElapsedMs ?? 0;
         var clock = Stopwatch.StartNew();
         var wrote = 0L;
-        // What is saved is only ever the last whole step.
+        var measured = new SortedDictionary<string, SavedScore>(
+            saved?.Measured ?? new SortedDictionary<string, SavedScore>(), StringComparer.Ordinal);
+        // What is saved of the search is only ever the last whole generation.
         var whole = Checkpoint();
 
         SearchCheckpoint Checkpoint() => new(
             SearchCheckpoint.CurrentFormat, fingerprint, before + clock.ElapsedMilliseconds,
-            states.Select(SearchCheckpoint.Save).ToList(), new SortedDictionary<string, SavedScore>(StringComparer.Ordinal));
+            states.Select(SearchCheckpoint.Save).ToList(), measured);
+
+        void SaveNow()
+        {
+            (whole with { ElapsedMs = before + clock.ElapsedMilliseconds }).Write(_folder);
+            wrote = clock.ElapsedMilliseconds;
+        }
 
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         using var watch = new Timer(
@@ -84,9 +102,52 @@ public sealed class SearchRun
             },
             null, 500, 500);
 
-        var total = (long)options.Size.Budget * states.Count;
-        var already = states.Sum(s => (long)s.Used);
+        var presets = states.Select(s => s.Preset).Distinct().Count();
+        var searching = (long)options.Size.Budget * states.Count;
+        var total = searching + (FinalWeight * Leaderboards.Expected(_data, options, presets));
+        var already = states.Sum(s => (long)s.Used) + (FinalWeight * (long)measured.Count);
         var queue = new WorkQueue(options.Threads, stop.Token);
+
+        void Tell(string step, long done) => progress?.Invoke(Estimate(
+            step, Math.Min(done, total), total, done - already, clock.Elapsed));
+
+        var scorer = new BuildScorer(_data);
+        var final = new BalanceOptions(options.FinalFightSeed, 1, options.FinalFights, options.Threads)
+        {
+            MaxStage = options.MaxStage,
+            Quick = options.Size.FinalQuick,
+            Queue = queue,
+        };
+
+        // Measured before, in this sitting or an earlier one, is not measured again.
+        IReadOnlyList<SavedScore> Measure(string step, IReadOnlyList<Job> jobs)
+        {
+            var keys = jobs.Select(j => $"{BuildGenerator.Key(j.Build)}|{j.Preset}").ToList();
+            var missing = keys.Zip(jobs).DistinctBy(j => j.First).Where(j => !measured.ContainsKey(j.First)).ToList();
+            foreach (var chunk in missing.Chunk(Chunk))
+            {
+                var scores = queue.Add(chunk.Length, i =>
+                {
+                    var score = scorer.Measure(final, scorer.Party(chunk[i].Second.Build), chunk[i].Second.Preset);
+                    return new SavedScore(score.Stage, score.ClearMs);
+                }).GetAwaiter().GetResult();
+                for (var i = 0; i < chunk.Length; i++)
+                {
+                    measured[chunk[i].First] = scores[i];
+                }
+
+                if (clock.ElapsedMilliseconds - wrote >= SaveEveryMs)
+                {
+                    SaveNow();
+                }
+
+                Tell(step, searching + (FinalWeight * (long)measured.Count));
+                stop.Token.ThrowIfCancellationRequested();
+            }
+
+            return keys.Select(k => measured[k]).ToList();
+        }
+
         try
         {
             search.Run(options, states, queue, all =>
@@ -94,26 +155,30 @@ public sealed class SearchRun
                 whole = Checkpoint();
                 if (clock.ElapsedMilliseconds - wrote >= SaveEveryMs)
                 {
-                    whole.Write(_folder);
-                    wrote = clock.ElapsedMilliseconds;
+                    SaveNow();
                 }
 
                 // A search that stopped early counts in full.
-                var done = all.Sum(s => (long)(s.Done ? options.Size.Budget : s.Used));
-                progress?.Invoke(Estimate("search", done, total, done - already, clock.Elapsed));
+                Tell("search", all.Sum(s => (long)(s.Done ? options.Size.Budget : s.Used)));
                 after?.Invoke(all);
                 stop.Token.ThrowIfCancellationRequested();
             });
+            whole = Checkpoint();
+            SaveNow();
+
+            var result = new SearchResult(
+                _contentVersion, codeVersion, options, states, before + clock.ElapsedMilliseconds);
+            var boards = new Leaderboards(_data, Measure).Build(result);
+            SaveNow();
+            Tell("done", total);
+            var elapsed = before + clock.ElapsedMilliseconds;
+            return result with { ElapsedMs = elapsed, Boards = boards with { ElapsedMs = elapsed } };
         }
         catch (Exception e) when (Cancelled(e))
         {
-            whole.Write(_folder);
+            SaveNow();
             throw new OperationCanceledException();
         }
-
-        whole.Write(_folder);
-        return new SearchResult(
-            _contentVersion, codeVersion, options, states, before + clock.ElapsedMilliseconds);
     }
 
     private static bool Cancelled(Exception e) => e is OperationCanceledException

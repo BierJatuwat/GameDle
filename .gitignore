@@ -489,3 +489,6 @@ client/.angular/
 team.json
 *.local.json
 *.env
+
+# Full results of the build search (task 44): large, and remade by running it.
+balance-lab/

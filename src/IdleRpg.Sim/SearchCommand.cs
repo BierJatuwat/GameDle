@@ -62,7 +62,7 @@ public static class SearchCommand
         {
             var run = new SearchRun(options.GetValueOrDefault("--data", Path.Combine(AppContext.BaseDirectory, "data")), folder);
             var result = run.Execute(settings, options.ContainsKey("--restart"), Say, stop.Token);
-            SearchOutput.Write(result, folder);
+            LeaderboardReport.Write(run.Data, result, folder);
             Console.Error.WriteLine($"Wrote {folder} after {result.ElapsedMs / 1000}s on {settings.Threads} threads.");
             return Finished;
         }
