@@ -38,7 +38,9 @@
     "escapeAdjacentEnemies": { "$bal": "skillConditions.escapeAdjacentEnemies" },
     "escapeHpBelowBp": { "$bal": "skillConditions.escapeHpBelow" },
     "engageMinHits": { "$bal": "skillConditions.engageMinHits" },
-    "rescueHpBelowBp": { "$bal": "skillConditions.rescueHpBelow" }
+    "rescueHpBelowBp": { "$bal": "skillConditions.rescueHpBelow" },
+    "allyHpBelowBp": { "$bal": "skillConditions.allyHpBelow" },
+    "damageWindowMs": { "$bal": "skillConditions.damageWindow" }
   },
   "treeSynergyBpPerLevel": { "$bal": "treeSynergy" },
   "overTimeIntervalMs": 1000,

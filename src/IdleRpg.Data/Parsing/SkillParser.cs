@@ -124,6 +124,7 @@ internal static class SkillParser
             Capacity = capacity,
             CapacityPerRank = capacityPerRank,
             Mobility = mobility,
+            Purpose = o.Has("purpose") ? o.Enum<BuffPurpose>("purpose") : (BuffPurpose?)null,
             UsesWeaponRange = o.OptionalBool("usesWeaponRange"),
             ExtraTargets = o.Has("extraTargets") ? Extra(o) : null,
             Awakes = awakes,

@@ -53,6 +53,11 @@ public sealed record SkillDef(
     /// <summary>The range is the held weapon's when that reaches farther than the targeting range.</summary>
     public bool UsesWeaponRange { get; init; }
 
+    /// <summary>
+    /// Set where a skill does more than one thing for a friend; otherwise the engine reads it from the effects.
+    /// </summary>
+    public BuffPurpose? Purpose { get; init; }
+
     /// <summary>Set for skills of the mobility category.</summary>
     public MobilityDef? Mobility { get; init; }
 

@@ -8,6 +8,9 @@ public enum SkillCategory { AoeDamage, SingleDamage, Finisher, Heal, Control, Bu
 
 public enum NoteType { Attack, Heal, Control, Buff }
 
+/// <summary>What a skill does for a friend, and so how the player side chooses who gets it.</summary>
+public enum BuffPurpose { Damage, Protect, Heal }
+
 public enum Affects { Enemies, Allies, Self, Summons, Owner }
 
 public enum ShapeType { Single, Circle, Cone, Line, Wall, Chain }
