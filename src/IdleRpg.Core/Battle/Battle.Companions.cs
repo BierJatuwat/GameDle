@@ -23,12 +23,15 @@ internal sealed partial class Battle
             }
 
             var owner = characters[link.Owner];
-            var atk = (int)Bp.Mul(Math.Max(owner.Atk(AtkType.P), owner.Atk(AtkType.M)), link.AtkBp);
+            var physical = owner.Atk(AtkType.P);
+            var magical = owner.Atk(AtkType.M);
+            var atk = (int)Bp.Mul(Math.Max(physical, magical), link.AtkBp);
+            var follows = link.Attack == AtkType.Max;
             unit.Bond(owner, unit.Stats with
             {
                 MaxHp = (int)Math.Max(1, Bp.Mul(owner.MaxHp, link.HpBp)),
-                PAtk = atk,
-                MAtk = atk,
+                PAtk = follows && magical > physical ? 0 : atk,
+                MAtk = follows && magical <= physical ? 0 : atk,
                 Armor = (int)Bp.Mul(owner.Stats.Armor, link.ArmorBp),
                 MagicResist = (int)Bp.Mul(owner.Stats.MagicResist, link.MagicResistBp),
             });
@@ -79,6 +82,8 @@ internal sealed partial class Battle
         unit.Shields.Clear();
         unit.Triggers.Clear();
         unit.Target = null;
+        unit.Stacks = default;
+        unit.Rent = default;
         unit.BusyUntil = _now;
         Place(unit, cells[0]);
         _events.Add(SpawnOf(unit));
@@ -179,6 +184,102 @@ internal sealed partial class Battle
         var broken = ApplyDamage(source, guard.Unit, sourceId, share, crit, type, tags, pierce, redirected: true);
         AfterDamage(source, guard.Unit, broken, guard.Unit.Hp <= 0);
         return share;
+    }
+
+    /// <summary>The owner's target, for a companion that fights beside it, when it can be got to.</summary>
+    private BattleUnit? OwnersTarget(BattleUnit unit) =>
+        unit.Spec.Behavior == Behavior.OwnerTarget
+            && unit.Owner is { Alive: true, Target: { Alive: true } target }
+            && target.Side != unit.Side && !target.HasStatus(StatusId.Stealth)
+            && (unit.Cell.DistanceTo(target.Cell) <= unit.Stats.AttackRange
+                || WayInto(unit, target.Cell, unit.Stats.AttackRange) is not null)
+                ? target
+                : null;
+
+    // Each hit on the same enemy in a row is stronger than the one before, up to a limit.
+    internal void StackingStrike(
+        BattleUnit unit, BattleUnit target, SkillDef skill, int bp, int stepBp, int maxStacks)
+    {
+        var count = unit.Stacks.Target == target ? Math.Min(unit.Stacks.Count + 1, maxStacks) : 0;
+        unit.Stacks = (target, count);
+        Strike(unit, target, AtkType.Max, bp + (stepBp * count), skill.Id, skill: skill);
+    }
+
+    /// <summary>The target takes more from the caster's owner for a while, and from nobody else.</summary>
+    internal void Rend(BattleUnit caster, BattleUnit target, int bp, int durationMs)
+    {
+        if (caster.Owner is { } owner && target.Alive)
+        {
+            target.Rent = (owner, bp, _now + durationMs);
+        }
+    }
+
+    private int Rended(BattleUnit source, BattleUnit target, int amount) =>
+        target.Rent.By == source && target.Rent.Until > _now
+            ? (int)Bp.Mul(amount, Bp.One + target.Rent.Bp)
+            : amount;
+
+    // The weakest enemy within reach of a leap, and where to land beside it.
+    private (BattleUnit Enemy, HexCell Cell)? Prey(BattleUnit hunter, int range)
+    {
+        foreach (var enemy in Enemies(hunter)
+            .Where(e => !e.HasStatus(StatusId.Stealth) && e.Cell.DistanceTo(hunter.Cell) <= range)
+            .OrderBy(e => e.Hp)
+            .ThenBy(e => e.Id))
+        {
+            if (enemy.Cell.DistanceTo(hunter.Cell) == 1)
+            {
+                return (enemy, hunter.Cell);
+            }
+
+            var cells = Enumerable.Range(0, HexCell.DirectionCount)
+                .Select(enemy.Cell.Neighbor)
+                .Where(c => _board.IsFree(c) && !hunter.Rooted && !Barred(hunter, c))
+                .OrderBy(c => c.DistanceTo(hunter.Cell))
+                .ThenBy(c => c.Row)
+                .ThenBy(c => c.Col)
+                .ToList();
+            if (cells.Count > 0)
+            {
+                return (enemy, cells[0]);
+            }
+        }
+
+        return null;
+    }
+
+    internal bool HasPrey(BattleUnit hunter, int range) => Prey(hunter, range) is not null;
+
+    // A kill brings the next hunt nearer, but never nearer than killCooldownMs: it cannot run on by itself.
+    internal void Hunt(BattleUnit hunter, SkillDef skill, int range, int bp, int killCooldownMs)
+    {
+        if (Prey(hunter, range) is not { } prey)
+        {
+            return;
+        }
+
+        var from = hunter.Cell;
+        if (prey.Cell != from)
+        {
+            Relocate(hunter, prey.Cell);
+            hunter.Facing = prey.Cell.DirectionTo(prey.Enemy.Cell);
+            _events.Add(new JumpEvent(_now, hunter.Id, from, prey.Cell, hunter.Facing));
+        }
+
+        hunter.Target = prey.Enemy;
+        Strike(hunter, prey.Enemy, AtkType.Max, bp, skill.Id, skill: skill);
+        if (prey.Enemy.Hp > 0)
+        {
+            return;
+        }
+
+        for (var i = 0; i < hunter.Spec.Skills.Count; i++)
+        {
+            if (hunter.Spec.Skills[i].Def.Id == skill.Id)
+            {
+                hunter.SkillReadyAt[i] = Math.Min(hunter.SkillReadyAt[i], _now + killCooldownMs);
+            }
+        }
     }
 
     internal bool WaitsOnCooldown(BattleUnit unit) =>

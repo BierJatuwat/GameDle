@@ -761,6 +761,7 @@ internal sealed partial class Battle
     {
         if (!redirected)
         {
+            amount = Rended(source, target, amount);
             amount -= Redirect(source, target, sourceId, amount, crit, type, tags, pierce);
         }
 

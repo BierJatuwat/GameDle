@@ -145,6 +145,16 @@ public sealed class EffectContext
 
     internal void GuardOwner() => _battle.GuardOwner(_caster);
 
+    internal void StackingStrike(int bp, int stepBp, int maxStacks) =>
+        _battle.StackingStrike(_caster, _target, Skill.Def, bp, stepBp, maxStacks);
+
+    internal void Rend(int bp, int durationMs) => _battle.Rend(_caster, _target, bp, durationMs);
+
+    internal bool HasPrey(int range) => _battle.HasPrey(_caster, range);
+
+    internal void Hunt(int range, int bp, int killCooldownMs) =>
+        _battle.Hunt(_caster, Skill.Def, range, bp, killCooldownMs);
+
     internal void TakeHits(int shareBp, int durationMs) => _battle.TakeHits(_caster, _target, shareBp, durationMs);
 
     internal bool TargetWaitsOnCooldown => _battle.WaitsOnCooldown(_target);

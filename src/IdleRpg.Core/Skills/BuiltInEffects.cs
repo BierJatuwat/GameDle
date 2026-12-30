@@ -238,6 +238,57 @@ internal sealed class TakeHitHandler : IEffectHandler
     }
 }
 
+/// <summary>A hit that grows each time it lands on the same enemy again.</summary>
+internal sealed class StackingStrikeHandler : IEffectHandler
+{
+    public const string Name = "stackingStrike";
+
+    public bool PerCast(EffectDef effect) => false;
+
+    public bool CanUse(EffectContext context, EffectDef effect) => true;
+
+    public void Apply(EffectContext context, EffectDef effect)
+    {
+        var rule = (CustomEffect)effect;
+        context.StackingStrike(
+            context.Param(rule, "bp"), context.Param(rule, "stepBp"), context.Param(rule, "maxStacks"));
+    }
+}
+
+/// <summary>The caster's owner does more to the target for a while.</summary>
+internal sealed class RendHandler : IEffectHandler
+{
+    public const string Name = "rend";
+
+    public bool PerCast(EffectDef effect) => false;
+
+    public bool CanUse(EffectContext context, EffectDef effect) => true;
+
+    public void Apply(EffectContext context, EffectDef effect)
+    {
+        var rule = (CustomEffect)effect;
+        context.Rend(context.Param(rule, "bp"), context.Param(rule, "durationMs"));
+    }
+}
+
+/// <summary>The caster leaps to the weakest enemy in reach and strikes it.</summary>
+internal sealed class HuntHandler : IEffectHandler
+{
+    public const string Name = "hunt";
+
+    public bool PerCast(EffectDef effect) => true;
+
+    public bool CanUse(EffectContext context, EffectDef effect) =>
+        context.HasPrey(context.Param((CustomEffect)effect, "range"));
+
+    public void Apply(EffectContext context, EffectDef effect)
+    {
+        var rule = (CustomEffect)effect;
+        context.Hunt(
+            context.Param(rule, "range"), context.Param(rule, "bp"), context.Param(rule, "killCooldownMs"));
+    }
+}
+
 /// <summary>Takes time off every cooldown the target is waiting on.</summary>
 internal sealed class CutCooldownsHandler : IEffectHandler
 {

@@ -63,6 +63,9 @@ public sealed class EffectRegistry : IEffectRegistry
         registry.RegisterCustom(GuardOwnerHandler.Name, new GuardOwnerHandler());
         registry.RegisterCustom(TakeHitHandler.Name, new TakeHitHandler());
         registry.RegisterCustom(CutCooldownsHandler.Name, new CutCooldownsHandler());
+        registry.RegisterCustom(StackingStrikeHandler.Name, new StackingStrikeHandler());
+        registry.RegisterCustom(RendHandler.Name, new RendHandler());
+        registry.RegisterCustom(HuntHandler.Name, new HuntHandler());
         registry.RegisterCustom(CleanseStatusHandler.Name, new CleanseStatusHandler());
         registry.RegisterCustom(GrandFinaleHandler.Name, new GrandFinaleHandler());
         registry.RegisterCustom(RandomStatusHandler.Name, new RandomStatusHandler());
