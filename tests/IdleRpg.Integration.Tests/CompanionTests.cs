@@ -211,7 +211,7 @@ public class CompanionTests
     }
 
     [Fact]
-    public void A_heal_for_allies_can_reach_the_companion()
+    public void A_heal_aimed_at_one_ally_is_not_spent_on_the_companion()
     {
         var mend = Stand(
             "mend", ClassId.Cleric, category: SkillCategory.Heal, affects: Affects.Allies,
@@ -221,7 +221,7 @@ public class CompanionTests
 
         var events = Fight(owner, pet, Dummy(Front()));
 
-        Assert.Equal(2, events.OfType<HealEvent>().First(h => h.SourceId == "mend").TargetId);
+        Assert.DoesNotContain(events.OfType<HealEvent>(), h => h.SourceId == "mend" && h.TargetId == 2);
     }
 
     [Fact]

@@ -273,6 +273,9 @@ internal sealed partial class Battle
                 var rule = skill.Def.Effects.OfType<CustomEffect>()
                     .FirstOrDefault(e => e.Handler == ReviveHandler.Name);
                 if (rule is null
+                    // A companion comes back by itself; the one revival waits for a character.
+                    || (fallen.Side == Side.Player && fallen.Spec.Tags.Contains(UnitTag.Companion)
+                        && skill.Conditions is null)
                     || healer.Cell.DistanceTo(fallen.Cell) > skill.Def.Targeting!.Range)
                 {
                     continue;

@@ -191,7 +191,7 @@ internal sealed partial class Battle
             && unit.Spec.Skills.Select((s, i) => (Skill: s.Def, Index: i)).Any(x =>
                 x.Skill.Kind == SkillKind.Active
                 // Grand Finale wants the charges themselves, so it does not call for Inspire.
-                && !x.Skill.Effects.OfType<CustomEffect>().Any(e => e.Handler == GrandFinaleHandler.Name)
+                && !IsGrandFinale(x.Skill)
                 && (x.Skill.IsBig || x.Skill.CooldownMs >= bigCooldownMs)
                 && (!damageOnly || Damages(x.Skill))
                 && unit.SkillReadyAt[x.Index] <= _now));
@@ -209,8 +209,36 @@ internal sealed partial class Battle
         var low = Friends(unit)
             .Where(f => (long)f.Hp * Bp.One < (long)f.MaxHp * hpBelowBp
                 && !f.Shields.Any(s => s.SourceId == sourceId));
-        return ChoosesAllies(unit) ? Ranked(unit, BuffPurpose.Protect, sourceId, low) : low.ToList();
+        if (!ChoosesAllies(unit))
+        {
+            return low.ToList();
+        }
+
+        // Characters first; a companion can be the second target, but not the reason to spend the charge.
+        return Ranked(unit, BuffPurpose.Protect, sourceId, low).OrderByDescending(WorthATurn).ToList();
     }
+
+    /// <summary>
+    /// With every charge held, one more note is lost: the best damage dealer of late is worth strengthening
+    /// even with no big skill coming. Grand Finale wants the charges kept.
+    /// </summary>
+    internal bool ChargesWouldBeLost(BattleUnit unit, string sourceId)
+    {
+        var index = NoteGauge(unit);
+        var gauge = unit.Spec.Gauges[index];
+        if (!ChoosesAllies(unit) || unit.Charges.Count < gauge.Def.MaxCharges[gauge.Tier - 1]
+            || unit.Spec.Skills.Any(s => IsGrandFinale(s.Def)))
+        {
+            return false;
+        }
+
+        var since = _now - _config.SkillConditions.DamageWindowMs;
+        var best = Friends(unit).OrderByDescending(f => f.DamageSince(since)).ThenBy(f => f.Id).First();
+        return best.DamageSince(since) > 0 && !best.Modifiers.Any(m => m.SourceId == sourceId);
+    }
+
+    private static bool IsGrandFinale(SkillDef skill) =>
+        skill.Effects.OfType<CustomEffect>().Any(e => e.Handler == GrandFinaleHandler.Name);
 
     internal void Rally(BattleUnit unit, BattleUnit target, int skillBp, int durationMs, string sourceId) =>
         AddShield(unit, target, sourceId, (int)Bp.Mul(HigherAtk(unit), skillBp), durationMs, NoTraits);

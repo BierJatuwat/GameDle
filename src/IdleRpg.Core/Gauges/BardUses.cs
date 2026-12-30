@@ -25,7 +25,8 @@ internal static class BardUses
         public bool CanUse(GaugeContext context) => true;
 
         public bool Wants(GaugeContext context) => context.Battle
-            .FriendsAboutToStrike(context.Owner, context.Use.Param("bigCooldownMs"), context.UseId).Count > 0;
+            .FriendsAboutToStrike(context.Owner, context.Use.Param("bigCooldownMs"), context.UseId).Count > 0
+            || context.Battle.ChargesWouldBeLost(context.Owner, context.UseId);
 
         public void Apply(GaugeContext context, int valueBp)
         {
@@ -58,7 +59,7 @@ internal static class BardUses
     {
         public bool CanUse(GaugeContext context) => true;
 
-        public bool Wants(GaugeContext context) => Targets(context).Count > 0;
+        public bool Wants(GaugeContext context) => Calls(context);
 
         public void Apply(GaugeContext context, int valueBp)
         {
@@ -71,6 +72,10 @@ internal static class BardUses
 
         private static System.Collections.Generic.List<BattleUnit> Targets(GaugeContext context) =>
             context.Battle.FriendsInDanger(context.Owner, context.Use.Param("hpBelowBp"), context.UseId);
+
+        // A companion alone in danger does not call for the charge (task 43c).
+        private static bool Calls(GaugeContext context) => Targets(context) is { Count: > 0 } found
+            && (found[0].IsCharacter || found[0].Side != Side.Player);
     }
 
     private sealed class Bravado : IGaugeUseHandler

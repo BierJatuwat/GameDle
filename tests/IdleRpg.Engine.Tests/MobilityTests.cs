@@ -187,7 +187,9 @@ public class MobilityTests
         var at = At(3, 1);
         var friendAt = At(3, 4);
 
-        var saved = Run(Hero(at, Fighter(), rescue), Friend(friendAt, startHp: 3000), Dummy(friendAt.Neighbor(1)));
+        // A character: a companion is not worth a rescue on its own (task 43c).
+        var friend = Friend(friendAt, startHp: 3000) with { Tags = Array.Empty<UnitTag>() };
+        var saved = Run(Hero(at, Fighter(), rescue), friend, Dummy(friendAt.Neighbor(1)));
 
         var move = Moves(saved)[0];
         Assert.Equal((2, friendAt), (move.UnitId, move.From));

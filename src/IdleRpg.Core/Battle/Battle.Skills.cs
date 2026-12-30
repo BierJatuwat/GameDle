@@ -667,6 +667,7 @@ internal sealed partial class Battle
 
         // Among friends the player side chooses by what the skill is for.
         var purpose = targeting.Affects == Affects.Allies && ChoosesAllies(caster) ? PurposeOf(skill.Def) : null;
+        candidates = WorthHelping(skill, purpose, candidates);
         BattleUnit? best = preferred is { Alive: true } && candidates.Contains(preferred) ? preferred : null;
         if (best is null)
         {
