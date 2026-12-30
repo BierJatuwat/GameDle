@@ -183,7 +183,7 @@ const publish = () => act(async () => {
     say('ยังมีข้อผิด ใช้จริงไม่ได้', true);
     return;
   }
-  const lines = [...result.changes, ...result.warnings.map((w) => `คำเตือน: ${w}`)];
+  const lines = [...result.changes, ...result.warnings.map((w) => `คำเตือน: ${w}`), await lastCheck()];
   if (published()) lines.push('ไอเทมนี้ใช้จริงอยู่: คนที่ถือเก็บตำแหน่งสุ่มไว้ ค่าบนชิ้นของเขาจะเปลี่ยนตามทันที');
   else lines.push('ใช้จริงแล้วลบไม่ได้ ทำได้แค่ปลดระวาง และ id จะเปลี่ยนไม่ได้');
   confirmThen(`ใช้จริง: ${item.definition.name}`, lines, 'ใช้จริง', (note) => act(async () => {
@@ -253,6 +253,50 @@ function tryFight() {
   }));
   window.open('index.html#custom', '_blank');
   return undefined;
+}
+
+// ---- what it would do to the game ----
+
+// The simulator measures the draft against the strongest builds found; the sentence shown is its own.
+let checked = '';
+
+const balanceLink = () => el('a', { href: 'play/?view=balance&tab=whatif', textContent: 'ดูรายละเอียดในแดชบอร์ด' });
+
+const balanceSays = (...children) => panes.balance.replaceChildren(el('h3', { textContent: 'เช็กสมดุล' }), ...children);
+
+const balanceCheck = async () => {
+  const id = item.definition.id;
+  checked = id;
+  balanceSays(el('p', { className: 'muted', textContent: 'กำลังส่งให้ตัวจำลอง…' }));
+  try {
+    let run = await api('/api/balance/whatif', { method: 'POST', body: { size: 'quick', drafts: [toDraft()] } });
+    while (checked === id && (run.status === 'queued' || run.status === 'running')) {
+      balanceSays(el('p', { className: 'muted', textContent: run.status === 'queued' ? 'รอคิว…' : 'กำลังจำลอง…' }));
+      await new Promise((done) => setTimeout(done, 2000));
+      const all = await api('/api/balance/whatif');
+      run = all.checks.find((c) => c.id === run.id) ?? { status: 'failed', message: 'ไม่พบรอบนี้แล้ว' };
+    }
+    if (checked !== id) return;
+    if (run.status !== 'done') balanceSays(el('p', { className: 'why', textContent: run.message ?? 'เช็กไม่สำเร็จ' }));
+    else {
+      balanceSays(el('p', { textContent: run.summary ?? '' }),
+        el('p', { className: 'muted', textContent: 'วัดกับ build ที่แรงที่สุดที่หาเจอ · เป็นคำเตือน ไม่ได้ห้ามใช้จริง' }),
+        balanceLink());
+    }
+  } catch (error) {
+    if (checked === id) balanceSays(el('p', { className: 'why', textContent: error.message }));
+  }
+};
+
+// Said before publishing: what the latest check found, or that there is none.
+async function lastCheck() {
+  try {
+    const { run, outdated } = await api('/api/balance/whatif/latest', { method: 'POST', body: toDraft() });
+    if (!run || run.status !== 'done') return 'เช็กสมดุล: ยังไม่ได้เช็กชิ้นนี้';
+    return `เช็กสมดุล${outdated ? ' (เป็นของร่างก่อนแก้)' : ''}${run.stale ? ' (ข้อมูลเกมเปลี่ยนไปแล้วหลังเช็ก)' : ''}: ${run.summary}`;
+  } catch {
+    return 'เช็กสมดุล: อ่านผลไม่ได้';
+  }
 }
 
 // ---- the form ----
@@ -462,10 +506,13 @@ function renderTools() {
     return;
   }
   const can = data.gm && !stored.retired;
+  // A check of another item says nothing about this one.
+  if (checked !== item.definition.id) panes.balance.replaceChildren();
   panes.tools.replaceChildren(...[
     button('บันทึกร่าง', saveDraft, { disabled: !can }),
     button('ใช้จริง', publish, { disabled: !can || !may('gm'), title: why('gm'), className: 'primary' }),
     button('ลองสู้', tryFight, { disabled: stored.retired }),
+    button('เช็กสมดุล', balanceCheck, { disabled: stored.retired }),
     button('คัดลอกเป็นชิ้นใหม่', () => leaving(duplicate), { disabled: !data.gm }),
     stored.draftRevision !== '' && button('ลบร่าง', deleteDraft, { disabled: !data.gm }),
     published() && button('ปลดระวาง', retire, { disabled: !can || !may('owner'), title: why('owner'), className: 'danger' }),
@@ -520,6 +567,7 @@ export async function itemMaker(into) {
     tools: el('div', { className: 'actions' }),
     card: el('div'),
     view: el('div', { className: 'maker-view' }),
+    balance: el('div', { role: 'status' }),
     formula: el('div'),
     history: el('div'),
   };
@@ -527,7 +575,7 @@ export async function itemMaker(into) {
   root.append(
     el('aside', {}, create, search, status, panes.count, panes.items),
     el('section', {}, panes.message, panes.tools, panes.form),
-    el('section', {}, panes.card, panes.view, panes.formula, panes.history));
+    el('section', {}, panes.card, panes.view, panes.balance, panes.formula, panes.history));
   panel = formulaPanel(panes.formula);
   window.addEventListener('beforeunload', (e) => { if (dirty()) e.preventDefault(); });
   await act(refresh);

@@ -117,3 +117,30 @@ export interface Comparison {
   entered: { preset: string; line: string; build: string; stage: number }[];
   left: { preset: string; line: string; build: string; stage: number }[];
 }
+
+// ---- trying a drafted item (task 46) ----
+
+export interface Check {
+  id: string; size: string; by: string; at: string; status: string; message?: string; position?: number;
+  progress?: { done: number; total: number }; items: { id: string; name: string }[]; summary?: string;
+  outdated: boolean; stale: boolean; mayCancel: boolean;
+}
+export interface CheckList {
+  full: boolean;
+  drafts: { id: string; name: string; by: string; at: string }[];
+  bases: { id: string; size: string; at: string; stale: boolean }[];
+  checks: Check[];
+}
+export interface CheckChange { stages: number; verdict: string }
+export interface CheckAverage { line: string; now: number; putOn?: number; rearranged?: number; after: number; wants: boolean }
+export interface CheckLine extends CheckAverage {
+  preset: string; change: CheckChange; note?: string; file?: string;
+}
+export interface CheckResult {
+  size: string; items: { id: string; name: string; new: boolean }[]; verdict: string; summary: string; want: number;
+  lines: number; warnings: string[]; rules: { mostWantShare: number; bigJump: number }; baseStale: boolean;
+  fights: number; blocks: number; elapsedMs: number; threads: number; smallestTrusted: number; skipped: string[];
+  byLine: CheckLine[]; averages: CheckAverage[]; byPreset: { preset: string }[];
+  newBuilds: { line: string; preset: string; stages: number; control: number; min: number; avg: number; max: number; differences: string[] }[];
+  parts: { item: string; verdict: string; meanChange: number; want: number; lines: number }[];
+}

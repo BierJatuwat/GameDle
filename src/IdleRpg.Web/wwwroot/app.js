@@ -709,6 +709,10 @@ function request() {
   const seed = Number($('seed').value);
   if (sample?.play) return ['/api/gm/play', { ...sample.play, seed }];
   const own = sample ? sample.custom : build === '__custom' ? custom : null;
+  // A build of an item check fights in the data that check was made with, its drafts over it.
+  if (build === '__custom' && tried?.whatif) {
+    return [`/api/balance/whatif/${tried.whatif}/fight`, { name: tried.name, stage: Number($('stage').value), preset: $('preset').value, seed }];
+  }
   if (build === '__custom' && tried) {
     return ['/api/workshop/try', { ...tried, build: custom, stage: Number($('stage').value), preset: $('preset').value, seed }];
   }
@@ -890,7 +894,8 @@ const FIGHTS = ['/api/battle', '/api/gm/play', '/api/workshop/try'];
 async function openShared() {
   const link = await shared();
   if (!link) return false;
-  if (link.error || link.what.kind !== 'fight' || !FIGHTS.includes(link.what.path)) {
+  const known = (path) => FIGHTS.includes(path) || /^\/api\/balance\/whatif\/[a-z0-9-]+\/fight$/.test(path);
+  if (link.error || link.what.kind !== 'fight' || !known(link.what.path)) {
     $('error').textContent = link.error ?? 'ลิงก์นี้ไม่ใช่ไฟต์';
     return true;
   }

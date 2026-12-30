@@ -4,7 +4,7 @@
 import { ANY, FORMAT, type Board, type Card, type Entry, type Results, type Run } from './types';
 
 export type Sort = 'avg' | 'min' | 'max';
-export type Tab = 'board' | 'compare' | 'trend' | 'runs';
+export type Tab = 'board' | 'compare' | 'trend' | 'whatif' | 'runs';
 
 /** What the address holds, so that a link shows the same thing to whoever opens it. */
 export interface Filter {
@@ -29,7 +29,7 @@ export function fromAddress(search: string): Filter {
     const value = asked.get(key);
     if (value) (filter as Record<string, string>)[key] = value;
   }
-  if (!['board', 'compare', 'trend', 'runs'].includes(filter.tab)) filter.tab = FIRST.tab;
+  if (!['board', 'compare', 'trend', 'whatif', 'runs'].includes(filter.tab)) filter.tab = FIRST.tab;
   if (!['avg', 'min', 'max'].includes(filter.sort)) filter.sort = FIRST.sort;
   return filter;
 }

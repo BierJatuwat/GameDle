@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace IdleRpg.Web;
 
 /// <summary>What one search is started with. Folder holds the copy of the data and takes the results.</summary>
-public sealed record SearchSpec(string Folder, string Size, int Seed, int Threads);
+public sealed record SearchSpec(string Folder, string Size, int Seed, int Threads, string Kind = RunKind.Search);
 
 public sealed record RunProgress(string Step, long Done, long Total, int? SecondsLeft);
 
@@ -50,9 +50,14 @@ public sealed class SimProcess : IRunningSearch
             UseShellExecute = false,
             CreateNoWindow = true,
         };
+        // A what-if reads the drafts and the search it starts from out of its own folder.
+        var whatIf = spec.Kind == RunKind.WhatIf;
+        var from = whatIf
+            ? new[] { "--base", Path.Combine(spec.Folder, "base"), "--drafts", Path.Combine(spec.Folder, "drafts.json") }
+            : Array.Empty<string>();
         foreach (var argument in new[]
         {
-            simulator, "search",
+            simulator, spec.Kind,
             "--data", Path.Combine(spec.Folder, "data"),
             "--out", Path.Combine(spec.Folder, "out"),
             "--size", spec.Size,
@@ -62,6 +67,11 @@ public sealed class SimProcess : IRunningSearch
             // Should the web die without stopping it, it stops itself.
             "--parent", Environment.ProcessId.ToString(CultureInfo.InvariantCulture),
         })
+        {
+            info.ArgumentList.Add(argument);
+        }
+
+        foreach (var argument in from)
         {
             info.ArgumentList.Add(argument);
         }

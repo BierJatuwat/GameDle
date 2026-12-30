@@ -293,6 +293,7 @@ public static class WebSite
 
         app.MapItemWorkshop(live, gm, own, team, port, records, Guarded);
         app.MapBalance(runs, live, records);
+        app.MapWhatIf(runs, live, records, Guarded);
         app.MapTeam(records, live);
         return app;
     }

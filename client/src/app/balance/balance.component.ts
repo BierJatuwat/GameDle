@@ -8,6 +8,7 @@ import {
   clear, detail, fromAddress, gains, grid, lineBests, ranking, toAddress, trend, unreadable, uses, watches,
   type Filter, type Sort, type Tab,
 } from './model';
+import { WhatIfComponent } from './whatif.component';
 import { ANY, type Comparison, type Results, type Run, type RunList } from './types';
 
 const POLL_MS = 3000;
@@ -38,7 +39,7 @@ async function ask<T>(path: string, method = 'GET', body?: unknown): Promise<T> 
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChartDirective, KeysPipe],
+  imports: [ChartDirective, KeysPipe, WhatIfComponent],
   templateUrl: './balance.component.html',
   styleUrl: './balance.component.css',
   host: { '(window:popstate)': 'back()' },
@@ -56,7 +57,7 @@ export class BalanceComponent implements OnDestroy {
   readonly seed = signal(1);
   readonly size = signal('small');
   readonly deleting = signal('');
-  private readonly names = signal<Record<string, string>>({});
+  readonly names = signal<Record<string, string>>({});
 
   private shown = '';
   private readonly files = new Map<string, Results>();
@@ -67,7 +68,7 @@ export class BalanceComponent implements OnDestroy {
   readonly STATUS = STATUS;
   readonly tabs: { id: Tab; name: string }[] = [
     { id: 'board', name: 'อันดับ' }, { id: 'compare', name: 'เทียบสองรอบ' }, { id: 'trend', name: 'แนวโน้ม' },
-    { id: 'runs', name: 'สั่งรัน' },
+    { id: 'whatif', name: 'ลองปรับไอเทม' }, { id: 'runs', name: 'สั่งรัน' },
   ];
 
   readonly done = computed(() => this.list()?.runs.filter((r) => r.status === 'done') ?? []);

@@ -25,7 +25,7 @@
   @if (loading()) {
     <p role="status">กำลังโหลด…</p>
   } @else {
-    @if (now().tab !== 'runs' && done().length) {
+    @if (now().tab !== 'runs' && now().tab !== 'whatif' && done().length) {
       <form class="filters" (submit)="$event.preventDefault()">
         <label>รอบที่ดู
           <select (change)="set('run', $event)">
@@ -69,7 +69,11 @@
       </form>
     }
 
-    @if (now().tab !== 'runs') {
+    @if (now().tab === 'whatif') {
+      <app-whatif [names]="names()" />
+    }
+
+    @if (now().tab !== 'runs' && now().tab !== 'whatif') {
       @if (!done().length) {
         <section>
           <h2>ยังไม่มีผล</h2>
@@ -298,7 +302,7 @@
           </section>
         }
       }
-    } @else if (list(); as l) {
+    } @else if (now().tab === 'runs' && list(); as l) {
       <section>
         <h2>สั่งรัน</h2>
         @if (!l.ready) { <p class="banner bad">มีเว็บอีกตัวใช้โฟลเดอร์ผลอยู่ สั่งรันจากเว็บนี้ไม่ได้</p> }
