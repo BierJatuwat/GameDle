@@ -172,7 +172,7 @@ internal sealed partial class Battle
     internal void ShieldThreatened(BattleUnit unit, int skillBp, int durationMs, string sourceId)
     {
         var target = ChoosesAllies(unit)
-            ? Ranked(unit, BuffPurpose.Protect, sourceId, Friends(unit))[0]
+            ? Ranked(unit, BuffPurpose.Protect, sourceId, Friends(unit).Where(WorthATurn))[0]
             : Enemies(unit)
                 .Where(e => e.Casting?.Skill.Def.IsBig == true)
                 .Select(e => e.Casting!.Aim.Primary)

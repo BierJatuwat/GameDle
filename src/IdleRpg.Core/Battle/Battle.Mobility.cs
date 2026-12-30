@@ -251,7 +251,8 @@ internal sealed partial class Battle
         var friends = Comrades(caster)
             .Where(u => u.Cell.DistanceTo(caster.Cell) <= skill.Def.Targeting!.Range
                 && (u.Cell.DistanceTo(caster.Cell) == 1 || spot is not null)
-                && Wanted(u));
+                && Wanted(u)
+                && (skill.Conditions is not null || !ChoosesAllies(caster) || WorthATurn(u)));
         BattleUnit? target;
         if (ChoosesAllies(caster))
         {

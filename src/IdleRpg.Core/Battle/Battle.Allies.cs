@@ -159,6 +159,22 @@ internal sealed partial class Battle
         return ranked;
     }
 
+    /// <summary>
+    /// Whether this unit is reason enough to spend a heal, a shield or a protection meant for one ally. A
+    /// companion is not: it comes back by itself, and the turn is better spent attacking. It can still get
+    /// one as an extra target, from an area, or when the player's own condition asks.
+    /// </summary>
+    private static bool WorthATurn(BattleUnit unit) => unit.IsCharacter;
+
+    // The candidates of a skill aimed at one ally, without those not worth the turn.
+    private List<BattleUnit> WorthHelping(EquippedSkill skill, BuffPurpose? purpose, List<BattleUnit> candidates) =>
+        purpose is BuffPurpose.Heal or BuffPurpose.Protect
+            && skill.Conditions is null
+            && skill.Def.Targeting!.Shape.Type == ShapeType.Single
+            && skill.Def.Targeting.RequiresTag != UnitTag.Companion
+                ? candidates.Where(WorthATurn).ToList()
+                : candidates;
+
     /// <summary>The friend a heal that names nobody goes to.</summary>
     private BattleUnit HealFirst(BattleUnit caster, string sourceId) =>
         ChoosesAllies(caster)

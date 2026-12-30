@@ -79,7 +79,8 @@ public class MobilitySkillTests
         var units = Scene("rescue", ClassId.Cleric, 6, 0);
         // The hero waits out the first hit, and the enemy beside the friend slows it.
         units[0] = units[0] with { Skills = new[] { units[0].Skills[0] with { InitialCooldownMs = 2000 } } };
-        units[1] = units[1] with { StartHp = 900 };
+        // A character: a companion is not worth a rescue on its own (task 43c).
+        units[1] = units[1] with { StartHp = 900, Tags = Array.Empty<UnitTag>() };
         units[5] = units[5] with { Skills = new[] { new EquippedSkill(slow, 1) } };
 
         var result = BattleEngine.Run(Input(units) with { Config = Exact });
