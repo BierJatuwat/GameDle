@@ -56,13 +56,17 @@ public sealed class Progression
     }
 
     public int SecretSlots(CharacterBuild build) =>
-        _config.SecretSlotLevels.Count(l => ClassLevel(build, ClassId.Bard) >= l);
+        _config.SecretClasses.Sum(c => _config.SecretSlotLevels.Count(l => ClassLevel(build, c) >= l));
 
-    /// <summary>Whether a Bard of this level may take the skill as a Magical Secret.</summary>
-    public bool CanBeSecret(CharacterBuild build, SkillDef skill) =>
-        skill.Kind == SkillKind.Active
-        && skill.Classes.All(c => c.Class != ClassId.Bard)
-        && skill.Classes.Any(c => c.UnlockLevel <= ClassLevel(build, ClassId.Bard) - _config.SecretUnlockGap);
+    /// <summary>Whether a class of the build may take the skill as a Magical Secret.</summary>
+    public bool CanBeSecret(CharacterBuild build, SkillDef skill) => SecretPayers(build, skill).Any();
+
+    /// <summary>The classes of the build whose points would buy the skill as a secret.</summary>
+    public IEnumerable<ClassId> SecretPayers(CharacterBuild build, SkillDef skill) =>
+        skill.Kind != SkillKind.Active
+            ? Enumerable.Empty<ClassId>()
+            : _config.SecretClasses.Where(by => skill.Classes.All(c => c.Class != by)
+                && skill.Classes.Any(c => c.UnlockLevel <= ClassLevel(build, by) - _config.SecretUnlockGap));
 
     /// <summary>A legal pick among the build's Magical Secrets.</summary>
     public bool IsSecret(CharacterBuild build, SkillDef skill) =>
@@ -85,8 +89,8 @@ public sealed class Progression
             .SelectMany(s => s.Classes
                 .Where(t => Unlocked(build, t) && free[t.Class] > 0 && PrerequisitesMet(build, t))
                 .Select(t => new Learnable(s.Id, t.Class))
-                .Concat(IsSecret(build, s) && free[ClassId.Bard] > 0
-                    ? new[] { new Learnable(s.Id, ClassId.Bard) }
+                .Concat(IsSecret(build, s)
+                    ? SecretPayers(build, s).Where(c => free[c] > 0).Select(c => new Learnable(s.Id, c))
                     : Array.Empty<Learnable>()))
             .ToList();
     }

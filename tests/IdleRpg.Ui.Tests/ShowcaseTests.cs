@@ -74,7 +74,7 @@ public sealed class ShowcaseTests : IDisposable
 
         var single = Fights.Where(f => f["custom"] is not null).Select(f => f["custom"]!).ToList();
         var classes = single.Select(c => (string)c["classHistory"]![0]!).ToHashSet();
-        Assert.All(Enum.GetNames<ClassId>(), name => Assert.Contains(name, classes));
+        Assert.All(Game.ClassStats.Order.Select(c => c.Name), name => Assert.Contains(name, classes));
         Assert.Contains(single, c => (string)c["classHistory"]![0]! == "Fighter" && (string?)c["weapon"] == "bow");
     }
 }

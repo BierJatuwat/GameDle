@@ -50,6 +50,11 @@ public sealed record SkillDef(
     /// <summary>What the skill becomes with a weapon of another group than the one it is written for.</summary>
     public IReadOnlyList<SkillForm> Forms { get; init; } = Array.Empty<SkillForm>();
 
+    /// <summary>
+    /// A skill of a class that attacks with whichever of its two atk is higher. Set on loading, from the class data.
+    /// </summary>
+    public bool UsesHigherAtk { get; init; }
+
     /// <summary>The range is the held weapon's when that reaches farther than the targeting range.</summary>
     public bool UsesWeaponRange { get; init; }
 

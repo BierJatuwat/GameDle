@@ -38,7 +38,11 @@ public sealed record FormReport(
     string Group, string Name, string Text, int Range, IReadOnlyList<AimCell> Cells, bool Held);
 
 public sealed record ClassReport(
-    ClassId Id, int Level, int Tier, int Points, int Spent, int SubclassSlots, IReadOnlyList<string> Subclasses);
+    ClassId Id, int Level, int Tier, int Points, int Spent, int SubclassSlots, IReadOnlyList<string> Subclasses)
+{
+    /// <summary>Whether this class has Magical Secrets.</summary>
+    public bool Secrets { get; init; }
+}
 
 public sealed record GaugeOption(string Id, ClassId Class, bool IsBase);
 
@@ -85,7 +89,7 @@ public sealed class BuildAdvisor
         var outfit = Wearing.Of(_data.Items, build, _data.Skills);
         var worn = outfit.Effects;
         var errors = _validator.Validate(build, worn);
-        var classes = build.ClassLevels.Where(c => Enum.IsDefined(c)).Distinct().ToList();
+        var classes = build.ClassLevels.Where(c => _data.ClassStats.Order.Contains(c)).Distinct().ToList();
         var secrets = _data.Skills.Where(s => _progression.CanBeSecret(build, s)).Select(s => s.Id).ToList();
         var skills = _data.Skills
             .Where(s => s.Classes.Any(t => classes.Contains(t.Class))
@@ -157,7 +161,7 @@ public sealed class BuildAdvisor
             })
             .ToList();
 
-        var known = build.ClassLevels.Count > 0 && build.ClassLevels.All(c => Enum.IsDefined(c));
+        var known = build.ClassLevels.Count > 0 && build.ClassLevels.All(c => _data.ClassStats.Order.Contains(c));
         var plain = known ? new BaseStatCalculator(_data.ClassStats).Calculate(build.ClassLevels) : null;
         return new StatReport(
             build.CharacterLevel,
@@ -189,7 +193,10 @@ public sealed class BuildAdvisor
             _data.Combat.Progression.SubclassTiers.Count(t => tier >= t),
             _data.ClassTiers.Gauges.Where(g => g.Class == id)
                 .SelectMany(g => g.Uses.Where(u => !u.IsBase && u.MinTier <= tier).Select(u => u.Id))
-                .ToList());
+                .ToList())
+        {
+            Secrets = _data.Combat.Progression.SecretClasses.Contains(id),
+        };
     }
 
     private IReadOnlyList<GaugeOption> Uses(CharacterBuild build, List<ClassId> classes) =>
@@ -247,9 +254,9 @@ public sealed class BuildAdvisor
                 .ToList();
 
         var payers = skill.Classes.Select(c => c.Class).Where(classes.Contains).ToList();
-        if (_progression.IsSecret(build, skill) && !payers.Contains(ClassId.Bard))
+        if (_progression.IsSecret(build, skill))
         {
-            payers.Add(ClassId.Bard);
+            payers.AddRange(_progression.SecretPayers(build, skill).Where(c => !payers.Contains(c)).ToList());
         }
 
         return new SkillReport(

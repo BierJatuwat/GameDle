@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using IdleRpg.Core;
 using IdleRpg.Data;
 using IdleRpg.Sim;
@@ -38,12 +38,12 @@ public sealed class BuildSearchTests : IDisposable
         ClassId[] Of(params (ClassId Class, int Levels)[] parts) =>
             parts.SelectMany(p => Enumerable.Repeat(p.Class, p.Levels)).ToArray();
 
-        Assert.Equal(15, BuildLines.All.Count);
-        Assert.Equal("Bard", BuildLines.Of(Of((ClassId.Bard, 10))));
-        Assert.Equal("Fighter+Cleric", BuildLines.Of(Of((ClassId.Cleric, 6), (ClassId.Fighter, 4))));
-        Assert.Equal("Rogue+Bard", BuildLines.Of(Of((ClassId.Fighter, 2), (ClassId.Rogue, 5), (ClassId.Bard, 3))));
+        Assert.Equal(15, BuildLines.All(Data.ClassStats.Order).Count);
+        Assert.Equal("Bard", BuildLines.Of(Data.ClassStats.Order, Of((ClassId.Bard, 10))));
+        Assert.Equal("Fighter+Cleric", BuildLines.Of(Data.ClassStats.Order, Of((ClassId.Cleric, 6), (ClassId.Fighter, 4))));
+        Assert.Equal("Rogue+Bard", BuildLines.Of(Data.ClassStats.Order, Of((ClassId.Fighter, 2), (ClassId.Rogue, 5), (ClassId.Bard, 3))));
         // Two level as the second: the class listed first is taken.
-        Assert.Equal("Fighter+Bard", BuildLines.Of(Of((ClassId.Bard, 4), (ClassId.Cleric, 3), (ClassId.Fighter, 3))));
+        Assert.Equal("Fighter+Bard", BuildLines.Of(Data.ClassStats.Order, Of((ClassId.Bard, 4), (ClassId.Cleric, 3), (ClassId.Fighter, 3))));
     }
 
     [Fact]
@@ -52,11 +52,11 @@ public sealed class BuildSearchTests : IDisposable
         var generator = new BuildGenerator(Data);
         var rng = new Pcg32(5, 1);
 
-        foreach (var line in BuildLines.All)
+        foreach (var line in BuildLines.All(Data.ClassStats.Order))
         {
             for (var i = 0; i < 20; i++)
             {
-                Assert.Equal(line, BuildLines.Of(generator.LineHistory(rng, line)));
+                Assert.Equal(line, BuildLines.Of(Data.ClassStats.Order, generator.LineHistory(rng, line)));
             }
         }
     }
@@ -67,14 +67,14 @@ public sealed class BuildSearchTests : IDisposable
         var generator = new BuildGenerator(Data);
         var rng = new Pcg32(7, 1);
         var pets = BuildGenerator.Companions(Data.Companions).OfType<CompanionChoice>().ToList();
-        var parents = BuildLines.All
+        var parents = BuildLines.All(Data.ClassStats.Order)
             .Select(line => generator.Seeded(rng, line, pets[0], Array.Empty<string>())!)
             .ToList();
         var made = 0;
 
         foreach (var parent in parents)
         {
-            var other = generator.Seeded(rng, BuildLines.Of(parent.ClassLevels), null, Array.Empty<string>())!;
+            var other = generator.Seeded(rng, BuildLines.Of(Data.ClassStats.Order, parent.ClassLevels), null, Array.Empty<string>())!;
             for (var i = 0; i < 4; i++)
             {
                 var children = new[]
@@ -91,7 +91,7 @@ public sealed class BuildSearchTests : IDisposable
                     made++;
                     Assert.Empty(generator.Problems(ItemRolls.With(Data.Items, child, RollMode.Low)));
                     Assert.Empty(generator.Problems(ItemRolls.With(Data.Items, child, RollMode.High)));
-                    Assert.Equal(BuildLines.Of(parent.ClassLevels), BuildLines.Of(child.ClassLevels));
+                    Assert.Equal(BuildLines.Of(Data.ClassStats.Order, parent.ClassLevels), BuildLines.Of(Data.ClassStats.Order, child.ClassLevels));
                     Assert.Equal(BuildJson.Write(child), BuildJson.Write(BuildJson.Read(BuildJson.Write(child))));
                 }
             }

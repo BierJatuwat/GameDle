@@ -52,9 +52,7 @@ public static class BuildJson
             json.WriteStartObject();
             json.WriteNumber("formatVersion", BuildFormat.Current);
             json.WriteString("name", build.Name);
-            var unknown = 0;
-            Strings(json, "classHistory", build.ClassLevels.Select(c =>
-                Enum.IsDefined(typeof(ClassId), c) ? c.ToString() : build.UnknownClasses[unknown++]));
+            Strings(json, "classHistory", build.ClassLevels.Select(c => c.ToString()));
             json.WriteNumber("currentJobLevel", build.CurrentJobLevel);
             // A build that never touched stats is written as it always was.
             if (build.CharacterLevel != 1 || build.Stats != StatAllocation.None)
@@ -105,7 +103,7 @@ public static class BuildJson
 
             json.WriteEndObject();
             json.WriteStartObject("subclasses");
-            foreach (var picked in build.Subclasses.OrderBy(s => s.Key))
+            foreach (var picked in build.Subclasses)
             {
                 Strings(json, picked.Key.ToString(), picked.Value);
             }
@@ -318,20 +316,8 @@ public static class BuildJson
     private static CharacterBuild Parse(JsonObject o)
     {
         o.OptionalInt("formatVersion", BuildFormat.Current);
-        var unknown = new List<string>();
-        ClassId Class(string name)
-        {
-            foreach (ClassId id in Enum.GetValues(typeof(ClassId)))
-            {
-                if (id.ToString() == name)
-                {
-                    return id;
-                }
-            }
-
-            unknown.Add(name);
-            return (ClassId)(-1);
-        }
+        // Any name is read; the validator says which the game has.
+        static ClassId Class(string name) => new(name);
 
         var history = o.StringList("classHistory").Select(Class).ToList();
         var spent = o.Has("spentPoints")
@@ -355,12 +341,7 @@ public static class BuildJson
         {
             foreach (var name in picks.FieldNames())
             {
-                var list = picks.StringList(name);
-                var id = Class(name);
-                if (Enum.IsDefined(typeof(ClassId), id))
-                {
-                    subclasses[id] = list;
-                }
+                subclasses[Class(name)] = picks.StringList(name);
             }
         }
 
@@ -416,7 +397,6 @@ public static class BuildJson
             Equipment = Equipment(o),
             Companion = Companion(o),
             MagicalSecrets = o.Has("magicalSecrets") ? o.StringList("magicalSecrets") : Array.Empty<string>(),
-            UnknownClasses = unknown,
             SongConditions = conditions
                 .Where(c => c.Key is "songHeal" or "songCharm")
                 .ToDictionary(c => c.Key, c => c.Value, StringComparer.Ordinal),

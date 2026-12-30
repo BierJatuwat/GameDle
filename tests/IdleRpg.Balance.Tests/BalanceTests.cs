@@ -46,7 +46,7 @@ public class BalanceTests
             Assert.Contains(at, n => n > 1);
         }
 
-        foreach (var classId in Enum.GetValues<ClassId>())
+        foreach (var classId in Data.ClassStats.Order)
         {
             Assert.Contains(sample, s => s.Level == 10 && s.Build.ClassLevels.All(c => c == classId));
         }

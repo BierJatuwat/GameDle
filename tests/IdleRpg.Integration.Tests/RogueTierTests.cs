@@ -1,4 +1,4 @@
-using IdleRpg.Core;
+﻿using IdleRpg.Core;
 using static IdleRpg.Tests.BattleSetup;
 using static IdleRpg.Tests.TierSetup;
 
@@ -6,7 +6,7 @@ namespace IdleRpg.Tests;
 
 public class RogueTierTests
 {
-    private const ClassId Rogue = ClassId.Rogue;
+    private static readonly ClassId Rogue = ClassId.Rogue;
 
     // Above the dummy, which faces down the board.
     private static readonly HexCell Behind = At(3, 5);

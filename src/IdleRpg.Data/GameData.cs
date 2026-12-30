@@ -129,7 +129,9 @@ public sealed class GameData
             "combat-config.json", ConfigParser.ParseCombat, Table("balance/engine/combat.csv"),
             () => Merge(Json("engine/combat.json"), Json("character/progression.json")));
         var classStats = Parse(
-            "class-base-stats.json", ConfigParser.ParseClassStats, Table("balance/character/class-stats.csv"),
+            "class-base-stats.json",
+            (c, root) => ConfigParser.ParseClassStats(c, root, combat?.Progression.Classes ?? Array.Empty<ClassId>()),
+            Table("balance/character/class-stats.csv"),
             () => Json("character/class-base-stats.json"));
         var classTiers = Parse(
             "class-tiers.json", ConfigParser.ParseClassTiers, Table("balance/character/class-tiers.csv"),
@@ -163,7 +165,7 @@ public sealed class GameData
             return parse(new JsonContext(file, errors), document.RootElement);
         }
 
-        var tags = Shared("tags.json", TagParser.ParseTags);
+        var tags = Shared("tags.json", (c, root) => TagParser.ParseTags(c, root, classStats?.Order));
         var events = Shared("events.json", TagParser.ParseEvents);
 
         // Items are read after the skills are settled; their numbers are claimed here.
@@ -175,7 +177,8 @@ public sealed class GameData
             errors.Add(new DataError(stray, "", "", "nothing reads this balance file"));
         }
 
-        Validator.Validate(skills, enemies, stage, errors);
+        Validator.Validate(skills, enemies, stage, errors, classStats?.Order);
+        Validator.ValidateClasses(classStats?.Order, skills, classTiers, combat?.Progression, errors);
         Validator.ValidateTiers(classTiers, errors);
         Validator.ValidateWeapons(weapons, errors);
         Validator.ValidateForms(skills, weapons, errors);
@@ -186,9 +189,20 @@ public sealed class GameData
             throw new GameDataException(errors);
         }
 
-        combat = combat! with { Capacity = capacity!, Tags = tags!, Events = events! };
+        combat = combat! with
+        {
+            Capacity = capacity!,
+            Tags = tags!,
+            Events = events!,
+                    };
         // The one place that says a damaging skill of no element is untyped.
-        skills = skills!.Select(s => s with { Tags = Typed(s.Tags, s.Category, s.Effects, tags!) }).ToList().AsReadOnly();
+        skills = skills!
+            .Select(s => s with
+            {
+                Tags = Typed(s.Tags, s.Category, s.Effects, tags!),
+                UsesHigherAtk = s.Classes.Any(c => classStats!.Classes[c.Class].BasicAttackAtk == AtkType.Max),
+            })
+            .ToList().AsReadOnly();
         enemies = enemies!
             .Select(e => e with
             {

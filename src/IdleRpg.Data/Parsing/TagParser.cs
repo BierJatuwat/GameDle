@@ -9,7 +9,8 @@ namespace IdleRpg.Data.Parsing;
 /// <summary>definitions/shared/tags.json and events.json.</summary>
 internal static class TagParser
 {
-    public static TagRegistry? ParseTags(JsonContext context, JsonElement root)
+    public static TagRegistry? ParseTags(
+        JsonContext context, JsonElement root, IReadOnlyList<ClassId>? classes = null)
     {
         var o = JsonObject.From(context, root, "", "");
         if (o == null)
@@ -89,7 +90,7 @@ internal static class TagParser
             }
         }
 
-        return sound ? new TagRegistry(axes, tags) : null;
+        return sound ? new TagRegistry(axes, tags, classes) : null;
     }
 
     public static EventRegistry? ParseEvents(JsonContext context, JsonElement root)

@@ -1,4 +1,4 @@
-using IdleRpg.Core;
+﻿using IdleRpg.Core;
 using static IdleRpg.Tests.BattleSetup;
 using static IdleRpg.Tests.TierSetup;
 
@@ -6,7 +6,7 @@ namespace IdleRpg.Tests;
 
 public class ClericTierTests
 {
-    private const ClassId Cleric = ClassId.Cleric;
+    private static readonly ClassId Cleric = ClassId.Cleric;
 
     private static SkillDef Mend(int bp = 100_000) =>
         Stand(

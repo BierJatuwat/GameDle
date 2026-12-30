@@ -44,14 +44,14 @@ public sealed partial class BuildGenerator
         _validator = new BuildValidator(data.Skills, data.ClassTiers, data.Combat, data.Companions, data.Stats, data.Weapons);
     }
 
-    public static IReadOnlyList<ClassId> Classes { get; } = Enum.GetValues<ClassId>();
+    public IReadOnlyList<ClassId> Classes => _data.ClassStats.Order;
 
     /// <summary>A class history with these many levels of each class, in random order.</summary>
     public static IReadOnlyList<ClassId> History(Pcg32 rng, params (ClassId Class, int Levels)[] parts) =>
         Shuffle(rng, parts.SelectMany(p => Enumerable.Repeat(p.Class, p.Levels)).ToList());
 
     /// <summary>Two classes, one time in four three, each with at least one level.</summary>
-    public static IReadOnlyList<ClassId> MixedHistory(Pcg32 rng, int total)
+    public IReadOnlyList<ClassId> MixedHistory(Pcg32 rng, int total)
     {
         var count = total >= 3 && rng.NextInt(0, 3) == 0 ? 3 : 2;
         var picked = Shuffle(rng, Classes.ToList()).Take(count).ToList();
@@ -490,7 +490,7 @@ public sealed partial class BuildGenerator
     private IReadOnlyDictionary<ClassId, IReadOnlyList<string>> Subclasses(Pcg32 rng, CharacterBuild build)
     {
         var picked = new Dictionary<ClassId, IReadOnlyList<string>>();
-        foreach (var classId in build.ClassLevels.Distinct().OrderBy(c => c))
+        foreach (var classId in Classes.Where(build.ClassLevels.Contains))
         {
             var tier = _progression.Tier(build, classId);
             var slots = _data.Combat.Progression.SubclassTiers.Count(t => tier >= t);

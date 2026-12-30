@@ -25,7 +25,7 @@ public sealed class Leaderboards
     /// <summary>About how many measurements the final round of these searches takes.</summary>
     public static long Expected(GameData data, SearchOptions options, int presets)
     {
-        var lines = (options.Lines ?? BuildLines.All).Count;
+        var lines = (options.Lines ?? BuildLines.All(data.ClassStats.Order)).Count;
         var companions = BuildGenerator.Companions(data.Companions).Count;
         var positions = Wearing.Positions(data.Items).Count();
         return presets * ((long)companions * ((lines * 2) + (presets - 1) + (options.Size.Ranked * options.Size.RollThrows))
@@ -121,7 +121,7 @@ public sealed class Leaderboards
             LeaderboardResults.CurrentFormat, "The strongest found, not the strongest there is.",
             searched.ContentVersion, searched.CodeVersion, options.Size.Name, options.Seed, options.SearchFightSeed,
             options.FinalFightSeed, options.FinalFights, options.MaxStage, searched.ElapsedMs, options.Threads,
-            presets, companions.Select(BuildScorer.Label).ToList(), (options.Lines ?? BuildLines.All).ToList(),
+            presets, companions.Select(BuildScorer.Label).ToList(), (options.Lines ?? BuildLines.All(_data.ClassStats.Order)).ToList(),
             searched.Searches.Select(s => new SearchDone(s.Preset, s.WithCompanion, s.Used, s.Generation)).ToList(),
             made, champions, cross, drops, uses,
             WatchList.Find(_data, rules, uses, champions, cross, options.MaxStage, loops), rules,
@@ -183,7 +183,7 @@ public sealed class Leaderboards
         var classes = string.Join(
             " / ", build.ClassLevels.GroupBy(c => c).Select(g => $"{g.Key} {g.Count()}"));
         return new BuildCard(
-            build.Name, BuildLines.Of(build.ClassLevels), classes, BuildLines.Weapon(_data, build),
+            build.Name, BuildLines.Of(_data.ClassStats.Order, build.ClassLevels), classes, BuildLines.Weapon(_data, build),
             build.Loadout.Select(l => l.SkillId).ToList(), passives,
             new SortedDictionary<string, int>(
                 Enum.GetValues<StatId>().ToDictionary(s => s.ToString().ToLowerInvariant(), s => build.Stats.Of(s)),

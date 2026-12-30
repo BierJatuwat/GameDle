@@ -1,6 +1,29 @@
 namespace IdleRpg.Core;
 
-public enum ClassId { Fighter, Rogue, Sorcerer, Cleric, Bard }
+/// <summary>
+/// A class, by the name the data gives it. Which classes there are, and in what order, is
+/// <see cref="ProgressionConfig.Classes"/>: nothing in the code lists them.
+/// </summary>
+public readonly struct ClassId : System.IEquatable<ClassId>
+{
+    private readonly string? _name;
+
+    public ClassId(string name) => _name = name;
+
+    public string Name => _name ?? "";
+
+    public bool Equals(ClassId other) => string.Equals(Name, other.Name, System.StringComparison.Ordinal);
+
+    public override bool Equals(object? obj) => obj is ClassId other && Equals(other);
+
+    public override int GetHashCode() => System.StringComparer.Ordinal.GetHashCode(Name);
+
+    public override string ToString() => Name;
+
+    public static bool operator ==(ClassId left, ClassId right) => left.Equals(right);
+
+    public static bool operator !=(ClassId left, ClassId right) => !left.Equals(right);
+}
 
 public enum SkillKind { Active, Passive }
 

@@ -12,7 +12,7 @@ public class TagRuleTests
     [Fact]
     public void Every_class_has_a_tag_and_every_status_a_group()
     {
-        foreach (var id in Enum.GetValues<ClassId>())
+        foreach (var id in Game.ClassStats.Order)
         {
             Assert.True(Tags.IndexOf("class", TagRegistry.ClassTag(id)) >= 0, id.ToString());
         }

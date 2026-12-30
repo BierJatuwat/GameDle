@@ -1,4 +1,4 @@
-using IdleRpg.Core;
+﻿using IdleRpg.Core;
 using static IdleRpg.Tests.BattleSetup;
 using static IdleRpg.Tests.TierSetup;
 
@@ -7,14 +7,14 @@ namespace IdleRpg.Tests;
 /// <summary>Who the player side gives a buff, a shield or a heal to.</summary>
 public class AllyChoiceTests
 {
-    private const ClassId Bard = ClassId.Bard;
-    private const ClassId Fighter = ClassId.Fighter;
+    private static readonly ClassId Bard = ClassId.Bard;
+    private static readonly ClassId Fighter = ClassId.Fighter;
 
     private static SkillDef Big(string id, ClassId classId, params EffectDef[] effects) =>
         Stand(id, classId, cooldownMs: 30_000, effects: effects.Length > 0 ? effects : new[] { Damage() });
 
-    private static SkillDef Nothing(string id, ClassId classId = Fighter) => Stand(
-        id, classId, NoteType.Buff, SkillCategory.Buff, cooldownMs: 30_000, affects: Affects.Self,
+    private static SkillDef Nothing(string id, ClassId? classId = null) => Stand(
+        id, classId ?? Fighter, NoteType.Buff, SkillCategory.Buff, cooldownMs: 30_000, affects: Affects.Self,
         effects: new ModifierEffect("evasionBp", new ScaledValue(1, 0), 1000, Affects.Self, null));
 
     private static SkillDef Heal(SkillCategory category = SkillCategory.Heal) => Stand(

@@ -18,7 +18,7 @@ public sealed partial class BuildGenerator
     private const ulong WholeStream = 2_000UL * 1_000_000UL;
 
     /// <summary>The five pure lines and the mixed one.</summary>
-    public static IReadOnlyList<string> Lines { get; } =
+    public IReadOnlyList<string> Lines =>
         Classes.Select(c => c.ToString()).Append(MixedLine).ToList();
 
     private int TopClassLevel => _data.Combat.Progression.MaxClassLevel;
@@ -56,7 +56,7 @@ public sealed partial class BuildGenerator
     {
         var history = line == MixedLine
             ? MixedHistory(rng, TopClassLevel)
-            : History(rng, (Enum.Parse<ClassId>(line), TopClassLevel));
+            : History(rng, (new ClassId(line), TopClassLevel));
         var build = Assemble(rng, name, history, Array.Empty<string>());
         var companions = Companions(_data.Companions);
         build = build with { Companion = companions[rng.NextInt(0, companions.Count - 1)] };

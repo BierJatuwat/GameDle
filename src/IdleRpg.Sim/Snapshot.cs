@@ -51,7 +51,7 @@ public static class Snapshot
     {
         var generator = new BuildGenerator(data);
         var validator = new BuildValidator(data.Skills, data.ClassTiers, data.Combat, data.Companions, data.Stats, data.Weapons);
-        var classes = BuildGenerator.Classes;
+        var classes = data.ClassStats.Order;
         foreach (var (level, stage) in Levels)
         {
             var count = classes.Count * (level == 1 ? 2 : 4);
@@ -60,7 +60,7 @@ public static class Snapshot
                 var rng = new Pcg32(1, (ulong)level * 1000 + (ulong)i);
                 var mixed = level >= 2 && i >= count / 2;
                 var history = mixed
-                    ? BuildGenerator.MixedHistory(rng, level)
+                    ? generator.MixedHistory(rng, level)
                     : BuildGenerator.History(rng, (classes[i % classes.Count], level));
                 var id = $"S{level}-{i:00}";
                 var build = generator.Build(rng, id, history);

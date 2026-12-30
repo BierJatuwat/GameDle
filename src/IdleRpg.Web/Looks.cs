@@ -123,8 +123,7 @@ public static class Looks
     // The order of a class's colour on the charts is written in the file; one that says none takes the next free.
     private static JsonObject Classes(JsonObject? file, GameData data, Action<string, string, string> missing)
     {
-        var ids = data.Skills.SelectMany(s => s.Classes).Select(c => c.Class).Distinct().OrderBy(c => c)
-            .Select(c => c.ToString()).ToList();
+        var ids = data.ClassStats.Order.Select(c => c.Name).ToList();
         var taken = ids.Select(id => Slot(file?[id])).OfType<int>().ToHashSet();
         var classes = new JsonObject();
         var next = 1;

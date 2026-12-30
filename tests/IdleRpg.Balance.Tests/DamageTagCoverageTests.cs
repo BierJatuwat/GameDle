@@ -23,11 +23,11 @@ public class DamageTagCoverageTests
         var seen = new HashSet<string>();
         var count = 0;
 
-        foreach (var classId in BuildGenerator.Classes)
+        foreach (var classId in generator.Classes)
         {
             for (var i = 0; i < 6; i++)
             {
-                var rng = new Pcg32(1, (ulong)((int)classId * 100 + i));
+                var rng = new Pcg32(1, (ulong)(Data.ClassStats.Order.ToList().IndexOf(classId) * 100 + i));
                 var build = generator.Build(rng, "tags", BuildGenerator.History(rng, (classId, 10)));
                 var party = units.CreateParty(build, build.StartCell!.Value);
                 foreach (var preset in Data.Stage.Presets)

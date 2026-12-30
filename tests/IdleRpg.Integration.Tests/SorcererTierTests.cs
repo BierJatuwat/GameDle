@@ -1,4 +1,4 @@
-using IdleRpg.Core;
+﻿using IdleRpg.Core;
 using static IdleRpg.Tests.BattleSetup;
 using static IdleRpg.Tests.TierSetup;
 
@@ -6,7 +6,7 @@ namespace IdleRpg.Tests;
 
 public class SorcererTierTests
 {
-    private const ClassId Sorcerer = ClassId.Sorcerer;
+    private static readonly ClassId Sorcerer = ClassId.Sorcerer;
 
     private static SkillDef Bolt(int cooldownMs = 100) =>
         Stand(

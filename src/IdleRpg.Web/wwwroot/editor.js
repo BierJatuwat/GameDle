@@ -9,7 +9,7 @@ const $ = (id) => document.getElementById(id);
 const STORE = 'build';
 let newer = false;
 const FIRST = () => ({
-  name: 'hero', classHistory: ['Fighter'], currentJobLevel: 20, spentPoints: [], awakeChoices: {},
+  name: 'hero', classHistory: data ? [data.classes[0]] : [], currentJobLevel: 20, spentPoints: [], awakeChoices: {},
   subclasses: {}, loadout: [], ranks: {}, conditions: {}, startCell: { col: 3, row: 1 },
 });
 
@@ -38,10 +38,10 @@ const CONDITIONS = [
   ['adjacentEnemiesAtLeast', 'ศัตรูติดตัวอย่างน้อย (ตัว)', 'number'], ['inDangerArea', 'ยืนในพื้นที่อันตราย', 'check'],
 ];
 
-let data;
+var data;
 let build = FIRST();
 let report;
-let tab = 'Fighter';
+let tab = '';
 let detail = null;
 let placing = 'hero';
 let dragged = null;
@@ -632,8 +632,8 @@ function renderTree() {
     return tier(`${tab} level ${u}`, shut ? `ยังล็อก · ต้องมี ${tab} level ${u}` : 'ปลดล็อกแล้ว', shut,
       here.map((x) => card(info(x.s.id), tab, u)));
   });
-  const secrets = tab === 'Bard' ? (build.magicalSecrets ?? []).map(info).filter(Boolean) : [];
-  if (secrets.length) rows.push(tier('Magical Secrets', '', false, secrets.map((e) => card(e, 'Bard', 0))));
+  const secrets = hasSecrets(tab) ? (build.magicalSecrets ?? []).map(info).filter(Boolean) : [];
+  if (secrets.length) rows.push(tier('Magical Secrets', '', false, secrets.map((e) => card(e, tab, 0))));
   $('rows').replaceChildren(...rows);
   drawLines(own);
 }
@@ -743,6 +743,7 @@ function renderDetail() {
 }
 
 // ---- loadout, gauge, secrets ----
+const hasSecrets = (id) => report?.classes.some((c) => c.id === id && c.secrets);
 
 const conditionText = (id) => CONDITIONS.filter(([field]) => build.conditions[id]?.[field] !== undefined)
   .map(([field, label, kind]) => {
@@ -871,7 +872,7 @@ function renderGauges() {
       ...report.gaugeUses.filter((u) => !chosen.includes(u.id)).map((u) => button(`+ ${useName(u.id)}`,
         () => change(() => chosen.push(u.id)), { className: 'dashed', disabled: chosen.length >= data.maxGaugeUses })));
   }
-  if (report.classes.some((c) => c.id === 'Bard')) {
+  if (report.classes.some((c) => c.secrets)) {
     for (const [id, label] of [['songHeal', 'เพลงฮีล'], ['songCharm', 'เพลงสะกด']]) {
       const parts = conditionParts(id, renderGauges);
       rows.push(el('div', { className: 'entry' }, el('div', { className: 'top' }, el('b', { textContent: label }), parts.toggle),
@@ -896,7 +897,7 @@ function renderSecrets() {
     heading(`Magical Secrets (${taken.length}/${report.secretSlots})`),
     el('div', { className: 'row' }, ...taken.map((id) => button(`✕ ${nameOf(id)}`, () => set(taken.filter((x) => x !== id))))),
     ...(taken.length < report.secretSlots
-      ? [select(['', ...choices], '', (v) => { if (v) { tab = 'Bard'; set([...taken, v]); } }, (v) => (v ? nameOf(v) : 'เลือกสกิล'))]
+      ? [select(['', ...choices], '', (v) => { if (v) { tab = report.classes.find((c) => c.secrets).id; set([...taken, v]); } }, (v) => (v ? nameOf(v) : 'เลือกสกิล'))]
       : []));
 }
 

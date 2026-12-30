@@ -46,8 +46,8 @@ public static partial class BalanceReport
 
     private static bool IsPure(BuildResult build) => !build.Classes.Contains('/');
 
-    private static bool Has(BuildResult build, ClassId classId) =>
-        build.Classes.Contains(classId.ToString(), StringComparison.Ordinal);
+    private static bool Has(BuildResult build, string classId) =>
+        build.Classes.Split('/').Contains(classId, StringComparer.Ordinal);
 
     /// <summary>Where each build stands among builds of its level: 0 weakest, 100 strongest.</summary>
     public static IReadOnlyDictionary<string, decimal> Percentiles(IReadOnlyList<BuildResult> builds)
@@ -124,11 +124,13 @@ public static partial class BalanceReport
             var head = new List<string> { "คลาส", "คลาสเดียว: n", "ต่ำสุด", "กลาง", "สูงสุด", "เฉลี่ย" };
             head.AddRange(data.Presets);
             head.Add("ผสมที่มีคลาสนี้: เฉลี่ย");
-            Table(text, head, Enum.GetValues<ClassId>().Select(c =>
+            // The classes of the builds, in the order they were first fielded.
+            var classes = data.Builds.SelectMany(b => b.Classes.Split('/')).Distinct();
+            Table(text, head, classes.Select(c =>
             {
                 var pure = builds.Where(b => IsPure(b) && Has(b, c)).ToList();
                 var mixed = builds.Where(b => !IsPure(b) && Has(b, c)).Select(b => b.Score).ToList();
-                var row = new List<string> { c.ToString(), pure.Count.ToString(CultureInfo.InvariantCulture) };
+                var row = new List<string> { c, pure.Count.ToString(CultureInfo.InvariantCulture) };
                 var scores = pure.Select(b => b.Score).ToList();
                 row.Add(pure.Count == 0 ? "-" : N(scores.Min()));
                 row.Add(pure.Count == 0 ? "-" : N(Median(scores)));
@@ -293,8 +295,8 @@ public static partial class BalanceReport
                 .GroupBy(r => r.Study)
                 .Select(group =>
                 {
-                    var bard = group.First(r => r.Group == nameof(ClassId.Bard)).Value;
-                    var others = group.Where(r => r.Group != nameof(ClassId.Bard)).ToList();
+                    var bard = group.First(r => r.Group == "Bard").Value;
+                    var others = group.Where(r => r.Group != "Bard").ToList();
                     var best = others.Max(r => r.Value);
                     var parts = group.Key.Split('-');
                     return (IReadOnlyList<string>)new[]
@@ -432,8 +434,8 @@ public static partial class BalanceReport
 
     private static string AtkKind(string classId) => classId switch
     {
-        nameof(ClassId.Fighter) or nameof(ClassId.Rogue) => "P",
-        nameof(ClassId.Sorcerer) or nameof(ClassId.Cleric) => "M",
+        "Fighter" or "Rogue" => "P",
+        "Sorcerer" or "Cleric" => "M",
         _ => "max",
     };
 

@@ -44,7 +44,7 @@ public sealed partial class Balance
 
     private List<CharacterBuild> PureBuilds(BalanceOptions options, int level, int classIndex)
     {
-        var classId = BuildGenerator.Classes[classIndex];
+        var classId = _generator.Classes[classIndex];
         return Enumerable.Range(0, options.StudyBuilds).Select(i =>
         {
             var rng = Rng(options, 1100 + (level * 10) + classIndex, i);
@@ -65,12 +65,12 @@ public sealed partial class Balance
         var presets = CountedPresets.Prepend(Reference).ToList();
         foreach (var level in CountedLevels)
         {
-            for (var c = 0; c < BuildGenerator.Classes.Count; c++)
+            for (var c = 0; c < _generator.Classes.Count; c++)
             {
                 var stages = Stages(options, PureBuilds(options, level, c), presets);
                 for (var p = 0; p < presets.Count; p++)
                 {
-                    rows.Add(Row(stages, $"{CountedStudy}-L{level}", $"{BuildGenerator.Classes[c]}:{presets[p]}", p));
+                    rows.Add(Row(stages, $"{CountedStudy}-L{level}", $"{_generator.Classes[c]}:{presets[p]}", p));
                 }
             }
         }
@@ -84,7 +84,7 @@ public sealed partial class Balance
         var rows = new List<Func<StudyRow>>();
         const int level = 10;
         var presets = CountedPresets;
-        for (var c = 0; c < BuildGenerator.Classes.Count; c++)
+        for (var c = 0; c < _generator.Classes.Count; c++)
         {
             var plain = PureBuilds(options, level, c);
             foreach (var stat in Enum.GetValues<StatId>().Cast<StatId?>().Prepend(null))
@@ -95,7 +95,7 @@ public sealed partial class Balance
                 var stages = Stages(options, builds, presets);
                 for (var p = 0; p < presets.Count; p++)
                 {
-                    var group = $"{BuildGenerator.Classes[c]}:{presets[p]}:{stat?.ToString().ToLowerInvariant() ?? NoStat}";
+                    var group = $"{_generator.Classes[c]}:{presets[p]}:{stat?.ToString().ToLowerInvariant() ?? NoStat}";
                     rows.Add(Row(stages, $"{CountedStatStudy}-L{level}", group, p));
                 }
             }
@@ -121,8 +121,8 @@ public sealed partial class Balance
                 var rng = Rng(options, 1300 + s, i);
                 var level = CountedLevels[i % CountedLevels.Length];
                 var history = i % 4 < 2
-                    ? BuildGenerator.MixedHistory(rng, level)
-                    : BuildGenerator.History(rng, (BuildGenerator.Classes[i / 4 % BuildGenerator.Classes.Count], level));
+                    ? _generator.MixedHistory(rng, level)
+                    : BuildGenerator.History(rng, (_generator.Classes[i / 4 % _generator.Classes.Count], level));
                 var build = _generator.Build(rng, "control", history);
                 if (build.Loadout.All(l => l.SkillId != skill))
                 {

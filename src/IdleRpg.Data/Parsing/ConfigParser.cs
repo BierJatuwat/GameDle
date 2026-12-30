@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Text.Json;
 using IdleRpg.Core;
 
@@ -40,7 +41,7 @@ internal static class ConfigParser
         {
             g.UseOwnId();
             return new GaugeDef(
-                g.String("id"), g.Enum<ClassId>("class"), g.Enum<GaugeCount>("countsOn"), g.IntList("fullAt"),
+                g.String("id"), new ClassId(g.String("class")), g.Enum<GaugeCount>("countsOn"), g.IntList("fullAt"),
                 g.Objects("uses", u => new GaugeUseDef(
                     u.String("id"), u.Int("minTier"), u.Bool("isBase"), u.String("effect"), u.IntList("valueBp"))
                 {
@@ -54,7 +55,7 @@ internal static class ConfigParser
         var passives = o.Objects("passives", p =>
         {
             p.UseOwnId();
-            return new TierPassiveDef(p.String("id"), p.Enum<ClassId>("class"), p.Int("minTier"))
+            return new TierPassiveDef(p.String("id"), new ClassId(p.String("class")), p.Int("minTier"))
             {
                 ValueBp = OptionalIntList(p, "valueBp"),
                 Params = Numbers(p),
@@ -120,6 +121,8 @@ internal static class ConfigParser
                 SecretSlotLevels = p.IntList("secretSlotLevels"),
                 SecretUnlockGap = p.Int("secretUnlockGap"),
                 SecretCap = p.Int("secretCap"),
+                Classes = p.StringList("classes").Select(n => new ClassId(n)).ToList(),
+                SecretClasses = p.StringList("secretClasses").Select(n => new ClassId(n)).ToList(),
             })!)
         {
             ArmorConstant = o.Int("armorConstant"),
@@ -131,7 +134,8 @@ internal static class ConfigParser
         return result;
     }
 
-    public static ClassBaseStats? ParseClassStats(JsonContext context, JsonElement root)
+    public static ClassBaseStats? ParseClassStats(
+        JsonContext context, JsonElement root, IReadOnlyList<ClassId> listed)
     {
         var o = JsonObject.From(context, root, "", "");
         if (o == null)
@@ -147,11 +151,11 @@ internal static class ConfigParser
         var all = o.Object("classes");
         if (all != null)
         {
-            // Every class must be present; anything else is reported as unknown.
-            foreach (ClassId id in Enum.GetValues(typeof(ClassId)))
+            // Every class the progression lists has to be here; anything else is reported as unknown.
+            foreach (var id in listed)
             {
-                all.Id = id.ToString();
-                var stats = Child(all, id.ToString(), Class);
+                all.Id = id.Name;
+                var stats = Child(all, id.Name, Class);
                 if (stats != null)
                 {
                     classes[id] = stats;
@@ -163,7 +167,10 @@ internal static class ConfigParser
         }
 
         o.Finish();
-        return new ClassBaseStats(common!, new ReadOnlyDictionary<ClassId, ClassStats>(classes));
+        return new ClassBaseStats(common!, new ReadOnlyDictionary<ClassId, ClassStats>(classes))
+        {
+            Order = listed,
+        };
     }
 
     public static CapacityConfig? ParseCapacity(JsonContext context, JsonElement root)

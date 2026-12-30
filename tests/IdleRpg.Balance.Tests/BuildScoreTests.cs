@@ -94,7 +94,7 @@ public class BuildScoreTests
     {
         var builds = Trial.Builds(Data, seed: 1, buildsPerLine: 2);
 
-        Assert.Equal(2 * BuildGenerator.Lines.Count, builds.Count);
+        Assert.Equal(2 * new BuildGenerator(Data).Lines.Count, builds.Count);
         Assert.All(builds, b =>
         {
             var (bare, stats, items, full) = (b.Variants[0], b.Variants[1], b.Variants[2], b.Variants[3]);

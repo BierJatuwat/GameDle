@@ -9,6 +9,8 @@
     "subclassTiers": [2, 4],
     "secretSlotLevels": [3, 6],
     "secretUnlockGap": 2,
-    "secretCap": 10
+    "secretCap": 10,
+    "classes": ["Fighter", "Rogue", "Sorcerer", "Cleric", "Bard"],
+    "secretClasses": ["Bard"]
   }
 }

@@ -284,8 +284,8 @@ internal sealed class JsonObject
 
         static string Spelling(string name)
         {
-            // Class and attack names are written as in the enum; status ids use a dash.
-            if (typeof(T) == typeof(Core.ClassId) || typeof(T) == typeof(Core.AtkType))
+            // Attack names are written as in the enum; status ids use a dash.
+            if (typeof(T) == typeof(Core.AtkType))
             {
                 return name == "Max" ? "max" : name;
             }

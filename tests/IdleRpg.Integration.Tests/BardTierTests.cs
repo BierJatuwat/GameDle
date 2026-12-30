@@ -1,4 +1,4 @@
-using IdleRpg.Core;
+﻿using IdleRpg.Core;
 using static IdleRpg.Tests.BattleSetup;
 using static IdleRpg.Tests.TierSetup;
 
@@ -6,12 +6,12 @@ namespace IdleRpg.Tests;
 
 public class BardTierTests
 {
-    private const ClassId Bard = ClassId.Bard;
-    private const ClassId Fighter = ClassId.Fighter;
+    private static readonly ClassId Bard = ClassId.Bard;
+    private static readonly ClassId Fighter = ClassId.Fighter;
 
-    private static SkillDef Song(string id, NoteType note = NoteType.Attack, ClassId classId = Bard,
+    private static SkillDef Song(string id, NoteType note = NoteType.Attack, ClassId? classId = null,
         int cooldownMs = 1000) =>
-        Stand(id, classId, note, cooldownMs: cooldownMs, effects: Damage());
+        Stand(id, classId ?? Bard, note, cooldownMs: cooldownMs, effects: Damage());
 
     private static SkillDef[] FourSkills(params NoteType[] notes) =>
         notes.Select((n, i) => Song("s" + i, n, cooldownMs: 60_000)).ToArray();

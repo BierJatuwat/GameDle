@@ -16,7 +16,7 @@ internal sealed partial class Battle
     internal int CrossAtkBonus(BattleUnit unit, SkillDef? skill, AtkType type)
     {
         var share = unit.Sum(Stat.CrossAtk);
-        if (share <= 0 || skill is null || skill.Classes.Any(c => c.Class == ClassId.Bard))
+        if (share <= 0 || skill is null || skill.UsesHigherAtk)
         {
             return 0;
         }

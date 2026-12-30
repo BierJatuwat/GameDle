@@ -89,17 +89,12 @@ public sealed class BuildValidator
             errors.Add(new BuildError(code, message, skill));
 
         var rules = _config.Progression;
-        foreach (var name in build.UnknownClasses)
+        var named = build.ClassLevels
+            .Concat((build.SpentPoints ?? Array.Empty<SpentPoint>()).Select(p => p.From))
+            .Concat(build.Subclasses.Keys);
+        foreach (var unknown in named.Where(c => !rules.Classes.Contains(c)).Distinct())
         {
-            Add(BuildErrorCodes.UnknownClass, $"there is no class '{name}'");
-        }
-
-        foreach (var value in build.ClassLevels.Where(c => !Enum.IsDefined(typeof(ClassId), c)).Distinct())
-        {
-            if (build.UnknownClasses.Count == 0)
-            {
-                Add(BuildErrorCodes.UnknownClass, $"there is no class '{(int)value}'");
-            }
+            Add(BuildErrorCodes.UnknownClass, $"there is no class '{unknown}'");
         }
 
         if (build.ClassLevels.Count == 0)
@@ -200,9 +195,10 @@ public sealed class BuildValidator
             }
 
             var tree = skill.Classes.FirstOrDefault(c => c.Class == point.From);
-            if (tree is null && point.From == ClassId.Bard && _progression.IsSecret(build, skill))
+            if (tree is null && _progression.IsSecret(build, skill)
+                && _progression.SecretPayers(build, skill).Contains(point.From))
             {
-                // A Magical Secret is paid with Bard points and skips the other class's tree.
+                // A Magical Secret is paid with the taking class's points and skips the other class's tree.
                 continue;
             }
 
@@ -222,7 +218,7 @@ public sealed class BuildValidator
             }
         }
 
-        foreach (var group in spent.GroupBy(p => p.From).OrderBy(g => g.Key))
+        foreach (var group in spent.GroupBy(p => p.From).OrderBy(g => _config.Progression.OrderOf(g.Key)))
         {
             var used = group.Sum(p => p.Points);
             var earned = _progression.PointsFor(build, group.Key);
@@ -345,7 +341,7 @@ public sealed class BuildValidator
             }
             else if (slots > 0 && !_progression.CanBeSecret(build, skill))
             {
-                add(BuildErrorCodes.SecretNotAllowed, $"'{id}' cannot be a magical secret at this Bard level", id);
+                add(BuildErrorCodes.SecretNotAllowed, $"'{id}' cannot be a magical secret at this class level", id);
             }
         }
     }
@@ -405,7 +401,7 @@ public sealed class BuildValidator
 
     private void Subclasses(CharacterBuild build, Action<string, string, string?> add)
     {
-        foreach (var picked in build.Subclasses.OrderBy(s => s.Key))
+        foreach (var picked in build.Subclasses.OrderBy(s => _config.Progression.OrderOf(s.Key)))
         {
             var tier = _progression.Tier(build, picked.Key);
             var allowed = _config.Progression.SubclassTiers.Count(t => tier >= t);

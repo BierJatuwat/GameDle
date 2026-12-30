@@ -268,7 +268,7 @@ internal static class SkillParser
     }
 
     private static SkillClassDef Class(JsonObject o) =>
-        new SkillClassDef(o.Enum<ClassId>("class"), o.Int("unlockLevel"), o.Objects("requires", Requirement));
+        new SkillClassDef(new ClassId(o.String("class")), o.Int("unlockLevel"), o.Objects("requires", Requirement));
 
     private static SkillRequirement Requirement(JsonObject o)
     {

@@ -183,7 +183,7 @@ public sealed class ItemDemo
         var granted = item.Powers.OfType<SkillGrant>().Select(g => g.Skill).ToList();
         if (granted.Count > 0)
         {
-            var plain = Bare(ClassId.Sorcerer);
+            var plain = Bare(Attacking(AtkType.M).First());
             yield return Worn(plain with { Loadout = granted.Select(s => new LoadoutEntry(s.Id)).ToList() });
             yield break;
         }
@@ -202,8 +202,10 @@ public sealed class ItemDemo
         var triggers = item.Rows.Select(r => r.Effect).Concat(item.Powers).OfType<ItemTrigger>().Select(t => t.Trigger).ToList();
         if (!triggers.Any(t => t.On is "cast" or "healed" or "statusInflicted"))
         {
-            yield return Worn(Bare(ClassId.Fighter));
-            yield return Worn(Bare(ClassId.Rogue));
+            foreach (var fighter in Attacking(AtkType.P).Take(2))
+            {
+                yield return Worn(Bare(fighter));
+            }
         }
 
         // Those the item waits for by their tags come first; a healer for one that waits to be healed.
@@ -216,6 +218,10 @@ public sealed class ItemDemo
             yield return Worn(_skills.Build(new[] { skill }));
         }
     }
+
+    // A demo wants a kind of class, not one in particular; the data lists them.
+    private IEnumerable<ClassId> Attacking(AtkType atk) =>
+        _data.ClassStats.Order.Where(c => _data.ClassStats.Classes[c].BasicAttackAtk == atk);
 
     private CharacterBuild Bare(ClassId of) => new(
         "demo", Enumerable.Repeat(of, _data.Combat.Progression.MaxClassLevel).ToList(),
@@ -237,7 +243,7 @@ public sealed class ItemDemo
     {
         PartyMember Member(CharacterBuild of, int col, int row) =>
             new(null, col, row, JsonDocument.Parse(BuildJson.Write(of)).RootElement.Clone());
-        var friend = Bare(ClassId.Fighter) with { Name = "friend" };
+        var friend = Bare(Attacking(AtkType.P).First()) with { Name = "friend" };
         var party = _battles.Party(
             new[] { Member(build, 3, 3), Member(friend, 1, 2), Member(friend, 5, 2) }, out var fielded, out problem);
         if (party is null)

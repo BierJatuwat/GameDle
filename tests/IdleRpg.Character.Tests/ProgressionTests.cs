@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using IdleRpg.Core;
 using IdleRpg.Data;
 using static IdleRpg.Tests.BattleSetup;
@@ -8,10 +8,10 @@ namespace IdleRpg.Tests;
 
 public class ProgressionTests
 {
-    private const ClassId Fighter = ClassId.Fighter;
-    private const ClassId Rogue = ClassId.Rogue;
-    private const ClassId Sorcerer = ClassId.Sorcerer;
-    private const ClassId Bard = ClassId.Bard;
+    private static readonly ClassId Fighter = ClassId.Fighter;
+    private static readonly ClassId Rogue = ClassId.Rogue;
+    private static readonly ClassId Sorcerer = ClassId.Sorcerer;
+    private static readonly ClassId Bard = ClassId.Bard;
 
     private static readonly GameData Data = GameData.Load(TestPaths.Data);
 
@@ -32,7 +32,7 @@ public class ProgressionTests
                 var first = rows.First();
                 var active = first.GetProperty("kind").GetString() == "active";
                 var classes = rows.Select(row => new SkillClassDef(
-                    Enum.Parse<ClassId>(row.GetProperty("class").GetString()!),
+                    new ClassId(row.GetProperty("class").GetString()!),
                     row.GetProperty("unlockLevel").GetInt32(),
                     row.GetProperty("requires").EnumerateArray().Select(r => new SkillRequirement(
                         r.TryGetProperty("skill", out var s) ? s.GetString() : null,
@@ -95,7 +95,7 @@ public class ProgressionTests
         var last = Build(new[] { Sorcerer }.Concat(Of(Rogue, 4)).ToArray());
 
         Assert.All(Tree, s => Assert.Equal(Rules.Cap(first, s), Rules.Cap(last, s)));
-        foreach (var id in Enum.GetValues<ClassId>())
+        foreach (var id in Data.ClassStats.Order)
         {
             Assert.Equal(Rules.PointsFor(first, id), Rules.PointsFor(last, id));
         }

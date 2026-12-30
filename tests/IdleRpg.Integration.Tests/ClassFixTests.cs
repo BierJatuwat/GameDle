@@ -1,4 +1,4 @@
-using IdleRpg.Core;
+﻿using IdleRpg.Core;
 using static IdleRpg.Tests.BattleSetup;
 using static IdleRpg.Tests.TierSetup;
 
@@ -7,7 +7,7 @@ namespace IdleRpg.Tests;
 /// <summary>The five behaviours the game's owner confirmed for task 16b.</summary>
 public class ClassFixTests
 {
-    private const ClassId Sorcerer = ClassId.Sorcerer;
+    private static readonly ClassId Sorcerer = ClassId.Sorcerer;
 
     private static SkillDef Def(string id) => Game.Skills.Single(s => s.Id == id);
 

@@ -131,8 +131,8 @@ public sealed partial class Balance
                 var rng = Rng(options, level, i);
                 // Every other build is mixed, once there are two levels to mix.
                 var history = level >= 2 && i % 2 == 1
-                    ? BuildGenerator.MixedHistory(rng, level)
-                    : BuildGenerator.History(rng, (BuildGenerator.Classes[i / 2 % BuildGenerator.Classes.Count], level));
+                    ? _generator.MixedHistory(rng, level)
+                    : BuildGenerator.History(rng, (_generator.Classes[i / 2 % _generator.Classes.Count], level));
                 builds.Add((id, level, Statted(options, rng, level, _generator.Build(rng, id, history))));
             }
         }
@@ -225,7 +225,7 @@ public sealed partial class Balance
     public IEnumerable<StudyRow> StatEffects(BalanceOptions options)
     {
         options = options with { Queue = Work(options) };
-        var classes = BuildGenerator.Classes;
+        var classes = _generator.Classes;
         var queued = new List<(string Study, string Group, Task<BuildResult[]> Results)>();
         foreach (var level in new[] { 5, 10 })
         {
@@ -267,7 +267,7 @@ public sealed partial class Balance
     public IEnumerable<StudyRow> StatRefits(BalanceOptions options)
     {
         options = options with { Queue = Work(options) };
-        var classes = BuildGenerator.Classes;
+        var classes = _generator.Classes;
         var queued = new List<(string Study, string Group, Task<BuildResult[]> Results)>();
         foreach (var level in new[] { 5, 10 })
         {
@@ -286,7 +286,7 @@ public sealed partial class Balance
             var mixed = Enumerable.Range(0, options.StudyBuilds * classes.Count).Select(i =>
             {
                 var rng = Rng(options, mixedSeed, i);
-                return (mixedSeed, i, _generator.Build(rng, "stat", BuildGenerator.MixedHistory(rng, level)));
+                return (mixedSeed, i, _generator.Build(rng, "stat", _generator.MixedHistory(rng, level)));
             }).ToList();
             sets.Add(("multi", mixed));
             sets.Add(("multiSpell", mixed.Where(m => m.Item3.ClassLevels.All(IsCaster)).ToList()));
@@ -315,7 +315,8 @@ public sealed partial class Balance
         }
     }
 
-    private static bool IsCaster(ClassId id) => id is ClassId.Sorcerer or ClassId.Cleric or ClassId.Bard;
+    private static bool IsCaster(ClassId id) =>
+        id == StudyClasses.Sorcerer || id == StudyClasses.Cleric || id == StudyClasses.Bard;
 
     private static Pcg32 Rng(BalanceOptions options, int group, int index) =>
         new(options.Seed, (ulong)group * 1_000_000UL + (ulong)index);
@@ -334,12 +335,13 @@ public sealed partial class Balance
             return new BuildResult(
                 id, level, Describe(build), stages, stages.Sum(),
                 build.Loadout.Select(l => l.SkillId).Concat(passives).OrderBy(s => s, StringComparer.Ordinal).ToList(),
-                build.Subclasses.OrderBy(s => s.Key).SelectMany(s => s.Value).ToList());
+                build.Subclasses.OrderBy(s => _data.Combat.Progression.OrderOf(s.Key)).SelectMany(s => s.Value).ToList());
         });
     }
 
-    private static string Describe(CharacterBuild build) =>
-        string.Join(" / ", build.ClassLevels.GroupBy(c => c).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count()}"));
+    private string Describe(CharacterBuild build) =>
+        string.Join(" / ", build.ClassLevels.GroupBy(c => c)
+            .OrderBy(g => _data.Combat.Progression.OrderOf(g.Key)).Select(g => $"{g.Key} {g.Count()}"));
 
     /// <summary>
     /// The highest stage won at least half the time, 0 if not even the first. Found by doubling then
@@ -429,7 +431,7 @@ public sealed partial class Balance
     // Each class alone at level 10 and each pair at 5 and 5.
     private IEnumerable<StudyRow> Pairs(BalanceOptions options)
     {
-        var classes = BuildGenerator.Classes;
+        var classes = _generator.Classes;
         var groups = classes.Select(c => (Name: c.ToString(), Parts: new[] { (c, 10) }))
             .Concat(classes.SelectMany((a, i) => classes.Skip(i + 1)
                 .Select(b => (Name: $"{a}+{b}", Parts: new[] { (a, 5), (b, 5) }))))
@@ -463,14 +465,14 @@ public sealed partial class Balance
             var builds = Enumerable.Range(0, options.StudyBuilds).Select(i =>
             {
                 var rng = Rng(options, 200, i);
-                var history = BuildGenerator.History(rng, (ClassId.Sorcerer, 10));
+                var history = BuildGenerator.History(rng, (StudyClasses.Sorcerer, 10));
                 // The same random picks whatever the use, so only the use differs.
                 var build = _generator.Build(
                     rng, "gauge", history, subclasses: new Dictionary<ClassId, IReadOnlyList<string>>());
                 var picked = use == "empowered" ? Array.Empty<string>() : new[] { use };
                 build = build with
                 {
-                    Subclasses = new Dictionary<ClassId, IReadOnlyList<string>> { [ClassId.Sorcerer] = picked },
+                    Subclasses = new Dictionary<ClassId, IReadOnlyList<string>> { [StudyClasses.Sorcerer] = picked },
                     GaugeUses = picked.Append("empowered").Select(u => new GaugeUseChoice(u)).ToList(),
                 };
                 return ("gauge", 10, Statted(options, rng, 10, build));
@@ -488,7 +490,7 @@ public sealed partial class Balance
     private IEnumerable<StudyRow> Styles(BalanceOptions options)
     {
         options = options with { Queue = Work(options) };
-        var classes = BuildGenerator.Classes;
+        var classes = _generator.Classes;
         var queued = new List<(string Study, string Group, Task<BuildResult[]> Results)>();
         foreach (var level in options.Levels)
         {
@@ -584,16 +586,16 @@ public sealed partial class Balance
     private static readonly Role[] RoleList =
     {
         new("damage", new[] { SkillCategory.SingleDamage, SkillCategory.AoeDamage, SkillCategory.Finisher },
-            new[] { ClassId.Sorcerer, ClassId.Rogue, ClassId.Fighter }),
-        new("heal", new[] { SkillCategory.Heal }, new[] { ClassId.Cleric }),
-        new("defense", new[] { SkillCategory.Defense }, new[] { ClassId.Fighter, ClassId.Cleric }),
-        new("control", new[] { SkillCategory.Control }, new[] { ClassId.Sorcerer }),
+            new[] { StudyClasses.Sorcerer, StudyClasses.Rogue, StudyClasses.Fighter }),
+        new("heal", new[] { SkillCategory.Heal }, new[] { StudyClasses.Cleric }),
+        new("defense", new[] { SkillCategory.Defense }, new[] { StudyClasses.Fighter, StudyClasses.Cleric }),
+        new("control", new[] { SkillCategory.Control }, new[] { StudyClasses.Sorcerer }),
     };
 
     // The stage a plain pure build of this level can just about win: the median over every class.
     private Task<int[]> LimitStages(BalanceOptions options, int level)
     {
-        var builds = BuildGenerator.Classes.SelectMany((classId, c) =>
+        var builds = _generator.Classes.SelectMany((classId, c) =>
             Enumerable.Range(0, options.StudyBuilds).Select(i =>
             {
                 var rng = Rng(options, 400 + (level * 10) + c, i);
@@ -626,7 +628,7 @@ public sealed partial class Balance
             var queued = RoleList.Select(role =>
             {
                 var measures = Measures.Where(m => m.StartsWith(role.Name, StringComparison.Ordinal)).ToList();
-                var classes = role.Specialists.Prepend(ClassId.Bard).Select(classId => (classId, Values: Work(options).Add(
+                var classes = role.Specialists.Prepend(StudyClasses.Bard).Select(classId => (classId, Values: Work(options).Add(
                     options.StudyBuilds, i =>
                     {
                         var rng = Rng(options, 300 + level, i);

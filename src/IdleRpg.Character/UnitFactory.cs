@@ -200,7 +200,8 @@ public sealed class UnitFactory
             var choice = build.AwakeChoices.TryGetValue(skill.Id, out var picked) ? picked : (int?)null;
             var held = WeaponRules.Held(_weapons, build);
             var awake = WeaponRules.Resolve(skill, held, level, choice, awakeLevels);
-            if (build.ClassLevels.Contains(ClassId.Bard) && skill.Classes.Any(c => c.Class == ClassId.Bard))
+            if (skill.Classes.Any(c => build.ClassLevels.Contains(c.Class)
+                && _classes.Classes[c.Class].BasicAttackAtk == AtkType.Max))
             {
                 awake = awake with { Effects = awake.Effects.Select(HigherAttack).ToList() };
             }
@@ -239,7 +240,7 @@ public sealed class UnitFactory
         return equipped;
     }
 
-    // A Bard's skills use whichever attack is higher (docs/character/04).
+    // The skills of a class that attacks with the higher atk do so too (docs/character/04).
     private static EffectDef HigherAttack(EffectDef effect) => effect switch
     {
         DamageEffect d => d with { Atk = AtkType.Max },

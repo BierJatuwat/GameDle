@@ -172,13 +172,14 @@ public sealed class TagRegistry
     private readonly TagSet[] _closures;
 
     /// <summary>The data must already be valid: known axes and parents, and no cycle.</summary>
-    public TagRegistry(IReadOnlyList<TagAxisDef> axes, IReadOnlyList<TagDef> tags)
+    public TagRegistry(
+        IReadOnlyList<TagAxisDef> axes, IReadOnlyList<TagDef> tags, IReadOnlyList<ClassId>? classes = null)
     {
         Axes = axes;
         var all = tags.ToList();
         foreach (var axis in axes.Where(a => a.Source == "classId"))
         {
-            all.AddRange(Enum.GetValues(typeof(ClassId)).Cast<ClassId>().Select(c => new TagDef(
+            all.AddRange((classes ?? Array.Empty<ClassId>()).Select(c => new TagDef(
                 ClassTag(c), c.ToString(), c.ToString(), axis.Id, Array.Empty<string>())));
         }
 
