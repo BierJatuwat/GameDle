@@ -28,8 +28,8 @@ cheer,attackSpeed,1500,0,bp
 cheer,attackSpeed.duration,5000,,ms
 shake-fur,cooldown,16000,,ms
 shake-fur,cleanseStatus.count,1,,flat
-striker,hp,3500,,bp
-striker,atk,3000,,bp
+striker,hp,6000,,bp
+striker,atk,40000,,bp
 striker,armor,5000,,bp
 striker,magicResist,5000,,bp
 gnaw,cooldown,5000,,ms
