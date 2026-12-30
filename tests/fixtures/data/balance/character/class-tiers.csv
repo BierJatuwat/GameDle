@@ -48,6 +48,7 @@ quickened,value.3,6000,,bp
 quickened,value.4,8000,,bp
 quickened,value.5,10000,,bp
 quickened,minCooldown,12000,,ms
+quickened,cooldown,6000,,ms
 heightened,value.1,0,,bp
 heightened,value.2,1400,,bp
 heightened,value.3,1800,,bp

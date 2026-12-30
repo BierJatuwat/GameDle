@@ -59,6 +59,10 @@ public sealed class BuildScorer
         _units.CreateParty(
             build, build.StartCell ?? HexCell.FromOffset(3, 1), Wearing.Of(_data.Items, build, _data.Skills).Effects);
 
+    /// <summary>One fight with its events, as a measurement fights it.</summary>
+    public BattleResult Fight(IReadOnlyList<UnitSpec> party, string preset, int stage, ulong seed) =>
+        BattleEngine.Run(_stages.Create(stage, preset, party, seed));
+
     /// <summary>The highest stage passed, and the median time of the fights won there.</summary>
     public PresetScore Measure(BalanceOptions options, IReadOnlyList<UnitSpec> party, string preset)
     {

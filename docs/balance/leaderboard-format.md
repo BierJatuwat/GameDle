@@ -38,6 +38,8 @@ dotnet run -c Release --project src/IdleRpg.Sim -- search --size small --out bal
 3. ดูรอบแรก 5 ไฟต์ต่อด่าน ตัวที่มีลุ้นติดวัดใหม่ 10 ไฟต์ ค่าไอเทมกลาง
 4. หยุดเมื่อครบงบ หรือไม่มีสายไหนดีขึ้นหลายรุ่นติดกัน
 
+**ลองข้ามกลุ่ม:** ทุก 4 รุ่น (`SearchOptions.ShareEvery`) การค้นแต่ละอันลองตัวดีสุดของกลุ่มศัตรูอื่นทุกกลุ่ม (ฝั่งคู่หูเดียวกัน) นับในงบเดียวกัน `--random-only` ไม่ส่งต่อ ก่อนรอบสุดท้ายจัดอันดับ ตัวดีสุดของทุกกลุ่มลงแข่งในกลุ่มอื่นด้วย
+
 **build ซ้ำกัน:** ในสายเดียวกัน อาวุธชนิดเดียวกัน และสกิลที่ใส่ต่างกันไม่เกิน 1 ตัว นับเป็นตัวเดียว (`SearchOptions.MaxDifferentSkills`)
 
 **สาย:** 5 อาชีพล้วน + 10 คู่ ตัวที่มี 3 อาชีพนับตามสองอาชีพที่เลเวลสูงสุด เสมอเลือกตามลำดับ Fighter, Rogue, Sorcerer, Cleric, Bard
@@ -79,7 +81,7 @@ dotnet run -c Release --project src/IdleRpg.Sim -- search --size small --out bal
 | `cross[]` | อันดับหนึ่งของแต่ละกลุ่มวัดกับกลุ่มอื่น: `build`, `from`, `companion`, `stages` |
 | `drops[]` | `preset`, `build`, `searchStage`, `finalStage` |
 | `uses[]` | อัตราใช้ในตัว champions: `kind` (`stat`, `skill`, `item`, `weapon`, `companion`), `id`, `line` (ไม่มี = รวมทุกสาย), `count`, `share` (%) stat นับเมื่อใส่ 40 แต้มขึ้นไป |
-| `watchList[]` | `kind` (`common`, `unused`, `behind`, `everywhere`, `ceiling`), `id`, `detail` |
+| `watchList[]` | `kind` (`common`, `unused`, `behind`, `everywhere`, `ceiling`, `loop`, `runaway`), `id`, `detail`, `values` (ดูตารางล่าง) |
 | `rules` | เกณฑ์ของ watchList (อยู่ที่ `WatchRules` ที่เดียว) |
 | `ceilingMeasurements` | จำนวนการวัดบนกระดานที่ชนด่านสูงสุด |
 | `overall[]` | (format 2) หนึ่งต่อกลุ่มศัตรู: ตัวดีสุดของทุกสายไม่ว่าคู่หูไหน ติดอันดับทุกตัว `companion` บอกคู่หูของแต่ละตัว |
@@ -88,6 +90,21 @@ dotnet run -c Release --project src/IdleRpg.Sim -- search --size small --out bal
 | `profiles[]` | (format 2) ตัวดีสุดของสายทุกตัวกับคู่หูของมัน วัดกับศัตรูทุกกลุ่ม รูปเดียวกับ `cross[]` |
 | `gains[]` | (format 2) `preset`, `line`, `alone`, `with`, `companion`, `stages` คือด่านที่คู่หูชุดที่ดีสุดเพิ่มให้ |
 | `fewChoiceItems[]` | (format 2) ไอเทมในช่องที่มีให้เลือกน้อย อัตราใช้สูงจึงไม่บอกอะไร |
+
+### `watchList[].values`
+
+ค่าดิบสำหรับแต่งประโยคเอง ผลรอบเก่าไม่มี field นี้ ให้แสดง `detail` ชนิดที่ไม่รู้จักก็แสดง `detail`
+
+| `kind` | `values` | เกณฑ์ |
+|---|---|---|
+| `common` | `lines`, `ofLines` | สายส่วนใหญ่ใช้ |
+| `behind` | `stage`, `best`, `bestLine` | ด่านเฉลี่ยตามสายนำ |
+| `everywhere` | `first` (กลุ่มที่เป็นที่หนึ่ง), `groups` (รายชื่อกลุ่มที่ใกล้ที่หนึ่ง) | build เดียวดีหลายกลุ่ม |
+| `loop` | `skill`, `build`, `preset`, `times`, `cooldownMs`, `gapMs` | สกิล cooldown 12 วิขึ้นไป ใช้ซ้ำเร็วกว่าหนึ่งในสี่ ตั้งแต่ 3 ครั้งติด ดูจากไฟต์แรกของตัวดีสุดต่อสายต่อกลุ่ม |
+| `runaway` | `line`, `preset`, `ahead` | อันดับหนึ่งของกลุ่มห่างอันดับสองตั้งแต่ 8 ด่าน |
+| `unused`, `ceiling` | ไม่มี | |
+
+`values` เป็น field ที่เพิ่มเข้ามาโดยรูปเดิมไม่เปลี่ยน `format` จึงยังเป็น 2
 
 เทียบสองรอบ: `ResultsCompare` (ใน `IdleRpg.Sim`) อ่านสองไฟล์ที่ `format` ตรงกันกับรุ่นปัจจุบัน ให้ส่วนต่างด่านของตัวดีสุดต่อสายต่อกลุ่ม และตัวที่เข้าหรือหลุดจาก 5 อันดับแรกของกลุ่ม
 

@@ -275,9 +275,9 @@ public class CompanionTests
     }
 
     [Fact]
-    public void The_data_has_two_lines_of_four_skills()
+    public void The_data_has_three_lines_of_four_skills()
     {
-        Assert.Equal(new[] { "guardian", "helper" }, Game.Companions.Types.Select(t => t.Id));
+        Assert.Equal(new[] { "guardian", "helper", "striker" }, Game.Companions.Types.Select(t => t.Id));
         Assert.All(Game.Companions.Types, t => Assert.Equal(4, t.Skills.Count));
         Assert.Equal((2, 15_000), (Game.Companions.MaxSkills, Game.Companions.ReturnMs));
     }

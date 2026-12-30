@@ -125,6 +125,66 @@
           ]
         }
       ]
+    }    ,
+    {
+      "id": "striker",
+      "name": "Striker",
+      "behavior": "ownerTarget",
+      "attack": "max",
+      "hpBp": { "$bal": "hp" },
+      "atkBp": { "$bal": "atk" },
+      "armorBp": { "$bal": "armor" },
+      "magicResistBp": { "$bal": "magicResist" },
+      "attackRange": 1,
+      "skills": [
+        {
+          "id": "gnaw",
+          "name": "กัดซ้ำ",
+          "cooldownMs": { "$bal": "cooldown" },
+          "targeting": { "range": 1, "shape": {"type": "single"}, "affects": "enemies" },
+          "effects": [
+            {
+              "type": "custom",
+              "handler": "stackingStrike",
+              "params": { "bp": {"$bal": "damage"}, "stepBp": {"$bal": "stack.step"}, "maxStacks": {"$bal": "stack.max"} }
+            }
+          ]
+        },
+        {
+          "id": "claw-sweep",
+          "name": "กวาดกรงเล็บ",
+          "cooldownMs": { "$bal": "cooldown" },
+          "targeting": { "range": 0, "shape": {"type": "circle", "radius": 1}, "affects": "enemies" },
+          "effects": [{"type": "damage", "atk": "max", "base": {"$bal": "damage"}, "perLevel": {"$perLevel": "damage"}}]
+        },
+        {
+          "id": "rend-armor",
+          "name": "ฉีกเกราะ",
+          "cooldownMs": { "$bal": "cooldown" },
+          "targeting": { "range": 1, "shape": {"type": "single"}, "affects": "enemies" },
+          "effects": [
+            {"type": "damage", "atk": "max", "base": {"$bal": "damage"}, "perLevel": {"$perLevel": "damage"}},
+            {
+              "type": "custom",
+              "handler": "rend",
+              "params": { "bp": {"$bal": "rend.bonus"}, "durationMs": {"$bal": "rend.duration"} }
+            }
+          ]
+        },
+        {
+          "id": "hunt-prey",
+          "name": "ล่าเหยื่อ",
+          "cooldownMs": { "$bal": "cooldown" },
+          "targeting": { "range": 0, "shape": {"type": "single"}, "affects": "self" },
+          "effects": [
+            {
+              "type": "custom",
+              "handler": "hunt",
+              "params": { "range": {"$bal": "hunt.range"}, "bp": {"$bal": "damage"}, "killCooldownMs": {"$bal": "hunt.killCooldown"} }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

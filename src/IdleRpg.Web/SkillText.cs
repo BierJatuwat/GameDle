@@ -168,7 +168,7 @@ public static class SkillText
             "damageDealtBp" => "ดาเมจที่ทำ", "sneakBonusBp" => "โบนัส Sneak Attack", "evasionBp" => "หลบ",
             "firstHitTakenBp" => "ดาเมจจากฮิตแรก", "areaTakenBp" => "ดาเมจพื้นที่ที่รับ",
             "hitFloorBp" => "โอกาสตีโดนขั้นต่ำ", "cloneBp" => "เงาตีซ้ำ", "sureStrikeBp" => "ตีโดนและคริแน่นอน",
-            "accuracyBp" => "ความแม่น", "metamagicAllBp" => "Metamagic ทุกอย่างพร้อมกัน", "healPowerBp" => "พลังฮีล",
+            "accuracyBp" => "ความแม่น", "metamagicAllBp" => "Metamagic ทุกอย่างพร้อมกัน (Quickened ยังต้องรอคูลดาวน์ของตัวเอง)", "healPowerBp" => "พลังฮีล",
             "overhealCapBp" => "ฮีลล้นเป็นโล่สูงสุด", "deathWardBp" => "กันตายหนึ่งครั้ง", "hitTakenBp" => "โอกาสโดนตี",
             "critTakenBp" => "โอกาสโดนคริ", "inspireBonusBp" => "ดาเมจของ Inspiration",
             "crossAtkBp" => "นับ atk ข้ามชนิด", "encoreBp" => "โอกาสไม่ติด cooldown", "allSongsBp" => "ร้องทุกเพลง",
@@ -208,6 +208,9 @@ public static class SkillText
             "takeHit" => $"รับดาเมจแทนเจ้าของ {Percent(P("shareBp"))} นาน {Seconds(P("durationMs"))}",
             "cutCooldowns" => $"cooldown ที่เหลือของทุกสกิลของเจ้าของลด {Seconds(P("ms"))}",
             "cleanseStatus" => $"ล้างสถานะ {P("count")} อย่าง",
+            "stackingStrike" => $"กัดเป้าเดียว {Percent(P("bp"))} แรงขึ้น {Percent(P("stepBp"))} ต่อครั้งที่กัดเป้าเดิมติดกัน สูงสุด {P("maxStacks")} ชั้น",
+            "rend" => $"เป้าโดนดาเมจจากเจ้าของแรงขึ้น {Percent(P("bp"))} นาน {Seconds(P("durationMs"))}",
+            "hunt" => $"กระโจนใส่ศัตรู HP ต่ำสุดใน {P("range")} ช่อง ดาเมจ {Percent(P("bp"))} ถ้าฆ่าได้ cooldown เหลือไม่เกิน {Seconds(P("killCooldownMs"))}",
             _ => c.Handler,
         };
     }

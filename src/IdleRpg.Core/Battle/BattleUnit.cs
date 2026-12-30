@@ -319,6 +319,15 @@ internal sealed class BattleUnit : IUnitView
 
     public int InterceptReadyAt { get; set; }
 
+    /// <summary>When Metamagic may shorten a cooldown again; one wait for all of the unit's spells.</summary>
+    /// <summary>Whom a stacking hit last landed on, and how many times running.</summary>
+    public (BattleUnit? Target, int Count) Stacks;
+
+    /// <summary>Who does more to this unit for now.</summary>
+    public (BattleUnit? By, int Bp, int Until) Rent;
+
+    public int QuickenReadyAt { get; set; }
+
     /// <summary>Time stands still for this unit until then; 0 when it does not.</summary>
     public int FrozenUntil { get; set; }
 

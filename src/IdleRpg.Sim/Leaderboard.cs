@@ -42,7 +42,11 @@ public sealed record SearchDone(string Preset, bool WithCompanion, int Measureme
 /// <summary>Share is of the champions, in percent; Line null is all of them.</summary>
 public sealed record Use(string Kind, string Id, string? Line, int Count, int Share);
 
-public sealed record Watch(string Kind, string Id, string Detail);
+/// <summary>Detail says it in words; Values are the same as raw values, for a reader to word its own way.</summary>
+public sealed record Watch(string Kind, string Id, string Detail)
+{
+    public IReadOnlyDictionary<string, object>? Values { get; init; }
+}
 
 /// <summary>What a build is, to be listed without opening its file.</summary>
 public sealed record BuildCard(
