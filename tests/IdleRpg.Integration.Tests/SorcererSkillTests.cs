@@ -308,4 +308,64 @@ public class SorcererSkillTests
         var times = casts.Where(c => c.SkillId == untouched).Select(c => c.T).ToList();
         Assert.All(times.Zip(times.Skip(1)), pair => Assert.True(pair.Second - pair.First >= cooldown));
     }
+
+    private static int[] Quickens(IReadOnlyList<BattleEvent> events) =>
+        events.OfType<GaugeUseEvent>().Where(g => g.UseId == "quickened").Select(g => g.T).ToArray();
+
+    private static void AssertRested(int[] uses) =>
+        Assert.All(uses.Zip(uses.Skip(1)), pair => Assert.True(pair.Second - pair.First >= 6000));
+
+    [Fact]
+    public void Quickened_rests_and_Metamagic_takes_another_use_meanwhile()
+    {
+        var bolt = new EquippedSkill(
+            Stand("bolt", ClassId.Sorcerer, kind: SkillTag.Spell, cooldownMs: 12_000, effects: Damage()), 1);
+        var other = new EquippedSkill(
+            Stand("other", ClassId.Sorcerer, kind: SkillTag.Spell, cooldownMs: 1000, effects: Damage()), 1);
+        var hero = TierSetup.Hero(ClassId.Sorcerer, 5, new[] { "quickened" }, Array.Empty<SkillDef>())
+            with { Skills = new[] { Equip("arcane-apotheosis"), bolt, other } };
+
+        var events = Fight(hero, Dummy(Front()));
+
+        var uses = Quickens(events);
+        Assert.True(uses.Length >= 1);
+        AssertRested(uses);
+        // Every spell of the eight seconds is altered, by the base use while Quickened rests.
+        Assert.Contains(
+            events.OfType<GaugeUseEvent>(),
+            g => g.UseId == "empowered" && g.T > uses[0] && g.T < uses[0] + 6000);
+    }
+
+    [Fact]
+    public void A_full_gauge_is_kept_while_Quickened_rests_and_no_other_use_fits()
+    {
+        // None of these does damage, so Empowered cannot change them.
+        EquippedSkill Quiet(string id, int cooldownMs, int delayMs) => new(
+            Stand(id, ClassId.Sorcerer, kind: SkillTag.Spell, cooldownMs: cooldownMs), 1) { InitialCooldownMs = delayMs };
+        var hero = TierSetup.Hero(ClassId.Sorcerer, 2, new[] { "quickened" }, Array.Empty<SkillDef>())
+            with { Skills = new[] { Quiet("first", 12_000, 5000), Quiet("second", 60_000, 9000), Quiet("hum", 1000, 0) } };
+
+        var events = Fight(hero, Dummy(Front()));
+
+        var uses = Quickens(events);
+        var second = events.OfType<CastEvent>().First(c => c.SkillId == "second").T;
+        Assert.InRange(second, uses[0] + 1, uses[0] + 5999);
+        AssertRested(uses);
+        var gauge = events.OfType<GaugeChangeEvent>().Last(g => g.T <= second);
+        Assert.Equal(gauge.Max, gauge.Value);
+        Assert.Equal("first", events.OfType<CastEvent>().First(c => c.T == uses[1]).SkillId);
+    }
+
+    [Fact]
+    public void Apotheosis_with_Quickened_no_longer_fires_Disintegrate_without_end()
+    {
+        var hero = TierSetup.Hero(ClassId.Sorcerer, 5, new[] { "quickened" }, Array.Empty<SkillDef>())
+            with { Skills = new[] { Equip("arcane-apotheosis"), Equip("disintegrate"), Equip("time-stop") } };
+
+        var events = Fight(hero, Dummy(Front()));
+
+        AssertRested(Quickens(events));
+        var casts = events.OfType<CastEvent>().Where(c => c.SkillId == "disintegrate" && c.T < 30_000).ToList();
+        Assert.InRange(casts.Count, 1, 6);
+    }
 }
