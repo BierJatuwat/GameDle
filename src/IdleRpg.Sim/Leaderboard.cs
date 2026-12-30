@@ -10,7 +10,16 @@ public sealed record RollSpread(int Throws, int Min, decimal Avg, int Max, int P
 /// are the best of their line, with the middle values only.
 /// </summary>
 public sealed record BoardEntry(
-    string Line, string Build, int Stage, int? ClearMs, int? Rank, RollSpread? Rolls);
+    string Line, string Build, int Stage, int? ClearMs, int? Rank, RollSpread? Rolls)
+{
+    /// <summary>Said on the boards over every companion, where each entry has its own.</summary>
+    public string? Companion { get; init; }
+
+    /// <summary>The same ranked builds by the worst and by the best throw.</summary>
+    public int? RankMin { get; init; }
+
+    public int? RankMax { get; init; }
+}
 
 public sealed record Board(string Preset, string Companion, IReadOnlyList<BoardEntry> Entries);
 
@@ -35,6 +44,15 @@ public sealed record Use(string Kind, string Id, string? Line, int Count, int Sh
 
 public sealed record Watch(string Kind, string Id, string Detail);
 
+/// <summary>What a build is, to be listed without opening its file.</summary>
+public sealed record BuildCard(
+    string Name, string Line, string Classes, string Weapon, IReadOnlyList<string> Skills,
+    IReadOnlyList<string> Passives, IReadOnlyDictionary<string, int> Stats,
+    IReadOnlyDictionary<string, string> Items);
+
+/// <summary>The best stage of a line without a companion and with its best one, and what the companion adds.</summary>
+public sealed record Gain(string Preset, string Line, int Alone, int With, string Companion, int Stages);
+
 public sealed record LeaderboardResults(
     int Format, string Note, string ContentVersion, string CodeVersion, string Size, ulong Seed,
     ulong SearchFightSeed, ulong FinalFightSeed, int Fights, int MaxStage, long ElapsedMs, int Threads,
@@ -43,5 +61,18 @@ public sealed record LeaderboardResults(
     IReadOnlyList<CrossScore> Cross, IReadOnlyList<Drop> Drops, IReadOnlyList<Use> Uses,
     IReadOnlyList<Watch> WatchList, WatchRules Rules, int CeilingMeasurements)
 {
-    public const int CurrentFormat = 1;
+    public const int CurrentFormat = 2;
+
+    /// <summary>One board a group over every companion: the best of each line, all ranked.</summary>
+    public IReadOnlyList<Board> Overall { get; init; } = Array.Empty<Board>();
+
+    public IReadOnlyList<BuildCard> Builds { get; init; } = Array.Empty<BuildCard>();
+
+    /// <summary>Every champion with its companion against every enemy group.</summary>
+    public IReadOnlyList<CrossScore> Profiles { get; init; } = Array.Empty<CrossScore>();
+
+    public IReadOnlyList<Gain> Gains { get; init; } = Array.Empty<Gain>();
+
+    /// <summary>Items whose slot has few to choose from, so that their use says little.</summary>
+    public IReadOnlyList<string> FewChoiceItems { get; init; } = Array.Empty<string>();
 }

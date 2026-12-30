@@ -1,0 +1,497 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text.Json;
+
+namespace IdleRpg.Web;
+
+public static class RunStatus
+{
+    public const string Queued = "queued";
+    public const string Running = "running";
+    public const string Done = "done";
+    public const string Failed = "failed";
+    public const string Cancelled = "cancelled";
+    public const string Interrupted = "interrupted";
+}
+
+/// <summary>One asked-for search, as job.json in its folder says it.</summary>
+public sealed record BalanceRun
+{
+    public required string Id { get; init; }
+
+    public required string Size { get; init; }
+
+    public required int Seed { get; init; }
+
+    public required string By { get; init; }
+
+    public required string ByEmail { get; init; }
+
+    public required string At { get; init; }
+
+    /// <summary>Where it stands in line: a run taken up again goes to the back.</summary>
+    public required long Order { get; init; }
+
+    public required string Status { get; init; }
+
+    /// <summary>The version of the data copied for it.</summary>
+    public required string DataVersion { get; init; }
+
+    public string? Started { get; init; }
+
+    public string? Finished { get; init; }
+
+    public string? Message { get; init; }
+
+    public bool Pinned { get; init; }
+
+    public RunProgress? Progress { get; init; }
+}
+
+/// <summary>
+/// The search runs of the team: one at a time, in the order asked, each in a folder of its own with the data it
+/// was asked with. The folder is outside the repository.
+/// </summary>
+public sealed class BalanceRuns : IDisposable
+{
+    public const int LongestLine = 10;
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
+
+    private readonly string _folder;
+    private readonly StartSearch _start;
+    private readonly int _keep;
+    private readonly long _maxBytes;
+    private readonly TimeSpan _patience;
+    private readonly object _gate = new();
+    private readonly SortedDictionary<string, BalanceRun> _runs = new(StringComparer.Ordinal);
+
+    private FileStream? _lock;
+    private IRunningSearch? _running;
+    private Task _settled = Task.CompletedTask;
+    private string? _runningId;
+    private bool _cancelled;
+    private bool _closing;
+    private long _order;
+
+    /// <param name="patience">How long a stopped search has to save and leave before it is killed.</param>
+    public BalanceRuns(
+        string folder, StartSearch start, int threads, int keep, long maxBytes, TimeSpan? patience = null)
+    {
+        _folder = Path.GetFullPath(folder);
+        _start = start;
+        Threads = threads;
+        _keep = keep;
+        _maxBytes = maxBytes;
+        _patience = patience ?? TimeSpan.FromSeconds(20);
+    }
+
+    public int Threads { get; }
+
+    /// <summary>All the machine's cores but two, and never none.</summary>
+    public static int MostThreads(int cores) => Math.Max(1, cores - 2);
+
+    /// <summary>False when another web holds the folder.</summary>
+    public bool Ours
+    {
+        get
+        {
+            lock (_gate)
+            {
+                Open();
+                return _lock != null;
+            }
+        }
+    }
+
+    // Takes the folder the first time it is asked about, so that --check and a web nobody asks leave it alone.
+    // What was running or waiting when the last web left is marked interrupted: nothing starts on its own.
+    // Called under the gate.
+    private void Open()
+    {
+        if (_lock != null || _closing)
+        {
+            return;
+        }
+
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(_folder, "runs"));
+            _lock = new FileStream(Path.Combine(_folder, "lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return;
+        }
+
+        foreach (var folder in Directory.GetDirectories(Path.Combine(_folder, "runs")))
+        {
+            if (Read(folder) is { } run && IsId(run.Id) && run.Id == Path.GetFileName(folder))
+            {
+                _order = Math.Max(_order, run.Order);
+                if (run.Status is RunStatus.Queued or RunStatus.Running)
+                {
+                    run = run with { Status = RunStatus.Interrupted, Message = "เว็บปิดหรือรีสตาร์ตระหว่างนั้น กดทำต่อได้" };
+                    Write(run);
+                }
+
+                _runs[run.Id] = run;
+            }
+        }
+    }
+
+    /// <summary>Newest first.</summary>
+    public IReadOnlyList<BalanceRun> List()
+    {
+        lock (_gate)
+        {
+            Open();
+            return _runs.Values.OrderByDescending(r => r.Order).ToList();
+        }
+    }
+
+    public BalanceRun? Get(string id)
+    {
+        lock (_gate)
+        {
+            Open();
+            return _runs.GetValueOrDefault(id);
+        }
+    }
+
+    /// <summary>1 is next to start; null when it is not waiting.</summary>
+    public int? Position(string id)
+    {
+        lock (_gate)
+        {
+            var at = Waiting().ToList().FindIndex(r => r.Id == id);
+            return at < 0 ? null : at + 1;
+        }
+    }
+
+    /// <summary>The folder of a run that is known; its results are under out/.</summary>
+    public string? FolderOf(string id) => Get(id) is null ? null : Path.Combine(_folder, "runs", id);
+
+    /// <summary>The run's results.json, null while it has none.</summary>
+    public string? ResultsFileOf(string id) => FileOf(id, "results.json");
+
+    /// <summary>A build the run wrote, as text. Names are made by the search: a b and a hash.</summary>
+    public string? BuildOf(string id, string name) =>
+        name.Length == 17 && name[0] == 'b' && name.Skip(1).All(char.IsAsciiHexDigitLower)
+            && FileOf(id, Path.Combine("builds", name + ".json")) is { } path
+            ? File.ReadAllText(path)
+            : null;
+
+    private string? FileOf(string id, string file) =>
+        FolderOf(id) is { } folder && Path.Combine(folder, "out", file) is var path && File.Exists(path) ? path : null;
+
+    public BalanceRun? Add(
+        string size, int seed, string by, string email, string at, string dataFolder, string dataVersion,
+        out string? problem)
+    {
+        lock (_gate)
+        {
+            Open();
+            problem = _lock is null ? "มีเว็บอีกตัวใช้โฟลเดอร์ผลนี้อยู่"
+                : Waiting().Count() >= LongestLine ? $"คิวยาวเกิน {LongestLine} งานแล้ว"
+                : null;
+            if (problem != null)
+            {
+                return null;
+            }
+
+            var run = new BalanceRun
+            {
+                Id = DateTimeOffset.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-"
+                    + Convert.ToHexString(RandomNumberGenerator.GetBytes(3)).ToLowerInvariant(),
+                Size = size,
+                Seed = seed,
+                By = by,
+                ByEmail = email,
+                At = at,
+                Order = ++_order,
+                Status = RunStatus.Queued,
+                DataVersion = dataVersion,
+            };
+            Copy(dataFolder, Path.Combine(_folder, "runs", run.Id, "data"));
+            _runs[run.Id] = run;
+            Write(run);
+            Prune();
+            Next();
+            return _runs[run.Id];
+        }
+    }
+
+    /// <summary>False when there is nothing to stop.</summary>
+    public bool Cancel(string id)
+    {
+        lock (_gate)
+        {
+            Open();
+            if (!_runs.TryGetValue(id, out var run))
+            {
+                return false;
+            }
+
+            if (run.Status == RunStatus.Queued)
+            {
+                Save(run with { Status = RunStatus.Cancelled });
+                return true;
+            }
+
+            if (id != _runningId || _cancelled)
+            {
+                return false;
+            }
+
+            _cancelled = true;
+            StopRunning();
+            return true;
+        }
+    }
+
+    /// <summary>Puts a run that did not finish back in line. It goes on from what it saved.</summary>
+    public bool Resume(string id)
+    {
+        lock (_gate)
+        {
+            Open();
+            if (_lock is null || !_runs.TryGetValue(id, out var run)
+                || run.Status is not (RunStatus.Cancelled or RunStatus.Interrupted or RunStatus.Failed))
+            {
+                return false;
+            }
+
+            Save(run with { Status = RunStatus.Queued, Order = ++_order, Message = null, Finished = null });
+            Next();
+            return true;
+        }
+    }
+
+    public bool Pin(string id, bool pinned)
+    {
+        lock (_gate)
+        {
+            Open();
+            if (!_runs.TryGetValue(id, out var run))
+            {
+                return false;
+            }
+
+            Save(run with { Pinned = pinned });
+            return true;
+        }
+    }
+
+    /// <summary>A pinned, waiting or running one is not deleted.</summary>
+    public bool Delete(string id)
+    {
+        lock (_gate)
+        {
+            Open();
+            if (!_runs.TryGetValue(id, out var run) || run.Pinned || id == _runningId || run.Status == RunStatus.Queued)
+            {
+                return false;
+            }
+
+            Remove(id);
+            return true;
+        }
+    }
+
+    /// <summary>Stops the running search and waits for it to be gone, so that none is left behind the web.</summary>
+    public void Dispose()
+    {
+        Task settled;
+        lock (_gate)
+        {
+            _closing = true;
+            foreach (var run in Waiting().ToList())
+            {
+                Save(run with { Status = RunStatus.Interrupted, Message = "เว็บปิดก่อนถึงคิว กดทำต่อได้" });
+            }
+
+            if (_running != null)
+            {
+                StopRunning();
+            }
+
+            settled = _settled;
+        }
+
+        settled.Wait(_patience + TimeSpan.FromSeconds(5));
+        lock (_gate)
+        {
+            _lock?.Dispose();
+            _lock = null;
+        }
+    }
+
+    private IEnumerable<BalanceRun> Waiting() =>
+        _runs.Values.Where(r => r.Status == RunStatus.Queued).OrderBy(r => r.Order);
+
+    private void StopRunning()
+    {
+        var running = _running!;
+        running.Stop();
+        _ = Task.WhenAny(running.Exit, Task.Delay(_patience)).ContinueWith(
+            _ =>
+            {
+                if (!running.Exit.IsCompleted)
+                {
+                    running.Kill();
+                }
+            },
+            TaskScheduler.Default);
+    }
+
+    // Called under the gate.
+    private void Next()
+    {
+        if (_closing || _running != null || Waiting().FirstOrDefault() is not { } run)
+        {
+            return;
+        }
+
+        var folder = Path.Combine(_folder, "runs", run.Id);
+        var log = Path.Combine(folder, "log.txt");
+        var last = "";
+        _cancelled = false;
+        _runningId = run.Id;
+        run = run with { Status = RunStatus.Running, Started = Now(), Message = null };
+        Save(run);
+        try
+        {
+            _running = _start(
+                new SearchSpec(folder, run.Size, run.Seed, Threads),
+                progress =>
+                {
+                    lock (_gate)
+                    {
+                        if (_runningId == run.Id && _runs.TryGetValue(run.Id, out var now))
+                        {
+                            _runs[run.Id] = now with { Progress = progress };
+                        }
+                    }
+                },
+                line =>
+                {
+                    lock (log)
+                    {
+                        last = line;
+                        File.AppendAllText(log, line + "\n");
+                    }
+                });
+        }
+        catch (Exception e) when (e is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            _runningId = null;
+            Save(run with { Status = RunStatus.Failed, Finished = Now(), Message = "เปิดตัวจำลองไม่ได้: " + e.Message });
+            Next();
+            return;
+        }
+
+        var exit = _running.Exit;
+        _settled = exit.ContinueWith(
+            done =>
+            {
+                lock (_gate)
+                {
+                    Finish(run.Id, done.IsCompletedSuccessfully ? done.Result : 1, last);
+                }
+            },
+            TaskScheduler.Default);
+    }
+
+    private void Finish(string id, int code, string last)
+    {
+        _running = null;
+        _runningId = null;
+        if (_runs.TryGetValue(id, out var run))
+        {
+            var (status, message) = code switch
+            {
+                0 => (RunStatus.Done, null),
+                _ when _cancelled => (RunStatus.Cancelled, null),
+                _ when _closing || code == 130 => (RunStatus.Interrupted, "เว็บปิดระหว่างรัน กดทำต่อได้"),
+                // The simulator will not take up a run saved by other code or settings.
+                2 => (RunStatus.Failed, "รันหรือทำต่อไม่ได้ ถ้าโปรแกรมเปลี่ยนไปหลังงานนี้เริ่ม ให้สั่งรอบใหม่: " + last),
+                _ => (RunStatus.Failed, $"ตัวจำลองหยุดด้วยรหัส {code}: {last}"),
+            };
+            Save(run with { Status = status, Message = message, Finished = Now() });
+        }
+
+        Prune();
+        Next();
+    }
+
+    // The oldest go first. Pinned ones, ones not finished with and the newest result are kept.
+    private void Prune()
+    {
+        var newest = _runs.Values.Where(r => r.Status == RunStatus.Done).MaxBy(r => r.Order)?.Id;
+        var sizes = _runs.Keys.ToDictionary(id => id, Bytes, StringComparer.Ordinal);
+        var total = sizes.Values.Sum();
+        foreach (var run in _runs.Values
+            .Where(r => !r.Pinned && r.Id != newest && r.Id != _runningId && r.Status != RunStatus.Queued)
+            .OrderBy(r => r.Order).ToList())
+        {
+            if (_runs.Count <= _keep && total <= _maxBytes)
+            {
+                break;
+            }
+
+            total -= sizes[run.Id];
+            Remove(run.Id);
+        }
+    }
+
+    private long Bytes(string id) => new DirectoryInfo(Path.Combine(_folder, "runs", id))
+        .EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length);
+
+    private void Remove(string id)
+    {
+        Directory.Delete(Path.Combine(_folder, "runs", id), true);
+        _runs.Remove(id);
+    }
+
+    private void Save(BalanceRun run)
+    {
+        _runs[run.Id] = run;
+        Write(run);
+    }
+
+    private void Write(BalanceRun run)
+    {
+        var path = Path.Combine(_folder, "runs", run.Id, "job.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path + ".new", JsonSerializer.Serialize(run, Json));
+        File.Move(path + ".new", path, overwrite: true);
+    }
+
+    private static BalanceRun? Read(string folder)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<BalanceRun>(File.ReadAllText(Path.Combine(folder, "job.json")), Json);
+        }
+        catch (Exception e) when (e is IOException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static bool IsId(string id) =>
+        id.Length is > 0 and <= 40 && id.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '-');
+
+    private static string Now() => DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture);
+
+    private static void Copy(string from, string to)
+    {
+        foreach (var file in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+        {
+            var target = Path.Combine(to, Path.GetRelativePath(from, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target, overwrite: true);
+        }
+    }
+}

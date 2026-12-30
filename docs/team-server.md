@@ -19,7 +19,7 @@ git clone https://github.com/BierJatuwat/GameDle.git C:\GameDle-team\repo
 git -C C:\GameDle-team\repo switch -c team-content
 ```
 ```powershell
-New-Item -ItemType Directory -Force C:\GameDle-team\records, C:\GameDle-team\backups, C:\GameDle-team\config
+New-Item -ItemType Directory -Force C:\GameDle-team\records, C:\GameDle-team\balance, C:\GameDle-team\backups, C:\GameDle-team\config
 ```
 ```powershell
 Copy-Item C:\GameDle-team\repo\src\IdleRpg.Web\team.example.json C:\GameDle-team\config\team.json
@@ -116,6 +116,15 @@ powershell -ExecutionPolicy Bypass -File C:\GameDle-team\repo\deploy\restore.ps1
 ```
 ของที่อยู่ก่อนกู้ถูกย้ายไป `before-restore-<เวลา>` ไม่ถูกลบ
 
+## รันค้นหา build (งาน 45)
+สั่งจากแท็บ "สั่งรัน" ของหน้าแดชบอร์ด `gm` สั่ง `small` ได้ ส่วน `normal` กับ `night` ต้องเป็น `owner`
+
+- ผลอยู่ใน `C:\GameDle-team\balance` เก็บ 30 รอบหรือ 2 GB แล้วลบรอบเก่าสุด ยกเว้นรอบที่ปักหมุด
+  ปรับได้ด้วย `--balanceKeep=<จำนวนรอบ>` และ `--balanceMb=<MB>` ใน `command` ของ `compose.yml`
+- ใช้คอร์ไม่เกิน "ทั้งหมด − 2" ลดลงได้ด้วย `--balanceThreads=<จำนวน>` Docker Desktop จำกัดคอร์และ RAM ของ container ในหน้า Settings → Resources
+- อัปเดตหรือรีสตาร์ตกลางคัน งานขึ้นว่า "ถูกขัดจังหวะ" และกดทำต่อได้ ถ้าโค้ดเปลี่ยนไปแล้วต้องสั่งรอบใหม่
+- ถ้าติดตั้งไว้ก่อนมีงานนี้ สร้างโฟลเดอร์ `C:\GameDle-team\balance` ก่อนอัปเดต
+
 ## ปิดฉุกเฉิน
 ```powershell
 docker compose --env-file C:\GameDle-team\config\team.env -f C:\GameDle-team\repo\deploy\compose.yml stop tunnel
@@ -132,3 +141,12 @@ docker compose --env-file C:\GameDle-team\config\team.env -f C:\GameDle-team\rep
 - เปิดพอร์ตที่ router หรือใช้ลิงก์ tunnel ชั่วคราว (`trycloudflare.com`) ที่ไม่มี Access
 - ใช้รหัสผ่านรวมของทีม
 - เปิดให้บุคคลทั่วไป ก่อนมีสิ่งที่เขียนใน [11-database-plan.md](shared/11-database-plan.md)
+
+## แดชบอร์ด balance (งาน 45)
+
+- เปิดที่ `/play/?view=balance` หรือเมนู "แดชบอร์ด" ของทุกหน้า
+- tester ดูผลได้ gm สั่งรัน `small` owner สั่งทุกขนาด ปักหมุด และลบ
+- เครื่อง server ต้องมีที่ว่างสำหรับ `balance/` (ค่าตั้งต้นเก็บ 30 รอบ ไม่เกิน 2 GB) และ RAM ว่างราว 1 GB ตอนรัน
+- `small` ใช้ราว 22 นาทีบน 10 คอร์ เว็บใช้งานได้ตามปกติระหว่างรัน
+- หลังอัปเดตโค้ดต้อง build image ใหม่ (`deploy/update.ps1`)
+

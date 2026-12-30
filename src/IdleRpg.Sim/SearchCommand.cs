@@ -58,6 +58,18 @@ public static class SearchCommand
 
         using var interrupt = PosixSignalRegistration.Create(PosixSignal.SIGINT, Stop);
         using var terminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, Stop);
+        // Started by another program, it stops when that one is gone rather than run on with nobody to read it.
+        using var parent = options.ContainsKey("--parent")
+            ? new Timer(
+                _ =>
+                {
+                    if (!Running(number("--parent", 0)))
+                    {
+                        stop.Cancel();
+                    }
+                },
+                null, 2000, 2000)
+            : null;
         try
         {
             var run = new SearchRun(options.GetValueOrDefault("--data", Path.Combine(AppContext.BaseDirectory, "data")), folder);
@@ -75,6 +87,19 @@ public static class SearchCommand
         {
             Console.Error.WriteLine(e);
             return Failed;
+        }
+    }
+
+    private static bool Running(int id)
+    {
+        try
+        {
+            using var process = System.Diagnostics.Process.GetProcessById(id);
+            return !process.HasExited;
+        }
+        catch (ArgumentException)
+        {
+            return false;
         }
     }
 }

@@ -77,6 +77,10 @@ public static class WatchList
             .ToList();
     }
 
+    public static IEnumerable<string> FewChoiceItems(GameData data, WatchRules rules) => data.Items.Slots
+        .Where(s => data.Items.Items.Count(i => i.Slot == s.Id) <= rules.FewChoices)
+        .SelectMany(s => data.Items.Items.Where(i => i.Slot == s.Id).Select(i => i.Id));
+
     public static IReadOnlyList<Watch> Find(
         GameData data, WatchRules rules, IReadOnlyList<Use> uses, IReadOnlyList<Champion> champions,
         IReadOnlyList<CrossScore> cross, int maxStage)
@@ -85,10 +89,7 @@ public static class WatchList
         var lines = champions.Select(c => c.Line).Distinct().Count();
 
         // Common: nearly every line leans on it.
-        var few = data.Items.Slots
-            .Where(s => data.Items.Items.Count(i => i.Slot == s.Id) <= rules.FewChoices)
-            .SelectMany(s => data.Items.Items.Where(i => i.Slot == s.Id).Select(i => i.Id))
-            .ToHashSet(StringComparer.Ordinal);
+        var few = FewChoiceItems(data, rules).ToHashSet(StringComparer.Ordinal);
         foreach (var thing in uses.Where(u => u.Line is not null && u.Share >= rules.LineUsesPercent)
             .GroupBy(u => (u.Kind, u.Id)))
         {

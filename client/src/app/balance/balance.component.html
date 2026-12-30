@@ -1,0 +1,355 @@
+<header class="topbar">
+  <span class="brand"><b>HX</b> HEXBOUND</span>
+  <nav class="modes">
+    <a href="/editor.html">จัด Build</a><a href="/index.html">ดู Replay</a><a href="/items.html">ไอเทม</a><a href="/gm.html">GM</a>
+    <a href="/play/?view=balance" aria-current="page">แดชบอร์ด</a>
+  </nav>
+</header>
+
+<main>
+  <h1>แดชบอร์ด balance</h1>
+  <p class="note">อันดับทุกที่ในหน้านี้คือ <strong>แรงที่สุดที่หาเจอ</strong> ไม่ใช่แรงที่สุดที่เป็นไปได้</p>
+
+  <div class="tabs" role="tablist">
+    @for (t of tabs; track t.id) {
+      <button type="button" role="tab" [attr.aria-selected]="now().tab === t.id" [class.on]="now().tab === t.id" (click)="go({ tab: t.id })">{{ t.name }}</button>
+    }
+  </div>
+
+  @if (busy().length && now().tab !== 'runs') {
+    <p class="banner" role="status">
+      มี {{ busy().length }} งานในคิว · {{ busy().at(-1)!.status === 'running' ? progress(busy().at(-1)!) : 'รอคิว' }}
+    </p>
+  }
+
+  @if (loading()) {
+    <p role="status">กำลังโหลด…</p>
+  } @else {
+    @if (now().tab !== 'runs' && done().length) {
+      <form class="filters" (submit)="$event.preventDefault()">
+        <label>รอบที่ดู
+          <select (change)="set('run', $event)">
+            @for (r of done(); track r.id) {
+              <option [value]="r.id" [selected]="r.id === run()?.id">{{ r.at.slice(0, 16) }} · {{ r.size }} · seed {{ r.seed }}{{ r.pinned ? ' · ปักหมุด' : '' }}</option>
+            }
+          </select>
+        </label>
+        @if (results(); as r) {
+          <label>กลุ่มศัตรู
+            <select (change)="set('preset', $event)">
+              @for (p of r.presets; track p) { <option [value]="p" [selected]="p === now().preset">{{ p }}</option> }
+            </select>
+          </label>
+          <label>คู่หู
+            <select (change)="set('companion', $event)">
+              <option [value]="ANY" [selected]="now().companion === ANY">ทุกชุด (ดีที่สุดของแต่ละสาย)</option>
+              @for (c of r.companions; track c) { <option [value]="c" [selected]="c === now().companion">{{ companion(c) }}</option> }
+            </select>
+          </label>
+          <label>สาย
+            <select (change)="set('line', $event)">
+              <option value="" [selected]="!now().line">ทุกสาย</option>
+              @for (l of r.lines; track l) { <option [value]="l" [selected]="l === now().line">{{ l }}</option> }
+            </select>
+          </label>
+          <label>อาวุธ
+            <select (change)="set('weapon', $event)">
+              <option value="" [selected]="!now().weapon">ทุกอาวุธ</option>
+              @for (w of weapons(); track w) { <option [value]="w" [selected]="w === now().weapon">{{ w || 'มือเปล่า' }}</option> }
+            </select>
+          </label>
+          <label>เรียงตาม
+            <select (change)="sort($event)">
+              <option value="avg" [selected]="now().sort === 'avg'">Avg</option>
+              <option value="min" [selected]="now().sort === 'min'">Min</option>
+              <option value="max" [selected]="now().sort === 'max'">Max</option>
+            </select>
+          </label>
+        }
+      </form>
+    }
+
+    @if (now().tab !== 'runs') {
+      @if (!done().length) {
+        <section>
+          <h2>ยังไม่มีผล</h2>
+          @if (list()?.sizes?.[0]?.allowed) {
+            <button type="button" class="primary" (click)="go({ tab: 'runs' })">สั่งรันรอบแรก</button>
+          } @else {
+            <p>ต้องให้ gm หรือ owner สั่งรันก่อน</p>
+          }
+        </section>
+      } @else if (problem()) {
+        <p class="banner bad" role="alert">{{ problem() }}</p>
+      } @else if (results(); as r) {
+        <p class="note">
+          แรงที่สุดที่หาเจอ · การค้นหาขนาด {{ r.size }} (seed {{ r.seed }}) · {{ run()?.finished?.slice(0, 16) }} ·
+          ข้อมูลเกม {{ r.contentVersion.slice(0, 12) }} · {{ r.fights }} ไฟต์ต่อด่าน · ชนด่าน {{ r.maxStage }}: {{ r.ceilingMeasurements }} ครั้ง ·
+          คะแนนตอนค้นลดลงเมื่อวัดใหม่มากสุด {{ drop() }} ด่าน
+        </p>
+        @if (run()?.stale) {
+          <p class="banner" role="status">ข้อมูลเกมเปลี่ยนไปแล้วหลังรอบนี้ ผลไฟต์และหน้าจัด build ใช้ข้อมูลปัจจุบัน จึงอาจไม่ตรงกับตัวเลขที่นี่</p>
+        }
+
+        @if (now().tab === 'board') {
+          <section>
+            <h2>รายการที่ควรดู</h2>
+            @for (group of watches(); track group.kind) {
+              <details [open]="group.kind !== 'unused'">
+                <summary><strong>{{ group.title }}</strong> ({{ group.items.length }}) <span class="note">เกณฑ์: {{ group.rule }}</span></summary>
+                <ul>
+                  @for (w of group.items; track w.id) {
+                    <li>
+                      @switch (group.kind) {
+                        @case ('behind') { <button type="button" class="link" (click)="go({ line: w.id })">{{ w.id }}</button> }
+                        @case ('everywhere') { <button type="button" class="link" (click)="go({ build: w.id })">{{ w.id }}</button> }
+                        @case ('ceiling') { {{ w.id }} }
+                        @default { <a href="#used">{{ w.id.startsWith('item:') ? name('item', w.id.slice(5)) : name('skill', w.id.slice(6)) }}</a> }
+                      }
+                      <span class="note">{{ w.detail }}</span>
+                    </li>
+                  }
+                </ul>
+              </details>
+            } @empty {
+              <p>ไม่มีรายการ</p>
+            }
+          </section>
+
+          @if (detail(); as d) {
+            <section class="detail" aria-label="build ที่เลือก">
+              <h2>{{ d.card.line }} · {{ d.card.name }}</h2>
+              <button type="button" (click)="go({ build: '' })">ปิด</button>
+              <dl>
+                <dt>เลเวลคลาส</dt><dd>{{ d.card.classes }}</dd>
+                <dt>อาวุธ</dt><dd>{{ d.card.weapon || 'มือเปล่า' }}</dd>
+                <dt>stat</dt><dd>{{ stats(d.card.stats) }}</dd>
+                <dt>สกิลที่ใส่</dt><dd>{{ skills(d.card.skills) }}</dd>
+                <dt>สกิลติดตัว</dt><dd>{{ skills(d.card.passives) || '–' }}</dd>
+                <dt>ไอเทม</dt>
+                <dd>@for (item of d.card.items | keys; track item.key) { <span class="chip">{{ item.key }}: {{ name('item', item.value) }}</span> }</dd>
+                <dt>คู่หู</dt><dd>{{ companion(d.companion) }}</dd>
+                @if (d.champion?.swingItem; as swing) {
+                  <dt>ไอเทมที่ทำให้แกว่งมากสุด</dt>
+                  <dd>{{ name('item', swing) }}: ค่าต่ำสุดได้ด่าน {{ d.champion!.swingLow }} ค่าสูงสุดได้ {{ d.champion!.swingHigh }}</dd>
+                }
+              </dl>
+              @if (d.against; as a) {
+                <h3>ด่านกับศัตรูทุกกลุ่ม (คู่หู {{ companion(a.companion) }})</h3>
+                <div class="scroll"><table>
+                  <tr>@for (p of r.presets; track p) { <th scope="col">{{ p }}</th> }</tr>
+                  <tr>@for (p of r.presets; track p) { <td>{{ a.stages[p] }}</td> }</tr>
+                </table></div>
+              } @else {
+                <p class="note">build นี้ไม่ได้ถูกวัดกับกลุ่มอื่น</p>
+              }
+              <p class="actions">
+                @if (d.row && d.row.stage > 0) {
+                  <a class="button" [href]="link('index.html', d.card.name, d.companion, d.row.stage)">ดูไฟต์ (ด่าน {{ d.row.stage }} กลุ่ม {{ now().preset }})</a>
+                }
+                <a class="button" [href]="link('editor.html', d.card.name, d.companion)">เปิดในหน้าจัด build</a>
+              </p>
+            </section>
+          }
+
+          <section>
+            <h2>อันดับกับ {{ now().preset }} <small>แรงที่สุดที่หาเจอ</small></h2>
+            @if (spreadRows().length) {
+              <p class="note">เส้น = Min–Max · กล่อง = ช่วง 80% · ขีดหนา = Avg ข้ามค่าสุ่มไอเทม</p>
+              <div class="chart" [appChart]="spreadOption()" [style.height.px]="60 + 24 * spreadRows().length" role="img" aria-label="ช่วงด่านของอันดับต้น ตัวเลขอยู่ในตารางด้านล่าง"></div>
+            }
+            <div class="scroll"><table class="ranking">
+              <thead>
+                <tr><th scope="col">อันดับ</th><th scope="col">สาย</th><th scope="col">อาวุธ</th><th scope="col">สกิลหลัก</th><th scope="col">stat</th><th scope="col">คู่หู</th><th scope="col">ด่าน</th><th scope="col">เวลาเคลียร์</th><th scope="col">Min</th><th scope="col">Avg</th><th scope="col">Max</th><th scope="col">80%</th></tr>
+              </thead>
+              <tbody>
+                @for (row of rows(); track row.line + row.build) {
+                  <tr [class.chosen]="row.build === now().build" [attr.data-build]="row.build">
+                    <td data-label="อันดับ">{{ row.place ?? '–' }}</td>
+                    <th scope="row" data-label="สาย"><button type="button" class="link" (click)="go({ build: row.build })">{{ row.line }}</button></th>
+                    <td data-label="อาวุธ">{{ row.card?.weapon || 'มือเปล่า' }}</td>
+                    <td data-label="สกิลหลัก">{{ skills(row.card?.skills ?? []) }}</td>
+                    <td data-label="stat">{{ stats(row.card?.stats ?? {}) }}</td>
+                    <td data-label="คู่หู">{{ companion(row.companion) }}</td>
+                    <td data-label="ด่าน">{{ row.stage }}</td>
+                    <td data-label="เวลาเคลียร์">{{ clear(row.clearMs) }}</td>
+                    <td data-label="Min">{{ row.rolls?.min ?? '–' }}</td>
+                    <td data-label="Avg">{{ row.rolls?.avg ?? '–' }}</td>
+                    <td data-label="Max">{{ row.rolls?.max ?? '–' }}</td>
+                    <td data-label="80%">{{ row.rolls ? row.rolls.p10 + '–' + row.rolls.p90 : '–' }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="12">ไม่มี build ตรงตัวกรอง</td></tr>
+                }
+              </tbody>
+            </table></div>
+            <p class="note">แถวที่ไม่มีอันดับวัดด้วยค่ากลางของไอเทมอย่างเดียว</p>
+          </section>
+
+          <section>
+            <h2>ความต่างระหว่างสาย ({{ now().preset }})</h2>
+            <div class="chart" [appChart]="bestsOption()" [style.height.px]="380" role="img" aria-label="ด่านของตัวดีที่สุดแต่ละสาย"></div>
+            <details><summary>ตารางตัวเลข</summary>
+              <table><tr><th scope="col">สาย</th><th scope="col">ด่าน</th></tr>
+                @for (b of bests(); track b.line) { <tr><th scope="row">{{ b.line }}</th><td>{{ b.stage ?? '–' }}</td></tr> }
+              </table>
+            </details>
+          </section>
+
+          <section>
+            <h2>สาย × กลุ่มศัตรู</h2>
+            <div class="scroll"><div class="chart" [appChart]="gridOption()" [style.height.px]="440" [style.min-width.px]="130 + 44 * r.presets.length" role="img" aria-label="ตารางสีด่านของแต่ละสายกับศัตรูแต่ละกลุ่ม"></div></div>
+            <details><summary>ตารางตัวเลข</summary>
+              <div class="scroll"><table class="grid">
+                <tr><th scope="col">สาย</th>@for (p of r.presets; track p) { <th scope="col">{{ p }}</th> }</tr>
+                @for (g of grid(); track g.line) {
+                  <tr><th scope="row">{{ g.line }}</th>@for (s of g.stages; track $index) { <td>{{ s ?? '–' }}</td> }</tr>
+                }
+              </table></div>
+            </details>
+          </section>
+
+          <section>
+            <h2>มีคู่หูกับไม่มี ({{ now().preset }})</h2>
+            <p class="note">ด่านที่คู่หูชุดที่ดีสุดของสายนั้นเพิ่มให้</p>
+            <div class="chart" [appChart]="gainsOption()" [style.height.px]="380" role="img" aria-label="ด่านที่คู่หูเพิ่มให้แต่ละสาย"></div>
+            <details><summary>ตารางตัวเลข</summary>
+              <div class="scroll"><table class="gains">
+                <tr><th scope="col">สาย</th><th scope="col">ไม่พา</th><th scope="col">พา</th><th scope="col">เพิ่ม</th><th scope="col">คู่หู</th></tr>
+                @for (g of gains(); track g.line) {
+                  <tr><th scope="row">{{ g.line }}</th><td>{{ g.alone }}</td><td>{{ g.with }}</td><td>{{ g.stages }}</td><td>{{ companion(g.companion) }}</td></tr>
+                }
+              </table></div>
+            </details>
+          </section>
+
+          <section id="used">
+            <h2>ของที่ตัวท็อปใช้ {{ now().line ? '(' + now().line + ')' : '(ทุกสาย)' }}</h2>
+            <p class="note">% ของตัวดีสุดของแต่ละสายในแต่ละกลุ่ม · * ช่องที่มีของให้เลือกไม่เกิน {{ r.rules.fewChoices }} ชิ้น อัตราใช้สูงจึงไม่บอกอะไร</p>
+            <div class="columns">
+              @for (u of used(); track u.kind) {
+                <div>
+                  <h3>{{ u.title }}</h3>
+                  <div class="chart" [appChart]="u.option" [style.height.px]="30 + 22 * u.rows.length" role="img" [attr.aria-label]="'อัตราใช้ ' + u.title"></div>
+                  <details><summary>ตารางตัวเลข</summary>
+                    <table><tr><th scope="col">{{ u.title }}</th><th scope="col">ตัว</th><th scope="col">%</th></tr>
+                      @for (row of u.rows; track row.id) {
+                        <tr><th scope="row">{{ name(u.kind, row.id) }}{{ row.fewChoices ? ' *' : '' }}</th><td>{{ row.count }}</td><td>{{ row.share }}</td></tr>
+                      }
+                    </table>
+                  </details>
+                </div>
+              }
+            </div>
+          </section>
+        }
+
+        @if (now().tab === 'compare') {
+          <section>
+            <h2>เทียบสองรอบ</h2>
+            @if (done().length > 1) {
+              <p>รอบที่ดูอยู่เทียบกับ
+                <select aria-label="รอบก่อนหน้า" (change)="compare($event)">
+                  @for (other of done(); track other.id) {
+                    @if (other.id !== run()?.id) {
+                      <option [value]="other.id" [selected]="other.id === compareWith()">{{ other.at.slice(0, 16) }} · {{ other.size }} · seed {{ other.seed }}</option>
+                    }
+                  }
+                </select>
+              </p>
+            }
+            @if (said()) { <p class="banner bad" role="alert">{{ said() }}</p> }
+            @if (comparison(); as c) {
+              @for (w of c.warnings; track w) { <p class="banner">{{ w }}</p> }
+              <h3>สายที่ขึ้นหรือลง ({{ now().preset }})</h3>
+              <div class="scroll"><table>
+                <tr><th scope="col">สาย</th><th scope="col">ก่อน</th><th scope="col">หลัง</th><th scope="col">ต่าง</th></tr>
+                @for (l of c.lines; track l.preset + l.line) {
+                  @if (l.preset === now().preset) {
+                    <tr><th scope="row">{{ l.line }}</th><td>{{ l.before ?? '–' }}</td><td>{{ l.after ?? '–' }}</td>
+                      <td>{{ l.change > 0 ? '▲ +' + l.change : l.change < 0 ? '▼ ' + l.change : '0' }}</td></tr>
+                  }
+                }
+              </table></div>
+              <h3>เข้า 5 อันดับแรก</h3>
+              <ul>@for (x of c.entered; track x.preset + x.build) { <li>{{ x.preset }} · {{ x.line }} · {{ x.build }} · ด่าน {{ x.stage }}</li> } @empty { <li>ไม่มี</li> }</ul>
+              <h3>หลุดจาก 5 อันดับแรก</h3>
+              <ul>@for (x of c.left; track x.preset + x.build) { <li>{{ x.preset }} · {{ x.line }} · {{ x.build }} · ด่าน {{ x.stage }}</li> } @empty { <li>ไม่มี</li> }</ul>
+            } @else if (done().length < 2) {
+              <p>ต้องมีผลอย่างน้อยสองรอบ</p>
+            }
+          </section>
+        }
+
+        @if (now().tab === 'trend') {
+          <section>
+            <h2>แนวโน้มกับ {{ now().preset }} <small>เฉพาะรอบขนาด {{ r.size }}</small></h2>
+            @if (history().length > 1) {
+              <div class="scroll"><div class="chart" [appChart]="trendOption()" [style.height.px]="460" style="min-width: 680px" role="img" aria-label="ด่านของตัวดีที่สุดแต่ละสายในแต่ละรอบ"></div></div>
+            } @else {
+              <p>กราฟต้องมีผลขนาดเดียวกันอย่างน้อยสองรอบ ตอนนี้มีรอบเดียว</p>
+            }
+            <div class="scroll"><table>
+              <tr><th scope="col">สาย</th>@for (h of history(); track h.run.id) { <th scope="col">{{ h.run.at.slice(5, 16) }} seed {{ h.run.seed }}</th> }</tr>
+              @for (t of trendRows(); track t.line) {
+                <tr><th scope="row">{{ t.line }}</th>@for (s of t.stages; track $index) { <td>{{ s ?? '–' }}</td> }</tr>
+              }
+            </table></div>
+          </section>
+        }
+      }
+    } @else if (list(); as l) {
+      <section>
+        <h2>สั่งรัน</h2>
+        @if (!l.ready) { <p class="banner bad">มีเว็บอีกตัวใช้โฟลเดอร์ผลอยู่ สั่งรันจากเว็บนี้ไม่ได้</p> }
+        <form class="filters" (submit)="$event.preventDefault(); add()">
+          <label>ขนาด
+            <select (change)="size.set($any($event.target).value)">
+              @for (s of l.sizes; track s.id) {
+                <option [value]="s.id" [disabled]="!s.allowed" [selected]="s.id === size()">{{ s.id }} · ราว {{ s.minutes }} นาที{{ s.allowed ? '' : ' (ไม่มีสิทธิ์)' }}</option>
+              }
+            </select>
+          </label>
+          <label>seed <input type="number" min="1" max="100000" [value]="seed()" (input)="seed.set(+$any($event.target).value)"></label>
+          <button type="submit" class="primary" [disabled]="!l.ready || !l.sizes[0].allowed">สั่งรัน</button>
+        </form>
+        <p class="note">รันทีละงาน ใช้ {{ l.threads }} คอร์ ปิดหน้านี้ได้ งานเดินต่อ เวลาเป็นการประมาณ</p>
+        <p role="status">{{ said() }}</p>
+
+        <h2>คิวและประวัติ</h2>
+        <div class="scroll"><table class="runs">
+          <thead><tr><th scope="col">สั่งเมื่อ</th><th scope="col">ขนาด</th><th scope="col">seed</th><th scope="col">โดย</th><th scope="col">สถานะ</th><th scope="col">ทำอะไรได้</th></tr></thead>
+          <tbody>
+            @for (r of l.runs; track r.id) {
+              <tr>
+                <td data-label="สั่งเมื่อ">{{ r.at.slice(0, 16) }}</td>
+                <td data-label="ขนาด">{{ r.size }}</td>
+                <td data-label="seed">{{ r.seed }}</td>
+                <td data-label="โดย">{{ r.by }}</td>
+                <td data-label="สถานะ">
+                  {{ STATUS[r.status] }}
+                  @if (r.status === 'queued') { (คิวที่ {{ r.position }}) }
+                  @if (r.status === 'running') { · {{ progress(r) }} }
+                  @if (r.message) { <span class="note">{{ r.message }}</span> }
+                </td>
+                <td data-label="ทำอะไรได้">
+                  @if (r.status === 'done') { <button type="button" (click)="go({ tab: 'board', run: r.id })">ดูผล</button> }
+                  @if (r.mayCancel) { <button type="button" (click)="cancel(r)">ยกเลิก</button> }
+                  @if (r.mayResume) { <button type="button" (click)="resume(r)">ทำต่อ</button> }
+                  @if (l.owner) {
+                    <button type="button" (click)="pin(r)">{{ r.pinned ? 'เลิกปักหมุด' : 'ปักหมุด' }}</button>
+                    @if (!r.pinned && r.status !== 'running' && r.status !== 'queued') {
+                      <button type="button" class="danger" (click)="remove(r)">{{ deleting() === r.id ? 'ยืนยันลบ' : 'ลบ' }}</button>
+                    }
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6">ยังไม่เคยสั่งรัน</td></tr>
+            }
+          </tbody>
+        </table></div>
+      </section>
+    }
+  }
+</main>

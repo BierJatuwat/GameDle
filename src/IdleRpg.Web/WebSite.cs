@@ -75,6 +75,10 @@ public static class WebSite
         builder.Services.AddTransient(_ => live.Now.Battles);
         builder.Services.AddTransient(_ => live.Now.Battles.Editor);
 
+        var runsSettings = builder.Configuration;
+        // Disposed with the host, which stops a search that is running.
+        builder.Services.AddSingleton(_ => Runs(runsSettings));
+
         var app = builder.Build();
         // The name history records for a change. It is set where the program is started or in the team's file,
         // never taken from a request.
@@ -284,9 +288,30 @@ public static class WebSite
         app.MapDelete("/api/gm/campaigns/{id}", (string id, string revision, HttpRequest request) =>
             Change(request, "campaign", id, "delete", () => live.Now.Store.DeleteCampaign(id, revision))).Needs(Role.Owner);
 
+        var runs = app.Services.GetRequiredService<BalanceRuns>();
+        app.Lifetime.ApplicationStopping.Register(runs.Dispose);
+
         app.MapItemWorkshop(live, gm, own, team, port, records, Guarded);
+        app.MapBalance(runs, live, records);
         app.MapTeam(records, live);
         return app;
+    }
+
+    // Search runs are kept outside the repository, and the simulator that makes them lies beside this program.
+    private static BalanceRuns Runs(IConfiguration settings)
+    {
+        var folder = settings["balance"] is { Length: > 0 } named
+            ? named
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "hexbound", "balance");
+        var simulator = Path.Combine(AppContext.BaseDirectory, "IdleRpg.Sim.dll");
+        var most = BalanceRuns.MostThreads(Environment.ProcessorCount);
+        return new BalanceRuns(
+            folder,
+            (spec, progress, log) => SimProcess.Start(
+                SimProcess.StartInfo(simulator, spec), Path.Combine(spec.Folder, "out", "stop"), progress, log),
+            Math.Clamp(settings.GetValue("balanceThreads", most), 1, most),
+            Math.Max(1, settings.GetValue("balanceKeep", 30)),
+            Math.Max(1, settings.GetValue("balanceMb", 2048)) * 1024L * 1024L);
     }
 
     private static TeamConfig? ReadTeam(string path, out IReadOnlyList<string> missing)

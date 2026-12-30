@@ -1,0 +1,4052 @@
+{
+ "format": 2,
+ "note": "The strongest found, not the strongest there is.",
+ "contentVersion": "988b48a10997a4a836f07f66db4f99a59218e6f6452403f7efe9b8d87349b2ee",
+ "codeVersion": "317daf820f3b",
+ "size": "small",
+ "seed": 1,
+ "searchFightSeed": 1000,
+ "finalFightSeed": 1000001000,
+ "fights": 20,
+ "maxStage": 100,
+ "elapsedMs": 398424,
+ "threads": 10,
+ "presets": [
+  "swarm",
+  "single"
+ ],
+ "companions": [
+  "none",
+  "guardian:guard-master+take-hit",
+  "guardian:curl-up+take-hit",
+  "helper:gather-mana",
+  "helper:lick-wounds+gather-mana",
+  "guardian:roar",
+  "guardian:roar+curl-up",
+  "guardian:curl-up"
+ ],
+ "lines": [
+  "Fighter",
+  "Rogue",
+  "Sorcerer",
+  "Cleric"
+ ],
+ "searches": [
+  {
+   "preset": "swarm",
+   "withCompanion": false,
+   "measurements": 1005,
+   "generations": 17
+  },
+  {
+   "preset": "swarm",
+   "withCompanion": true,
+   "measurements": 1005,
+   "generations": 18
+  },
+  {
+   "preset": "single",
+   "withCompanion": false,
+   "measurements": 1000,
+   "generations": 17
+  },
+  {
+   "preset": "single",
+   "withCompanion": true,
+   "measurements": 1005,
+   "generations": 17
+  }
+ ],
+ "boards": [
+  {
+   "preset": "swarm",
+   "companion": "none",
+   "entries": [
+    {
+     "line": "Cleric",
+     "build": "be72167b2caefd05e",
+     "stage": 91,
+     "clearMs": 89600,
+     "rank": 1,
+     "rolls": {
+      "throws": 8,
+      "min": 91,
+      "avg": 92.9,
+      "max": 94,
+      "p10": 91,
+      "p90": 94
+     },
+     "rankMin": 1,
+     "rankMax": 1
+    },
+    {
+     "line": "Fighter",
+     "build": "bb1f7b34aa4c50ec1",
+     "stage": 76,
+     "clearMs": 64150
+    },
+    {
+     "line": "Rogue",
+     "build": "b864e409f1ebcd584",
+     "stage": 74,
+     "clearMs": 48200
+    },
+    {
+     "line": "Sorcerer",
+     "build": "b0d1cba0853d3f378",
+     "stage": 73,
+     "clearMs": 12000
+    }
+   ]
+  },
+  {
+   "preset": "swarm",
+   "companion": "guardian:roar",
+   "entries": [
+    {
+     "line": "Cleric",
+     "build": "be72167b2caefd05e",
+     "stage": 91,
+     "clearMs": 86300,
+     "rank": 1,
+     "rolls": {
+      "throws": 8,
+      "min": 90,
+      "avg": 92.5,
+      "max": 95,
+      "p10": 90,
+      "p90": 95
+     },
+     "rankMin": 1,
+     "rankMax": 1
+    },
+    {
+     "line": "Fighter",
+     "build": "bb1f7b34aa4c50ec1",
+     "stage": 76,
+     "clearMs": 68900
+    },
+    {
+     "line": "Rogue",
+     "build": "b67250699341eb9b0",
+     "stage": 75,
+     "clearMs": 11000
+    },
+    {
+     "line": "Sorcerer",
+     "build": "b0d1cba0853d3f378",
+     "stage": 73,
+     "clearMs": 11750
+    }
+   ]
+  },
+  {
+   "preset": "swarm",
+   "companion": "guardian:curl-up",
+   "entries": [
+    {
+     "line": "Cleric",
+     "build": "be72167b2caefd05e",
+     "stage": 90,
+     "clearMs": 83150,
+     "rank": 1,
+     "rolls": {
+      "throws": 8,
+      "min": 90,
+      "avg": 91.6,
+      "max": 93,
+      "p10": 90,
+      "p90": 93
+     },
+     "rankMin": 1,
+     "rankMax": 1
+    },
+    {
+     "line": "Fighter",
+     "build": "bb1f7b34aa4c50ec1",
+     "stage": 76,
+     "clearMs": 66400
+    },
+    {
+     "line": "Rogue",
+     "build": "b67250699341eb9b0",
+     "stage": 75,
+     "clearMs": 11000
+    },
+    {
+     "line": "Sorcerer",
+     "build": "b0d1cba0853d3f378",
+     "stage": 75,
+     "clearMs": 12700
+    }
+   ]
+  },
+  {
+   "preset": "swarm",
+   "companion": "guardian:roar+curl-up",
+   "entries": [
+    {
+     "line": "Cleric",
+     "build": "be72167b2caefd05e",
+     "stage": 89,
+     "clearMs": 76800,
+     "rank": 1,
+     "rolls": {
+      "throws": 8,
+      "min": 89,
+      "avg": 91.1,
+      "max": 93,
+      "p10": 89,
+      "p90": 93
+     },
+     "rankMin": 1,
+     "rankMax": 1
+    },
+    {
+     "line": "Fighter",
+     "build": "bb1f7b34aa4c50ec1",
+     "stage": 76,
+     "clearMs": 66700
+    },
+    {
+     "line": "Rogue",
+     "build": "b67250699341eb9b0",
+     "stage": 75,
+     "clearMs": 11000
+    },
+    {
+     "line": "Sorcerer",
+     "build": "b0d1cba0853d3f378",
+     "stage": 75,
+     "clearMs": 12500
+    }
+   ]
+  },
+  {
+   "preset": "swarm",
+   "companion": "guardian:guard-master+take-hit",
+   "entries": [
+    {
+     "line": "Cleric",
+     "build": "be72167b2caefd05e",
+     "stage": 92,
+     "clearMs": 88300,
+     "rank": 1,
+     "rolls": {
+      "throws": 8,
+      "min": 92,
+      "avg": 93,
+      "max": 94,
+      "p10": 92,
+      "p90": 94
+     },
+     "rankMin": 1,
+     "rankMax": 1
+    },
+    {
+     "line": "Fighter",
+     "build": "bb1f7b34aa4c50ec1",
+     "stage": 79,
+     "clearMs": 74000
+    },
+    {
+     "line": "Rogue",
+     "build": "b67250699341eb9b0",
+     "stage": 75,
+     "clearMs": 11250
+    },
+    {
+     "line": "Sorcerer",
+     "build": "b0d1cba0853d3f378",
+     "stage": 74,
+     "clearMs": 11700
+    }
+   ]
+  },
+  {
+   "preset": "swarm",
+   "companion": "guardian:curl-up+take-hit",
+   "entries": [
+    {
+     "line": "Cleric",
+     "build": "be72167b2caefd05e",
+     "stage": 91,
+     "clearMs": 88000,
+     "rank": 1,
+     "rolls": {
+      "throws": 8,
+      "min": 89,
+      "avg": 91.9,
+      "max": 94,
+      "p10": 89,
+      "p90": 94
+     },
+     "rankMin": 1,
+     "rankMax": 1
+    },
+    {
+     "line": "Fighter",
+     "build": "bb1f7b34aa4c50ec1",
+     "stage": 78,
+     "clearMs": 69100
+    },
+    {
+     "line": "Rogue",
+     "build": "b864e409f1ebcd584",
+     "stage": 76,
+     "clearMs": 57050
+    },
+    {
+     "line": "Sorcerer",
+     "build": "b0d1cba0853d3f378",
+     "stage": 75,
+     "clearMs": 12500
+    }
+   ]
+  },
+  {
+   "preset": "swarm",
+   "companion": "helper:gather-mana",
+   "entries": [
+    {
+     "line": "Cleric",
+     "build": "be72167b2caefd05e",
+     "stage": 88,
+     "clearMs": 72450,
+     "rank": 1,
+     "rolls": {
+      "throws": 8,
+      "min": 88,
+      "avg": 90.2,
+      "max": 93,
+      "p10": 88,
+      "p90": 93
+     },
+     "rankMin": 1,
+     "rankMax": 1
+    },
+    {
+     "line": "Fighter",
+     "build": "bb1f7b34aa4c50ec1",
+     "stage": 77,
+     "clearMs": 65900
+    },
+    {
+     "line": "Sorcerer",
+     "build": "b0d1cba0853d3f378",
+     "stage": 75,
+     "clearMs": 11300
+    },
+    {
+     "line": "Rogue",
+     "build": "b67250699341eb9b0",
+     "stage": 75,
+     "clearMs": 11500
+    }
+   ]
+  },
+  {
+   "preset": "swarm",
+   "companion": "helper:lick-wounds+gather-mana",
+   "entries": [
+    {
+     "line": "Cleric",
+     "build": "be72167b2caefd05e",
+     "stage": 89,
+     "clearMs": 74200,
+     "rank": 1,
+     "rolls": {
+      "throws": 8,
+      "min": 88,
+      "avg": 90.6,
+      "max": 94,
+      "p10": 88,
+      "p90": 94
+     },
+     "rankMin": 1,
+     "rankMax": 1
+    },
+    {
+     "line": "Fighter",
+     "build": "bb1f7b34aa4c50ec1",
+     "stage": 77,
+     "clearMs": 65000
+    },
+    {
+     "line": "Sorcerer",
+     "build": "b0d1cba0853d3f378",
+     "stage": 75,
+     "clearMs": 11300
+    },
+    {
+     "line": "Rogue",
+     "build": "b67250699341eb9b0",
+     "stage": 75,
+     "clearMs": 11500
+    }
+   ]
+  },
+  {
+   "preset": "single",
+   "companion": "none",
+   "entries": [
+    {
+     "line": "Cleric",
+     "build": "b804e0d85968ed19d",
+     "stage": 82,
+     "clearMs": 64100,
+     "rank": 1,
+     "rolls": {
+      "throws": 8,
+      "min": 82,
+      "avg": 83.8,
+      "max": 85,
+      "p10": 82,
+      "p90": 85
+     },
+     "rankMin": 1,
+     "rankMax": 1
+    },
+    {
+     "line": "Fighter",
+     "build": "b9eb1894c5a68ddd0",
+     "stage": 76,
+     "clearMs": 12300
+    },
+    {
+     "line": "Rogue",
+     "build": "b494292726bc18f67",
+     "stage": 74,
+     "clearMs": 14400
+    },
+    {
+     "line": "Sorcerer",
+     "build": "b3879611ae4e7eecd",
+     "stage": 73,
+     "clearMs": 9000
+    }
+   ]
+  },
+  {
+   "preset": "single",
+   "companion": "guardian:roar",
+   "entries": [
+    {
+     "line": "Cleric",
+     "build": "b804e0d85968ed19d",
+     "stage": 83,
+     "clearMs": 65650,
+     "rank": 1,
+     "rolls": {
+      "throws": 8,
+      "min": 82,
+      "avg": 83.9,
+      "max": 85,
+      "p10": 82,
+      "p90": 85
+     },
+     "rankMin": 1,
+     "rankMax": 1
+    },
+    {
+     "line": "Fighter",
+     "build": "b9eb1894c5a68ddd0",
+     "stage": 81,
+     "clearMs": 15400,
+     "rank": 2,
+     "rolls": {
+      "throws": 8,
+      "min": 79,
+      "avg": 80.5,
+      "max": 82,
+      "p10": 79,
+      "p90": 82
+     },
+     "rankMin": 2,
+     "rankMax": 2
+    },
+    {
+     "line": "Rogue",
+     "build": "b494292726bc18f67",
+     "stage": 75,
+     "clearMs": 16950
+    },
+    {
+     "line": "Sorcerer",
+     "build": "b3879611ae4e7eecd",
+     "stage": 73,
+     "clearMs": 9500
+    }
+   ]
+  },
+  {
+   "preset": "single",
+   "companion": "guardian:curl-up",
+   "entries": [
+    {
+     "line": "Cleric",
+     "build": "b804e0d85968ed19d",
+     "stage": 83,
+     "clearMs": 67650,
+     "rank": 1,
+     "rolls": {
+      "throws": 8,
+      "min": 82,
+      "avg": 83.9,
+      "max": 85,
+      "p10": 82,
+      "p90": 85
+     },
+     "rankMin": 1,
+     "rankMax": 1
+    },
+    {
+     "line": "Fighter",
+     "build": "b9eb1894c5a68ddd0",
+     "stage": 81,
+     "clearMs": 15800,
+     "rank": 2,
+     "rolls": {
+      "throws": 8,
+      "min": 80,
+      "avg": 81.2,
+      "max": 83,
+      "p10": 80,
+      "p90": 83
+     },
+     "rankMin": 2,
+     "rankMax": 2
+    },
+    {
+     "line": "Rogue",
+     "build": "b494292726bc18f67",
+     "stage": 75,
+     "clearMs": 15950
+    },
+    {
+     "line": "Sorcerer",
+     "build": "b95f88aae0f630a21",
+     "stage": 74,
+     "clearMs": 10100
+    }
+   ]
+  },
+  {
+   "preset": "single",
+   "companion": "guardian:roar+curl-up",
+   "entries": [
+    {
+     "line": "Cleric",
+     "build": "b804e0d85968ed19d",
+     "stage": 83,
+     "clearMs": 66950,
+     "rank": 1,
+     "rolls": {
+      "throws": 8,
+      "min": 83,
+      "avg": 84.5,
+      "max": 86,
+      "p10": 83,
+      "p90": 86
+     },
+     "rankMin": 1,
+     "rankMax": 1
+    },
+    {
+     "line": "Fighter",
+     "build": "b9eb1894c5a68ddd0",
+     "stage": 79,
+     "clearMs": 15500
+    },
+    {
+     "line": "Rogue",
+     "build": "b494292726bc18f67",
+     "stage": 75,
+     "clearMs": 14700
+    },
+    {
+     "line": "Sorcerer",
+     "build": "b95f88aae0f630a21",
+     "stage": 73,
+     "clearMs": 10100
+    }
+   ]
+  },
+  {
+   "preset": "single",
+   "companion": "guardian:guard-master+take-hit",
+   "entries": [
+    {
+     "line": "Cleric",
+     "build": "b804e0d85968ed19d",
+     "stage": 83,
+     "clearMs": 66200,
+     "rank": 1,
+     "rolls": {
+      "throws": 8,
+      "min": 82,
+      "avg": 84.2,
+      "max": 85,
+      "p10": 82,
+      "p90": 85
+     },
+     "rankMin": 1,
+     "rankMax": 1
+    },
+    {
+     "line": "Fighter",
+     "build": "b9eb1894c5a68ddd0",
+     "stage": 81,
+     "clearMs": 15500,
+     "rank": 2,
+     "rolls": {
+      "throws": 8,
+      "min": 79,
+      "avg": 80.5,
+      "max": 82,
+      "p10": 79,
+      "p90": 82
+     },
+     "rankMin": 2,
+     "rankMax": 2
+    },
+    {
+     "line": "Rogue",
+     "build": "b494292726bc18f67",
+     "stage": 75,
+     "clearMs": 17000
+    },
+    {
+     "line": "Sorcerer",
+     "build": "b95f88aae0f630a21",
+     "stage": 74,
+     "clearMs": 10100
+    }
+   ]
+  },
+  {
+   "preset": "single",
+   "companion": "guardian:curl-up+take-hit",
+   "entries": [
+    {
+     "line": "Cleric",
+     "build": "b804e0d85968ed19d",
+     "stage": 83,
+     "clearMs": 66800,
+     "rank": 1,
+     "rolls": {
+      "throws": 8,
+      "min": 82,
+      "avg": 83.8,
+      "max": 85,
+      "p10": 82,
+      "p90": 85
+     },
+     "rankMin": 1,
+     "rankMax": 1
+    },
+    {
+     "line": "Fighter",
+     "build": "b9eb1894c5a68ddd0",
+     "stage": 80,
+     "clearMs": 13300,
+     "rank": 2,
+     "rolls": {
+      "throws": 8,
+      "min": 80,
+      "avg": 80.9,
+      "max": 82,
+      "p10": 80,
+      "p90": 82
+     },
+     "rankMin": 2,
+     "rankMax": 2
+    },
+    {
+     "line": "Rogue",
+     "build": "bba0d10449c6b716f",
+     "stage": 74,
+     "clearMs": 15700
+    },
+    {
+     "line": "Sorcerer",
+     "build": "b95f88aae0f630a21",
+     "stage": 73,
+     "clearMs": 10100
+    }
+   ]
+  },
+  {
+   "preset": "single",
+   "companion": "helper:gather-mana",
+   "entries": [
+    {
+     "line": "Cleric",
+     "build": "b804e0d85968ed19d",
+     "stage": 83,
+     "clearMs": 67250,
+     "rank": 1,
+     "rolls": {
+      "throws": 8,
+      "min": 82,
+      "avg": 84.4,
+      "max": 86,
+      "p10": 82,
+      "p90": 86
+     },
+     "rankMin": 1,
+     "rankMax": 1
+    },
+    {
+     "line": "Fighter",
+     "build": "b9eb1894c5a68ddd0",
+     "stage": 78,
+     "clearMs": 13000
+    },
+    {
+     "line": "Rogue",
+     "build": "b494292726bc18f67",
+     "stage": 74,
+     "clearMs": 17000
+    },
+    {
+     "line": "Sorcerer",
+     "build": "b3879611ae4e7eecd",
+     "stage": 73,
+     "clearMs": 9250
+    }
+   ]
+  },
+  {
+   "preset": "single",
+   "companion": "helper:lick-wounds+gather-mana",
+   "entries": [
+    {
+     "line": "Cleric",
+     "build": "b804e0d85968ed19d",
+     "stage": 84,
+     "clearMs": 72750,
+     "rank": 1,
+     "rolls": {
+      "throws": 8,
+      "min": 81,
+      "avg": 84.4,
+      "max": 86,
+      "p10": 81,
+      "p90": 86
+     },
+     "rankMin": 1,
+     "rankMax": 1
+    },
+    {
+     "line": "Fighter",
+     "build": "b9eb1894c5a68ddd0",
+     "stage": 78,
+     "clearMs": 13000
+    },
+    {
+     "line": "Rogue",
+     "build": "b494292726bc18f67",
+     "stage": 74,
+     "clearMs": 17000
+    },
+    {
+     "line": "Sorcerer",
+     "build": "b3879611ae4e7eecd",
+     "stage": 73,
+     "clearMs": 9250
+    }
+   ]
+  }
+ ],
+ "champions": [
+  {
+   "preset": "swarm",
+   "line": "Cleric",
+   "build": "be72167b2caefd05e",
+   "companion": "guardian:guard-master+take-hit",
+   "stage": 92,
+   "clearMs": 88300,
+   "rolls": {
+    "throws": 8,
+    "min": 92,
+    "avg": 93,
+    "max": 94,
+    "p10": 92,
+    "p90": 94
+   },
+   "swingItem": "stone-heart",
+   "swingLow": 91,
+   "swingHigh": 94
+  },
+  {
+   "preset": "swarm",
+   "line": "Fighter",
+   "build": "bb1f7b34aa4c50ec1",
+   "companion": "guardian:guard-master+take-hit",
+   "stage": 79,
+   "clearMs": 74000,
+   "rolls": {
+    "throws": 8,
+    "min": 79,
+    "avg": 80,
+    "max": 81,
+    "p10": 79,
+    "p90": 81
+   },
+   "swingItem": "stone-heart",
+   "swingLow": 78,
+   "swingHigh": 82
+  },
+  {
+   "preset": "swarm",
+   "line": "Rogue",
+   "build": "b864e409f1ebcd584",
+   "companion": "guardian:curl-up+take-hit",
+   "stage": 76,
+   "clearMs": 57050,
+   "rolls": {
+    "throws": 8,
+    "min": 74,
+    "avg": 76.2,
+    "max": 79,
+    "p10": 74,
+    "p90": 79
+   },
+   "swingItem": "crow-crown",
+   "swingLow": 74,
+   "swingHigh": 79
+  },
+  {
+   "preset": "swarm",
+   "line": "Sorcerer",
+   "build": "b0d1cba0853d3f378",
+   "companion": "helper:gather-mana",
+   "stage": 75,
+   "clearMs": 11300,
+   "rolls": {
+    "throws": 8,
+    "min": 74,
+    "avg": 75.5,
+    "max": 77,
+    "p10": 74,
+    "p90": 77
+   },
+   "swingItem": "stone-heart",
+   "swingLow": 74,
+   "swingHigh": 77
+  },
+  {
+   "preset": "single",
+   "line": "Cleric",
+   "build": "b804e0d85968ed19d",
+   "companion": "helper:lick-wounds+gather-mana",
+   "stage": 84,
+   "clearMs": 72750,
+   "rolls": {
+    "throws": 8,
+    "min": 81,
+    "avg": 84.4,
+    "max": 86,
+    "p10": 81,
+    "p90": 86
+   },
+   "swingItem": "ash-robe",
+   "swingLow": 83,
+   "swingHigh": 86
+  },
+  {
+   "preset": "single",
+   "line": "Fighter",
+   "build": "b9eb1894c5a68ddd0",
+   "companion": "guardian:roar",
+   "stage": 81,
+   "clearMs": 15400,
+   "rolls": {
+    "throws": 8,
+    "min": 79,
+    "avg": 80.5,
+    "max": 82,
+    "p10": 79,
+    "p90": 82
+   },
+   "swingItem": "stone-heart",
+   "swingLow": 80,
+   "swingHigh": 83
+  },
+  {
+   "preset": "single",
+   "line": "Rogue",
+   "build": "b494292726bc18f67",
+   "companion": "guardian:roar+curl-up",
+   "stage": 75,
+   "clearMs": 14700,
+   "rolls": {
+    "throws": 8,
+    "min": 75,
+    "avg": 75.5,
+    "max": 76,
+    "p10": 75,
+    "p90": 76
+   },
+   "swingItem": "headsman-greatsword",
+   "swingLow": 73,
+   "swingHigh": 76
+  },
+  {
+   "preset": "single",
+   "line": "Sorcerer",
+   "build": "b95f88aae0f630a21",
+   "companion": "guardian:curl-up",
+   "stage": 74,
+   "clearMs": 10100,
+   "rolls": {
+    "throws": 8,
+    "min": 74,
+    "avg": 74.9,
+    "max": 76,
+    "p10": 74,
+    "p90": 76
+   },
+   "swingItem": "ash-treads",
+   "swingLow": 73,
+   "swingHigh": 75
+  }
+ ],
+ "cross": [
+  {
+   "build": "be72167b2caefd05e",
+   "from": "swarm",
+   "companion": "guardian:guard-master+take-hit",
+   "stages": {
+    "single": 83,
+    "swarm": 92
+   }
+  }
+ ],
+ "drops": [
+  {
+   "preset": "swarm",
+   "build": "b6cdfb8d1f9916c8b",
+   "searchStage": 90,
+   "finalStage": 89
+  },
+  {
+   "preset": "swarm",
+   "build": "be72167b2caefd05e",
+   "searchStage": 91,
+   "finalStage": 91
+  },
+  {
+   "preset": "swarm",
+   "build": "bc6a1bc819cc85bec",
+   "searchStage": 90,
+   "finalStage": 90
+  },
+  {
+   "preset": "swarm",
+   "build": "bca00cb8c9b7aab45",
+   "searchStage": 72,
+   "finalStage": 73
+  },
+  {
+   "preset": "swarm",
+   "build": "b93d013aee287e3c2",
+   "searchStage": 84,
+   "finalStage": 84
+  },
+  {
+   "preset": "swarm",
+   "build": "b5c2ec9e3b1e7895a",
+   "searchStage": 84,
+   "finalStage": 84
+  },
+  {
+   "preset": "swarm",
+   "build": "b084b6a1a21d07ae5",
+   "searchStage": 78,
+   "finalStage": 77
+  },
+  {
+   "preset": "swarm",
+   "build": "bc86fbc18d7ae421f",
+   "searchStage": 78,
+   "finalStage": 75
+  },
+  {
+   "preset": "swarm",
+   "build": "b67250699341eb9b0",
+   "searchStage": 75,
+   "finalStage": 71
+  },
+  {
+   "preset": "swarm",
+   "build": "be17a8b03701990b4",
+   "searchStage": 85,
+   "finalStage": 85
+  },
+  {
+   "preset": "swarm",
+   "build": "bfe2109d8b62927b3",
+   "searchStage": 77,
+   "finalStage": 77
+  },
+  {
+   "preset": "swarm",
+   "build": "bdec06c98927809ed",
+   "searchStage": 76,
+   "finalStage": 76
+  },
+  {
+   "preset": "swarm",
+   "build": "b0d1cba0853d3f378",
+   "searchStage": 74,
+   "finalStage": 73
+  },
+  {
+   "preset": "swarm",
+   "build": "b617ad3fadac5df30",
+   "searchStage": 90,
+   "finalStage": 89
+  },
+  {
+   "preset": "swarm",
+   "build": "b8f9ad57f2f8e5791",
+   "searchStage": 84,
+   "finalStage": 83
+  },
+  {
+   "preset": "swarm",
+   "build": "b0e8b96b4b4e3269f",
+   "searchStage": 80,
+   "finalStage": 79
+  },
+  {
+   "preset": "swarm",
+   "build": "bfc26a60b19a642c4",
+   "searchStage": 87,
+   "finalStage": 87
+  },
+  {
+   "preset": "swarm",
+   "build": "be76dbfff4c94c294",
+   "searchStage": 92,
+   "finalStage": 91
+  },
+  {
+   "preset": "swarm",
+   "build": "bb1f7b34aa4c50ec1",
+   "searchStage": 77,
+   "finalStage": 76
+  },
+  {
+   "preset": "swarm",
+   "build": "b3c9cec9779a94d13",
+   "searchStage": 84,
+   "finalStage": 83
+  },
+  {
+   "preset": "swarm",
+   "build": "b9ae1c97c2a3f327d",
+   "searchStage": 84,
+   "finalStage": 83
+  },
+  {
+   "preset": "swarm",
+   "build": "bb158d226d5db7049",
+   "searchStage": 82,
+   "finalStage": 80
+  },
+  {
+   "preset": "swarm",
+   "build": "b871ba1ab4d98f7d6",
+   "searchStage": 75,
+   "finalStage": 74
+  },
+  {
+   "preset": "swarm",
+   "build": "b864e409f1ebcd584",
+   "searchStage": 76,
+   "finalStage": 73
+  },
+  {
+   "preset": "swarm",
+   "build": "b501e10ba32cce749",
+   "searchStage": 85,
+   "finalStage": 83
+  },
+  {
+   "preset": "swarm",
+   "build": "b17b54e479f9a7b24",
+   "searchStage": 78,
+   "finalStage": 77
+  },
+  {
+   "preset": "swarm",
+   "build": "bdf379632358503ac",
+   "searchStage": 74,
+   "finalStage": 73
+  },
+  {
+   "preset": "swarm",
+   "build": "bf7ea6d446566beb8",
+   "searchStage": 74,
+   "finalStage": 71
+  },
+  {
+   "preset": "swarm",
+   "build": "b50376524ce75635d",
+   "searchStage": 87,
+   "finalStage": 86
+  },
+  {
+   "preset": "swarm",
+   "build": "b0ceac6debfb07c93",
+   "searchStage": 83,
+   "finalStage": 81
+  },
+  {
+   "preset": "single",
+   "build": "be0649a6a7d32f627",
+   "searchStage": 78,
+   "finalStage": 78
+  },
+  {
+   "preset": "single",
+   "build": "b36007b729106ae2f",
+   "searchStage": 76,
+   "finalStage": 75
+  },
+  {
+   "preset": "single",
+   "build": "b2f1ebefdf3cef584",
+   "searchStage": 80,
+   "finalStage": 79
+  },
+  {
+   "preset": "single",
+   "build": "bbd974f629c63706c",
+   "searchStage": 71,
+   "finalStage": 70
+  },
+  {
+   "preset": "single",
+   "build": "bbd7fae017ec33a52",
+   "searchStage": 80,
+   "finalStage": 79
+  },
+  {
+   "preset": "single",
+   "build": "bfb58d2bc71229ab5",
+   "searchStage": 86,
+   "finalStage": 84
+  },
+  {
+   "preset": "single",
+   "build": "b4f89e4daa8706836",
+   "searchStage": 73,
+   "finalStage": 73
+  },
+  {
+   "preset": "single",
+   "build": "b1ddb705ed5a77e70",
+   "searchStage": 73,
+   "finalStage": 69
+  },
+  {
+   "preset": "single",
+   "build": "b494292726bc18f67",
+   "searchStage": 75,
+   "finalStage": 74
+  },
+  {
+   "preset": "single",
+   "build": "b15dac6132e2302db",
+   "searchStage": 77,
+   "finalStage": 76
+  },
+  {
+   "preset": "single",
+   "build": "b553d0a4c3651afcb",
+   "searchStage": 76,
+   "finalStage": 74
+  },
+  {
+   "preset": "single",
+   "build": "be7fbeee0eee9473c",
+   "searchStage": 69,
+   "finalStage": 69
+  },
+  {
+   "preset": "single",
+   "build": "b3879611ae4e7eecd",
+   "searchStage": 75,
+   "finalStage": 73
+  },
+  {
+   "preset": "single",
+   "build": "b8fc296aa1170380b",
+   "searchStage": 80,
+   "finalStage": 78
+  },
+  {
+   "preset": "single",
+   "build": "b9ee67b2fa43e80e4",
+   "searchStage": 79,
+   "finalStage": 77
+  },
+  {
+   "preset": "single",
+   "build": "b95b00a8bdef1900d",
+   "searchStage": 76,
+   "finalStage": 76
+  },
+  {
+   "preset": "single",
+   "build": "b804e0d85968ed19d",
+   "searchStage": 82,
+   "finalStage": 83
+  },
+  {
+   "preset": "single",
+   "build": "bcafaebbdf2bb2efb",
+   "searchStage": 86,
+   "finalStage": 84
+  },
+  {
+   "preset": "single",
+   "build": "b9eb1894c5a68ddd0",
+   "searchStage": 81,
+   "finalStage": 79
+  },
+  {
+   "preset": "single",
+   "build": "b2e4d448f52695d0d",
+   "searchStage": 79,
+   "finalStage": 77
+  },
+  {
+   "preset": "single",
+   "build": "be378b55b57300b7b",
+   "searchStage": 76,
+   "finalStage": 75
+  },
+  {
+   "preset": "single",
+   "build": "bb625da9bc98aa719",
+   "searchStage": 80,
+   "finalStage": 79
+  },
+  {
+   "preset": "single",
+   "build": "b7fbbd9b53f6f80fd",
+   "searchStage": 75,
+   "finalStage": 71
+  },
+  {
+   "preset": "single",
+   "build": "bba0d10449c6b716f",
+   "searchStage": 73,
+   "finalStage": 73
+  },
+  {
+   "preset": "single",
+   "build": "b626a897136ae3e9c",
+   "searchStage": 81,
+   "finalStage": 80
+  },
+  {
+   "preset": "single",
+   "build": "b6c286372bc7ca94b",
+   "searchStage": 80,
+   "finalStage": 80
+  },
+  {
+   "preset": "single",
+   "build": "b4d3c05d3bf638530",
+   "searchStage": 78,
+   "finalStage": 73
+  },
+  {
+   "preset": "single",
+   "build": "b95f88aae0f630a21",
+   "searchStage": 75,
+   "finalStage": 74
+  },
+  {
+   "preset": "single",
+   "build": "b049106781d13ae92",
+   "searchStage": 79,
+   "finalStage": 75
+  },
+  {
+   "preset": "single",
+   "build": "bda1962601be16123",
+   "searchStage": 81,
+   "finalStage": 81
+  }
+ ],
+ "uses": [
+  {
+   "kind": "companion",
+   "id": "helper:gather-mana",
+   "count": 5,
+   "share": 17
+  },
+  {
+   "kind": "companion",
+   "id": "guardian:guard-master",
+   "count": 4,
+   "share": 13
+  },
+  {
+   "kind": "companion",
+   "id": "guardian:guard-master+curl-up",
+   "count": 4,
+   "share": 13
+  },
+  {
+   "kind": "companion",
+   "id": "helper:lick-wounds+gather-mana",
+   "count": 3,
+   "share": 10
+  },
+  {
+   "kind": "companion",
+   "id": "guardian:curl-up+take-hit",
+   "count": 2,
+   "share": 7
+  },
+  {
+   "kind": "companion",
+   "id": "guardian:guard-master+take-hit",
+   "count": 2,
+   "share": 7
+  },
+  {
+   "kind": "companion",
+   "id": "guardian:roar+curl-up",
+   "count": 2,
+   "share": 7
+  },
+  {
+   "kind": "companion",
+   "id": "guardian:roar+guard-master",
+   "count": 2,
+   "share": 7
+  },
+  {
+   "kind": "companion",
+   "id": "guardian:curl-up",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "companion",
+   "id": "guardian:roar",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "companion",
+   "id": "guardian:roar+take-hit",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "companion",
+   "id": "helper:cheer",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "companion",
+   "id": "helper:gather-mana+cheer",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "companion",
+   "id": "none",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "item",
+   "id": "traveler-trousers",
+   "count": 30,
+   "share": 100
+  },
+  {
+   "kind": "item",
+   "id": "stone-heart",
+   "count": 24,
+   "share": 80
+  },
+  {
+   "kind": "item",
+   "id": "ash-treads",
+   "count": 20,
+   "share": 67
+  },
+  {
+   "kind": "item",
+   "id": "ash-robe",
+   "count": 19,
+   "share": 63
+  },
+  {
+   "kind": "item",
+   "id": "ash-seal",
+   "count": 18,
+   "share": 60
+  },
+  {
+   "kind": "item",
+   "id": "crow-crown",
+   "count": 11,
+   "share": 37
+  },
+  {
+   "kind": "item",
+   "id": "ember-ring",
+   "count": 11,
+   "share": 37
+  },
+  {
+   "kind": "item",
+   "id": "sage-cap",
+   "count": 11,
+   "share": 37
+  },
+  {
+   "kind": "item",
+   "id": "thunder-plate",
+   "count": 11,
+   "share": 37
+  },
+  {
+   "kind": "item",
+   "id": "storm-boots",
+   "count": 10,
+   "share": 33
+  },
+  {
+   "kind": "item",
+   "id": "thorn-shield",
+   "count": 10,
+   "share": 33
+  },
+  {
+   "kind": "item",
+   "id": "ash-hood",
+   "count": 8,
+   "share": 27
+  },
+  {
+   "kind": "item",
+   "id": "healer-necklace",
+   "count": 7,
+   "share": 23
+  },
+  {
+   "kind": "item",
+   "id": "ashen-tome",
+   "count": 4,
+   "share": 13
+  },
+  {
+   "kind": "item",
+   "id": "blaze-staff",
+   "count": 3,
+   "share": 10
+  },
+  {
+   "kind": "item",
+   "id": "judgement-hammer",
+   "count": 3,
+   "share": 10
+  },
+  {
+   "kind": "item",
+   "id": "veteran-sword",
+   "count": 3,
+   "share": 10
+  },
+  {
+   "kind": "item",
+   "id": "viper-fang-dagger",
+   "count": 3,
+   "share": 10
+  },
+  {
+   "kind": "item",
+   "id": "warden-staff",
+   "count": 3,
+   "share": 10
+  },
+  {
+   "kind": "item",
+   "id": "apprentice-wand",
+   "count": 2,
+   "share": 7
+  },
+  {
+   "kind": "item",
+   "id": "headsman-greatsword",
+   "count": 2,
+   "share": 7
+  },
+  {
+   "kind": "item",
+   "id": "hunter-bow",
+   "count": 2,
+   "share": 7
+  },
+  {
+   "kind": "item",
+   "id": "saint-scepter",
+   "count": 2,
+   "share": 7
+  },
+  {
+   "kind": "item",
+   "id": "triple-flame-staff",
+   "count": 2,
+   "share": 7
+  },
+  {
+   "kind": "item",
+   "id": "vanguard-spear",
+   "count": 2,
+   "share": 7
+  },
+  {
+   "kind": "item",
+   "id": "wanderer-lute",
+   "count": 2,
+   "share": 7
+  },
+  {
+   "kind": "item",
+   "id": "moon-bow",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "item",
+   "id": "moonshade-dagger",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "item",
+   "id": "plague-scepter",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "item",
+   "id": "slumber-wand",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "skill",
+   "id": "tumble",
+   "count": 27,
+   "share": 90
+  },
+  {
+   "kind": "skill",
+   "id": "cure-wounds",
+   "count": 16,
+   "share": 53
+  },
+  {
+   "kind": "skill",
+   "id": "burning-hands",
+   "count": 11,
+   "share": 37
+  },
+  {
+   "kind": "skill",
+   "id": "weapon-training",
+   "count": 11,
+   "share": 37
+  },
+  {
+   "kind": "skill",
+   "id": "disciple-of-life",
+   "count": 10,
+   "share": 33
+  },
+  {
+   "kind": "skill",
+   "id": "jack-of-all-trades",
+   "count": 10,
+   "share": 33
+  },
+  {
+   "kind": "skill",
+   "id": "light-feet",
+   "count": 10,
+   "share": 33
+  },
+  {
+   "kind": "skill",
+   "id": "sneak-training",
+   "count": 10,
+   "share": 33
+  },
+  {
+   "kind": "skill",
+   "id": "bardic-inspiration",
+   "count": 9,
+   "share": 30
+  },
+  {
+   "kind": "skill",
+   "id": "cleave",
+   "count": 9,
+   "share": 30
+  },
+  {
+   "kind": "skill",
+   "id": "heavy-armor",
+   "count": 9,
+   "share": 30
+  },
+  {
+   "kind": "skill",
+   "id": "heroism",
+   "count": 9,
+   "share": 30
+  },
+  {
+   "kind": "skill",
+   "id": "inflict-wounds",
+   "count": 9,
+   "share": 30
+  },
+  {
+   "kind": "skill",
+   "id": "sacred-armor",
+   "count": 9,
+   "share": 30
+  },
+  {
+   "kind": "skill",
+   "id": "elemental-affinity",
+   "count": 8,
+   "share": 27
+  },
+  {
+   "kind": "skill",
+   "id": "faerie-fire",
+   "count": 8,
+   "share": 27
+  },
+  {
+   "kind": "skill",
+   "id": "font-of-magic",
+   "count": 8,
+   "share": 27
+  },
+  {
+   "kind": "skill",
+   "id": "magic-missile",
+   "count": 8,
+   "share": 27
+  },
+  {
+   "kind": "skill",
+   "id": "sleep",
+   "count": 8,
+   "share": 27
+  },
+  {
+   "kind": "skill",
+   "id": "blade-flourish",
+   "count": 7,
+   "share": 23
+  },
+  {
+   "kind": "skill",
+   "id": "backstab",
+   "count": 6,
+   "share": 20
+  },
+  {
+   "kind": "skill",
+   "id": "cut-throat",
+   "count": 6,
+   "share": 20
+  },
+  {
+   "kind": "skill",
+   "id": "encore",
+   "count": 6,
+   "share": 20
+  },
+  {
+   "kind": "skill",
+   "id": "guiding-bolt",
+   "count": 6,
+   "share": 20
+  },
+  {
+   "kind": "skill",
+   "id": "poison-blade",
+   "count": 6,
+   "share": 20
+  },
+  {
+   "kind": "skill",
+   "id": "thunderwave",
+   "count": 6,
+   "share": 20
+  },
+  {
+   "kind": "skill",
+   "id": "uncanny-dodge",
+   "count": 6,
+   "share": 20
+  },
+  {
+   "kind": "skill",
+   "id": "bless",
+   "count": 5,
+   "share": 17
+  },
+  {
+   "kind": "skill",
+   "id": "crow-swarm",
+   "count": 5,
+   "share": 17
+  },
+  {
+   "kind": "skill",
+   "id": "greater-invisibility",
+   "count": 5,
+   "share": 17
+  },
+  {
+   "kind": "skill",
+   "id": "hold-person",
+   "count": 5,
+   "share": 17
+  },
+  {
+   "kind": "skill",
+   "id": "improved-critical",
+   "count": 5,
+   "share": 17
+  },
+  {
+   "kind": "skill",
+   "id": "power-strike",
+   "count": 5,
+   "share": 17
+  },
+  {
+   "kind": "skill",
+   "id": "riposte",
+   "count": 5,
+   "share": 17
+  },
+  {
+   "kind": "skill",
+   "id": "shield",
+   "count": 5,
+   "share": 17
+  },
+  {
+   "kind": "skill",
+   "id": "spiritual-weapon",
+   "count": 5,
+   "share": 17
+  },
+  {
+   "kind": "skill",
+   "id": "blinding-powder",
+   "count": 4,
+   "share": 13
+  },
+  {
+   "kind": "skill",
+   "id": "misty-step",
+   "count": 4,
+   "share": 13
+  },
+  {
+   "kind": "skill",
+   "id": "quick-shot",
+   "count": 4,
+   "share": 13
+  },
+  {
+   "kind": "skill",
+   "id": "rupture",
+   "count": 4,
+   "share": 13
+  },
+  {
+   "kind": "skill",
+   "id": "shatter",
+   "count": 4,
+   "share": 13
+  },
+  {
+   "kind": "skill",
+   "id": "shield-bash",
+   "count": 4,
+   "share": 13
+  },
+  {
+   "kind": "skill",
+   "id": "vanish",
+   "count": 4,
+   "share": 13
+  },
+  {
+   "kind": "skill",
+   "id": "bestow-curse",
+   "count": 3,
+   "share": 10
+  },
+  {
+   "kind": "skill",
+   "id": "blade-dance",
+   "count": 3,
+   "share": 10
+  },
+  {
+   "kind": "skill",
+   "id": "extra-attack",
+   "count": 3,
+   "share": 10
+  },
+  {
+   "kind": "skill",
+   "id": "fireball",
+   "count": 3,
+   "share": 10
+  },
+  {
+   "kind": "skill",
+   "id": "flame-strike",
+   "count": 3,
+   "share": 10
+  },
+  {
+   "kind": "skill",
+   "id": "interceptor",
+   "count": 3,
+   "share": 10
+  },
+  {
+   "kind": "skill",
+   "id": "mass-cure-wounds",
+   "count": 3,
+   "share": 10
+  },
+  {
+   "kind": "skill",
+   "id": "second-wind",
+   "count": 3,
+   "share": 10
+  },
+  {
+   "kind": "skill",
+   "id": "arrow-rain",
+   "count": 2,
+   "share": 7
+  },
+  {
+   "kind": "skill",
+   "id": "assassinate",
+   "count": 2,
+   "share": 7
+  },
+  {
+   "kind": "skill",
+   "id": "charge",
+   "count": 2,
+   "share": 7
+  },
+  {
+   "kind": "skill",
+   "id": "cone-of-cold",
+   "count": 2,
+   "share": 7
+  },
+  {
+   "kind": "skill",
+   "id": "evasion",
+   "count": 2,
+   "share": 7
+  },
+  {
+   "kind": "skill",
+   "id": "execute",
+   "count": 2,
+   "share": 7
+  },
+  {
+   "kind": "skill",
+   "id": "hypnotic-pattern",
+   "count": 2,
+   "share": 7
+  },
+  {
+   "kind": "skill",
+   "id": "phantasmal-killer",
+   "count": 2,
+   "share": 7
+  },
+  {
+   "kind": "skill",
+   "id": "reliable-talent",
+   "count": 2,
+   "share": 7
+  },
+  {
+   "kind": "skill",
+   "id": "rescue",
+   "count": 2,
+   "share": 7
+  },
+  {
+   "kind": "skill",
+   "id": "scorching-ray",
+   "count": 2,
+   "share": 7
+  },
+  {
+   "kind": "skill",
+   "id": "action-surge",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "skill",
+   "id": "chain-lightning",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "skill",
+   "id": "crashing-leap",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "skill",
+   "id": "death-mark",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "skill",
+   "id": "death-ward",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "skill",
+   "id": "delayed-blast-fireball",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "skill",
+   "id": "earthquake",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "skill",
+   "id": "heal",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "skill",
+   "id": "hold-monster",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "skill",
+   "id": "knock-out",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "skill",
+   "id": "piercing-shot",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "skill",
+   "id": "regenerate",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "skill",
+   "id": "revivify",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "skill",
+   "id": "shadow-step",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "skill",
+   "id": "sunder-armor",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "skill",
+   "id": "survivor",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "skill",
+   "id": "throwing-knives",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "skill",
+   "id": "twin-fangs",
+   "count": 1,
+   "share": 3
+  },
+  {
+   "kind": "stat",
+   "id": "agi",
+   "count": 11,
+   "share": 37
+  },
+  {
+   "kind": "stat",
+   "id": "luk",
+   "count": 10,
+   "share": 33
+  },
+  {
+   "kind": "stat",
+   "id": "str",
+   "count": 9,
+   "share": 30
+  },
+  {
+   "kind": "stat",
+   "id": "int",
+   "count": 8,
+   "share": 27
+  },
+  {
+   "kind": "stat",
+   "id": "vit",
+   "count": 7,
+   "share": 23
+  },
+  {
+   "kind": "stat",
+   "id": "dex",
+   "count": 2,
+   "share": 7
+  },
+  {
+   "kind": "weapon",
+   "id": "staff",
+   "count": 8,
+   "share": 27
+  },
+  {
+   "kind": "weapon",
+   "id": "bow",
+   "count": 3,
+   "share": 10
+  },
+  {
+   "kind": "weapon",
+   "id": "dagger",
+   "count": 3,
+   "share": 10
+  },
+  {
+   "kind": "weapon",
+   "id": "hammer",
+   "count": 3,
+   "share": 10
+  },
+  {
+   "kind": "weapon",
+   "id": "scepter",
+   "count": 3,
+   "share": 10
+  },
+  {
+   "kind": "weapon",
+   "id": "sword",
+   "count": 3,
+   "share": 10
+  },
+  {
+   "kind": "weapon",
+   "id": "wand",
+   "count": 3,
+   "share": 10
+  },
+  {
+   "kind": "weapon",
+   "id": "greatsword",
+   "count": 2,
+   "share": 7
+  },
+  {
+   "kind": "weapon",
+   "id": "spear",
+   "count": 2,
+   "share": 7
+  },
+  {
+   "kind": "companion",
+   "id": "guardian:guard-master+take-hit",
+   "line": "Cleric",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "companion",
+   "id": "helper:lick-wounds+gather-mana",
+   "line": "Cleric",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "item",
+   "id": "ash-robe",
+   "line": "Cleric",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "item",
+   "id": "healer-necklace",
+   "line": "Cleric",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "item",
+   "id": "sage-cap",
+   "line": "Cleric",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "item",
+   "id": "stone-heart",
+   "line": "Cleric",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "item",
+   "id": "traveler-trousers",
+   "line": "Cleric",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "item",
+   "id": "ash-treads",
+   "line": "Cleric",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "item",
+   "id": "ashen-tome",
+   "line": "Cleric",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "item",
+   "id": "blaze-staff",
+   "line": "Cleric",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "item",
+   "id": "judgement-hammer",
+   "line": "Cleric",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "item",
+   "id": "storm-boots",
+   "line": "Cleric",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "bless",
+   "line": "Cleric",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "cure-wounds",
+   "line": "Cleric",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "disciple-of-life",
+   "line": "Cleric",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "guiding-bolt",
+   "line": "Cleric",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "inflict-wounds",
+   "line": "Cleric",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "mass-cure-wounds",
+   "line": "Cleric",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "sacred-armor",
+   "line": "Cleric",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "tumble",
+   "line": "Cleric",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "earthquake",
+   "line": "Cleric",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "magic-missile",
+   "line": "Cleric",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "rescue",
+   "line": "Cleric",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "stat",
+   "id": "agi",
+   "line": "Cleric",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "stat",
+   "id": "str",
+   "line": "Cleric",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "weapon",
+   "id": "hammer",
+   "line": "Cleric",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "weapon",
+   "id": "staff",
+   "line": "Cleric",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "companion",
+   "id": "guardian:guard-master+take-hit",
+   "line": "Fighter",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "companion",
+   "id": "guardian:roar",
+   "line": "Fighter",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "item",
+   "id": "healer-necklace",
+   "line": "Fighter",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "item",
+   "id": "stone-heart",
+   "line": "Fighter",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "item",
+   "id": "storm-boots",
+   "line": "Fighter",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "item",
+   "id": "thunder-plate",
+   "line": "Fighter",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "item",
+   "id": "traveler-trousers",
+   "line": "Fighter",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "item",
+   "id": "ash-hood",
+   "line": "Fighter",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "item",
+   "id": "blaze-staff",
+   "line": "Fighter",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "item",
+   "id": "hunter-bow",
+   "line": "Fighter",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "item",
+   "id": "sage-cap",
+   "line": "Fighter",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "arrow-rain",
+   "line": "Fighter",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "extra-attack",
+   "line": "Fighter",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "improved-critical",
+   "line": "Fighter",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "power-strike",
+   "line": "Fighter",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "tumble",
+   "line": "Fighter",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "weapon-training",
+   "line": "Fighter",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "charge",
+   "line": "Fighter",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "cleave",
+   "line": "Fighter",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "crashing-leap",
+   "line": "Fighter",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "cure-wounds",
+   "line": "Fighter",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "execute",
+   "line": "Fighter",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "heavy-armor",
+   "line": "Fighter",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "interceptor",
+   "line": "Fighter",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "piercing-shot",
+   "line": "Fighter",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "second-wind",
+   "line": "Fighter",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "shield-bash",
+   "line": "Fighter",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "sunder-armor",
+   "line": "Fighter",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "survivor",
+   "line": "Fighter",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "stat",
+   "id": "dex",
+   "line": "Fighter",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "stat",
+   "id": "int",
+   "line": "Fighter",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "stat",
+   "id": "luk",
+   "line": "Fighter",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "weapon",
+   "id": "bow",
+   "line": "Fighter",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "weapon",
+   "id": "staff",
+   "line": "Fighter",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "companion",
+   "id": "guardian:curl-up+take-hit",
+   "line": "Rogue",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "companion",
+   "id": "guardian:roar+curl-up",
+   "line": "Rogue",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "item",
+   "id": "ash-seal",
+   "line": "Rogue",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "item",
+   "id": "ash-treads",
+   "line": "Rogue",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "item",
+   "id": "crow-crown",
+   "line": "Rogue",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "item",
+   "id": "stone-heart",
+   "line": "Rogue",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "item",
+   "id": "traveler-trousers",
+   "line": "Rogue",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "item",
+   "id": "ash-robe",
+   "line": "Rogue",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "item",
+   "id": "headsman-greatsword",
+   "line": "Rogue",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "item",
+   "id": "judgement-hammer",
+   "line": "Rogue",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "item",
+   "id": "thorn-shield",
+   "line": "Rogue",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "item",
+   "id": "thunder-plate",
+   "line": "Rogue",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "blinding-powder",
+   "line": "Rogue",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "cut-throat",
+   "line": "Rogue",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "light-feet",
+   "line": "Rogue",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "poison-blade",
+   "line": "Rogue",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "riposte",
+   "line": "Rogue",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "sneak-training",
+   "line": "Rogue",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "tumble",
+   "line": "Rogue",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "uncanny-dodge",
+   "line": "Rogue",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "vanish",
+   "line": "Rogue",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "assassinate",
+   "line": "Rogue",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "crow-swarm",
+   "line": "Rogue",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "evasion",
+   "line": "Rogue",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "quick-shot",
+   "line": "Rogue",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "reliable-talent",
+   "line": "Rogue",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "rupture",
+   "line": "Rogue",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "shadow-step",
+   "line": "Rogue",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "spiritual-weapon",
+   "line": "Rogue",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "stat",
+   "id": "vit",
+   "line": "Rogue",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "stat",
+   "id": "agi",
+   "line": "Rogue",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "stat",
+   "id": "luk",
+   "line": "Rogue",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "stat",
+   "id": "str",
+   "line": "Rogue",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "weapon",
+   "id": "greatsword",
+   "line": "Rogue",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "weapon",
+   "id": "hammer",
+   "line": "Rogue",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "companion",
+   "id": "guardian:curl-up",
+   "line": "Sorcerer",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "companion",
+   "id": "helper:gather-mana",
+   "line": "Sorcerer",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "item",
+   "id": "ash-seal",
+   "line": "Sorcerer",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "item",
+   "id": "ash-treads",
+   "line": "Sorcerer",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "item",
+   "id": "stone-heart",
+   "line": "Sorcerer",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "item",
+   "id": "traveler-trousers",
+   "line": "Sorcerer",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "item",
+   "id": "ash-hood",
+   "line": "Sorcerer",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "item",
+   "id": "ash-robe",
+   "line": "Sorcerer",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "item",
+   "id": "ashen-tome",
+   "line": "Sorcerer",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "item",
+   "id": "blaze-staff",
+   "line": "Sorcerer",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "item",
+   "id": "sage-cap",
+   "line": "Sorcerer",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "item",
+   "id": "thunder-plate",
+   "line": "Sorcerer",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "item",
+   "id": "veteran-sword",
+   "line": "Sorcerer",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "burning-hands",
+   "line": "Sorcerer",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "elemental-affinity",
+   "line": "Sorcerer",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "font-of-magic",
+   "line": "Sorcerer",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "tumble",
+   "line": "Sorcerer",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "skill",
+   "id": "chain-lightning",
+   "line": "Sorcerer",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "cleave",
+   "line": "Sorcerer",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "cone-of-cold",
+   "line": "Sorcerer",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "delayed-blast-fireball",
+   "line": "Sorcerer",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "fireball",
+   "line": "Sorcerer",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "hold-monster",
+   "line": "Sorcerer",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "magic-missile",
+   "line": "Sorcerer",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "misty-step",
+   "line": "Sorcerer",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "power-strike",
+   "line": "Sorcerer",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "scorching-ray",
+   "line": "Sorcerer",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "skill",
+   "id": "sleep",
+   "line": "Sorcerer",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "stat",
+   "id": "vit",
+   "line": "Sorcerer",
+   "count": 2,
+   "share": 100
+  },
+  {
+   "kind": "stat",
+   "id": "agi",
+   "line": "Sorcerer",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "stat",
+   "id": "str",
+   "line": "Sorcerer",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "weapon",
+   "id": "staff",
+   "line": "Sorcerer",
+   "count": 1,
+   "share": 50
+  },
+  {
+   "kind": "weapon",
+   "id": "sword",
+   "line": "Sorcerer",
+   "count": 1,
+   "share": 50
+  }
+ ],
+ "watchList": [
+  {
+   "kind": "common",
+   "id": "item:stone-heart",
+   "detail": "used by 13 of 15 lines"
+  },
+  {
+   "kind": "common",
+   "id": "item:ash-seal",
+   "detail": "used by 12 of 15 lines"
+  },
+  {
+   "kind": "common",
+   "id": "skill:tumble",
+   "detail": "used by 15 of 15 lines"
+  },
+  {
+   "kind": "unused",
+   "id": "item:mage-sword",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "item:warbreaker-greatsword",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "item:gale-spear",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "item:smith-hammer",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:challenge",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:whirlwind",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:battle-cry",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:rampage",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:bulwark",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:earthshaker",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:thousand-cuts",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:last-stand",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:master-of-war",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:toxic-cloud",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:plague",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:death-strike",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:shadow-clone",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:stroke-of-luck",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:wall-of-fire",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:disintegrate",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:finger-of-death",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:sunburst",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:incendiary-cloud",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:meteor-swarm",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:time-stop",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:arcane-apotheosis",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:spirit-guardians",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:guardian-of-faith",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:harm",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:fire-storm",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:holy-aura",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:mass-heal",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:gate",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:divine-intervention",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:animate-objects",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:irresistible-dance",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:grand-finale",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:prismatic-spray",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:power-word-stun",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:glibness",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:power-word-kill",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:foresight",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:words-of-creation",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:dimension-door",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:two-weapon-fighting",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "unused",
+   "id": "skill:pinning-shot",
+   "detail": "in no champion"
+  },
+  {
+   "kind": "behind",
+   "id": "Fighter",
+   "detail": "mean best stage 80, Cleric has 88"
+  },
+  {
+   "kind": "behind",
+   "id": "Fighter+Rogue",
+   "detail": "mean best stage 80, Cleric has 88"
+  },
+  {
+   "kind": "behind",
+   "id": "Rogue+Cleric",
+   "detail": "mean best stage 79.5, Cleric has 88"
+  },
+  {
+   "kind": "behind",
+   "id": "Rogue+Sorcerer",
+   "detail": "mean best stage 76.5, Cleric has 88"
+  },
+  {
+   "kind": "behind",
+   "id": "Rogue",
+   "detail": "mean best stage 75.5, Cleric has 88"
+  },
+  {
+   "kind": "behind",
+   "id": "Fighter+Sorcerer",
+   "detail": "mean best stage 75, Cleric has 88"
+  },
+  {
+   "kind": "behind",
+   "id": "Sorcerer",
+   "detail": "mean best stage 74.5, Cleric has 88"
+  }
+ ],
+ "rules": {
+  "commonSharePercent": 80,
+  "lineUsesPercent": 50,
+  "behindStages": 8,
+  "winsPresets": 3,
+  "winsWithinStages": 1,
+  "fewChoices": 2
+ },
+ "ceilingMeasurements": 0,
+ "overall": [
+  {
+   "preset": "swarm",
+   "companion": "any",
+   "entries": [
+    {
+     "line": "Cleric",
+     "build": "be72167b2caefd05e",
+     "stage": 92,
+     "clearMs": 88300,
+     "rank": 1,
+     "rolls": {
+      "throws": 8,
+      "min": 92,
+      "avg": 93,
+      "max": 94,
+      "p10": 92,
+      "p90": 94
+     },
+     "companion": "guardian:guard-master+take-hit",
+     "rankMin": 1,
+     "rankMax": 1
+    },
+    {
+     "line": "Fighter",
+     "build": "bb1f7b34aa4c50ec1",
+     "stage": 79,
+     "clearMs": 74000,
+     "rank": 2,
+     "rolls": {
+      "throws": 8,
+      "min": 79,
+      "avg": 80,
+      "max": 81,
+      "p10": 79,
+      "p90": 81
+     },
+     "companion": "guardian:guard-master+take-hit",
+     "rankMin": 2,
+     "rankMax": 2
+    },
+    {
+     "line": "Rogue",
+     "build": "b864e409f1ebcd584",
+     "stage": 76,
+     "clearMs": 57050,
+     "rank": 3,
+     "rolls": {
+      "throws": 8,
+      "min": 74,
+      "avg": 76.2,
+      "max": 79,
+      "p10": 74,
+      "p90": 79
+     },
+     "companion": "guardian:curl-up+take-hit",
+     "rankMin": 3,
+     "rankMax": 3
+    },
+    {
+     "line": "Sorcerer",
+     "build": "b0d1cba0853d3f378",
+     "stage": 75,
+     "clearMs": 11300,
+     "rank": 4,
+     "rolls": {
+      "throws": 8,
+      "min": 74,
+      "avg": 75.5,
+      "max": 77,
+      "p10": 74,
+      "p90": 77
+     },
+     "companion": "helper:gather-mana",
+     "rankMin": 4,
+     "rankMax": 4
+    }
+   ]
+  },
+  {
+   "preset": "single",
+   "companion": "any",
+   "entries": [
+    {
+     "line": "Cleric",
+     "build": "b804e0d85968ed19d",
+     "stage": 84,
+     "clearMs": 72750,
+     "rank": 1,
+     "rolls": {
+      "throws": 8,
+      "min": 81,
+      "avg": 84.4,
+      "max": 86,
+      "p10": 81,
+      "p90": 86
+     },
+     "companion": "helper:lick-wounds+gather-mana",
+     "rankMin": 1,
+     "rankMax": 1
+    },
+    {
+     "line": "Fighter",
+     "build": "b9eb1894c5a68ddd0",
+     "stage": 81,
+     "clearMs": 15400,
+     "rank": 2,
+     "rolls": {
+      "throws": 8,
+      "min": 79,
+      "avg": 80.5,
+      "max": 82,
+      "p10": 79,
+      "p90": 82
+     },
+     "companion": "guardian:roar",
+     "rankMin": 2,
+     "rankMax": 2
+    },
+    {
+     "line": "Rogue",
+     "build": "b494292726bc18f67",
+     "stage": 75,
+     "clearMs": 14700,
+     "rank": 3,
+     "rolls": {
+      "throws": 8,
+      "min": 75,
+      "avg": 75.5,
+      "max": 76,
+      "p10": 75,
+      "p90": 76
+     },
+     "companion": "guardian:roar+curl-up",
+     "rankMin": 3,
+     "rankMax": 3
+    },
+    {
+     "line": "Sorcerer",
+     "build": "b95f88aae0f630a21",
+     "stage": 74,
+     "clearMs": 10100,
+     "rank": 4,
+     "rolls": {
+      "throws": 8,
+      "min": 74,
+      "avg": 74.9,
+      "max": 76,
+      "p10": 74,
+      "p90": 76
+     },
+     "companion": "guardian:curl-up",
+     "rankMin": 4,
+     "rankMax": 4
+    }
+   ]
+  }
+ ],
+ "builds": [
+  {
+   "name": "b0d1cba0853d3f378",
+   "line": "Sorcerer",
+   "classes": "Sorcerer 10",
+   "weapon": "staff",
+   "skills": [
+    "burning-hands",
+    "magic-missile",
+    "tumble",
+    "chain-lightning",
+    "delayed-blast-fireball",
+    "cone-of-cold"
+   ],
+   "passives": [
+    "elemental-affinity",
+    "font-of-magic"
+   ],
+   "stats": {
+    "agi": 40,
+    "dex": 20,
+    "int": 30,
+    "luk": 0,
+    "str": 20,
+    "vit": 40
+   },
+   "items": {
+    "accessory:1": "ash-seal",
+    "accessory:2": "stone-heart",
+    "chest": "ash-robe",
+    "feet": "ash-treads",
+    "head": "ash-hood",
+    "legs": "traveler-trousers",
+    "weapon": "blaze-staff"
+   }
+  },
+  {
+   "name": "b3879611ae4e7eecd",
+   "line": "Sorcerer",
+   "classes": "Sorcerer 10",
+   "weapon": "staff",
+   "skills": [
+    "hypnotic-pattern",
+    "tumble",
+    "burning-hands",
+    "fireball",
+    "cone-of-cold",
+    "magic-missile",
+    "sleep",
+    "shield"
+   ],
+   "passives": [
+    "elemental-affinity",
+    "font-of-magic"
+   ],
+   "stats": {
+    "agi": 0,
+    "dex": 0,
+    "int": 40,
+    "luk": 60,
+    "str": 20,
+    "vit": 0
+   },
+   "items": {
+    "accessory:1": "ash-seal",
+    "accessory:2": "ember-ring",
+    "chest": "ash-robe",
+    "feet": "ash-treads",
+    "head": "ash-hood",
+    "legs": "traveler-trousers",
+    "weapon": "triple-flame-staff"
+   }
+  },
+  {
+   "name": "b494292726bc18f67",
+   "line": "Rogue",
+   "classes": "Rogue 10",
+   "weapon": "greatsword",
+   "skills": [
+    "blinding-powder",
+    "tumble",
+    "vanish",
+    "riposte",
+    "poison-blade",
+    "shadow-step",
+    "cut-throat",
+    "assassinate",
+    "quick-shot"
+   ],
+   "passives": [
+    "evasion",
+    "light-feet",
+    "reliable-talent",
+    "sneak-training",
+    "uncanny-dodge"
+   ],
+   "stats": {
+    "agi": 20,
+    "dex": 20,
+    "int": 20,
+    "luk": 40,
+    "str": 20,
+    "vit": 40
+   },
+   "items": {
+    "accessory:1": "ash-seal",
+    "accessory:2": "stone-heart",
+    "chest": "thunder-plate",
+    "feet": "ash-treads",
+    "head": "crow-crown",
+    "legs": "traveler-trousers",
+    "weapon": "headsman-greatsword"
+   }
+  },
+  {
+   "name": "b67250699341eb9b0",
+   "line": "Rogue",
+   "classes": "Rogue 10",
+   "weapon": "bow",
+   "skills": [
+    "tumble",
+    "rampage",
+    "charge",
+    "vanish",
+    "throwing-knives",
+    "crow-swarm",
+    "blinding-powder"
+   ],
+   "passives": [
+    "evasion",
+    "light-feet",
+    "reliable-talent",
+    "sneak-training",
+    "uncanny-dodge"
+   ],
+   "stats": {
+    "agi": 60,
+    "dex": 20,
+    "int": 20,
+    "luk": 20,
+    "str": 0,
+    "vit": 20
+   },
+   "items": {
+    "accessory:1": "ash-seal",
+    "accessory:2": "healer-necklace",
+    "chest": "ash-robe",
+    "feet": "storm-boots",
+    "head": "crow-crown",
+    "legs": "traveler-trousers",
+    "weapon": "hunter-bow"
+   }
+  },
+  {
+   "name": "b804e0d85968ed19d",
+   "line": "Cleric",
+   "classes": "Cleric 10",
+   "weapon": "hammer",
+   "skills": [
+    "cure-wounds",
+    "bless",
+    "guiding-bolt",
+    "mass-cure-wounds",
+    "earthquake",
+    "tumble",
+    "inflict-wounds"
+   ],
+   "passives": [
+    "disciple-of-life",
+    "sacred-armor"
+   ],
+   "stats": {
+    "agi": 40,
+    "dex": 15,
+    "int": 27,
+    "luk": 1,
+    "str": 40,
+    "vit": 25
+   },
+   "items": {
+    "accessory:1": "stone-heart",
+    "accessory:2": "healer-necklace",
+    "chest": "ash-robe",
+    "feet": "storm-boots",
+    "head": "sage-cap",
+    "legs": "traveler-trousers",
+    "offhand": "ashen-tome",
+    "weapon": "judgement-hammer"
+   }
+  },
+  {
+   "name": "b864e409f1ebcd584",
+   "line": "Rogue",
+   "classes": "Rogue 10",
+   "weapon": "hammer",
+   "skills": [
+    "riposte",
+    "poison-blade",
+    "cut-throat",
+    "spiritual-weapon",
+    "rupture",
+    "blinding-powder",
+    "tumble",
+    "crow-swarm",
+    "vanish"
+   ],
+   "passives": [
+    "light-feet",
+    "sneak-training",
+    "uncanny-dodge"
+   ],
+   "stats": {
+    "agi": 40,
+    "dex": 0,
+    "int": 20,
+    "luk": 0,
+    "str": 40,
+    "vit": 40
+   },
+   "items": {
+    "accessory:1": "ash-seal",
+    "accessory:2": "stone-heart",
+    "chest": "ash-robe",
+    "feet": "ash-treads",
+    "head": "crow-crown",
+    "legs": "traveler-trousers",
+    "offhand": "thorn-shield",
+    "weapon": "judgement-hammer"
+   }
+  },
+  {
+   "name": "b95f88aae0f630a21",
+   "line": "Sorcerer",
+   "classes": "Sorcerer 10",
+   "weapon": "sword",
+   "skills": [
+    "sleep",
+    "tumble",
+    "misty-step",
+    "fireball",
+    "cleave",
+    "hold-monster",
+    "burning-hands",
+    "scorching-ray",
+    "power-strike"
+   ],
+   "passives": [
+    "elemental-affinity",
+    "font-of-magic"
+   ],
+   "stats": {
+    "agi": 0,
+    "dex": 0,
+    "int": 25,
+    "luk": 2,
+    "str": 56,
+    "vit": 40
+   },
+   "items": {
+    "accessory:1": "stone-heart",
+    "accessory:2": "ash-seal",
+    "chest": "thunder-plate",
+    "feet": "ash-treads",
+    "head": "sage-cap",
+    "legs": "traveler-trousers",
+    "offhand": "ashen-tome",
+    "weapon": "veteran-sword"
+   }
+  },
+  {
+   "name": "b9eb1894c5a68ddd0",
+   "line": "Fighter",
+   "classes": "Fighter 10",
+   "weapon": "bow",
+   "skills": [
+    "charge",
+    "arrow-rain",
+    "tumble",
+    "crashing-leap",
+    "power-strike",
+    "execute"
+   ],
+   "passives": [
+    "extra-attack",
+    "improved-critical",
+    "weapon-training"
+   ],
+   "stats": {
+    "agi": 20,
+    "dex": 40,
+    "int": 20,
+    "luk": 40,
+    "str": 20,
+    "vit": 20
+   },
+   "items": {
+    "accessory:1": "healer-necklace",
+    "accessory:2": "stone-heart",
+    "chest": "thunder-plate",
+    "feet": "storm-boots",
+    "head": "ash-hood",
+    "legs": "traveler-trousers",
+    "weapon": "hunter-bow"
+   }
+  },
+  {
+   "name": "bb1f7b34aa4c50ec1",
+   "line": "Fighter",
+   "classes": "Fighter 10",
+   "weapon": "staff",
+   "skills": [
+    "shield-bash",
+    "power-strike",
+    "cure-wounds",
+    "sunder-armor",
+    "piercing-shot",
+    "second-wind",
+    "cleave",
+    "tumble",
+    "arrow-rain"
+   ],
+   "passives": [
+    "extra-attack",
+    "heavy-armor",
+    "improved-critical",
+    "interceptor",
+    "survivor",
+    "weapon-training"
+   ],
+   "stats": {
+    "agi": 20,
+    "dex": 40,
+    "int": 40,
+    "luk": 20,
+    "str": 20,
+    "vit": 20
+   },
+   "items": {
+    "accessory:1": "healer-necklace",
+    "accessory:2": "stone-heart",
+    "chest": "thunder-plate",
+    "feet": "storm-boots",
+    "head": "sage-cap",
+    "legs": "traveler-trousers",
+    "weapon": "blaze-staff"
+   }
+  },
+  {
+   "name": "bba0d10449c6b716f",
+   "line": "Rogue",
+   "classes": "Rogue 10",
+   "weapon": "sword",
+   "skills": [
+    "death-mark",
+    "cut-throat",
+    "poison-blade",
+    "crow-swarm",
+    "tumble",
+    "riposte",
+    "backstab",
+    "rupture"
+   ],
+   "passives": [
+    "evasion",
+    "light-feet",
+    "plague",
+    "reliable-talent",
+    "sneak-training",
+    "twin-fangs",
+    "uncanny-dodge"
+   ],
+   "stats": {
+    "agi": 40,
+    "dex": 0,
+    "int": 20,
+    "luk": 35,
+    "str": 20,
+    "vit": 35
+   },
+   "items": {
+    "accessory:1": "stone-heart",
+    "accessory:2": "ash-seal",
+    "chest": "ash-robe",
+    "feet": "ash-treads",
+    "head": "crow-crown",
+    "legs": "traveler-trousers",
+    "offhand": "viper-fang-dagger",
+    "weapon": "mage-sword"
+   }
+  },
+  {
+   "name": "be72167b2caefd05e",
+   "line": "Cleric",
+   "classes": "Cleric 10",
+   "weapon": "staff",
+   "skills": [
+    "mass-cure-wounds",
+    "inflict-wounds",
+    "guiding-bolt",
+    "rescue",
+    "bless",
+    "tumble",
+    "magic-missile",
+    "cure-wounds"
+   ],
+   "passives": [
+    "disciple-of-life",
+    "sacred-armor"
+   ],
+   "stats": {
+    "agi": 60,
+    "dex": 0,
+    "int": 30,
+    "luk": 0,
+    "str": 20,
+    "vit": 20
+   },
+   "items": {
+    "accessory:1": "stone-heart",
+    "accessory:2": "healer-necklace",
+    "chest": "ash-robe",
+    "feet": "ash-treads",
+    "head": "sage-cap",
+    "legs": "traveler-trousers",
+    "weapon": "blaze-staff"
+   }
+  }
+ ],
+ "profiles": [
+  {
+   "build": "be72167b2caefd05e",
+   "from": "swarm",
+   "companion": "guardian:guard-master+take-hit",
+   "stages": {
+    "single": 83,
+    "swarm": 92
+   }
+  },
+  {
+   "build": "bb1f7b34aa4c50ec1",
+   "from": "swarm",
+   "companion": "guardian:guard-master+take-hit",
+   "stages": {
+    "single": 74,
+    "swarm": 79
+   }
+  },
+  {
+   "build": "b864e409f1ebcd584",
+   "from": "swarm",
+   "companion": "guardian:curl-up+take-hit",
+   "stages": {
+    "single": 73,
+    "swarm": 76
+   }
+  },
+  {
+   "build": "b0d1cba0853d3f378",
+   "from": "swarm",
+   "companion": "helper:gather-mana",
+   "stages": {
+    "single": 65,
+    "swarm": 75
+   }
+  },
+  {
+   "build": "b804e0d85968ed19d",
+   "from": "single",
+   "companion": "helper:lick-wounds+gather-mana",
+   "stages": {
+    "single": 84,
+    "swarm": 85
+   }
+  },
+  {
+   "build": "b9eb1894c5a68ddd0",
+   "from": "single",
+   "companion": "guardian:roar",
+   "stages": {
+    "single": 81,
+    "swarm": 69
+   }
+  },
+  {
+   "build": "b494292726bc18f67",
+   "from": "single",
+   "companion": "guardian:roar+curl-up",
+   "stages": {
+    "single": 75,
+    "swarm": 70
+   }
+  },
+  {
+   "build": "b95f88aae0f630a21",
+   "from": "single",
+   "companion": "guardian:curl-up",
+   "stages": {
+    "single": 74,
+    "swarm": 68
+   }
+  }
+ ],
+ "gains": [
+  {
+   "preset": "swarm",
+   "line": "Cleric",
+   "alone": 91,
+   "with": 92,
+   "companion": "guardian:guard-master+take-hit",
+   "stages": 1
+  },
+  {
+   "preset": "swarm",
+   "line": "Fighter",
+   "alone": 76,
+   "with": 79,
+   "companion": "guardian:guard-master+take-hit",
+   "stages": 3
+  },
+  {
+   "preset": "swarm",
+   "line": "Rogue",
+   "alone": 74,
+   "with": 76,
+   "companion": "guardian:curl-up+take-hit",
+   "stages": 2
+  },
+  {
+   "preset": "swarm",
+   "line": "Sorcerer",
+   "alone": 73,
+   "with": 75,
+   "companion": "helper:gather-mana",
+   "stages": 2
+  },
+  {
+   "preset": "single",
+   "line": "Cleric",
+   "alone": 82,
+   "with": 84,
+   "companion": "helper:lick-wounds+gather-mana",
+   "stages": 2
+  },
+  {
+   "preset": "single",
+   "line": "Fighter",
+   "alone": 76,
+   "with": 81,
+   "companion": "guardian:roar",
+   "stages": 5
+  },
+  {
+   "preset": "single",
+   "line": "Rogue",
+   "alone": 74,
+   "with": 75,
+   "companion": "guardian:roar+curl-up",
+   "stages": 1
+  },
+  {
+   "preset": "single",
+   "line": "Sorcerer",
+   "alone": 73,
+   "with": 74,
+   "companion": "guardian:curl-up",
+   "stages": 1
+  }
+ ],
+ "fewChoiceItems": [
+  "ash-robe",
+  "ash-treads",
+  "storm-boots",
+  "thunder-plate",
+  "traveler-trousers"
+ ]
+}
