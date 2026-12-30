@@ -2,6 +2,7 @@ using IdleRpg.Data;
 using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using IdleRpg.Web;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -88,6 +89,58 @@ public sealed class BalanceRunQueueTests : IDisposable
         }
 
         Assert.True(done());
+    }
+
+    // A search that has finished, for a check to start from.
+    private async Task<BalanceRun> Searched(BalanceRuns runs)
+    {
+        var search = Add(runs);
+        var results = Path.Combine(runs.FolderOf(search.Id)!, "out");
+        Directory.CreateDirectory(Path.Combine(results, "builds"));
+        File.WriteAllText(Path.Combine(results, "results.json"), "{}");
+        _started[^1].End();
+        await Until(() => runs.Get(search.Id)!.Status == RunStatus.Done);
+        return search;
+    }
+
+    private BalanceRun Check(BalanceRuns runs, string from, string size) => runs.AddWhatIf(
+        size, "[]", new[] { new TriedItem("ring", "Ring", "h") }, from, "Gm", "gm@example.com", "now",
+        Path.Combine(_folder, "game"), "v1", out _)!;
+
+    [Fact]
+    public async Task A_quick_check_pauses_a_long_run_which_goes_on_after_it()
+    {
+        var runs = Runs();
+        var from = await Searched(runs);
+        var longRun = Add(runs);
+        var waiting = Add(runs);
+
+        var quick = Check(runs, from.Id, "quick");
+
+        await Until(() => runs.Get(quick.Id)!.Status == RunStatus.Running);
+        Assert.Equal(RunStatus.Queued, runs.Get(longRun.Id)!.Status);
+        Assert.Equal(new[] { RunKind.WhatIf }, new[] { _started[^1].Spec.Kind });
+        Assert.True(File.Exists(Path.Combine(runs.FolderOf(quick.Id)!, "base", "results.json")));
+
+        // The paused one goes on first, in the same folder, before the one that had not begun.
+        _started[^1].End();
+        await Until(() => runs.Get(longRun.Id)!.Status == RunStatus.Running);
+        Assert.Equal(runs.FolderOf(longRun.Id), _started[^1].Spec.Folder);
+        Assert.Equal(RunStatus.Queued, runs.Get(waiting.Id)!.Status);
+    }
+
+    [Fact]
+    public async Task A_full_check_waits_its_turn_and_a_quick_one_does_not_pause_another()
+    {
+        var runs = Runs();
+        var from = await Searched(runs);
+        var first = Check(runs, from.Id, "quick");
+
+        var full = Check(runs, from.Id, "full");
+        var second = Check(runs, from.Id, "quick");
+
+        Assert.Equal(RunStatus.Running, runs.Get(first.Id)!.Status);
+        Assert.Equal(new int?[] { 1, 2 }, new[] { second, full }.Select(r => runs.Position(r.Id)));
     }
 
     [Fact]
@@ -296,6 +349,73 @@ public sealed class BalanceRouteTests : IClassFixture<TeamSite>
                   "conditions": {} }
                 """)));
         return id;
+    }
+
+    // An item of the game as the maker would send it, with one number changed.
+    private async Task<string> Draft(int extra = 0)
+    {
+        var (_, list) = await As("tester", HttpMethod.Get, "/api/workshop");
+        var id = list.GetProperty("items")[0].GetProperty("id").GetString();
+        var (_, item) = await As("tester", HttpMethod.Get, "/api/workshop/items/" + id);
+        var draft = (JsonObject)JsonNode.Parse(item.GetProperty("live").GetRawText())!;
+        var number = (JsonObject)draft["numbers"]![0]!;
+        number["base"] = (int)number["base"]! + extra;
+        return draft.ToJsonString();
+    }
+
+    [Fact]
+    public async Task A_check_is_refused_to_who_may_not_ask_it_and_with_what_cannot_be_tried()
+    {
+        var draft = await Draft();
+
+        var (full, _) = await As("tester", HttpMethod.Post, "/api/balance/whatif",
+            $$"""{ "size": "full", "drafts": [{{draft}}] }""");
+        var (size, _) = await As("gm", HttpMethod.Post, "/api/balance/whatif",
+            $$"""{ "size": "huge", "drafts": [{{draft}}] }""");
+        var (none, _) = await As("gm", HttpMethod.Post, "/api/balance/whatif", """{ "size": "quick" }""");
+        var (bad, why) = await As("gm", HttpMethod.Post, "/api/balance/whatif",
+            """{ "size": "quick", "drafts": [{ "definition": { "id": "odd" }, "numbers": [] }] }""");
+
+        Assert.Equal(HttpStatusCode.Forbidden, full);
+        Assert.Equal(HttpStatusCode.BadRequest, size);
+        Assert.Equal(HttpStatusCode.BadRequest, none);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, bad);
+        Assert.Contains("odd", why.GetProperty("error").GetString());
+    }
+
+    [Fact]
+    public async Task One_person_asks_only_so_often_and_an_edited_draft_is_said_to_have_moved_on()
+    {
+        var from = await FilesOfARun("{}");
+        var runs = _site.App.Services.GetRequiredService<BalanceRuns>();
+        var draft = await Draft();
+        var read = JsonSerializer.Deserialize<ItemDraft>(draft, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+        var id = read.Definition["id"]!.ToString();
+        var item = new TriedItem(id, id, WhatIfEndpoints.Hash(read));
+        for (var i = 0; i < WhatIfEndpoints.QuickPerHour; i++)
+        {
+            Assert.NotNull(runs.AddWhatIf(
+                "quick", "[]", new[] { item }, from, "Tester", "tester@example.com", DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss zzz"),
+                Path.Combine(TestPaths.Root, "data", "definitions", "items"), "v", out var problem));
+            runs.Cancel(runs.List()[0].Id);
+            var clock = Stopwatch.StartNew();
+            while (runs.List()[0].Status is "queued" or "running" && clock.Elapsed < TimeSpan.FromSeconds(30))
+            {
+                await Task.Delay(100);
+            }
+        }
+
+        var (often, _) = await As("tester", HttpMethod.Post, "/api/balance/whatif",
+            $$"""{ "size": "quick", "drafts": [{{draft}}] }""");
+        Assert.Equal(HttpStatusCode.TooManyRequests, often);
+
+        // Cancelled checks are not the latest of anything, so one more is left waiting.
+        runs.AddWhatIf("quick", "[]", new[] { item }, from, "Gm", "gm@example.com", "now",
+            Path.Combine(TestPaths.Root, "data", "definitions", "items"), "v", out _);
+        var (_, same) = await As("tester", HttpMethod.Post, "/api/balance/whatif/latest", draft);
+        var (_, moved) = await As("tester", HttpMethod.Post, "/api/balance/whatif/latest", await Draft(extra: 1));
+        Assert.False(same.GetProperty("outdated").GetBoolean(), same.ToString());
+        Assert.True(moved.GetProperty("outdated").GetBoolean(), moved.ToString());
     }
 
     [Fact]

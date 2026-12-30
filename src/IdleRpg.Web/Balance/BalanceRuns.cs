@@ -14,7 +14,16 @@ public static class RunStatus
     public const string Interrupted = "interrupted";
 }
 
-/// <summary>One asked-for search, as job.json in its folder says it.</summary>
+public static class RunKind
+{
+    public const string Search = "search";
+    public const string WhatIf = "whatif";
+}
+
+/// <summary>A drafted item a what-if tried, with what it was when asked.</summary>
+public sealed record TriedItem(string Id, string Name, string Hash);
+
+/// <summary>One asked-for run, as job.json in its folder says it.</summary>
 public sealed record BalanceRun
 {
     public required string Id { get; init; }
@@ -46,6 +55,16 @@ public sealed record BalanceRun
     public bool Pinned { get; init; }
 
     public RunProgress? Progress { get; init; }
+
+    public string Kind { get; init; } = RunKind.Search;
+
+    /// <summary>The search a what-if starts from.</summary>
+    public string? Base { get; init; }
+
+    public IReadOnlyList<TriedItem> Items { get; init; } = Array.Empty<TriedItem>();
+
+    /// <summary>A quick check goes ahead of everything that has not begun, and pauses what has.</summary>
+    public bool Urgent => Kind == RunKind.WhatIf && Size == "quick";
 }
 
 /// <summary>
@@ -71,6 +90,7 @@ public sealed class BalanceRuns : IDisposable
     private Task _settled = Task.CompletedTask;
     private string? _runningId;
     private bool _cancelled;
+    private bool _paused;
     private bool _closing;
     private long _order;
 
@@ -185,6 +205,57 @@ public sealed class BalanceRuns : IDisposable
     private string? FileOf(string id, string file) =>
         FolderOf(id) is { } folder && Path.Combine(folder, "out", file) is var path && File.Exists(path) ? path : null;
 
+    /// <summary>The what-if's whatif.json, null while it has none.</summary>
+    public string? WhatIfFileOf(string id) => FileOf(id, "whatif.json");
+
+    /// <summary>A build a what-if wrote, as text, named after a line and an enemy group.</summary>
+    public string? WhatIfBuildOf(string id, string name) =>
+        name.Length is > 0 and <= 60 && name.All(c => char.IsAsciiLetterOrDigit(c) || c == '-')
+            && FileOf(id, Path.Combine("builds", name + ".json")) is { } path
+            ? File.ReadAllText(path)
+            : null;
+
+    /// <summary>The data and the drafts a what-if was asked with, to fight one of its builds in.</summary>
+    public (string Data, string Drafts)? AskedWith(string id) =>
+        FolderOf(id) is { } folder && Path.Combine(folder, "drafts.json") is var drafts && File.Exists(drafts)
+            ? (Path.Combine(folder, "data"), File.ReadAllText(drafts))
+            : null;
+
+    /// <summary>
+    /// A what-if over a finished search. What it starts from is copied, so that the search may be deleted later.
+    /// </summary>
+    public BalanceRun? AddWhatIf(
+        string size, string drafts, IReadOnlyList<TriedItem> items, string baseId, string by, string email,
+        string at, string dataFolder, string dataVersion, out string? problem)
+    {
+        lock (_gate)
+        {
+            Open();
+            var from = Path.Combine(_folder, "runs", baseId, "out");
+            var results = ResultsFileOf(baseId);
+            problem = results is null ? "รอบค้นหาที่เลือกยังไม่มีผล" : null;
+            if (problem != null)
+            {
+                return null;
+            }
+
+            var run = Ask(RunKind.WhatIf, size, 1, by, email, at, dataVersion, out problem);
+            if (run is null)
+            {
+                return null;
+            }
+
+            run = run with { Base = baseId, Items = items };
+            var folder = Path.Combine(_folder, "runs", run.Id);
+            Copy(dataFolder, Path.Combine(folder, "data"));
+            Directory.CreateDirectory(Path.Combine(folder, "base"));
+            File.Copy(results!, Path.Combine(folder, "base", "results.json"));
+            Copy(Path.Combine(from, "builds"), Path.Combine(folder, "base", "builds"));
+            File.WriteAllText(Path.Combine(folder, "drafts.json"), drafts);
+            return Line(run);
+        }
+    }
+
     public BalanceRun? Add(
         string size, int seed, string by, string email, string at, string dataFolder, string dataVersion,
         out string? problem)
@@ -192,18 +263,31 @@ public sealed class BalanceRuns : IDisposable
         lock (_gate)
         {
             Open();
-            problem = _lock is null ? "มีเว็บอีกตัวใช้โฟลเดอร์ผลนี้อยู่"
-                : Waiting().Count() >= LongestLine ? $"คิวยาวเกิน {LongestLine} งานแล้ว"
-                : null;
-            if (problem != null)
+            if (Ask(RunKind.Search, size, seed, by, email, at, dataVersion, out problem) is not { } run)
             {
                 return null;
             }
 
-            var run = new BalanceRun
+            Copy(dataFolder, Path.Combine(_folder, "runs", run.Id, "data"));
+            return Line(run);
+        }
+    }
+
+    // Called under the gate.
+    private BalanceRun? Ask(
+        string kind, string size, int seed, string by, string email, string at, string dataVersion,
+        out string? problem)
+    {
+        problem = _lock is null ? "มีเว็บอีกตัวใช้โฟลเดอร์ผลนี้อยู่"
+            : Waiting().Count() >= LongestLine ? $"คิวยาวเกิน {LongestLine} งานแล้ว"
+            : null;
+        return problem != null
+            ? null
+            : new BalanceRun
             {
                 Id = DateTimeOffset.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-"
                     + Convert.ToHexString(RandomNumberGenerator.GetBytes(3)).ToLowerInvariant(),
+                Kind = kind,
                 Size = size,
                 Seed = seed,
                 By = by,
@@ -213,13 +297,22 @@ public sealed class BalanceRuns : IDisposable
                 Status = RunStatus.Queued,
                 DataVersion = dataVersion,
             };
-            Copy(dataFolder, Path.Combine(_folder, "runs", run.Id, "data"));
-            _runs[run.Id] = run;
-            Write(run);
-            Prune();
-            Next();
-            return _runs[run.Id];
+    }
+
+    // Puts it in line and starts what is next. A quick check pauses a longer run, which goes on afterwards.
+    private BalanceRun Line(BalanceRun run)
+    {
+        _runs[run.Id] = run;
+        Write(run);
+        Prune();
+        if (run.Urgent && _running != null && !_paused && !_cancelled && !_runs[_runningId!].Urgent)
+        {
+            _paused = true;
+            StopRunning();
         }
+
+        Next();
+        return _runs[run.Id];
     }
 
     /// <summary>False when there is nothing to stop.</summary>
@@ -327,8 +420,10 @@ public sealed class BalanceRuns : IDisposable
         }
     }
 
-    private IEnumerable<BalanceRun> Waiting() =>
-        _runs.Values.Where(r => r.Status == RunStatus.Queued).OrderBy(r => r.Order);
+    private IEnumerable<BalanceRun> Waiting() => _runs.Values
+        .Where(r => r.Status == RunStatus.Queued)
+        .OrderByDescending(r => r.Urgent)
+        .ThenBy(r => r.Order);
 
     private void StopRunning()
     {
@@ -357,13 +452,14 @@ public sealed class BalanceRuns : IDisposable
         var log = Path.Combine(folder, "log.txt");
         var last = "";
         _cancelled = false;
+        _paused = false;
         _runningId = run.Id;
         run = run with { Status = RunStatus.Running, Started = Now(), Message = null };
         Save(run);
         try
         {
             _running = _start(
-                new SearchSpec(folder, run.Size, run.Seed, Threads),
+                new SearchSpec(folder, run.Size, run.Seed, Threads, run.Kind),
                 progress =>
                 {
                     lock (_gate)
@@ -407,7 +503,12 @@ public sealed class BalanceRuns : IDisposable
     {
         _running = null;
         _runningId = null;
-        if (_runs.TryGetValue(id, out var run))
+        if (_runs.TryGetValue(id, out var run) && _paused && !_cancelled && !_closing && code != 0)
+        {
+            // It keeps its place, and goes on from what it saved.
+            Save(run with { Status = RunStatus.Queued, Message = "พักไว้ให้เช็กด่วนก่อน แล้วจะทำต่อเอง" });
+        }
+        else if (_runs.TryGetValue(id, out run))
         {
             var (status, message) = code switch
             {
@@ -428,16 +529,18 @@ public sealed class BalanceRuns : IDisposable
     // The oldest go first. Pinned ones, ones not finished with and the newest result are kept.
     private void Prune()
     {
-        var newest = _runs.Values.Where(r => r.Status == RunStatus.Done).MaxBy(r => r.Order)?.Id;
+        var newest = _runs.Values.Where(r => r.Status == RunStatus.Done && r.Kind == RunKind.Search)
+            .MaxBy(r => r.Order)?.Id;
         var sizes = _runs.Keys.ToDictionary(id => id, Bytes, StringComparer.Ordinal);
         var total = sizes.Values.Sum();
         foreach (var run in _runs.Values
             .Where(r => !r.Pinned && r.Id != newest && r.Id != _runningId && r.Status != RunStatus.Queued)
             .OrderBy(r => r.Order).ToList())
         {
-            if (_runs.Count <= _keep && total <= _maxBytes)
+            // Searches and what-ifs are counted apart, so that many checks do not push the searches out.
+            if (_runs.Values.Count(r => r.Kind == run.Kind) <= _keep && total <= _maxBytes)
             {
-                break;
+                continue;
             }
 
             total -= sizes[run.Id];

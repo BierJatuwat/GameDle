@@ -1,10 +1,12 @@
+using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using IdleRpg.Data;
 
-namespace IdleRpg.Web;
+namespace IdleRpg.Data;
 
 /// <summary>One balance line of an item: Id is the item's, or "item/row" for a row's.</summary>
 public sealed record DraftNumber(string Id, string Param, int Base, int? PerLevel = null, string Unit = "flat");
@@ -13,7 +15,7 @@ public sealed record DraftNumber(string Id, string Param, int Base, int? PerLeve
 public sealed record ItemDraft(JsonObject Definition, IReadOnlyList<DraftNumber> Numbers);
 
 /// <summary>
-/// The game's data with one item put in or replaced. It only reads: the game's own loader checks the draft
+/// The game's data with items put in or replaced. It only reads: the game's own loader checks a draft
 /// as it would check it written down.
 /// </summary>
 public sealed class ItemDraftContent : IContentSource
@@ -25,15 +27,29 @@ public sealed class ItemDraftContent : IContentSource
     private readonly Dictionary<string, ContentDocument> _changed = new(StringComparer.Ordinal);
 
     public ItemDraftContent(IContentSource under, ItemDraft draft)
+        : this(under, new[] { draft })
+    {
+    }
+
+    /// <summary>One after another, so of two drafts of the same item the later stands.</summary>
+    public ItemDraftContent(IContentSource under, IReadOnlyList<ItemDraft> drafts)
     {
         _under = under;
+        foreach (var draft in drafts)
+        {
+            Put(draft);
+        }
+    }
+
+    private void Put(ItemDraft draft)
+    {
         var id = draft.Definition["id"]?.ToString() ?? "";
         if (id.Length == 0 || id.IndexOfAny(new[] { ',', '/', '\n', '\r', '"' }) >= 0)
         {
             throw new GameDataException(new[] { new DataError("draft", "", "id", "the item needs a plain id") });
         }
 
-        var items = JsonNode.Parse(under.Read(Items).Text) as JsonArray ?? new JsonArray();
+        var items = JsonNode.Parse(Read(Items).Text) as JsonArray ?? new JsonArray();
         var at = 0;
         while (at < items.Count && items[at]?["id"]?.ToString() != id)
         {
@@ -53,7 +69,7 @@ public sealed class ItemDraftContent : IContentSource
         Change(Items, items.ToJsonString());
 
         var table = new StringBuilder();
-        foreach (var line in under.Read(Numbers).Text.Split('\n'))
+        foreach (var line in Read(Numbers).Text.Split('\n'))
         {
             var owner = line.Split(',')[0];
             if (line.Trim().Length > 0 && owner != id && !owner.StartsWith(id + "/", StringComparison.Ordinal))

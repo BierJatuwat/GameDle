@@ -46,7 +46,7 @@ public static class BalanceEndpoints
                     id = s.Id, minutes = s.Minutes * 12 / runs.Threads, allowed = who.Role >= s.Role,
                 }),
                 owner = who.Role >= Role.Owner,
-                runs = runs.List().Select(r => View(r, who)),
+                runs = runs.List().Where(r => r.Kind == RunKind.Search).Select(r => View(r, who)),
             };
         }).Needs(Role.Tester);
 
@@ -118,7 +118,7 @@ public static class BalanceEndpoints
         app.MapPost("/api/balance/runs/{id}/cancel", (string id, HttpContext context) =>
         {
             var who = context.Who();
-            if (runs.Get(id) is not { } run)
+            if (runs.Get(id) is not { Kind: RunKind.Search } run)
             {
                 return Missing();
             }
@@ -134,7 +134,7 @@ public static class BalanceEndpoints
         app.MapPost("/api/balance/runs/{id}/resume", (string id, HttpContext context) =>
         {
             var who = context.Who();
-            if (runs.Get(id) is not { } run)
+            if (runs.Get(id) is not { Kind: RunKind.Search } run)
             {
                 return Missing();
             }
@@ -148,13 +148,13 @@ public static class BalanceEndpoints
         }).Needs(Role.Gm);
 
         app.MapPost("/api/balance/runs/{id}/pin", (string id, PinRequest body, HttpContext context) =>
-            runs.Get(id) is null
+            runs.Get(id) is not { Kind: RunKind.Search }
                 ? Missing()
                 : Done(runs.Pin(id, body.Pinned), id, context.Who(), body.Pinned ? "pin" : "unpin", "ปักหมุดไม่ได้"))
             .Needs(Role.Owner);
 
         app.MapDelete("/api/balance/runs/{id}", (string id, HttpContext context) =>
-            runs.Get(id) is null
+            runs.Get(id) is not { Kind: RunKind.Search }
                 ? Missing()
                 : Done(runs.Delete(id), id, context.Who(), "delete", "ลบรอบที่ปักหมุด รอคิว หรือกำลังรันไม่ได้"))
             .Needs(Role.Owner);

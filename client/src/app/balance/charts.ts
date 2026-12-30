@@ -47,6 +47,28 @@ export function bars(labels: string[], values: (number | null)[], chosen: string
   };
 }
 
+/** For each line three bars from the top: as it is (outline), the item put on (solid), rebuilt (dashed). */
+export function steps(labels: string[], rows: { now: number; putOn?: number; rearranged?: number }[]): Option {
+  const series = (values: (number | null)[], itemStyle: Option) => ({
+    type: 'bar', data: values, itemStyle, label: { show: true, position: 'right', color: paint('ink') }, barGap: '10%',
+  });
+  return {
+    animation: false,
+    grid: { left: 4, right: 40, top: 4, bottom: 4, containLabel: true },
+    tooltip: tooltip(),
+    xAxis: value({ min: 0, minInterval: 1 }),
+    yAxis: names(labels, { inverse: true }),
+    series: [
+      series(rows.map((r) => r.now), { color: 'transparent', borderColor: paint('ink-soft'), borderWidth: 1 }),
+      series(rows.map((r) => r.putOn ?? null), { color: paint('accent-soft') }),
+      // A quick check builds nothing anew, and an empty series would still take its room.
+      ...(rows.some((r) => r.rearranged != null) ? [series(rows.map((r) => r.rearranged ?? null), {
+        color: paint('unknown'), borderColor: paint('ink'), borderWidth: 1, borderType: 'dashed',
+      })] : []),
+    ],
+  };
+}
+
 /** Min to max as a line, the middle four fifths as a box, the average as a mark. */
 export function spreads(rows: Row[], labels: string[]): Option {
   const data = rows.map((r, i) => [i, r.rolls!.min, r.rolls!.p10, r.rolls!.avg, r.rolls!.p90, r.rolls!.max]);

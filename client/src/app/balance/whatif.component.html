@@ -1,0 +1,140 @@
+@if (list(); as l) {
+  <section>
+    <h2>ลองปรับไอเทม</h2>
+    <p class="note">ทำกับร่างเท่านั้น ไม่แตะข้อมูลเกมจริง สร้างหรือแก้ร่างที่<a href="/gm.html">หน้า GM</a> แล้วบันทึกร่าง</p>
+    <form (submit)="$event.preventDefault(); start()">
+      <fieldset class="actions">
+        <legend>ร่างที่จะลอง (1–5 ชิ้น)</legend>
+        @for (d of l.drafts; track d.id) {
+          <label><input type="checkbox" [checked]="chosen().includes(d.id)" (change)="toggle(d.id, $event)"> {{ d.name }} <span class="note">{{ d.by }}</span></label>
+        } @empty {
+          <p>ยังไม่มีร่าง</p>
+        }
+      </fieldset>
+      <div class="filters">
+        <label>ขนาด
+          <select (change)="setSize($event)">
+            <option value="quick" [selected]="size() === 'quick'">เช็กด่วน (ดีสุดของแต่ละสาย)</option>
+            <option value="full" [selected]="size() === 'full'" [disabled]="!l.full">เต็ม (จัด build ใหม่ด้วย ต้องเป็น gm)</option>
+          </select>
+        </label>
+        <label>เทียบกับผลค้นหา
+          <select (change)="base.set(value($event))">
+            <option value="">รอบล่าสุดที่ข้อมูลตรง</option>
+            @for (b of l.bases; track b.id) {
+              <option [value]="b.id">{{ b.at.slice(0, 16) }} · {{ b.size }}{{ b.stale ? ' · ข้อมูลเก่า' : '' }}</option>
+            }
+          </select>
+        </label>
+        <button type="submit" class="primary" [disabled]="!chosen().length || chosen().length > 5">จำลอง</button>
+      </div>
+    </form>
+    @if (!l.bases.length) { <p class="banner">ยังไม่มีผลค้นหาให้เทียบ สั่งรันที่แท็บ "สั่งรัน" ก่อน</p> }
+    <p role="status">{{ said() }}</p>
+  </section>
+
+  @if (l.checks.length) {
+    <section>
+      <label>ผลที่ดู
+        <select (change)="open(value($event))">
+          @for (c of l.checks; track c.id) {
+            <option [value]="c.id" [selected]="c.id === check()?.id">{{ c.at.slice(0, 16) }} · {{ c.size }} · {{ c.by }} · {{ STATUS[c.status] }} · {{ c.items[0]?.name }}{{ c.items.length > 1 ? ' +' + (c.items.length - 1) : '' }}</option>
+          }
+        </select>
+      </label>
+      @if (check(); as c) {
+        @if (c.outdated) { <p class="banner" role="status">ผลนี้เป็นของร่างก่อนแก้</p> }
+        @if (c.stale) { <p class="banner" role="status">ข้อมูลเกมเปลี่ยนไปแล้วหลังรอบนี้</p> }
+        @if (c.status === 'queued') { <p>รอคิวที่ {{ c.position }} {{ c.message }}</p> }
+        @if (c.status === 'running') { <p>กำลังรัน {{ c.progress ? c.progress.done + '/' + c.progress.total + ' ขั้น' : '' }}</p> }
+        @if (c.status === 'failed' || c.status === 'interrupted') { <p class="banner bad">{{ c.message }}</p> }
+        @if (c.mayCancel) { <button type="button" (click)="cancel(c)">ยกเลิก</button> }
+      }
+    </section>
+  }
+
+  @if (result(); as r) {
+    <section>
+      <h2>{{ VERDICTS[r.verdict] }} · {{ r.want }} จาก {{ r.lines }} สายอยากใช้</h2>
+      <p>{{ r.summary }}</p>
+      <p class="note">
+        แรงที่สุดที่หาเจอ · {{ r.size === 'full' ? 'รันเต็ม' : 'เช็กด่วน' }} · {{ r.fights }} ไฟต์ต่อด่าน × {{ r.blocks }} ชุดขึ้นไป ·
+        ใช้ {{ (r.elapsedMs / 1000).toFixed(0) }} วินาทีบน {{ r.threads }} คอร์ · ส่วนต่างเล็กสุดที่ฟันธง {{ r.smallestTrusted }} ด่าน
+      </p>
+      @if (r.baseStale) { <p class="banner">ผลค้นหาที่ใช้ตั้งต้นเป็นของข้อมูลเก่า คะแนนฐานในนี้วัดใหม่แล้ว</p> }
+      @for (w of r.warnings; track w) { <p class="banner" role="status">⚠ {{ w }}</p> }
+      <p class="note">
+        เกณฑ์เตือน: สายที่อยากใช้ตั้งแต่ {{ r.rules.mostWantShare }}% · สายใดขึ้นตั้งแต่ +{{ r.rules.bigJump }} ด่าน · ไม่มีสายอยากใช้ · ชนเพดานด่าน
+      </p>
+      @for (s of r.skipped; track s) { <p class="note">ข้าม {{ s }}</p> }
+    </section>
+
+    @if (r.parts.length) {
+      <section>
+        <h2>แยกทีละชิ้น (ใส่เลย)</h2>
+        <div class="scroll"><table>
+          <thead><tr><th scope="col">ชิ้น</th><th scope="col">ผล</th><th scope="col">เฉลี่ย (ด่าน)</th><th scope="col">สายที่อยากใช้</th></tr></thead>
+          <tbody>
+            @for (p of r.parts; track p.item) {
+              <tr><th scope="row">{{ item(p.item) }}</th><td>{{ VERDICTS[p.verdict] }}</td><td>{{ signed(p.meanChange) }}</td><td>{{ p.want }} จาก {{ p.lines }}</td></tr>
+            }
+          </tbody>
+        </table></div>
+      </section>
+    }
+
+    <section>
+      <h2>แต่ละสาย</h2>
+      <label>กลุ่มศัตรู
+        <select (change)="preset.set(value($event))">
+          <option value="" [selected]="!preset()">เฉลี่ยทุกกลุ่มที่วัด</option>
+          @for (p of presets(); track p) { <option [value]="p" [selected]="p === preset()">{{ p }}</option> }
+        </select>
+      </label>
+      <p class="note">แท่งจากบนลงล่าง: เดิม (เส้นขอบ) · ใส่เลย (ทึบ) · จัดใหม่ (ขอบประ)</p>
+      <div class="chart" [appChart]="chart()" [style.height.px]="rows().length * (result()?.size === 'full' ? 62 : 44) + 24"></div>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">สาย</th><th scope="col">เดิม</th><th scope="col">ใส่เลย</th><th scope="col">จัดใหม่</th><th scope="col">อยากใช้</th></tr></thead>
+        <tbody>
+          @for (row of rows(); track row.line) {
+            <tr><th scope="row">{{ row.line }}</th><td>{{ row.now }}</td><td>{{ row.putOn ?? '–' }}</td><td>{{ row.rearranged ?? '–' }}</td><td>{{ row.wants ? 'ใช่' : 'ไม่' }}</td></tr>
+          }
+        </tbody>
+      </table></div>
+    </section>
+
+    <section>
+      <h2>ทีละ build และดูไฟต์ด้วยไอเทมร่าง</h2>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">สาย</th><th scope="col">ศัตรู</th><th scope="col">เดิม → หลังปรับ</th><th scope="col">ผล</th><th scope="col">ดู</th></tr></thead>
+        <tbody>
+          @for (b of r.byLine; track b.line + b.preset) {
+            @if (!preset() || b.preset === preset()) {
+              <tr>
+                <th scope="row">{{ b.line }}</th><td>{{ b.preset }}</td><td>{{ b.now }} → {{ b.after }}</td>
+                <td>{{ VERDICTS[b.change.verdict] }} {{ signed(b.change.stages) }} @if (b.note) { <span class="note">{{ b.note }}</span> }</td>
+                <td>@if (b.file) { <button type="button" (click)="watch(b)">ดูไฟต์</button> }</td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table></div>
+    </section>
+
+    @if (r.size === 'full') {
+      <section>
+        <h2>build ใหม่ที่ชนะตัวเทียบ <small>ค้นด้วยงบเท่ากันบนข้อมูลก่อนแก้</small></h2>
+        @for (n of r.newBuilds; track n.line + n.preset) {
+          <p><strong>{{ n.line }}</strong> · {{ n.preset }} · {{ n.stages }} ด่าน (ตัวเทียบ {{ n.control }}) · สุ่มค่าไอเทม Min {{ n.min }} / Avg {{ n.avg }} / Max {{ n.max }}
+            @if (fileOf(n.line, n.preset); as at) { <button type="button" (click)="watch(at)">ดูไฟต์</button> }
+          </p>
+          <ul>@for (d of n.differences; track d) { <li class="note">{{ words(d) }}</li> }</ul>
+        } @empty {
+          <p>ไม่มี build ใหม่ที่ชนะตัวเทียบ</p>
+        }
+      </section>
+    }
+  }
+} @else {
+  <p role="status">{{ said() || 'กำลังโหลด…' }}</p>
+}
