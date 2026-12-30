@@ -72,7 +72,8 @@ public sealed class ItemDemo
         var most = 0;
         foreach (var build in Builds(item, set, worn))
         {
-            foreach (var (enemy, count, hp, atk) in Foes)
+            // An enemy the game no longer has is passed over, not asked for.
+            foreach (var (enemy, count, hp, atk) in Foes.Where(f => _data.Enemies.Any(e => e.Id == f.Enemy)))
             {
                 for (ulong seed = 1; seed <= Seeds; seed++)
                 {

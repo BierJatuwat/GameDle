@@ -1,0 +1,17 @@
+[
+  {
+    "id": "test-glaive",
+    "name": "ง้าวทดสอบ",
+    "group": "melee",
+    "twoHanded": false,
+    "attackRange": {
+      "$bal": "range"
+    },
+    "basicAttackAtk": "P",
+    "behavior": "frontline",
+    "pAtkStat": "str",
+    "crowdedPenaltyBp": {
+      "$bal": "crowdedPenalty"
+    }
+  }
+]

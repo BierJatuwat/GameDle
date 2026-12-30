@@ -138,6 +138,9 @@ public static class WebSite
 
         app.MapGet("/api/version", (BattleService battles) => new { content = battles.ContentVersion });
 
+        // Read anew each time: a change to how things look needs no restart, only the page opened again.
+        app.MapGet("/api/looks", () => Looks.Of(live.Now.Data, live.Content));
+
         app.MapGet("/api/presets", (BattleService battles) => new
         {
             presets = battles.Presets.Select(p => new { id = p.Id, count = p.Count, hp = p.Hp, atk = p.Atk }),

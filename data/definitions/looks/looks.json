@@ -1,0 +1,61 @@
+{
+  "note": "How things are drawn and what the pages say of them. Nothing here changes a fight, and changing it leaves balance results as they are. What is not listed is still shown, with one of the spare looks.",
+  "enemies": {
+    "grunt": { "shape": "square", "mark": "■", "fill": "#8f4518", "stroke": "#d9a36a", "model":{ "model": "skeletons/Skeleton_Minion", "holds": "blade" } },
+    "archer": { "shape": "triangle", "mark": "▲", "fill": "#6f6016", "stroke": "#cdb96a", "arrows":true, "model":{ "model": "skeletons/Skeleton_Rogue", "holds": "bow" } },
+    "skirmisher": { "shape": "diamond", "mark": "◆", "fill": "#1f6470", "stroke": "#86b9c0", "model":{ "model": "skeletons/Skeleton_Rogue", "holds": "dagger" } },
+    "shieldbearer": { "shape": "shield", "mark": "⬟", "fill": "#4f5661", "stroke": "#b9bcc0", "model":{ "model": "skeletons/Skeleton_Warrior", "holds": "blade", "shield": "skeletons/Skeleton_Shield_Large_A" } },
+    "shaman": { "shape": "cross", "mark": "✚", "fill": "#86284a", "stroke": "#d59aaf", "model":{ "model": "skeletons/Skeleton_Mage", "holds": "skullStaff" } },
+    "assassin": { "shape": "dagger", "mark": "▼", "fill": "#8f2420", "stroke": "#dc9a90", "model":{ "model": "skeletons/Skeleton_Rogue", "holds": "dagger", "offHand": "dagger" } },
+    "brute": { "shape": "hex", "mark": "⬢", "fill": "#54409a", "stroke": "#b9aee0", "model":{ "model": "skeletons/Skeleton_Warrior", "holds": "hammer", "scale":1.45 } },
+    "scorcher": { "shape": "hex", "mark": "⬢", "fill": "#6d3078", "stroke": "#cf9fd8", "model":{ "model": "skeletons/Skeleton_Mage", "holds": "skullStaff", "scale":1.45 } }
+  },
+  "groups": {
+    "swarm": { "hint": "ฝูงใหญ่ สกิลพื้นที่คุ้มมาก" },
+    "pack": { "hint": "หลายตัว สกิลพื้นที่ช่วยได้" },
+    "squad": { "hint": "สมดุล ใช้เป็นตัวเทียบ" },
+    "duo": { "hint": "สองตัวตีหนัก การคุมและดาเมจเป้าเดี่ยวช่วยได้" },
+    "single": { "hint": "บอส Slam ขัดหรือหลบให้ได้" },
+    "hazard": { "hint": "บอสทิ้งพื้นไฟ ท่าย้ายช่องช่วยได้" },
+    "archers": { "hint": "มีนักธนูแนวหลัง เข้าหาให้ถึงหรือยิงสู้" },
+    "dodgers": { "hint": "หลบเก่งทั้งฝูง ความแม่น (DEX) ช่วยได้" },
+    "shieldwall": { "hint": "เกราะหนาแต่ไม่มีต้านเวท ดาเมจ M ได้เปรียบ" },
+    "ritual": { "hint": "หมอผีฮีลพวก ขัดการร่ายหรือฆ่าให้ทัน" },
+    "ambush": { "hint": "นักฆ่ากระโดดใส่ตัวหลังสุด กันด้วยตัวคุ้มกันหรือ Interceptor" },
+    "warband": { "hint": "ครบทุกชนิด ต้องมีทั้งแนวหน้า การคุม และดาเมจ" }
+  },
+  "companions": {
+    "guardian": { "model":{ "model": "adventurers/Barbarian", "holds": "axe", "shield": "adventurers/shield_round_barbarian", "tint": "#a8e0a0" } },
+    "helper": { "model":{ "model": "adventurers/Rogue_Hooded", "holds": "dagger", "tint": "#a8e0a0" } }
+  },
+  "weapons": {
+    "sword": { "model": "adventurers/sword_1handed", "attack": "slice" },
+    "greatsword": { "model": "adventurers/sword_2handed", "attack": "greatSlice", "idle": "idleTwoHanded" },
+    "axe": { "model": "adventurers/axe_1handed", "attack": "slice" },
+    "dagger": { "model": "adventurers/dagger", "attack": "stab" },
+    "staff": { "model": "adventurers/staff", "attack": "cast" },
+    "wand": { "model": "adventurers/wand", "attack": "cast" },
+    "bow": { "shape": "bow", "attack": "shoot", "hand": "l", "arrows":true },
+    "spear": { "shape": "spear", "attack": "thrust" },
+    "hammer": { "shape": "hammer", "attack": "chop" },
+    "scepter": { "shape": "scepter", "attack": "cast" },
+    "blade": { "model": "skeletons/Skeleton_Blade", "attack": "slice" },
+    "skullStaff": { "model": "skeletons/Skeleton_Staff", "attack": "cast" }
+  },
+  "classes": {
+    "Fighter": { "name": "Fighter", "chart":1 },
+    "Rogue": { "name": "Rogue", "chart":2 },
+    "Sorcerer": { "name": "Sorcerer", "chart":3 },
+    "Cleric": { "name": "Cleric", "chart":4 },
+    "Bard": { "name": "Bard", "chart":5 }
+  },
+  "spare": {
+    "weapons": { "melee": { "model": "adventurers/sword_1handed", "attack": "slice" }, "ranged": { "shape": "bow", "attack": "shoot", "hand": "l", "arrows": true } },
+    "enemies": [
+    { "shape": "square", "mark": "◼", "fill": "#4f5661", "stroke": "#b9bcc0" },
+    { "shape": "diamond", "mark": "◇", "fill": "#3f5a2c", "stroke": "#a9c48c" },
+    { "shape": "triangle", "mark": "△", "fill": "#5b4530", "stroke": "#c9ac8c" },
+    { "shape": "shield", "mark": "⬠", "fill": "#2f4a7a", "stroke": "#9db5e0" }
+    ]
+  }
+}

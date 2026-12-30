@@ -1,0 +1,66 @@
+[
+  {
+    "id": "test-slime",
+    "name": "Test Slime",
+    "tags": [
+      "humanoid"
+    ],
+    "about": "มอนสเตอร์ทดสอบที่มีหน้าตา",
+    "baseHp": {
+      "$bal": "baseHp"
+    },
+    "baseAtk": {
+      "$bal": "baseAtk"
+    },
+    "hpScaleBp": {
+      "$bal": "hpScale"
+    },
+    "atkScaleBp": {
+      "$bal": "atkScale"
+    },
+    "attackRange": 1,
+    "armor": {
+      "$bal": "armor"
+    },
+    "magicResist": {
+      "$bal": "magicResist"
+    },
+    "evasionBp": {
+      "$bal": "evasion"
+    },
+    "behavior": "frontline",
+    "skills": []
+  },
+  {
+    "id": "test-wisp",
+    "name": "Test Wisp",
+    "tags": [
+      "humanoid"
+    ],
+    "about": "มอนสเตอร์ทดสอบที่ไม่มีหน้าตา",
+    "baseHp": {
+      "$bal": "baseHp"
+    },
+    "baseAtk": {
+      "$bal": "baseAtk"
+    },
+    "hpScaleBp": {
+      "$bal": "hpScale"
+    },
+    "atkScaleBp": {
+      "$bal": "atkScale"
+    },
+    "attackRange": 1,
+    "armor": {
+      "$bal": "armor"
+    },
+    "magicResist": {
+      "$bal": "magicResist"
+    },
+    "evasionBp": {
+      "$bal": "evasion"
+    },
+    "behavior": "frontline",
+    "skills": []
+  }
+]

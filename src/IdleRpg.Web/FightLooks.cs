@@ -238,16 +238,16 @@ public static class FightLooks
                 Targets = skill?.Targeting?.Affects.ToString().ToLowerInvariant(),
                 Effects = effects.ToList(),
                 Poses = users.TryGetValue(p.Key, out var by)
-                    ? by.ToDictionary(id => id, id => Pose(units[id], skill))
+                    ? by.ToDictionary(id => id, id => Pose(data, units[id], skill))
                     : new Dictionary<int, string>(),
             };
         });
     }
 
     // A character's way of using a skill goes by the weapon held; others have no weapon, only a reach.
-    private static string Pose(UnitLook unit, SkillDef? skill) =>
+    private static string Pose(GameData data, UnitLook unit, SkillDef? skill) =>
         unit.Kind == "character"
-            ? unit.Weapon == "bow" ? "ranged" : "melee"
+            ? data.Weapons.Any(w => w.Id == unit.Weapon && w.Group != WeaponGroups.Melee) ? "ranged" : "melee"
             : skill?.Targeting is { } targeting && !TagRules.IsMelee(targeting.Range) && targeting.Range > 0
                 ? "ranged"
                 : "melee";

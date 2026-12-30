@@ -4,7 +4,8 @@ import { namer } from './names.js';
 import { itemOf, itemsAtWork } from './item-calls.js';
 import { ReplayClock } from './replay-clock.js';
 import { View3d } from './view3d.js';
-import { ENEMIES, FRIENDLY_SKILLS, PRESET_HINTS, enemyPath } from './enemies.js';
+import { enemyPath } from './enemies.js';
+import { enemyLook, goneFrom, groupHint, loadLooks, looks } from './looks.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('board');
@@ -130,11 +131,13 @@ function bar(x, y, width, part, color, height) {
 
 function drawUnit(unit) {
   const { x, y } = position(unit, time);
-  const enemy = unit.side === 'player' ? null : ENEMIES[unit.name] ?? ENEMIES.grunt;
+  const enemy = unit.side === 'player' ? null : enemyLook(unit.name);
   const r = enemy?.boss ? 22 : 16;
   const companion = unit.side === 'player' && companions.includes(unit.name);
+  // A companion may have colours of its own; without them it takes the page's.
+  const pet = companion ? looks.companions[unit.name] : null;
   const [fill, stroke] = enemy ? [enemy.fill, enemy.stroke]
-    : companion ? [paint('pet'), paint('pet-line')] : [paint('own'), paint('own-line')];
+    : companion ? [pet?.fill ?? paint('pet'), pet?.stroke ?? paint('pet-line')] : [paint('own'), paint('own-line')];
   if (enemy) {
     enemyPath(ctx, enemy.shape, x, y, enemy.boss ? r : r - 2);
   } else {
@@ -146,7 +149,7 @@ function drawUnit(unit) {
   ctx.strokeStyle = stroke;
   ctx.lineWidth = 2;
   ctx.stroke();
-  text(unit.side === 'player' ? unit.name[0].toUpperCase() : unit.name[0].toUpperCase(), x, y, 14, paint('board-mark'));
+  text(pet?.short ?? unit.name[0].toUpperCase(), x, y, 14, paint('board-mark'));
 
   const width = 34;
   bar(x, y - r - 10, width, unit.hp / unit.maxHp, unit.hp * 100 > unit.maxHp * 35 ? paint('hp') : paint('hp-low'), 5);
@@ -162,10 +165,10 @@ function drawUnit(unit) {
   }
 }
 
-// Who shoots arrows: the player's own character holding a bow, and enemy archers.
+// Who shoots arrows: the player's own character holding a weapon that does, and the enemies said to.
 const shoots = (unit) => unit?.side === 'player'
-  ? fight.weapon === 'bow' && !companions.includes(unit.name)
-  : unit?.name === 'archer';
+  ? !!looks.weapons[fight.weapon]?.arrows && !companions.includes(unit.name)
+  : !!looks.enemies[unit?.name]?.arrows;
 
 // An arrow for each attack of an archer: a plain attack, a hit that lands as its skill is used,
 // or a shot fired back.
@@ -233,7 +236,7 @@ function drawMove(e) {
 // A beam from whoever healed to whoever was healed.
 function drawHeals(recent) {
   for (const e of recent) {
-    if (e.type !== 'heal' || !FRIENDLY_SKILLS.includes(e.sourceId)) continue;
+    if (e.type !== 'heal' || !looks.friendlySkills.includes(e.sourceId)) continue;
     const from = state.units.get(e.unitId);
     const to = state.units.get(e.targetId);
     if (!from || !to) continue;
@@ -279,11 +282,11 @@ function draw() {
   const recent = fight.events.filter((e) => e.t <= time && e.t > time - FLASH_MS);
   for (const e of recent.filter((e) => e.type === 'cast' || e.type === 'autoCast')) {
     const side = state.units.get(e.unitId)?.side;
-    paintCells(e.cells, side === 'player' ? paint('lit-own') : FRIENDLY_SKILLS.includes(e.skillId) ? paint('lit-help') : paint('lit-foe'));
+    paintCells(e.cells, side === 'player' ? paint('lit-own') : looks.friendlySkills.includes(e.skillId) ? paint('lit-help') : paint('lit-foe'));
   }
   for (const cast of state.casts.values()) {
     const progress = Math.min(1, (time - cast.start) / cast.ms);
-    const colour = FRIENDLY_SKILLS.includes(cast.skillId) ? paint('cast-help') : paint('cast-foe');
+    const colour = looks.friendlySkills.includes(cast.skillId) ? paint('cast-help') : paint('cast-foe');
     paintCells(cast.cells, `rgba(${colour}, ${0.15 + 0.35 * progress})`, paint('crit'), true);
   }
 
@@ -676,7 +679,7 @@ const OWN = '__own';
 
 /** What a sample with enemies of its own is up against, in words. */
 const lineup = ({ draft }) => draft.encounters[0].waves
-  .map((w) => w.enemies.map((e) => `${ENEMIES[e.enemy]?.label ?? e.enemy} ${e.count}`).join(', ')).join(' แล้ว ');
+  .map((w) => w.enemies.map((e) => `${looks.enemies[e.enemy]?.label ?? e.enemy} ${e.count}`).join(', ')).join(' แล้ว ');
 const headcount = ({ draft }) => draft.encounters[0].waves.flatMap((w) => w.enemies).reduce((sum, e) => sum + e.count, 0);
 
 // The boxes above the board always say what will be fought: a sample puts its own stage and enemies there.
@@ -775,8 +778,8 @@ function show(where, detail) {
 // The kinds of enemy in this fight, with how each looks and what it does.
 function showRoster() {
   const names = [...new Set(fight.events.filter((e) => e.type === 'spawn' && e.side === 'enemy').map((e) => e.name))];
-  $('roster').replaceChildren(...names.filter((n) => ENEMIES[n]).map((n) => {
-    const { label, mark, stroke, about } = ENEMIES[n];
+  $('roster').replaceChildren(...names.filter((n) => looks.enemies[n]).map((n) => {
+    const { label, mark, stroke, about } = looks.enemies[n];
     const shape = el('b', { textContent: mark, ariaHidden: 'true' });
     shape.style.color = stroke;
     return el('li', {}, shape, el('span', {}, el('strong', { textContent: label }), ` ${about}`));
@@ -784,7 +787,7 @@ function showRoster() {
 }
 
 function showHint() {
-  $('hint').textContent = PRESET_HINTS[$('preset').value] ?? '';
+  $('hint').textContent = groupHint($('preset').value);
 }
 
 function group(label, options) {
@@ -797,15 +800,24 @@ function group(label, options) {
 async function init() {
   const [known, builds, showcase] = await Promise.all([
     json('/api/presets'), json('/api/test-builds'), json('showcase.json').catch(() => ({ fights: [] })),
+    loadLooks(),
   ]);
+  // A sample that asks for what the game no longer has is left out and said so; the rest are offered.
+  const gone = showcase.fights.map((f) => [f, goneFrom(f, looks.known)]);
+  const offered = gone.filter(([, missing]) => !missing.length).map(([f]) => f);
+  const left = gone.filter(([, missing]) => missing.length);
+  if (left.length) {
+    $('left-out').textContent = `ไฟต์ตัวอย่างที่ข้ามไป เพราะเกมไม่มีของที่อ้างถึงแล้ว: ${left.map(([f, missing]) => `${f.name} (${missing.join(', ')})`).join(' · ')}`;
+    $('left-out').hidden = false;
+  }
   skillNames = known.skillNames;
   companions = known.companions;
   presets = known.presets;
   $('preset').replaceChildren(...presets.map((p) => new Option(`${p.id} (${p.count} ตัว)`, p.id)));
-  samples = new Map(showcase.fights.map((f) => [f.id, f]));
+  samples = new Map(offered.map((f) => [f.id, f]));
   $('build').replaceChildren(group('Build ทดสอบ', builds.map((b) => new Option(
     `ทดสอบ: ${b.id} — ${b.skills.map((s) => `${skillName(s.id)} Lv${s.level}`).join(', ')}${b.companion ? ` + ${b.companion}` : ''}`, b.id))),
-  group('ตัวอย่างเอฟเฟกต์', showcase.fights.map((f) => new Option([f.name, f.skills.map(skillName).join(', ')].filter(Boolean).join(' — '), f.id))));
+  group('ตัวอย่างเอฟเฟกต์', offered.map((f) => new Option([f.name, f.skills.map(skillName).join(', ')].filter(Boolean).join(' — '), f.id))));
 
   canvas.width = (Math.ceil(W * (board.cols + 0.5)) + 16) * SHARPNESS;
   canvas.height = (Math.ceil(HEX * (1.5 * board.rows + 0.5)) + 16) * SHARPNESS;
@@ -876,7 +888,8 @@ async function init() {
     $('build').prepend(new Option(`Build ของฉัน: ${custom.name} (${classes})`, '__custom'));
     $('build').value = '__custom';
     $('stage').value = sent.stage;
-    $('preset').value = sent.preset;
+    // One that names no group takes the one the page starts with.
+    if (sent.preset) $('preset').value = sent.preset;
     $('seed').value = sent.seed;
     showHint();
     $('setup').requestSubmit();

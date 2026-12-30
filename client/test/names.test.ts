@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ENEMIES, SHAPES } from '../../src/IdleRpg.Web/wwwroot/enemies.js';
+import { readFileSync } from 'node:fs';
+import { SHAPES } from '../../src/IdleRpg.Web/wwwroot/enemies.js';
 import { namer } from '../../src/IdleRpg.Web/wwwroot/names.js';
 
 const names = { rain: 'Arrow Rain', bolt: 'Bolt', 'item:orb': 'Orb' };
@@ -33,5 +34,8 @@ describe('what a skill is called', () => {
 });
 
 it('every kind of enemy has a shape that can be drawn', () => {
-  for (const [id, { shape }] of Object.entries(ENEMIES)) expect(Object.keys(SHAPES), id).toContain(shape);
+  const looks = JSON.parse(readFileSync(new URL('../../data/definitions/looks/looks.json', import.meta.url), 'utf8'));
+  const drawn = [...Object.entries(looks.enemies), ...Object.entries(looks.spare.enemies)] as [string, { shape: string }][];
+  expect(drawn.length).toBeGreaterThan(8);
+  for (const [id, { shape }] of drawn) expect(Object.keys(SHAPES), id).toContain(shape);
 });

@@ -1,0 +1,15 @@
+id,param,base,perLevel,unit
+test-slime,baseHp,190,,flat
+test-slime,baseAtk,22,,flat
+test-slime,hpScale,10000,,bp
+test-slime,atkScale,10000,,bp
+test-slime,armor,0,,flat
+test-slime,magicResist,0,,flat
+test-slime,evasion,0,,bp
+test-wisp,baseHp,190,,flat
+test-wisp,baseAtk,22,,flat
+test-wisp,hpScale,10000,,bp
+test-wisp,atkScale,10000,,bp
+test-wisp,armor,0,,flat
+test-wisp,magicResist,0,,flat
+test-wisp,evasion,0,,bp

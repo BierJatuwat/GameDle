@@ -248,7 +248,7 @@ function tryFight() {
   const equipment = { ...(build.equipment ?? {}) };
   delete equipment[position()];
   sessionStorage.setItem('fight', JSON.stringify({
-    custom: { ...build, equipment }, stage: 5, preset: 'swarm', seed: 1,
+    custom: { ...build, equipment }, stage: 5, seed: 1,
     draft: { ...toDraft(), position: position(), piece: piece() },
   }));
   window.open('index.html#custom', '_blank');
