@@ -46,7 +46,7 @@ export interface Card {
 export interface Across { build: string; from: string; companion: string; stages: Record<string, number> }
 export interface Gain { preset: string; line: string; alone: number; with: number; companion: string; stages: number }
 export interface Use { kind: string; id: string; line?: string; count: number; share: number }
-export interface Watch { kind: string; id: string; detail: string }
+export interface Watch { kind: string; id: string; detail: string; values?: Record<string, unknown> }
 
 export interface Rules {
   commonSharePercent: number;
@@ -55,6 +55,10 @@ export interface Rules {
   winsPresets: number;
   winsWithinStages: number;
   fewChoices: number;
+  loopCooldownMs?: number;
+  loopCooldownPercent?: number;
+  loopTimes?: number;
+  runawayStages?: number;
 }
 
 export interface Results {

@@ -1,0 +1,14 @@
+{
+  "note": "Written by hand for the tests: one watched thing of every kind, in the shape of docs/balance/leaderboard-format.md.",
+  "watchList": [
+    { "kind": "common", "id": "skill:test-slash", "detail": "used by 4 of 5 lines", "values": { "lines": 4, "ofLines": 5 } },
+    { "kind": "unused", "id": "item:test-ring", "detail": "in no champion" },
+    { "kind": "behind", "id": "Rogue", "detail": "mean best stage 70.5, Cleric has 82", "values": { "stage": 70.5, "best": 82, "bestLine": "Cleric" } },
+    { "kind": "everywhere", "id": "b0001", "detail": "first of swarm", "values": { "first": "swarm", "groups": ["swarm", "single"] } },
+    { "kind": "loop", "id": "skill:test-slash", "detail": "cast again 3 times", "values": { "skill": "test-slash", "build": "b0001", "preset": "single", "times": 3, "cooldownMs": 12000, "gapMs": 2500 } },
+    { "kind": "runaway", "id": "Cleric", "detail": "first of swarm", "values": { "line": "Cleric", "preset": "swarm", "ahead": 9 } },
+    { "kind": "ceiling", "id": "stage 100", "detail": "2 champions reach it" },
+    { "kind": "something-new", "id": "x", "detail": "words of the file" },
+    { "kind": "behind", "id": "Fighter", "detail": "an older file without values" }
+  ]
+}

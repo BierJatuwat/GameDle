@@ -24,8 +24,12 @@
   --skill: #c9d8e8; --item: #c4a7da; --arrow: #e9d6a4; --blink: #b98ad0; --moved: #7fb9bd;
 
   /* ---- 3. graphs. ---- */
-  --chart-mark: #62c6f2; --chart-box: #24597a; --chart-rest: #5b6675; --chart-rest-line: #9ba8b7;
-  --chart-a: #338ced; --chart-b: #e76624;
+  /* Series, in this order: one belongs to a thing, not to its place (colours.ts). Never a ninth. */
+  --chart-1: #338ced; --chart-2: #e76624; --chart-3: #00a888; --chart-4: #d28e05;
+  --chart-5: #e24d8b; --chart-6: #0aac23; --chart-7: #9887ef; --chart-8: #eb6263;
+  /* What is not picked out; one hue from dark to light for heat; a change up, none, or down. */
+  --chart-rest: #5b6675; --chart-box: #1c4a7d;
+  --chart-up: #16324f; --chart-flat: #2b313a; --chart-down: #4a2023;
 
   /* ---- type and shape ---- */
   --display: "Barlow Condensed", "Noto Sans Thai", sans-serif;

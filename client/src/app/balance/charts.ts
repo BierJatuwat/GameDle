@@ -3,14 +3,16 @@
 
 import { afterNextRender, Directive, effect, ElementRef, inject, input, OnDestroy, signal } from '@angular/core';
 import { BarChart, CustomChart, HeatmapChart, LineChart } from 'echarts/charts';
-import { GridComponent, TooltipComponent, VisualMapComponent } from 'echarts/components';
+import { GridComponent, LegendComponent, TooltipComponent, VisualMapComponent } from 'echarts/components';
 import { init, use, type EChartsType } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import type { Row } from './model';
+import type { Option } from './series';
 
-use([BarChart, CustomChart, HeatmapChart, LineChart, GridComponent, TooltipComponent, VisualMapComponent, CanvasRenderer]);
+export type { Option };
 
-export type Option = Record<string, unknown>;
+use([BarChart, CustomChart, HeatmapChart, LineChart, LegendComponent, GridComponent, TooltipComponent, VisualMapComponent, CanvasRenderer]);
+
 
 /** The colours are the pages' own variables. */
 export function paint(name: string): string {
@@ -31,7 +33,7 @@ const names = (data: string[], more: Option = {}) => ({
   axisLine: { lineStyle: { color: paint('line') } }, ...more,
 });
 
-/** One bar a name, from zero, with its number written beside it. */
+/** One bar a name, from zero, with its number beside it. One series, so one colour; a chosen one greys the rest. */
 export function bars(labels: string[], values: (number | null)[], chosen: string): Option {
   return {
     animation: false,
@@ -41,31 +43,36 @@ export function bars(labels: string[], values: (number | null)[], chosen: string
     yAxis: names(labels, { inverse: true }),
     series: [{
       type: 'bar',
-      data: values.map((v, i) => ({ value: v, itemStyle: { color: paint(labels[i] === chosen ? 'chart-mark' : 'chart-rest') } })),
+      data: values.map((v, i) => ({ value: v, itemStyle: { color: paint(!labels.includes(chosen) || labels[i] === chosen ? 'chart-1' : 'chart-rest') } })),
       label: { show: true, position: 'right', color: paint('ink') },
     }],
   };
 }
 
-/** For each line three bars from the top: as it is (outline), the item put on (solid), rebuilt (dashed). */
+/** For each line up to three bars from the top: as it is, the item put on, and rebuilt. */
 export function steps(labels: string[], rows: { now: number; putOn?: number; rearranged?: number }[]): Option {
-  const series = (values: (number | null)[], itemStyle: Option) => ({
-    type: 'bar', data: values, itemStyle, label: { show: true, position: 'right', color: paint('ink') }, barGap: '10%',
+  // Each is named on the first line's bar as well as in the legend.
+  const series = (name: string, slot: number, values: (number | null)[]) => ({
+    type: 'bar', name, data: values, itemStyle: { color: paint(`chart-${slot}`) }, barGap: 2,
+    label: {
+      show: true, position: 'right', color: paint('ink'),
+      formatter: (p: { dataIndex: number; value: number }) => (p.dataIndex === 0 ? `${p.value}  ${name}` : `${p.value}`),
+    },
   });
+  const all = [
+    series('เดิม', 1, rows.map((r) => r.now)),
+    series('ใส่เลย', 2, rows.map((r) => r.putOn ?? null)),
+    // A quick check builds nothing anew, and an empty series would still take its room.
+    ...(rows.some((r) => r.rearranged != null) ? [series('จัดใหม่', 3, rows.map((r) => r.rearranged ?? null))] : []),
+  ];
   return {
     animation: false,
-    grid: { left: 4, right: 40, top: 4, bottom: 4, containLabel: true },
+    grid: { left: 4, right: 90, top: 32, bottom: 4, containLabel: true },
     tooltip: tooltip(),
+    legend: { data: all.map((s) => s.name), top: 0, textStyle: { color: paint('ink') } },
     xAxis: value({ min: 0, minInterval: 1 }),
     yAxis: names(labels, { inverse: true }),
-    series: [
-      series(rows.map((r) => r.now), { color: 'transparent', borderColor: paint('ink-soft'), borderWidth: 1 }),
-      series(rows.map((r) => r.putOn ?? null), { color: paint('chart-mark') }),
-      // A quick check builds nothing anew, and an empty series would still take its room.
-      ...(rows.some((r) => r.rearranged != null) ? [series(rows.map((r) => r.rearranged ?? null), {
-        color: paint('chart-rest'), borderColor: paint('ink'), borderWidth: 1, borderType: 'dashed',
-      })] : []),
-    ],
+    series: all,
   };
 }
 
@@ -114,7 +121,7 @@ export function spreads(rows: Row[], labels: string[]): Option {
             { type: 'line', shape: { x1: max, y1: y - half / 2, x2: max, y2: y + half / 2 }, style: stroke },
             {
               type: 'rect', shape: { x: p10, y: y - half, width: Math.max(2, p90 - p10), height: half * 2 },
-              style: { fill: paint('chart-box'), stroke: paint('chart-mark') },
+              style: { fill: paint('chart-box'), stroke: paint('chart-1') },
             },
             { type: 'line', shape: { x1: avg, y1: y - half, x2: avg, y2: y + half }, style: { stroke: paint('heading'), lineWidth: 3 } },
           ],
@@ -139,7 +146,7 @@ export function heat(lines: string[], presets: string[], rows: (number | null)[]
     yAxis: names(lines.map((l) => (l === chosen ? `▶ ${l}` : l)), { inverse: true }),
     visualMap: {
       show: false, min: Math.min(...all), max: Math.max(...all), dimension: 2,
-      inRange: { color: [paint('lowest'), paint('chart-box'), paint('chart-mark')] },
+      inRange: { color: [paint('lowest'), paint('chart-box'), paint('chart-1')] },
     },
     series: [{
       type: 'heatmap',
@@ -147,32 +154,6 @@ export function heat(lines: string[], presets: string[], rows: (number | null)[]
       label: { show: true, color: paint('heading'), textBorderColor: paint('lowest'), textBorderWidth: 3 },
       itemStyle: { borderColor: paint('surface'), borderWidth: 1 },
     }],
-  };
-}
-
-/** A line of the game over several runs: named at its end, and only the chosen one stands out. */
-export function lines(runs: string[], rows: { line: string; stages: (number | null)[] }[], chosen: string): Option {
-  // Lines that end on the same stage share one label, or their names would be written over each other.
-  const last = (r: { stages: (number | null)[] }) => r.stages.at(-1);
-  const label = (r: (typeof rows)[number]) => {
-    const same = rows.filter((other) => last(other) === last(r));
-    return same[0] === r ? same.map((other) => (other.line === chosen ? `▶ ${other.line}` : other.line)).join(' · ') : '';
-  };
-  return {
-    animation: false,
-    grid: { left: 4, right: 260, top: 34, bottom: 4, containLabel: true },
-    tooltip: tooltip(),
-    xAxis: names(runs),
-    yAxis: value({ scale: true, name: 'ด่าน (ไม่เริ่มจาก 0)', nameTextStyle: { color: paint('warning'), align: 'left' } }),
-    series: rows.map((r) => {
-      const on = r.line === chosen;
-      return {
-        type: 'line', name: r.line, data: r.stages, symbolSize: on ? 7 : 4, z: on ? 3 : 2,
-        lineStyle: { color: paint(on ? 'chart-mark' : 'chart-rest-line'), width: on ? 3 : 1 },
-        itemStyle: { color: paint(on ? 'chart-mark' : 'chart-rest-line') },
-        endLabel: { show: label(r) !== '', formatter: label(r), color: paint('ink'), fontSize: 11 },
-      };
-    }),
   };
 }
 

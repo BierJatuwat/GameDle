@@ -3,9 +3,11 @@
 
 import { ChangeDetectionStrategy, Component, computed, OnDestroy, signal } from '@angular/core';
 import { KeysPipe } from './keys.pipe';
-import { bars, ChartDirective, heat, lines, spreads } from './charts';
+import { bars, ChartDirective, heat, paint, spreads } from './charts';
+import { ColourBook, seriesColour, SLOTS } from './colours';
+import { multiLine } from './series';
 import {
-  clear, detail, fromAddress, gains, grid, lineBests, ranking, toAddress, trend, unreadable, uses, watches,
+  clear, detail, fromAddress, gains, grid, lineBests, picked, ranking, say, watched, toAddress, trend, unreadable, uses, watches,
   type Filter, type Sort, type Tab,
 } from './model';
 import { WhatIfComponent } from './whatif.component';
@@ -58,6 +60,9 @@ export class BalanceComponent implements OnDestroy {
   readonly size = signal('small');
   readonly deleting = signal('');
   readonly names = signal<Record<string, string>>({});
+  /** The colour each class has, from data/definitions/looks. */
+  private readonly classColours = signal<ReadonlyMap<string, number>>(new Map());
+  private readonly colours = new ColourBook();
 
   private shown = '';
   private readonly files = new Map<string, Results>();
@@ -107,8 +112,13 @@ export class BalanceComponent implements OnDestroy {
   readonly watches = computed(() => (this.results() ? watches(this.results()!) : []));
   readonly detail = computed(() => (this.results() && this.now().build ? detail(this.results()!, this.now()) : null));
   readonly trendRows = computed(() => trend(this.history(), this.now().preset));
-  readonly trendOption = computed(() =>
-    lines(this.history().map((h) => h.run.at.slice(5, 16)), this.trendRows(), this.now().line));
+  readonly trendPicks = computed(() => picked(
+    this.now(), this.trendRows().map((t) => t.line), [...this.classColours().keys()]));
+  readonly trendSlots = computed(() => this.colours.slots(this.trendPicks(), this.classColours()));
+  readonly trendOption = computed(() => multiLine(
+    paint,
+    this.history().map((h) => h.run.at.slice(5, 16)),
+    this.trendRows().map((t) => ({ name: t.line, values: t.stages, slot: this.trendSlots().get(t.line) ?? null }))));
   readonly drop = computed(() => {
     const drops = this.results()?.drops ?? [];
     return drops.length ? Math.max(...drops.map((d) => d.searchStage - d.finalStage)) : 0;
@@ -122,6 +132,7 @@ export class BalanceComponent implements OnDestroy {
     link.onload = () => this.filter.update((f) => ({ ...f }));
     document.head.append(link);
     document.title = 'Hexbound – แดชบอร์ด balance';
+    void this.loadClassColours();
     void this.start();
   }
 
@@ -151,6 +162,29 @@ export class BalanceComponent implements OnDestroy {
   }
 
   /** The name of a thing as the game has it. */
+  readonly SLOTS = SLOTS;
+  readonly say = say;
+
+  watchedName(w: Parameters<typeof watched>[0]): string {
+    return watched(w, (kind, id) => this.name(kind, id));
+  }
+
+  swatch(line: string): string {
+    return `var(--${seriesColour(this.trendSlots().get(line))})`;
+  }
+
+  togglePick(line: string): void {
+    const picks = this.trendPicks();
+    const next = picks.includes(line) ? picks.filter((l) => l !== line) : [...picks, line];
+    this.go({ picks: next.join(',') || '-' });
+  }
+
+  private async loadClassColours(): Promise<void> {
+    const looks = await ask<{ classes?: Record<string, { chart?: number }> }>('/api/looks').catch(() => null);
+    this.classColours.set(new Map(Object.entries(looks?.classes ?? {})
+      .flatMap(([id, c]) => (c.chart ? [[id, c.chart] as [string, number]] : []))));
+  }
+
   name(kind: string, id: string): string {
     if (kind === 'stat') return id.toUpperCase();
     return this.names()[kind === 'item' ? `item:${id}` : id] ?? id;

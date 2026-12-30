@@ -1,7 +1,8 @@
 // What the dashboard shows, picked out of a result file. Nothing here works out a score or an order: every
 // number and every rank is one the simulator wrote.
 
-import { ANY, FORMAT, type Board, type Card, type Entry, type Results, type Run } from './types';
+import { SLOTS } from './colours';
+import { ANY, FORMAT, type Board, type Card, type Entry, type Results, type Run, type Watch } from './types';
 
 export type Sort = 'avg' | 'min' | 'max';
 export type Tab = 'board' | 'compare' | 'trend' | 'whatif' | 'runs';
@@ -16,10 +17,12 @@ export interface Filter {
   weapon: string;
   sort: Sort;
   build: string;
+  /** The lines coloured in the trend, with commas; empty is the lines of one class, '-' is none. */
+  picks: string;
 }
 
 export const FIRST: Filter = {
-  tab: 'board', run: '', preset: '', companion: ANY, line: '', weapon: '', sort: 'avg', build: '',
+  tab: 'board', run: '', preset: '', companion: ANY, line: '', weapon: '', sort: 'avg', build: '', picks: '',
 };
 
 export function fromAddress(search: string): Filter {
@@ -133,10 +136,49 @@ export function watches(r: Results) {
       rule: `ห่างอันดับหนึ่งไม่เกิน ${rules.winsWithinStages} ด่าน ใน ${rules.winsPresets} กลุ่มขึ้นไป`,
     },
     ceiling: { title: 'ชนเพดานด่าน', rule: `ผ่านด่าน ${r.maxStage} จึงตัดสินด้วยเวลา` },
+    loop: {
+      title: 'สกิลวนซ้ำ',
+      rule: `สกิล cooldown ${(rules.loopCooldownMs ?? 0) / 1000} วิขึ้นไป ใช้ซ้ำเร็วกว่า ${rules.loopCooldownPercent}% ของ cooldown ตั้งแต่ ${rules.loopTimes} ครั้งติด`,
+    },
+    runaway: { title: 'อันดับหนึ่งทิ้งห่าง', rule: `ห่างอันดับสองของกลุ่มตั้งแต่ ${rules.runawayStages} ด่าน` },
   };
+  // A kind this page does not know is still listed, under its own name.
+  for (const { kind } of r.watchList) said[kind] ??= { title: kind, rule: '' };
   return Object.keys(said)
     .map((kind) => ({ kind, ...said[kind], items: r.watchList.filter((w) => w.kind === kind) }))
     .filter((group) => group.items.length > 0);
 }
 
 export const clear = (ms?: number) => (ms === undefined || ms === null ? '–' : `${(ms / 1000).toFixed(1)} วิ`);
+
+/** What a watched thing says, in Thai, from its values; a kind or a file without them keeps the file's words. */
+export function say(w: Watch): string {
+  // Two kinds have no values by design: what they say is the same for every one of them.
+  if (w.kind === 'unused') return 'ไม่อยู่ในตัวดีสุดของสายไหนเลย';
+  if (w.kind === 'ceiling') return 'มีตัวดีสุดที่ผ่านด่านสูงสุด จัดอันดับด้วยเวลาเคลียร์';
+  const v = w.values;
+  if (!v) return w.detail;
+  const seconds = (ms: unknown) => `${(Number(ms) / 1000).toFixed(1)} วิ`;
+  switch (w.kind) {
+    case 'common': return `ใช้ใน ${v['lines']} จาก ${v['ofLines']} สาย`;
+    case 'behind': return `ด่านเฉลี่ยของตัวดีสุด ${v['stage']} ส่วน ${v['bestLine']} ได้ ${v['best']}`;
+    case 'everywhere':
+      return `ตัวดีสุดของกลุ่ม ${v['first']} ติดระดับบนใน ${(v['groups'] as string[]).length} กลุ่ม: ${(v['groups'] as string[]).join(', ')}`;
+    case 'loop':
+      return `${v['build']} สู้กับ ${v['preset']}: ใช้ซ้ำ ${v['times']} ครั้งติด ห่างกันเฉลี่ย ${seconds(v['gapMs'])} จาก cooldown ${seconds(v['cooldownMs'])}`;
+    case 'runaway': return `อันดับหนึ่งของกลุ่ม ${v['preset']} ห่างอันดับสอง ${v['ahead']} ด่าน`;
+    default: return w.detail;
+  }
+}
+
+/** The name of what is watched: "skill:cleave" is the skill's name, and anything else is its own. */
+export function watched(w: Watch, names: (kind: string, id: string) => string): string {
+  const at = w.id.indexOf(':');
+  return at < 0 ? w.id : names(w.id.slice(0, at), w.id.slice(at + 1));
+}
+
+/** The lines the trend colours, eight at most. */
+export function picked(f: Filter, lines: string[], classes: string[]): string[] {
+  const asked = f.picks === '-' ? [] : f.picks ? f.picks.split(',') : classes;
+  return asked.filter((line) => lines.includes(line)).slice(0, SLOTS);
+}

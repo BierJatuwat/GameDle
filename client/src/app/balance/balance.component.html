@@ -102,15 +102,19 @@
               <details [open]="group.kind !== 'unused'">
                 <summary><strong>{{ group.title }}</strong> ({{ group.items.length }}) <span class="note">เกณฑ์: {{ group.rule }}</span></summary>
                 <ul>
-                  @for (w of group.items; track w.id) {
+                  @for (w of group.items; track $index) {
                     <li>
                       @switch (group.kind) {
                         @case ('behind') { <button type="button" class="link" (click)="go({ line: w.id })">{{ w.id }}</button> }
                         @case ('everywhere') { <button type="button" class="link" (click)="go({ build: w.id })">{{ w.id }}</button> }
-                        @case ('ceiling') { {{ w.id }} }
-                        @default { <a href="#used">{{ w.id.startsWith('item:') ? name('item', w.id.slice(5)) : name('skill', w.id.slice(6)) }}</a> }
+                        @case ('runaway') { <button type="button" class="link" (click)="go({ line: w.id })">{{ w.id }}</button> }
+                        @case ('loop') { <button type="button" class="link" (click)="go({ build: '' + w.values?.['build'] })">{{ watchedName(w) }}</button> }
+                        @case ('common') { <a href="#used">{{ watchedName(w) }}</a> }
+                        @case ('unused') { <a href="#used">{{ watchedName(w) }}</a> }
+                        @case ('ceiling') { ด่าน {{ r.maxStage }} }
+                        @default { {{ watchedName(w) }} }
                       }
-                      <span class="note">{{ w.detail }}</span>
+                      <span class="note">{{ say(w) }}</span>
                     </li>
                   }
                 </ul>
@@ -205,7 +209,7 @@
             <div class="scroll"><div class="chart" [appChart]="gridOption()" [style.height.px]="440" [style.min-width.px]="130 + 44 * r.presets.length" role="img" aria-label="ตารางสีด่านของแต่ละสายกับศัตรูแต่ละกลุ่ม"></div></div>
             <details><summary>ตารางตัวเลข</summary>
               <div class="scroll"><table class="grid">
-                <tr><th scope="col">สาย</th>@for (p of r.presets; track p) { <th scope="col">{{ p }}</th> }</tr>
+                <tr><th scope="col">สาย</th>@for (p of r.presets; track p) { <th scope="col" class="num">{{ p }}</th> }</tr>
                 @for (g of grid(); track g.line) {
                   <tr><th scope="row">{{ g.line }}</th>@for (s of g.stages; track $index) { <td class="num">{{ s ?? '–' }}</td> }</tr>
                 }
@@ -219,7 +223,7 @@
             <div class="chart" [appChart]="gainsOption()" [style.height.px]="380" role="img" aria-label="ด่านที่คู่หูเพิ่มให้แต่ละสาย"></div>
             <details><summary>ตารางตัวเลข</summary>
               <div class="scroll"><table class="gains">
-                <tr><th scope="col">สาย</th><th scope="col">ไม่พา</th><th scope="col">พา</th><th scope="col">เพิ่ม</th><th scope="col">คู่หู</th></tr>
+                <tr><th scope="col">สาย</th><th scope="col" class="num">ไม่พา</th><th scope="col" class="num">พา</th><th scope="col" class="num">เพิ่ม</th><th scope="col">คู่หู</th></tr>
                 @for (g of gains(); track g.line) {
                   <tr><th scope="row">{{ g.line }}</th><td class="num">{{ g.alone }}</td><td class="num">{{ g.with }}</td><td class="num">{{ g.stages }}</td><td>{{ companion(g.companion) }}</td></tr>
                 }
@@ -267,11 +271,11 @@
               @for (w of c.warnings; track w) { <p class="banner">{{ w }}</p> }
               <h3>สายที่ขึ้นหรือลง ({{ now().preset }})</h3>
               <div class="scroll"><table>
-                <tr><th scope="col">สาย</th><th scope="col">ก่อน</th><th scope="col">หลัง</th><th scope="col">ต่าง</th></tr>
+                <tr><th scope="col">สาย</th><th scope="col" class="num">ก่อน</th><th scope="col" class="num">หลัง</th><th scope="col" class="num">ต่าง</th></tr>
                 @for (l of c.lines; track l.preset + l.line) {
                   @if (l.preset === now().preset) {
                     <tr><th scope="row">{{ l.line }}</th><td class="num">{{ l.before ?? '–' }}</td><td class="num">{{ l.after ?? '–' }}</td>
-                      <td class="num">{{ l.change > 0 ? '▲ +' + l.change : l.change < 0 ? '▼ ' + l.change : '0' }}</td></tr>
+                      <td class="num" [class.up]="l.change > 0" [class.down]="l.change < 0" [class.flat]="!l.change">{{ l.change > 0 ? '▲ +' + l.change : l.change < 0 ? '▼ ' + l.change : '0' }}</td></tr>
                   }
                 }
               </table></div>
@@ -288,13 +292,21 @@
         @if (now().tab === 'trend') {
           <section>
             <h2>แนวโน้มกับ {{ now().preset }} <small>เฉพาะรอบขนาด {{ r.size }}</small></h2>
+            <fieldset class="picks">
+              <legend>สายที่ลงสี (เลือกได้ {{ SLOTS }} สาย ที่เหลือเป็นสีเทา)</legend>
+              @for (t of trendRows(); track t.line) {
+                <label><input type="checkbox" [checked]="trendPicks().includes(t.line)"
+                  [disabled]="!trendPicks().includes(t.line) && trendPicks().length >= SLOTS" (change)="togglePick(t.line)">
+                  <i [style.background]="swatch(t.line)" aria-hidden="true"></i>{{ t.line }}</label>
+              }
+            </fieldset>
             @if (history().length > 1) {
               <div class="scroll"><div class="chart" [appChart]="trendOption()" [style.height.px]="460" style="min-width: 680px" role="img" aria-label="ด่านของตัวดีที่สุดแต่ละสายในแต่ละรอบ"></div></div>
             } @else {
               <p>กราฟต้องมีผลขนาดเดียวกันอย่างน้อยสองรอบ ตอนนี้มีรอบเดียว</p>
             }
             <div class="scroll"><table>
-              <tr><th scope="col">สาย</th>@for (h of history(); track h.run.id) { <th scope="col">{{ h.run.at.slice(5, 16) }} seed {{ h.run.seed }}</th> }</tr>
+              <tr><th scope="col">สาย</th>@for (h of history(); track h.run.id) { <th scope="col" class="num">{{ h.run.at.slice(5, 16) }} seed {{ h.run.seed }}</th> }</tr>
               @for (t of trendRows(); track t.line) {
                 <tr><th scope="row">{{ t.line }}</th>@for (s of t.stages; track $index) { <td class="num">{{ s ?? '–' }}</td> }</tr>
               }

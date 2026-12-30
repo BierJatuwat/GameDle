@@ -321,6 +321,12 @@ function showChart() {
       hit.addEventListener('pointermove', (e) => tip(e, `ด่าน ${p.label}${p.boss ? ' (บอส)' : ''} · ${p.count} ตัว\nHP ${number(p.hp)} · atk ${number(p.atk)}\n${p.note}`));
       hit.addEventListener('pointerleave', () => { $('tip').hidden = true; });
       chart.append(svg('rect', { class: p.boss ? 'bar boss' : 'bar', x: x + 1, y: height - tall, width: Math.max(1, step - 2), height: tall, rx: Math.min(3, step / 3) }), hit);
+      if (points.findIndex((other) => Boolean(other.boss) === Boolean(p.boss)) === i) {
+        // The boss's name ends over its bar, so that it lies over the lower stages before it.
+        const name = svg('text', { class: 'name', x: p.boss ? x + step : x, y: Math.max(10, height - tall - 4), 'text-anchor': p.boss ? 'end' : 'start' });
+        name.textContent = p.boss ? 'บอส' : 'ทั่วไป';
+        chart.append(name);
+      }
       if (i === 0 || (i + 1) % Math.ceil(points.length / 10) === 0) {
         const label = svg('text', { x: x + step / 2, y: height + 13, 'text-anchor': 'middle' });
         label.textContent = p.label;
