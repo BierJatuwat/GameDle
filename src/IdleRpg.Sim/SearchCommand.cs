@@ -90,6 +90,88 @@ public static class SearchCommand
         }
     }
 
+    /// <summary>whatif: what drafted items would do (task 46), over the result of an earlier search.</summary>
+    public static int WhatIf(IReadOnlyDictionary<string, string> options, Func<string, int, int> number)
+    {
+        if (!options.TryGetValue("--out", out var folder) || !options.TryGetValue("--base", out var found)
+            || !options.TryGetValue("--drafts", out var file))
+        {
+            throw new ArgumentException("whatif needs --base <search out dir>, --drafts <file> and --out <dir>.");
+        }
+
+        var size = options.GetValueOrDefault("--size", "quick");
+        if (size is not ("quick" or "full"))
+        {
+            throw new ArgumentException("--size must be quick or full.");
+        }
+
+        var settings = new WhatIfOptions(
+            size == "full", (ulong)number("--seed", 1), number("--threads", Environment.ProcessorCount));
+        var json = options.GetValueOrDefault("--progress", "text") == "json";
+        return Stoppable(options, number, stop =>
+        {
+            var run = new WhatIfRun(
+                options.GetValueOrDefault("--data", Path.Combine(AppContext.BaseDirectory, "data")), folder);
+            var result = run.Execute(
+                found, WhatIfRun.ReadDrafts(File.ReadAllText(file)), settings,
+                p =>
+                {
+                    if (json)
+                    {
+                        Console.WriteLine(JsonSerializer.Serialize(p, Lines));
+                    }
+                    else
+                    {
+                        Console.Error.WriteLine($"{p.Step}: {p.Done}/{p.Total}");
+                    }
+                },
+                stop);
+            Console.Error.WriteLine(result.Summary);
+            Console.Error.WriteLine($"Wrote {folder} after {result.ElapsedMs / 1000}s on {settings.Threads} threads.");
+        });
+    }
+
+    // Runs work that a signal, or the end of the program that started this one, stops.
+    private static int Stoppable(
+        IReadOnlyDictionary<string, string> options, Func<string, int, int> number, Action<CancellationToken> work)
+    {
+        using var stop = new CancellationTokenSource();
+        void Stop(PosixSignalContext signal)
+        {
+            signal.Cancel = true;
+            stop.Cancel();
+        }
+
+        using var interrupt = PosixSignalRegistration.Create(PosixSignal.SIGINT, Stop);
+        using var terminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, Stop);
+        using var parent = options.ContainsKey("--parent")
+            ? new Timer(
+                _ =>
+                {
+                    if (!Running(number("--parent", 0)))
+                    {
+                        stop.Cancel();
+                    }
+                },
+                null, 2000, 2000)
+            : null;
+        try
+        {
+            work(stop.Token);
+            return Finished;
+        }
+        catch (OperationCanceledException)
+        {
+            Console.Error.WriteLine("Stopped and saved. The same command goes on from here.");
+            return 130;
+        }
+        catch (Exception e) when (e is not (ArgumentException or IdleRpg.Data.GameDataException))
+        {
+            Console.Error.WriteLine(e);
+            return Failed;
+        }
+    }
+
     private static bool Running(int id)
     {
         try

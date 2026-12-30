@@ -46,6 +46,9 @@ const string Help = """
                [--data <folder>] [--progress text|json] [--random-only] [--restart]
     A stopped search (Ctrl+C, or a file named "stop" in the result folder) goes on from where it was when run
     again. Exit codes of search: 0 finished, 130 stopped, 2 wrong use or changed data, 1 failed.
+
+    whatif says what drafted items would do, over the result of a search. It writes nothing of the game:
+        whatif --base <search out> --drafts <file> --out <dir> [--size quick|full] [--seed 1] [--threads N]
     """;
 
 if (args.Length == 0 || args[0] is "--help" or "-h" or "help")
@@ -70,6 +73,10 @@ try
         "score" => new[]
         {
             "--build", "--presets", "--companion", "--rolls", "--fights", "--seed", "--threads", "--quick", "--out",
+        },
+        "whatif" => new[]
+        {
+            "--base", "--drafts", "--out", "--data", "--size", "--seed", "--threads", "--progress", "--parent",
         },
         "search" => new[]
         {
@@ -157,6 +164,11 @@ try
         }
 
         return problems.Count == 0 ? 0 : 1;
+    }
+
+    if (command == "whatif")
+    {
+        return SearchCommand.WhatIf(options, Number);
     }
 
     if (command == "search")
