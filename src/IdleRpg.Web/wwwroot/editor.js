@@ -2,7 +2,7 @@
 // says about it; every rule lives in the server.
 
 import { offer, shared } from './team.js';
-import { groupHint, loadLooks } from './looks.js';
+import { groupHint, loadLooks, looks } from './looks.js';
 import { formulaPanel } from './formula.js';
 
 const $ = (id) => document.getElementById(id);
@@ -291,6 +291,8 @@ function renderCompanion() {
   const rows = [heading('คู่หู (Companion)'), select(['', ...data.companions.map((t) => t.id)], chosen?.type ?? '',
     (v) => change(() => { if (v) build.companion = { type: v, skills: [] }; else delete build.companion; }),
     (v) => (v ? useName(v) : 'ไม่พาคู่หู'))];
+  const about = looks.companions[chosen?.type]?.about;
+  if (about) rows.push(el('p', { className: 'muted', textContent: about }));
   (type?.skills ?? []).forEach((k, i) => {
     const on = chosen.skills.includes(k.id);
     rows.push(el('button', {

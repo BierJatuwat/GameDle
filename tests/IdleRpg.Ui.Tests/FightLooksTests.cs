@@ -273,4 +273,22 @@ public sealed class FightLooksTests
 
         Assert.True(returned > 0, "No companion came back, so nothing was tried.");
     }
+
+    [Fact]
+    public void A_skill_tells_how_long_its_mark_stays_and_how_far_its_blow_grows()
+    {
+        var build = JsonDocument.Parse(BuildJson.Write(new CharacterBuild(
+            "striker", new List<ClassId> { ClassId.Fighter }, new List<SkillLevel>(), new List<LoadoutEntry>())
+        {
+            Companion = new CompanionChoice("striker", new[] { "gnaw", "rend-armor" }),
+        })).RootElement;
+
+        var response = Battles.Run(new BattleRequest(null, 3, "single", 4, build), out var problem);
+
+        Assert.Null(problem);
+        Assert.Equal(4, response!.Looks["gnaw"].MaxStacks);
+        Assert.Null(response.Looks["gnaw"].LastsMs);
+        Assert.Equal(4000, response.Looks["rend-armor"].LastsMs);
+        Assert.Null(response.Looks["rend-armor"].MaxStacks);
+    }
 }

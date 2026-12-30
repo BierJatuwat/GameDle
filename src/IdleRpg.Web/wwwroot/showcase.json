@@ -2516,6 +2516,78 @@
    "acts": [
     "set:ash"
    ]
+  },
+  {
+   "id": "fx-striker-bite",
+   "name": "Striker กัดซ้ำและฉีกเกราะ",
+   "skills": [
+    "gnaw",
+    "rend-armor"
+   ],
+   "stage": 14,
+   "preset": "shieldwall",
+   "seed": 3,
+   "custom": {
+    "formatVersion": 1,
+    "name": "Striker กัดซ้ำและฉีกเกราะ",
+    "classHistory": [
+     "Fighter",
+     "Fighter",
+     "Fighter",
+     "Fighter",
+     "Fighter",
+     "Fighter",
+     "Fighter",
+     "Fighter",
+     "Fighter",
+     "Fighter"
+    ],
+    "skills": [],
+    "loadout": [],
+    "companion": {
+     "type": "striker",
+     "skills": [
+      "gnaw",
+      "rend-armor"
+     ]
+    }
+   }
+  },
+  {
+   "id": "fx-striker-hunt",
+   "name": "Striker กวาดและล่า",
+   "skills": [
+    "claw-sweep",
+    "hunt-prey"
+   ],
+   "stage": 14,
+   "preset": "shieldwall",
+   "seed": 3,
+   "custom": {
+    "formatVersion": 1,
+    "name": "Striker กวาดและล่า",
+    "classHistory": [
+     "Fighter",
+     "Fighter",
+     "Fighter",
+     "Fighter",
+     "Fighter",
+     "Fighter",
+     "Fighter",
+     "Fighter",
+     "Fighter",
+     "Fighter"
+    ],
+    "skills": [],
+    "loadout": [],
+    "companion": {
+     "type": "striker",
+     "skills": [
+      "claw-sweep",
+      "hunt-prey"
+     ]
+    }
+   }
   }
  ]
 }

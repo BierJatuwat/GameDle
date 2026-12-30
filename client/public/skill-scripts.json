@@ -180,6 +180,49 @@
   }
  },
  "skills": {
+  "gnaw": {
+   "any": [
+    {"p": "crouch", "on": "caster", "at": -360, "ms": 240},
+    {"p": "lunge", "on": "caster", "at": -180, "ms": 360, "size": 0.8},
+    {"p": "bite", "on": "target", "at": -90, "ms": 560, "color": "#e4574f"},
+    {"p": "flinch", "on": "targets", "at": 0, "ms": 340, "size": 0.9},
+    {"p": "dust", "on": "target", "at": 0, "ms": 380, "size": 0.5}
+   ],
+   "lasting": [
+    {"p": "tally", "on": "target", "at": 0, "ms": 1000, "color": "#e4574f"}
+   ]
+  },
+  "claw-sweep": {
+   "any": [
+    {"p": "crouch", "on": "caster", "at": -360, "ms": 240},
+    {"p": "claws", "on": "caster", "at": -120, "ms": 620, "color": "#e8b45a"},
+    {"p": "dust", "on": "caster", "at": 0, "ms": 520, "size": 1.2},
+    {"p": "flinch", "on": "targets", "at": 0, "ms": 340, "size": 1, "stagger": 40},
+    {"p": "burst", "on": "targets", "at": 0, "ms": 260, "size": 0.4, "color": "#e8b45a", "stagger": 40}
+   ]
+  },
+  "rend-armor": {
+   "any": [
+    {"p": "raise", "on": "caster", "at": -380, "ms": 300},
+    {"p": "slash", "on": "target", "at": -80, "ms": 420, "size": 1.1, "turn": 1.2, "color": "#ff8a3d"},
+    {"p": "shards", "on": "target", "at": 0, "ms": 620, "color": "#ff8a3d"},
+    {"p": "flash", "on": "target", "at": 0, "ms": 160, "size": 0.6, "color": "#ff8a3d"},
+    {"p": "flinch", "on": "targets", "at": 0, "ms": 340, "size": 1.3}
+   ],
+   "lasting": [
+    {"p": "torn", "on": "target", "at": 80, "ms": 1000, "color": "#ff8a3d"}
+   ]
+  },
+  "hunt-prey": {
+   "any": [
+    {"p": "crouch", "on": "caster", "at": -420, "ms": 200},
+    {"p": "pounce", "on": "land", "at": -260, "ms": 620, "color": "#d6e85a"},
+    {"p": "bite", "on": "target", "at": -40, "ms": 460, "color": "#d6e85a", "size": 1.2},
+    {"p": "wave", "on": "target", "at": 0, "ms": 480, "size": 0.6, "color": "#d6e85a"},
+    {"p": "dust", "on": "land", "at": -20, "ms": 520},
+    {"p": "flinch", "on": "targets", "at": 0, "ms": 340, "size": 1.4, "tilt": 0.4}
+   ]
+  },
   "crow-swarm": {
    "any": [
     {"p": "raise", "on": "caster", "at": -300, "ms": 340, "size": 0.25},

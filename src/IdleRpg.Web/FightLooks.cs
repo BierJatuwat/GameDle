@@ -29,6 +29,14 @@ public sealed record SourceLook(
     /// <summary>damage, heal, shield, buff, debuff, status, area, move, summon: whichever it can do.</summary>
     public IReadOnlyList<string> Effects { get; init; } = Array.Empty<string>();
 
+    /// <summary>
+    /// How long what the skill leaves behind lasts, and how many times its blow can grow on the same one, as
+    /// written in its effects; null where it says neither. The log has no event of either.
+    /// </summary>
+    public int? LastsMs { get; init; }
+
+    public int? MaxStacks { get; init; }
+
     /// <summary>For each unit that used it: melee or ranged, by what that unit fought this fight with.</summary>
     public IReadOnlyDictionary<int, string> Poses { get; init; } = new Dictionary<int, string>();
 }
@@ -186,6 +194,10 @@ public static class FightLooks
             .Concat(data.Companions.Types.SelectMany(t => t.Skills).Select(s => Bare(s.Id, s.Tags, s.Targeting)))
             .GroupBy(s => s.Id, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        // A companion's skills have their effects only in the companion's data.
+        var own = data.Companions.Types.SelectMany(t => t.Skills)
+            .GroupBy(k => k.Id, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First().Effects, StringComparer.Ordinal);
         foreach (var (id, set) in found)
         {
             // An item's cast is named "item:<id>/<skill>".
@@ -231,8 +243,14 @@ public static class FightLooks
                 Written(effects, skill);
             }
 
+            var written = own.GetValueOrDefault(name) ?? Array.Empty<EffectDef>();
+            int? Param(string key) => written.OfType<CustomEffect>()
+                .Select(c => c.Params.TryGetValue(key, out var text) && int.TryParse(text, out var value) ? value : (int?)null)
+                .FirstOrDefault(v => v is not null);
             return new SourceLook(Axis("kind"), Axis("element"), Axis("spread"), Axis("reach"))
             {
+                LastsMs = Param("durationMs"),
+                MaxStacks = Param("maxStacks"),
                 Classes = classes.GetValueOrDefault(name) ?? (IReadOnlyList<string>)Array.Empty<string>(),
                 Shape = skill?.Targeting?.Shape.Type.ToString().ToLowerInvariant(),
                 Targets = skill?.Targeting?.Affects.ToString().ToLowerInvariant(),

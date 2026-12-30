@@ -65,6 +65,9 @@ export interface SourceLook {
   shape: string | null;
   targets: 'enemies' | 'allies' | 'self' | null;
   effects: string[];
+  /** How long what it leaves behind lasts, and how often its blow can grow; the log has no event of either. */
+  lastsMs?: number | null;
+  maxStacks?: number | null;
   /** For each unit that used it: how it fought with it. */
   poses: Record<string, 'melee' | 'ranged'>;
 }

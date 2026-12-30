@@ -768,6 +768,95 @@ export const PIECES: Record<string, Piece> = {
     }
     draw.sprite('glow', c.x, 1, c.z - 0.25, 1.1 * f.size, f.tints.steel, 0.6 * (1 - part(f.u, 0, 0.35)));
   },
+  // Two rows of teeth that snap shut on the target.
+  bite(draw, f) {
+    const shut = easeIn(part(f.u, 0, 0.3));
+    const fade = 1 - part(f.u, 0.5, 1);
+    const z = f.at.z - 0.4;
+    const gap = 0.75 * (1 - shut) * f.size;
+    for (const row of [1, -1]) {
+      for (let i = 0; i < 5; i++) {
+        const x = f.at.x + (i - 2) * 0.2 * f.size;
+        const root = 1 + row * (gap + 0.34 * f.size - Math.abs(i - 2) * 0.05);
+        draw.beam(x, root, z, x, root - row * 0.32 * f.size, z, 0.14 * f.size, f.color, fade);
+        draw.beam(x, root, z - 0.02, x, root - row * 0.24 * f.size, z - 0.02, 0.05 * f.size, f.tints.core, fade);
+      }
+    }
+    if (shut >= 1) sparks(draw, f, 1, 1.1, 10 * f.count);
+  },
+  // Three furrows side by side, raked all the way round the one who does it.
+  claws(draw, f) {
+    const reach = easeOut(part(f.u, 0, 0.45));
+    const fade = 1 - easeIn(part(f.u, 0.4, 1));
+    const n = 18;
+    for (let claw = 0; claw < 3; claw++) {
+      const wide = (0.85 + 0.28 * claw) * f.size;
+      const at = (k: number): Point => [f.at.x + Math.cos(k * TAU) * wide, 0.55 + 0.22 * claw, f.at.z + Math.sin(k * TAU) * wide * 0.75];
+      for (let i = 0; i < n * reach; i++) {
+        const thick = 0.35 + 0.65 * (i / (n * reach));
+        strand(draw, at(i / n), at((i + 1) / n), 0.17 * thick, f.color, fade, true);
+        strand(draw, at(i / n), at((i + 1) / n), 0.05 * thick, f.tints.core, fade, true);
+      }
+    }
+    draw.stain(f.at.x, f.at.z, 1.3 * f.size * reach, f.tints.black, 0.3 * fade);
+    draw.shine(f.at.x, 0.6, f.at.z, f.color, 0.5 * swell(f.u));
+  },
+  // The way of a leap drawn behind the one who leaps.
+  pounce(draw, f) {
+    const k = easeOut(part(f.u, 0, 0.45));
+    const fade = 1 - part(f.u, 0.45, 1);
+    const at = (w: number): Point => {
+      const p = between(f.from, f.at, w);
+      return [p.x, 0.5 + Math.sin(Math.PI * w) * 1.6, p.z - 0.15];
+    };
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * k;
+      strand(draw, at(a), at(a + k / 16), 0.32 * (i / 16) * f.size, f.color, fade * (i / 16), true);
+    }
+    const [x, y, z] = at(k);
+    draw.sprite('glow', x, y, z, 0.7 * f.size, f.color, 0.7 * fade);
+  },
+  // A plate over the chest split in two, its pieces falling: the armour there is open while it stays.
+  torn(draw, f) {
+    const on = clamp(f.ms / 200) * (1 - part(f.left, 0, 300));
+    const beat = 0.75 + 0.25 * Math.sin(f.ms / 260);
+    const z = f.at.z - 0.55;
+    const half = (side: number): void => {
+      const x = f.at.x + side * 0.2;
+      const line = (ax: number, ay: number, bx: number, by: number): void => {
+        draw.beam(x + side * ax, ay, z, x + side * bx, by, z, 0.13, f.color, on * beat);
+        draw.beam(x + side * ax, ay, z - 0.02, x + side * bx, by, z - 0.02, 0.04, f.tints.core, on * beat);
+      };
+      line(0.02, 1.3, 0.36, 1.2);
+      line(0.36, 1.2, 0.28, 0.72);
+      line(0.28, 0.72, -0.08, 0.5);
+      line(0.02, 1.3, -0.1, 1);
+      line(-0.1, 1, 0.06, 0.82);
+      line(0.06, 0.82, -0.08, 0.5);
+    };
+    half(-1);
+    half(1);
+    for (let i = 0; i < 4; i++) {
+      const k = (f.ms / 900 + noise(f.seed + i)) % 1;
+      draw.shard(f.at.x + (noise(f.seed + i * 5) - 0.5) * 0.9, 1.05 - k, z - 0.05, 0.11, k * 6, f.tints.steel, on * (1 - k));
+    }
+    draw.ring(f.at.x, f.at.z, 0.72, f.color, 0.5 * on * beat, f.ms / 700);
+  },
+  // One fang for each layer a blow has grown on this one, in a row before the feet.
+  tally(draw, f) {
+    const on = clamp(f.ms / 150) * (1 - part(f.left, 0, 200));
+    const z = f.at.z - 0.6;
+    const beat = 0.85 + 0.15 * Math.sin(f.ms / 240);
+    for (let i = 0; i < f.stacks; i++) {
+      // Beside the body and at its brow, where no one standing before it hides them.
+      const x = f.at.x - 0.85 - (i % 2) * 0.55;
+      const y = 1.95 - Math.floor(i / 2) * 0.66;
+      draw.sprite('glow', x, y - 0.25, z, 1.1, f.color, 0.75 * on * beat);
+      draw.beam(x, y, z - 0.02, x, y - 0.55, z - 0.02, 0.46, f.color, on, true);
+      draw.beam(x, y - 0.03, z - 0.04, x, y - 0.36, z - 0.04, 0.17, f.tints.core, on, true);
+      draw.sprite('star', x, y, z - 0.06, 0.42, f.tints.core, on * beat, 0, false);
+    }
+  },
   // Stars going round the head of someone who does not know where they are.
   dizzy(draw, f) {
     const on = clamp(f.ms / 180);
