@@ -66,7 +66,10 @@ public static class LeaderboardReport
         Line($"Common: used by {r.Rules.CommonSharePercent}% of lines or more (a line uses a thing when "
             + $"{r.Rules.LineUsesPercent}% of its champions do). Unused: in no champion. Behind: mean best stage "
             + $"{r.Rules.BehindStages} or more under the best line's. Everywhere: within {r.Rules.WinsWithinStages} "
-            + $"stage of the first in {r.Rules.WinsPresets} enemy groups or more.");
+            + $"stage of the first in {r.Rules.WinsPresets} enemy groups or more. Loop: a skill of "
+            + $"{r.Rules.LoopCooldownMs / 1000}s cooldown or more cast again within {r.Rules.LoopCooldownPercent}% of it "
+            + $"{r.Rules.LoopTimes} times running. Runaway: the first of a group {r.Rules.RunawayStages} stages or more "
+            + "over the second.");
         Line();
         foreach (var kind in r.WatchList.GroupBy(w => w.Kind))
         {

@@ -55,6 +55,7 @@ public sealed record SearchCheckpoint(
                 options.FinalFights,
                 options.MaxStage,
                 options.MaxDifferentSkills,
+                options.ShareEvery,
             },
             Json);
         return $"data:{contentVersion} code:{codeVersion} settings:{Short(settings)}";

@@ -48,6 +48,9 @@ public sealed record SearchOptions(SearchSize Size, ulong Seed, int Threads)
 
     public int MaxStage { get; init; } = 100;
 
+    /// <summary>Every so many generations a search also tries the best build of every other enemy group.</summary>
+    public int ShareEvery { get; init; } = 4;
+
     /// <summary>Builds of one line this close in equipped skills, with the same weapon, count as one.</summary>
     public int MaxDifferentSkills { get; init; } = 1;
 
