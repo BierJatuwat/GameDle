@@ -25,8 +25,12 @@ public class StrikerTests
             Stats = TierSetup.Hero(ClassId.Fighter, 1).Stats with { MaxHp = hp, CritChanceBp = 0 },
         };
 
-    private static UnitSpec Striker(HexCell at, params string[] skills) =>
-        Factory.CreateParty(Build(new CompanionChoice("striker", skills)), At(3, 3))[1] with { StartCell = at };
+    // Shares of its own, so that tuning the data does not change who dies when in these tests.
+    private static UnitSpec Striker(HexCell at, params string[] skills)
+    {
+        var pet = Factory.CreateParty(Build(new CompanionChoice("striker", skills)), At(3, 3))[1];
+        return pet with { StartCell = at, Companion = pet.Companion! with { AtkBp = 3000, HpBp = 3500 } };
+    }
 
     private static HexCell Between =>
         Enumerable.Range(0, HexCell.DirectionCount).Select(At(3, 3).Neighbor).First(c => c.DistanceTo(Front()) == 1);
@@ -172,9 +176,12 @@ public class StrikerTests
     [Fact]
     public void Its_numbers_are_a_share_of_the_owners()
     {
-        var events = Fight(Owner(), Striker(Between), Dummy(Front()));
+        var def = Game.Companions.Types.Single(t => t.Id == "striker");
+        var pet = Factory.CreateParty(Build(new CompanionChoice("striker", Array.Empty<string>())), At(3, 3))[1];
+
+        var events = Fight(Owner(), pet with { StartCell = Between }, Dummy(Front()));
 
         var spawn = events.OfType<SpawnEvent>().Single(s => s.UnitId == 2);
-        Assert.Equal((350, 350), (spawn.Hp, spawn.MaxHp));
+        Assert.Equal((def.HpBp / 10, def.HpBp / 10), (spawn.Hp, spawn.MaxHp));
     }
 }
