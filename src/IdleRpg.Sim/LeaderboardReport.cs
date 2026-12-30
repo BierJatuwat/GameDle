@@ -58,8 +58,8 @@ public static class LeaderboardReport
         Line("# Strongest builds found");
         Line();
         Line($"{r.Note} Size {r.Size}, seed {r.Seed}, data {r.ContentVersion[..12]}, code {r.CodeVersion}. "
-            + $"Scores are the highest stage on fresh fight seeds ({r.FinalFightSeed} on, {r.Fights} fights a stage"
-            + $"{(r.Quick ? ", quick" : "")}, stages up to {r.MaxStage}). {r.ElapsedMs / 1000}s on {r.Threads} threads.");
+            + $"Scores are the highest stage on fresh fight seeds ({r.FinalFightSeed} on, {r.Fights} fights a stage, "
+            + $"stages up to {r.MaxStage}). {r.ElapsedMs / 1000}s on {r.Threads} threads.");
         Line();
         Line("## Worth a look");
         Line();
@@ -131,7 +131,7 @@ public static class LeaderboardReport
             r.Searches.Select(s => $"| {s.Preset} | {(s.WithCompanion ? "yes" : "no")} | {s.Measurements} | {s.Generations} |"));
         Line($"Boards for every group and companion are in {ResultsFile}. A build is checked with "
             + $"`score --build builds/<name>.json --presets <group> --companion <label> --seed {r.FinalFightSeed} "
-            + $"--fights {r.Fights}{(r.Quick ? " --quick" : "")}`.");
+            + $"--fights {r.Fights}`.");
         return text.ToString();
     }
 }

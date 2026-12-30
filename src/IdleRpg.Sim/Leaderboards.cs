@@ -101,7 +101,7 @@ public sealed class Leaderboards
         return new LeaderboardResults(
             LeaderboardResults.CurrentFormat, "The strongest found, not the strongest there is.",
             searched.ContentVersion, searched.CodeVersion, options.Size.Name, options.Seed, options.SearchFightSeed,
-            options.FinalFightSeed, options.FinalFights, options.Size.FinalQuick, options.MaxStage, searched.ElapsedMs, options.Threads,
+            options.FinalFightSeed, options.FinalFights, options.MaxStage, searched.ElapsedMs, options.Threads,
             presets, companions.Select(BuildScorer.Label).ToList(), (options.Lines ?? BuildLines.All).ToList(),
             searched.Searches.Select(s => new SearchDone(s.Preset, s.WithCompanion, s.Used, s.Generation)).ToList(),
             made, champions, cross, drops, uses,

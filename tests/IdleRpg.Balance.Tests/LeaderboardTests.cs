@@ -65,7 +65,6 @@ public sealed class LeaderboardTests : IDisposable
         var options = new BalanceOptions(boards.FinalFightSeed, 1, boards.Fights, 4)
         {
             MaxStage = boards.MaxStage,
-            Quick = boards.Quick,
         };
 
         foreach (var board in boards.Boards.Where((_, i) => i % 9 == 0))

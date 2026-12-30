@@ -1,16 +1,12 @@
 namespace IdleRpg.Sim;
 
-/// <summary>
-/// How much a search of one size does (task 44). Budget counts measurements of one search. FinalQuick leaves a
-/// stage of the final round once its first five fights all end alike, as --quick does.
-/// </summary>
+/// <summary>How much a search of one size does (task 44). Budget counts measurements of one search.</summary>
 public sealed record SearchSize(
-    string Name, int Budget, int Initial, int Children, int Elites, int Patience, int Ranked, int RollThrows,
-    bool FinalQuick = false)
+    string Name, int Budget, int Initial, int Children, int Elites, int Patience, int Ranked, int RollThrows)
 {
     public static IReadOnlyList<SearchSize> All { get; } = new[]
     {
-        new SearchSize("small", 1000, 300, 2, 4, 6, 3, 6, FinalQuick: true),
+        new SearchSize("small", 1000, 300, 2, 4, 6, 5, 8),
         new SearchSize("normal", 5000, 1200, 3, 6, 12, 8, 20),
         new SearchSize("night", 20000, 4000, 4, 10, 25, 10, 40),
     };

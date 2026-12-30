@@ -115,7 +115,6 @@ public sealed class SearchRun
         var final = new BalanceOptions(options.FinalFightSeed, 1, options.FinalFights, options.Threads)
         {
             MaxStage = options.MaxStage,
-            Quick = options.Size.FinalQuick,
             Queue = queue,
         };
 

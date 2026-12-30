@@ -37,7 +37,7 @@ public sealed record Watch(string Kind, string Id, string Detail);
 
 public sealed record LeaderboardResults(
     int Format, string Note, string ContentVersion, string CodeVersion, string Size, ulong Seed,
-    ulong SearchFightSeed, ulong FinalFightSeed, int Fights, bool Quick, int MaxStage, long ElapsedMs, int Threads,
+    ulong SearchFightSeed, ulong FinalFightSeed, int Fights, int MaxStage, long ElapsedMs, int Threads,
     IReadOnlyList<string> Presets, IReadOnlyList<string> Companions, IReadOnlyList<string> Lines,
     IReadOnlyList<SearchDone> Searches, IReadOnlyList<Board> Boards, IReadOnlyList<Champion> Champions,
     IReadOnlyList<CrossScore> Cross, IReadOnlyList<Drop> Drops, IReadOnlyList<Use> Uses,
