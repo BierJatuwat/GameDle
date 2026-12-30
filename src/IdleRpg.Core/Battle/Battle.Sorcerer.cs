@@ -63,6 +63,10 @@ internal sealed partial class Battle
         }
     }
 
+    internal bool QuickenReady(BattleUnit unit) => _now >= unit.QuickenReadyAt;
+
+    internal void RestQuicken(BattleUnit unit, int ms) => unit.QuickenReadyAt = _now + ms;
+
     private BattleUnit? TwinTarget(BattleUnit caster, EquippedSkill skill, BattleUnit first) =>
         _units.FirstOrDefault(u => u != first && IsAffected(caster, u, Affects.Enemies)
             && !u.HasStatus(StatusId.Stealth)

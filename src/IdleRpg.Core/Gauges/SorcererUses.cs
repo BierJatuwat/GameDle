@@ -23,15 +23,21 @@ internal static class SorcererUses
         public void Apply(GaugeContext context, int valueBp) => context.Battle.Twin(context.Owner, valueBp);
     }
 
+    // Quickened waits on a cooldown of its own, or a spell with its whole cooldown cut would be
+    // cast again at once, without end.
     private sealed class Quickened : IGaugeUseHandler
     {
-        public bool CanUse(GaugeContext context) => context.Spell!.CooldownMs > 0;
+        public bool CanUse(GaugeContext context) =>
+            context.Spell!.CooldownMs > 0 && context.Battle.QuickenReady(context.Owner);
 
         public bool Wants(GaugeContext context) =>
             context.Spell!.CooldownMs >= context.Use.Param("minCooldownMs");
 
-        public void Apply(GaugeContext context, int valueBp) =>
+        public void Apply(GaugeContext context, int valueBp)
+        {
             context.Battle.CutCooldown(context.Owner, context.Spell!, valueBp);
+            context.Battle.RestQuicken(context.Owner, context.Use.Param("cooldownMs"));
+        }
     }
 
     private sealed class Heightened : IGaugeUseHandler

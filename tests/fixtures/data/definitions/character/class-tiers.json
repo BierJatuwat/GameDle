@@ -119,7 +119,7 @@
             { "$bal": "value.4" },
             { "$bal": "value.5" }
           ],
-          "params": { "minCooldownMs": {"$bal": "minCooldown"} }
+          "params": { "minCooldownMs": {"$bal": "minCooldown"}, "cooldownMs": {"$bal": "cooldown"} }
         },
         {
           "id": "heightened",

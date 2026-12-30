@@ -319,6 +319,9 @@ internal sealed class BattleUnit : IUnitView
 
     public int InterceptReadyAt { get; set; }
 
+    /// <summary>When Metamagic may shorten a cooldown again; one wait for all of the unit's spells.</summary>
+    public int QuickenReadyAt { get; set; }
+
     /// <summary>Time stands still for this unit until then; 0 when it does not.</summary>
     public int FrozenUntil { get; set; }
 
