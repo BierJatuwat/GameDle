@@ -128,13 +128,118 @@ public class AllyChoiceTests
     }
 
     [Fact]
-    public void A_heal_goes_to_the_companion_when_the_owner_is_safe()
+    public void A_hurt_companion_is_no_reason_to_heal_while_the_owner_is_safe()
     {
         var hero = Hero(new[] { Fighter }, skills: new[] { Heal() });
 
         var events = Fight(hero, Friend(At(2, 3), startHp: 100), Foe());
 
+        // The turn goes to attacking instead.
+        Assert.DoesNotContain(events.OfType<CastEvent>(), c => c.SkillId == "mend");
+        Assert.Contains(events.OfType<BasicAttackEvent>(), a => a.UnitId == 1);
+    }
+
+    [Fact]
+    public void The_players_condition_can_still_heal_the_companion_while_the_owner_is_safe()
+    {
+        var hero = Hero(new[] { Fighter }, skills: new[] { Heal() });
+        hero = hero with
+        {
+            Skills = hero.Skills
+                .Select(s => s with { Conditions = new SkillConditions { AllyHpBelowBp = 2000 } }).ToArray(),
+        };
+
+        var events = Fight(hero, Friend(At(2, 3), startHp: 100), Foe());
+
         Assert.Equal(2, Healed(events));
+    }
+
+    [Fact]
+    public void A_damage_buff_goes_to_the_companion_that_has_done_the_most_damage()
+    {
+        var buffer = Hero(new[] { Fighter }, skills: new[] { Sharpen() });
+        buffer = buffer with
+        {
+            Skills = buffer.Skills.Select(s => s with { InitialCooldownMs = 6000 }).ToArray(),
+            Stats = buffer.Stats with { AttackRange = 0, MoveMsPerHex = 1_000_000 },
+        };
+        // A stand-in for the attacking companions to come.
+        var pet = Friend(Front().Offset(3, 1), atk: 40);
+        pet = pet with { Stats = pet.Stats with { AttackRange = 20 } };
+
+        var events = Fight(buffer, pet, Foe());
+
+        Assert.Equal(2, events.OfType<ModifierApplyEvent>().First(m => m.SourceId == "sharpen").TargetId);
+    }
+
+    [Fact]
+    public void A_heal_over_an_area_still_reaches_the_companion()
+    {
+        var song = Heal() with
+        {
+            Targeting = new TargetingDef(0, new ShapeDef(ShapeType.Circle) { Radius = 3 }, Affects.Allies, false),
+        };
+        var hero = Hero(new[] { Fighter }, skills: new[] { song }) with { StartHp = 500 };
+
+        var events = Fight(hero, Friend(At(2, 3), startHp: 100), Foe());
+
+        Assert.Contains(events.OfType<HealEvent>(), h => h.SourceId == "mend" && h.TargetId == 2);
+    }
+
+    [Fact]
+    public void Characters_of_a_party_still_heal_each_other()
+    {
+        var hero = Hero(new[] { Fighter }, skills: new[] { Heal() });
+        var other = Friend(At(2, 3), startHp: 100, pet: false);
+
+        var events = Fight(hero, other, Friend(At(4, 3), startHp: 50), Foe());
+
+        Assert.Equal(2, Healed(events));
+    }
+
+    // One charge is all this bard can hold, so it starts full.
+    private static UnitSpec FullBard(params EquippedSkill[] more)
+    {
+        var hero = Hero(Bard, 1);
+        return hero with
+        {
+            Gauges = hero.Gauges
+                .Select(g => g with { Def = g.Def with { MaxCharges = new[] { 1, 1, 1, 1, 1 } } }).ToArray(),
+            Skills = more,
+        };
+    }
+
+    [Fact]
+    public void Inspire_is_used_on_a_full_gauge_once_someone_has_done_damage()
+    {
+        var events = Fight(FullBard(), Friend(At(2, 3), atk: 10), Foe());
+
+        var used = events.OfType<GaugeUseEvent>().First(g => g.UseId == "inspire");
+        var hit = events.OfType<DamageEvent>().First(d => d.UnitId != 3);
+        Assert.True(used.T >= hit.T);
+        // The bard has done far more than the companion.
+        Assert.Equal(1, Inspired(events));
+    }
+
+    [Fact]
+    public void A_bard_alone_keeps_a_full_gauge_as_before()
+    {
+        var events = Fight(FullBard(), Foe());
+
+        Assert.DoesNotContain(events.OfType<GaugeUseEvent>(), g => g.UseId == "inspire");
+    }
+
+    [Fact]
+    public void Grand_Finale_keeps_a_full_gauge()
+    {
+        var finale = new EquippedSkill(Game.Skills.Single(s => s.Id == "grand-finale"), 1)
+        {
+            InitialCooldownMs = 1_000_000_000,
+        };
+
+        var events = Fight(FullBard(finale), Friend(At(2, 3), atk: 10), Foe());
+
+        Assert.DoesNotContain(events.OfType<GaugeUseEvent>(), g => g.UseId == "inspire");
     }
 
     [Fact]
@@ -160,10 +265,10 @@ public class AllyChoiceTests
             effects: new ShieldEffect(AtkType.M, new ScaledValue(10_000, 0), 4000));
         var hero = Hero(new[] { Fighter }, skills: new[] { ward }) with { StartHp = 300 };
         hero = hero with { Skills = hero.Skills.Select(s => s with { InitialCooldownMs = 1000 }).ToArray() };
-        // The big cast picks the nearest, which is the companion.
+        // The big cast picks the nearest, which is the friend.
         var caster = BigCaster(At(0, 6));
 
-        var events = Fight(hero, Friend(At(0, 3)), caster);
+        var events = Fight(hero, Friend(At(0, 3), pet: false), caster);
 
         var aimed = events.OfType<CastStartEvent>().First(c => c.SkillId == "big").TargetId;
         Assert.Equal(2, aimed);
