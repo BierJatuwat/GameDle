@@ -1,0 +1,6 @@
+id,param,base,perLevel,unit
+test-nest,count,6,,flat
+test-nest,hp,118,,flat
+test-nest,atk,12,,flat
+test-nest,test-slime.weight,1,,flat
+test-nest,test-wisp.weight,1,,flat

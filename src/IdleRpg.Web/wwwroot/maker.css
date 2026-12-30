@@ -1,20 +1,20 @@
 /* The tab for making items. Colours are style.css's variables only. */
 main.maker { display: grid; grid-template-columns: 240px minmax(360px, 1fr) minmax(380px, 1fr); gap: 16px; padding: 16px; align-items: start; }
 main.maker[hidden] { display: none; }
-main.maker > * { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+main.maker > * { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .maker-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 70vh; overflow: auto; }
 .maker-items button { width: 100%; text-align: left; }
 .maker fieldset { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.maker label { display: flex; align-items: center; gap: 6px; }
+.maker label { display: flex; align-items: center; gap: 8px; }
 .maker-form > label > span { width: 120px; flex: none; }
 .maker-form > label > input, .maker-form > label > select, .maker-form > label > textarea { flex: 1; min-width: 0; }
 .maker-line, .maker-sentence, .maker-view, .maker .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .maker-what { flex: 1; min-width: 160px; }
 .maker-number input { width: 76px; }
-.maker-row { border-left: 3px solid var(--outline); padding-left: 8px; display: flex; flex-direction: column; gap: 6px; }
+.maker-row { border-left: 3px solid var(--outline); padding-left: 8px; display: flex; flex-direction: column; gap: 8px; }
 .maker-row.rare { border-left-color: var(--accent); }
-.maker-card { border: 1px solid var(--outline); border-radius: 6px; padding: 12px; }
-.maker-card ul { margin: 4px 0 8px; padding-left: 20px; }
+.maker-card { border: 1px solid var(--outline); border-radius: var(--round); padding: 12px; }
+.maker-card ul { margin: 4px 0 8px; padding-left: 16px; }
 .maker-ask { max-width: 520px; }
 @media (max-width: 1100px) { main.maker { grid-template-columns: 1fr; } }
 main.gm[hidden] { display: none; }

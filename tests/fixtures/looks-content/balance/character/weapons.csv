@@ -1,0 +1,3 @@
+id,param,base,perLevel,unit
+test-glaive,range,1,,flat
+test-glaive,crowdedPenalty,0,,bp

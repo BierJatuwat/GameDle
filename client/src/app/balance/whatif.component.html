@@ -48,7 +48,7 @@
         @if (c.status === 'queued') { <p>รอคิวที่ {{ c.position }} {{ c.message }}</p> }
         @if (c.status === 'running') { <p>กำลังรัน {{ c.progress ? c.progress.done + '/' + c.progress.total + ' ขั้น' : '' }}</p> }
         @if (c.status === 'failed' || c.status === 'interrupted') { <p class="banner bad">{{ c.message }}</p> }
-        @if (c.mayCancel) { <button type="button" (click)="cancel(c)">ยกเลิก</button> }
+        @if (c.mayCancel) { <button type="button" class="danger" (click)="cancel(c)">ยกเลิก</button> }
       }
     </section>
   }
@@ -76,7 +76,7 @@
           <thead><tr><th scope="col">ชิ้น</th><th scope="col">ผล</th><th scope="col">เฉลี่ย (ด่าน)</th><th scope="col">สายที่อยากใช้</th></tr></thead>
           <tbody>
             @for (p of r.parts; track p.item) {
-              <tr><th scope="row">{{ item(p.item) }}</th><td>{{ VERDICTS[p.verdict] }}</td><td>{{ signed(p.meanChange) }}</td><td>{{ p.want }} จาก {{ p.lines }}</td></tr>
+              <tr><th scope="row">{{ item(p.item) }}</th><td>{{ VERDICTS[p.verdict] }}</td><td class="num">{{ signed(p.meanChange) }}</td><td>{{ p.want }} จาก {{ p.lines }}</td></tr>
             }
           </tbody>
         </table></div>
@@ -97,7 +97,7 @@
         <thead><tr><th scope="col">สาย</th><th scope="col">เดิม</th><th scope="col">ใส่เลย</th><th scope="col">จัดใหม่</th><th scope="col">อยากใช้</th></tr></thead>
         <tbody>
           @for (row of rows(); track row.line) {
-            <tr><th scope="row">{{ row.line }}</th><td>{{ row.now }}</td><td>{{ row.putOn ?? '–' }}</td><td>{{ row.rearranged ?? '–' }}</td><td>{{ row.wants ? 'ใช่' : 'ไม่' }}</td></tr>
+            <tr><th scope="row">{{ row.line }}</th><td class="num">{{ row.now }}</td><td class="num">{{ row.putOn ?? '–' }}</td><td class="num">{{ row.rearranged ?? '–' }}</td><td>{{ row.wants ? 'ใช่' : 'ไม่' }}</td></tr>
           }
         </tbody>
       </table></div>

@@ -1,0 +1,30 @@
+{
+  "presets": [
+    {
+      "id": "test-nest",
+      "count": {
+        "$bal": "count"
+      },
+      "hp": {
+        "$bal": "hp"
+      },
+      "atk": {
+        "$bal": "atk"
+      },
+      "composition": [
+        {
+          "enemy": "test-slime",
+          "weight": {
+            "$bal": "test-slime.weight"
+          }
+        },
+        {
+          "enemy": "test-wisp",
+          "weight": {
+            "$bal": "test-wisp.weight"
+          }
+        }
+      ]
+    }
+  ]
+}

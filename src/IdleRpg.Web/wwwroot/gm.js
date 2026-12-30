@@ -2,7 +2,7 @@
 // judgement: issues, strengths, what a route holds at a stage, auto placement and test fights.
 
 import { may, why } from './who.js';
-import { ENEMIES } from './enemies.js';
+import { enemyLook, loadLooks, looks } from './looks.js';
 import { itemMaker } from './maker.js';
 
 const $ = (id) => document.getElementById(id);
@@ -321,6 +321,12 @@ function showChart() {
       hit.addEventListener('pointermove', (e) => tip(e, `ด่าน ${p.label}${p.boss ? ' (บอส)' : ''} · ${p.count} ตัว\nHP ${number(p.hp)} · atk ${number(p.atk)}\n${p.note}`));
       hit.addEventListener('pointerleave', () => { $('tip').hidden = true; });
       chart.append(svg('rect', { class: p.boss ? 'bar boss' : 'bar', x: x + 1, y: height - tall, width: Math.max(1, step - 2), height: tall, rx: Math.min(3, step / 3) }), hit);
+      if (points.findIndex((other) => Boolean(other.boss) === Boolean(p.boss)) === i) {
+        // The boss's name ends over its bar, so that it lies over the lower stages before it.
+        const name = svg('text', { class: 'name', x: p.boss ? x + step : x, y: Math.max(10, height - tall - 4), 'text-anchor': p.boss ? 'end' : 'start' });
+        name.textContent = p.boss ? 'บอส' : 'ทั่วไป';
+        chart.append(name);
+      }
       if (i === 0 || (i + 1) % Math.ceil(points.length / 10) === 0) {
         const label = svg('text', { x: x + step / 2, y: height + 13, 'text-anchor': 'middle' });
         label.textContent = p.label;
@@ -457,15 +463,15 @@ function encounterEditor(group) {
     requestPreview();
   }, { min: 1, max: 100 }));
   const cards = el('div', { className: 'cards' }, ...server.enemies.map((e) => {
-    const look = ENEMIES[e.id] ?? { mark: '●', stroke: 'var(--unknown-line)' };
+    const look = enemyLook(e.id);
     const mark = el('span', { textContent: look.mark });
-    mark.style.color = look.stroke;
+    mark.style.color = look.stroke ?? '';
     const role = { Frontline: 'แนวหน้า', KeepDistance: 'ยืนยิง', Flanker: 'ตีข้าง', GuardBack: 'คุ้มกัน' }[e.behavior] ?? e.behavior;
     return button([
       el('b', {}, mark, e.name, e.boss ? el('span', { className: 'badge boss', textContent: 'บอส' }) : null),
       el('small', { textContent: `${role} · ระยะ ${e.range}${e.skills.length ? ` · สกิล ${e.skills.join(', ')}` : ''}` }),
       el('small', { textContent: `Lv ${sel.level}: HP ${number(e.hp[sel.level - 1])} · atk ${number(e.atk[sel.level - 1])}` }),
-      el('small', { textContent: e.about }),
+      el('small', { textContent: look.about || e.about }),
     ], () => commit(() => {
       const wave = group.waves[sel.wave] ?? (group.waves[0] = { enterWhenLeft: 0, enemies: [] });
       const same = wave.enemies.findIndex((x) => x.enemy === e.id);
@@ -554,11 +560,11 @@ function board(group, wave, w) {
   wave.enemies.forEach((entry, i) => (entry.cells ?? []).forEach((cell, n) => {
     if (!ENEMY_ROWS.includes(cell.row)) return;
     const { x, y } = centre(cell.col, cell.row);
-    const look = ENEMIES[entry.enemy] ?? { fill: 'var(--unknown)', stroke: 'var(--unknown-line)' };
+    const look = enemyLook(entry.enemy);
     const label = svg('text', { x, y });
     label.textContent = enemyName(entry.enemy).slice(0, 3);
     const token = svg('g', { class: i === sel.entry ? 'token' : 'token other' },
-      svg('circle', { cx: x, cy: y, r: R * 0.6, fill: look.fill, stroke: look.stroke }), label);
+      svg('circle', { cx: x, cy: y, r: R * 0.6, fill: look.fill ?? 'var(--unknown)', stroke: look.stroke ?? 'var(--unknown-line)' }), label);
     // Drag to another cell; a press without moving takes it off the board.
     token.addEventListener('pointerdown', (down) => {
       down.preventDefault();
@@ -929,12 +935,23 @@ function render() {
   showPreview();
 }
 
+// What the game has and data/definitions/looks/ says nothing of: shown with a spare look until it does.
+function showMissingLooks() {
+  const kinds = { enemy: 'ศัตรู', group: 'กลุ่มศัตรู', companion: 'คู่หู', weapon: 'อาวุธ', class: 'อาชีพ' };
+  const lines = looks.missing.map((m) => `${kinds[m.kind] ?? m.kind} ${m.id === m.name ? m.id : `${m.name} (${m.id})`}`);
+  const said = [looks.problem, lines.length ? `ยังไม่มีหน้าตา (ใช้หน้าตาสำรอง): ${lines.join(', ')}` : null].filter(Boolean);
+  $('no-looks').textContent = said.join(' · ');
+  $('no-looks').hidden = said.length === 0;
+}
+
 async function init() {
   const tests = await (await fetch('/api/test-builds')).json();
   builds = tests.map((b) => ({ id: b.id, label: `ทดสอบ: ${b.id}` }));
   const mine = JSON.parse(localStorage.getItem('build') ?? 'null');
   if (mine) builds.unshift({ id: '__mine', label: `Build ของฉัน: ${mine.name}`, custom: mine });
-  await load();
+  await Promise.all([load(), loadLooks()]);
+  showMissingLooks();
+  render();
   $('tabs').addEventListener('click', (e) => {
     if (!e.target.dataset.tab) return;
     tab = e.target.dataset.tab;

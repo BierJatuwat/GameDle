@@ -89,8 +89,10 @@ public class ShippedDataTests
         {
             var name = Path.GetRelativePath(root, file).Replace('\\', '/');
 
-            // Example builds are a player's choices; progression.json is all structure.
-            if (name.StartsWith("character/builds/", StringComparison.Ordinal) || name == "character/progression.json")
+            // Example builds are a player's choices; progression.json is all structure; looks/ is how things are
+            // drawn and no rule reads it (task 48).
+            if (name.StartsWith("character/builds/", StringComparison.Ordinal) || name == "character/progression.json"
+                || name.StartsWith("looks/", StringComparison.Ordinal))
             {
                 continue;
             }

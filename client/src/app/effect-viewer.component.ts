@@ -99,6 +99,11 @@ export class EffectViewerComponent implements OnDestroy {
   private loads: Promise<void> = Promise.resolve();
 
   constructor() {
+    // The same ground, words and buttons as every other page.
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = '/style.css';
+    document.head.append(link);
     afterNextRender(() => void this.begin());
   }
 

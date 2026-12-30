@@ -1,9 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { outfit, type Models } from '../src/scene/models';
+import { compose, outfit, type ModelLooks, type OwnModels } from '../src/scene/models';
 
 const file = (path: string) => new URL(path, import.meta.url);
-const models = JSON.parse(readFileSync(file('../public/models.json'), 'utf8')) as Models;
+const read = (path: string) => JSON.parse(readFileSync(file(path), 'utf8'));
+// As the board puts it together: its own file, and what data/definitions/looks/ says.
+const models = compose(read('../public/models.json') as OwnModels, read('../../data/definitions/looks/looks.json') as ModelLooks);
 const locked = readFileSync(file('../../data/ids.lock'), 'utf8').split(/\r?\n/).map((line) => line.split(' '));
 const ids = (kind: string) => locked.filter(([k]) => k === kind).map(([, id]) => id);
 const classes = Object.keys(

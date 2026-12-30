@@ -1,0 +1,143 @@
+[
+  {
+    "id": "test-glaive-item",
+    "name": "ง้าวของการทดสอบ",
+    "description": "บิ่นหลายแห่ง แต่ยังไม่เคยหัก",
+    "kind": "common",
+    "slot": "weapon",
+    "weapon": "test-glaive",
+    "base": [
+      {
+        "type": "flat",
+        "stat": "pAtk",
+        "value": {
+          "$bal": "base.pAtk"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "str",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "stat",
+          "stat": "str"
+        }
+      },
+      {
+        "id": "hp",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "flat",
+          "stat": "maxHp"
+        }
+      },
+      {
+        "id": "armor",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "flat",
+          "stat": "armor"
+        }
+      },
+      {
+        "id": "basic",
+        "group": "normal",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "modifier",
+          "stat": "damageDealtBp",
+          "filter": {
+            "all": [
+              "source:basic"
+            ]
+          }
+        }
+      },
+      {
+        "id": "skill-level",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "skillLevel",
+          "skill": "power-strike"
+        }
+      },
+      {
+        "id": "proc",
+        "group": "rare",
+        "min": {
+          "$bal": "min"
+        },
+        "max": {
+          "$bal": "max"
+        },
+        "step": {
+          "$bal": "step"
+        },
+        "effect": {
+          "type": "trigger",
+          "on": "hit",
+          "internalCooldownMs": {
+            "$bal": "proc.cooldown"
+          },
+          "effects": [
+            {
+              "type": "castSkill",
+              "skill": "cleave",
+              "level": 3
+            }
+          ],
+          "filter": {
+            "all": [
+              "source:basic"
+            ]
+          }
+        }
+      }
+    ]
+  }
+]

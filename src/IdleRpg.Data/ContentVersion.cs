@@ -16,10 +16,14 @@ public static class ContentVersion
 {
     private static readonly string[] Folders = { "balance", "content", "definitions" };
 
+    // How things are drawn is beside the rules: changing it leaves results as they are.
+    private const string Looks = "definitions/looks/";
+
     public static string Of(IContentSource source)
     {
         var all = new StringBuilder();
-        foreach (var key in Folders.SelectMany(source.Keys).OrderBy(k => k, StringComparer.Ordinal))
+        foreach (var key in Folders.SelectMany(source.Keys).Where(k => !k.StartsWith(Looks, StringComparison.Ordinal))
+            .OrderBy(k => k, StringComparer.Ordinal))
         {
             var text = key.EndsWith(".json", StringComparison.Ordinal) ? Json(source.Read(key).Text)
                 : key.EndsWith(".csv", StringComparison.Ordinal) ? Csv(source.Read(key).Text)
