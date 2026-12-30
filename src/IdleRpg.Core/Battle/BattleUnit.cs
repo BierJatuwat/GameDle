@@ -365,6 +365,29 @@ internal sealed class BattleUnit : IUnitView
 
     public long DamageDealt { get; set; }
 
+    // Kept for the player side only, oldest first.
+    private readonly System.Collections.Generic.Queue<(int At, int Amount)> _dealt =
+        new System.Collections.Generic.Queue<(int At, int Amount)>();
+
+    private long _dealtInQueue;
+
+    public void NoteDamage(int at, int amount)
+    {
+        _dealt.Enqueue((at, amount));
+        _dealtInQueue += amount;
+    }
+
+    /// <summary>Damage dealt after <paramref name="since"/>. Time only moves on, so older entries go.</summary>
+    public long DamageSince(int since)
+    {
+        while (_dealt.Count > 0 && _dealt.Peek().At <= since)
+        {
+            _dealtInQueue -= _dealt.Dequeue().Amount;
+        }
+
+        return _dealtInQueue;
+    }
+
     public long DamageTaken { get; set; }
 }
 

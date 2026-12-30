@@ -143,7 +143,7 @@ internal sealed partial class Battle
             if (charge.AllTypes && unit.Passive("notes") is { } notes)
             {
                 var amount = Bp.Mul(HigherAtk(unit), notes.Def.Param("allTypesHealBp"));
-                Heal(unit, Weakest(unit), NoteHealSource, (int)amount);
+                Heal(unit, HealFirst(unit, NoteHealSource), NoteHealSource, (int)amount);
             }
 
             break;
@@ -154,43 +154,79 @@ internal sealed partial class Battle
 
     // ---- Who a charge can reach ----
 
-    internal List<BattleUnit> FriendsAboutToStrike(BattleUnit unit, int bigCooldownMs, string sourceId) =>
-        Friends(unit)
-            .Where(f => !f.Modifiers.Any(m => m.SourceId == sourceId) && AboutToUseBig(f, bigCooldownMs))
-            .ToList();
+    internal List<BattleUnit> FriendsAboutToStrike(BattleUnit unit, int bigCooldownMs, string sourceId)
+    {
+        var choosing = ChoosesAllies(unit);
+        var about = Friends(unit)
+            .Where(f => !f.Modifiers.Any(m => m.SourceId == sourceId) && AboutToUseBig(f, bigCooldownMs, choosing));
+        return choosing ? Ranked(unit, BuffPurpose.Damage, sourceId, about) : about.ToList();
+    }
 
-    private bool AboutToUseBig(BattleUnit unit, int bigCooldownMs) =>
-        unit.Casting is not null
-        || (!unit.Immobilized && unit.BusyUntil <= _now
+    /// <summary>
+    /// Who Inspire reaches, best first: those about to strike, then, where it has more targets than that or
+    /// the player's own condition found nobody, the best of the rest.
+    /// </summary>
+    internal List<BattleUnit> InspireTargets(BattleUnit unit, int bigCooldownMs, string sourceId, int reach)
+    {
+        var targets = FriendsAboutToStrike(unit, bigCooldownMs, sourceId);
+        if (!ChoosesAllies(unit))
+        {
+            if (targets.Count == 0)
+            {
+                targets.Add(unit);
+            }
+        }
+        else if (targets.Count < reach)
+        {
+            targets.AddRange(Ranked(unit, BuffPurpose.Damage, sourceId, Friends(unit).Where(f => !targets.Contains(f))));
+        }
+
+        return targets.Take(reach).ToList();
+    }
+
+    // With a choice to make, only a skill that does damage counts as the big one worth strengthening.
+    private bool AboutToUseBig(BattleUnit unit, int bigCooldownMs, bool damageOnly) =>
+        (unit.Casting is { } cast && (!damageOnly || Damages(cast.Skill.Def)))
+        || (unit.Casting is null && !unit.Immobilized && unit.BusyUntil <= _now
             && unit.Spec.Skills.Select((s, i) => (Skill: s.Def, Index: i)).Any(x =>
                 x.Skill.Kind == SkillKind.Active
                 // Grand Finale wants the charges themselves, so it does not call for Inspire.
                 && !x.Skill.Effects.OfType<CustomEffect>().Any(e => e.Handler == GrandFinaleHandler.Name)
                 && (x.Skill.IsBig || x.Skill.CooldownMs >= bigCooldownMs)
+                && (!damageOnly || Damages(x.Skill))
                 && unit.SkillReadyAt[x.Index] <= _now));
+
+    private bool Damages(SkillDef skill) => skill.Effects.Any(e =>
+        DealsDamage(e) || e is CustomEffect { Handler: WordKillHandler.Name or RuptureHandler.Name });
 
     internal List<BattleUnit> BigCastersOpenToCutting(BattleUnit unit) =>
         Enemies(unit).Where(e => e.Casting?.Skill.Def.IsBig == true && e.CutImmuneUntil <= _now).ToList();
 
     internal void MarkCut(BattleUnit target, int immuneMs) => target.CutImmuneUntil = _now + immuneMs;
 
-    internal List<BattleUnit> FriendsInDanger(BattleUnit unit, int hpBelowBp, string sourceId) =>
-        Friends(unit)
+    internal List<BattleUnit> FriendsInDanger(BattleUnit unit, int hpBelowBp, string sourceId)
+    {
+        var low = Friends(unit)
             .Where(f => (long)f.Hp * Bp.One < (long)f.MaxHp * hpBelowBp
-                && !f.Shields.Any(s => s.SourceId == sourceId))
-            .ToList();
+                && !f.Shields.Any(s => s.SourceId == sourceId));
+        return ChoosesAllies(unit) ? Ranked(unit, BuffPurpose.Protect, sourceId, low) : low.ToList();
+    }
 
     internal void Rally(BattleUnit unit, BattleUnit target, int skillBp, int durationMs, string sourceId) =>
         AddShield(unit, target, sourceId, (int)Bp.Mul(HigherAtk(unit), skillBp), durationMs, NoTraits);
 
-    /// <summary>The unit, then its companion or closest friend.</summary>
-    internal List<BattleUnit> SelfAndClosest(BattleUnit unit) =>
-        Friends(unit)
-            .OrderBy(f => f == unit ? 0 : 1)
-            .ThenBy(f => f.Spec.Tags.Contains(UnitTag.Companion) ? 0 : 1)
-            .ThenBy(f => f.Cell.DistanceTo(unit.Cell))
-            .ThenBy(f => f.Id)
-            .ToList();
+    /// <summary>The unit, then the friend who makes the most of a damage buff.</summary>
+    internal List<BattleUnit> SelfAndBest(BattleUnit unit, string sourceId)
+    {
+        var all = new List<BattleUnit> { unit };
+        var others = Friends(unit).Where(f => f != unit);
+        all.AddRange(ChoosesAllies(unit)
+            ? Ranked(unit, BuffPurpose.Damage, sourceId, others)
+            : others.OrderBy(f => f.Spec.Tags.Contains(UnitTag.Companion) ? 0 : 1)
+                .ThenBy(f => f.Cell.DistanceTo(unit.Cell))
+                .ThenBy(f => f.Id));
+        return all;
+    }
 
     private int AttackInterval(BattleUnit unit)
     {
