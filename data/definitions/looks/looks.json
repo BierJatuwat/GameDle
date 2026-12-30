@@ -25,6 +25,7 @@
     "warband": { "hint": "ครบทุกชนิด ต้องมีทั้งแนวหน้า การคุม และดาเมจ" }
   },
   "companions": {
+    "striker": { "model":{ "model": "adventurers/Barbarian", "holds": "greatsword", "tint": "#a8e0a0" } },
     "guardian": { "model":{ "model": "adventurers/Barbarian", "holds": "axe", "shield": "adventurers/shield_round_barbarian", "tint": "#a8e0a0" } },
     "helper": { "model":{ "model": "adventurers/Rogue_Hooded", "holds": "dagger", "tint": "#a8e0a0" } }
   },
