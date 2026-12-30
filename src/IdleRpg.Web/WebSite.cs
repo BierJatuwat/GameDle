@@ -78,6 +78,7 @@ public static class WebSite
         var runsSettings = builder.Configuration;
         // Disposed with the host, which stops a search that is running.
         builder.Services.AddSingleton(_ => Runs(runsSettings));
+        builder.Services.AddSingleton(_ => new SavedCharts(BalanceFolder(runsSettings)));
 
         var app = builder.Build();
         // The name history records for a change. It is set where the program is started or in the team's file,
@@ -296,17 +297,20 @@ public static class WebSite
 
         app.MapItemWorkshop(live, gm, own, team, port, records, Guarded);
         app.MapBalance(runs, live, records);
+        app.MapCharts(app.Services.GetRequiredService<SavedCharts>(), records);
         app.MapWhatIf(runs, live, records, Guarded);
         app.MapTeam(records, live);
         return app;
     }
 
+    private static string BalanceFolder(IConfiguration settings) => settings["balance"] is { Length: > 0 } named
+        ? named
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "hexbound", "balance");
+
     // Search runs are kept outside the repository, and the simulator that makes them lies beside this program.
     private static BalanceRuns Runs(IConfiguration settings)
     {
-        var folder = settings["balance"] is { Length: > 0 } named
-            ? named
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "hexbound", "balance");
+        var folder = BalanceFolder(settings);
         var simulator = Path.Combine(AppContext.BaseDirectory, "IdleRpg.Sim.dll");
         var most = BalanceRuns.MostThreads(Environment.ProcessorCount);
         return new BalanceRuns(

@@ -85,7 +85,7 @@ const PAGES = {
     await settle(page, 2000);
   },
   balance: open('/play/?view=balance', 'app-root h1'),
-  ...Object.fromEntries([['compare', 'เทียบสองรอบ'], ['trend', 'แนวโน้ม'], ['whatif', 'ลองปรับไอเทม'], ['runs', 'สั่งรัน']].map(([name, label]) =>
+  ...Object.fromEntries([['compare', 'เทียบสองรอบ'], ['trend', 'แนวโน้ม'], ['whatif', 'ลองปรับไอเทม'], ['build', 'สร้างกราฟ'], ['runs', 'สั่งรัน']].map(([name, label]) =>
     [`balance-${name}`, async (page) => {
       await open('/play/?view=balance', 'app-root h1')(page);
       await page.getByRole('button', { name: label, exact: true }).or(page.getByRole('tab', { name: label, exact: true })).first().click();

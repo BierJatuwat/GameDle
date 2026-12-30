@@ -1,0 +1,104 @@
+<section>
+  <h2>สร้างกราฟ</h2>
+  <form class="filters" (submit)="$event.preventDefault()">
+    @for (s of selects(); track s.key) {
+      <label>{{ s.title }}
+        <select [name]="s.key" (change)="set(s.key, $event)">
+          @for (c of s.choices; track c.id) {
+            <option [value]="c.id" [selected]="c.id === s.now" [disabled]="!!c.why">{{ c.name }}</option>
+          }
+        </select>
+      </label>
+    }
+  </form>
+  <h3>ตัวกรอง</h3>
+  <form class="filters" (submit)="$event.preventDefault()">
+    @for (f of filters(); track f.dim) {
+      <label>{{ DIMS[f.dim] }}
+        <select [name]="'f_' + f.dim" [disabled]="!!f.why" [title]="f.why ?? ''" (change)="filter(f.dim, $event)">
+          <option value="*" [selected]="f.now === undefined">{{ f.why ? 'ใช้ไม่ได้' : 'ทั้งหมด' }}</option>
+          @for (m of f.members; track m) { <option [value]="m" [selected]="m === f.now">{{ label(f.dim, m) }}</option> }
+        </select>
+      </label>
+    }
+  </form>
+  @if (refused().length) {
+    <details>
+      <summary>ทำไมบางตัวเลือกใช้ไม่ได้</summary>
+      <ul>
+        @for (line of refused(); track line) { <li class="note">{{ line }}</li> }
+        @for (f of filters(); track f.dim) { @if (f.why) { <li class="note">ตัวกรอง{{ DIMS[f.dim] }}: {{ f.why }}</li> } }
+      </ul>
+    </details>
+  }
+</section>
+
+<section>
+  @if (asked() && asked() !== run()) {
+    <p class="banner" role="status">รอบที่กราฟนี้บันทึกไว้ ({{ asked() }}) ไม่มีแล้ว จึงแสดงจากรอบที่เลือกอยู่</p>
+  }
+  @if (missing().length) {
+    <div class="banner bad" role="alert">
+      <p>กราฟนี้อ้างถึงของที่รอบนี้ไม่มี:
+        @for (m of missing(); track m.dim) { <strong>{{ DIMS[m.dim] }} “{{ m.id }}” </strong> }
+      </p>
+      <button type="button" (click)="dropMissing()">เอาตัวกรองที่หายออก</button>
+    </div>
+  } @else {
+    <p class="note">
+      {{ selects()[3].now === 'mean' ? 'ค่าเฉลี่ย' : selects()[3].now === 'max' ? 'ค่าสูงสุด' : 'จำนวน' }}
+      จาก {{ table().from }} ค่า · ที่มา: {{ SOURCES[spec().value] }} · ค่าหนึ่งนับในทุกกลุ่มที่มันเป็นสมาชิก
+    </p>
+    @if (spec().by) {
+      <fieldset class="picks">
+        <legend>ชุดที่ลงสี (ได้ {{ SLOTS }} ชุด ที่เหลือเป็นสีเทา)</legend>
+        @for (key of keys(); track key) {
+          <label><input type="checkbox" [checked]="picks().includes(key)"
+            [disabled]="!picks().includes(key) && picks().length >= SLOTS" (change)="toggle(key)">
+            <i [style.background]="swatch(key)" aria-hidden="true"></i>{{ label($any(spec().by), key) }}</label>
+        }
+      </fieldset>
+    }
+    @if (table().from) {
+      <div class="scroll"><div class="chart" [appChart]="option()" [style.height.px]="height()" [style.min-width.px]="width()" role="img" aria-label="กราฟที่สร้าง ตัวเลขอยู่ในตารางด้านล่าง"></div></div>
+      <div class="scroll"><table>
+        <tr><th scope="col">{{ DIMS[spec().split] }}</th>
+          @for (s of series(); track $index) { <th scope="col" class="num">{{ s.name }}</th> }</tr>
+        @for (at of labels(); track $index; let i = $index) {
+          <tr><th scope="row">{{ at }}</th>
+            @for (s of table().series; track s.id) {
+              <td class="num">{{ s.cells[i].value ?? '–' }}@if (spec().value !== 'usage' && spec().how !== 'count' && s.cells[i].count) { <span class="note"> ({{ s.cells[i].count }})</span> }</td>
+            }
+          </tr>
+        }
+      </table></div>
+      @if (spec().value !== 'usage' && spec().how !== 'count') { <p class="note">ในวงเล็บคือจำนวนค่าของช่องนั้น</p> }
+    } @else {
+      <p>ไม่มีค่าที่ตรงกับตัวกรอง</p>
+    }
+  }
+</section>
+
+<section>
+  <h2>กราฟของทีม</h2>
+  <form class="filters" (submit)="$event.preventDefault(); save()">
+    <label>ชื่อกราฟ <input name="title" maxlength="60" [value]="title()" (input)="title.set($any($event.target).value)"></label>
+    <button type="submit" [disabled]="!title().trim()">บันทึกกราฟนี้</button>
+  </form>
+  <p role="status" class="note">{{ said() }}</p>
+  @if (saved().length) {
+    <ul>
+      @for (c of saved(); track c.id) {
+        <li>
+          <a [href]="link(c)" (click)="$event.preventDefault(); show(c)">{{ c.name }}</a>
+          <span class="note">{{ c.by }} · {{ c.at.slice(0, 16) }}</span>
+          @if (c.mayDelete) {
+            <button type="button" class="danger" (click)="remove(c)">{{ deleting() === c.id ? 'กดอีกครั้งเพื่อลบ' : 'ลบ' }}</button>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="note">ยังไม่มีกราฟที่บันทึกไว้</p>
+  }
+</section>

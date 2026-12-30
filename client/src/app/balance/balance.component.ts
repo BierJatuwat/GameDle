@@ -3,6 +3,7 @@
 
 import { ChangeDetectionStrategy, Component, computed, OnDestroy, signal } from '@angular/core';
 import { KeysPipe } from './keys.pipe';
+import { BuilderComponent } from './builder.component';
 import { bars, ChartDirective, heat, paint, spreads } from './charts';
 import { ColourBook, seriesColour, SLOTS } from './colours';
 import { multiLine } from './series';
@@ -41,7 +42,7 @@ async function ask<T>(path: string, method = 'GET', body?: unknown): Promise<T> 
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChartDirective, KeysPipe, WhatIfComponent],
+  imports: [BuilderComponent, ChartDirective, KeysPipe, WhatIfComponent],
   templateUrl: './balance.component.html',
   styleUrl: './balance.component.css',
   host: { '(window:popstate)': 'back()' },
@@ -73,7 +74,7 @@ export class BalanceComponent implements OnDestroy {
   readonly STATUS = STATUS;
   readonly tabs: { id: Tab; name: string }[] = [
     { id: 'board', name: 'อันดับ' }, { id: 'compare', name: 'เทียบสองรอบ' }, { id: 'trend', name: 'แนวโน้ม' },
-    { id: 'whatif', name: 'ลองปรับไอเทม' }, { id: 'runs', name: 'สั่งรัน' },
+    { id: 'whatif', name: 'ลองปรับไอเทม' }, { id: 'build', name: 'สร้างกราฟ' }, { id: 'runs', name: 'สั่งรัน' },
   ];
 
   readonly done = computed(() => this.list()?.runs.filter((r) => r.status === 'done') ?? []);
@@ -118,7 +119,8 @@ export class BalanceComponent implements OnDestroy {
   readonly trendOption = computed(() => multiLine(
     paint,
     this.history().map((h) => h.run.at.slice(5, 16)),
-    this.trendRows().map((t) => ({ name: t.line, values: t.stages, slot: this.trendSlots().get(t.line) ?? null }))));
+    this.trendRows().map((t) => ({ name: t.line, values: t.stages, slot: this.trendSlots().get(t.line) ?? null })),
+    'ด่าน (ไม่เริ่มจาก 0)'));
   readonly drop = computed(() => {
     const drops = this.results()?.drops ?? [];
     return drops.length ? Math.max(...drops.map((d) => d.searchStage - d.finalStage)) : 0;
@@ -185,8 +187,16 @@ export class BalanceComponent implements OnDestroy {
       .flatMap(([id, c]) => (c.chart ? [[id, c.chart] as [string, number]] : []))));
   }
 
+  readonly classColourMap = this.classColours.asReadonly();
+  readonly namer = (kind: string, id: string) => this.name(kind, id);
+
+  chart(change: { chart: string; run?: string }): void {
+    this.go({ chart: change.chart, ...(change.run === undefined ? {} : { run: change.run }) });
+  }
+
   name(kind: string, id: string): string {
     if (kind === 'stat') return id.toUpperCase();
+    if (kind === 'companion') return this.companion(id);
     return this.names()[kind === 'item' ? `item:${id}` : id] ?? id;
   }
 

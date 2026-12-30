@@ -5,7 +5,7 @@ import { SLOTS } from './colours';
 import { ANY, FORMAT, type Board, type Card, type Entry, type Results, type Run, type Watch } from './types';
 
 export type Sort = 'avg' | 'min' | 'max';
-export type Tab = 'board' | 'compare' | 'trend' | 'whatif' | 'runs';
+export type Tab = 'board' | 'compare' | 'trend' | 'whatif' | 'build' | 'runs';
 
 /** What the address holds, so that a link shows the same thing to whoever opens it. */
 export interface Filter {
@@ -19,10 +19,12 @@ export interface Filter {
   build: string;
   /** The lines coloured in the trend, with commas; empty is the lines of one class, '-' is none. */
   picks: string;
+  /** The graph of the builder, as builder.ts writes it. */
+  chart: string;
 }
 
 export const FIRST: Filter = {
-  tab: 'board', run: '', preset: '', companion: ANY, line: '', weapon: '', sort: 'avg', build: '', picks: '',
+  tab: 'board', run: '', preset: '', companion: ANY, line: '', weapon: '', sort: 'avg', build: '', picks: '', chart: '',
 };
 
 export function fromAddress(search: string): Filter {
@@ -32,7 +34,7 @@ export function fromAddress(search: string): Filter {
     const value = asked.get(key);
     if (value) (filter as Record<string, string>)[key] = value;
   }
-  if (!['board', 'compare', 'trend', 'whatif', 'runs'].includes(filter.tab)) filter.tab = FIRST.tab;
+  if (!['board', 'compare', 'trend', 'whatif', 'build', 'runs'].includes(filter.tab)) filter.tab = FIRST.tab;
   if (!['avg', 'min', 'max'].includes(filter.sort)) filter.sort = FIRST.sort;
   return filter;
 }

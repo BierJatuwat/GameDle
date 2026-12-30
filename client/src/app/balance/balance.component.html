@@ -34,7 +34,7 @@
             }
           </select>
         </label>
-        @if (results(); as r) {
+        @if (now().tab !== 'build' ? results() : null; as r) {
           <label>กลุ่มศัตรู
             <select (change)="set('preset', $event)">
               @for (p of r.presets; track p) { <option [value]="p" [selected]="p === now().preset">{{ p }}</option> }
@@ -93,6 +93,11 @@
         </p>
         @if (run()?.stale) {
           <p class="banner" role="status">ข้อมูลเกมเปลี่ยนไปแล้วหลังรอบนี้ ผลไฟต์และหน้าจัด build ใช้ข้อมูลปัจจุบัน จึงอาจไม่ตรงกับตัวเลขที่นี่</p>
+        }
+
+        @if (now().tab === 'build') {
+          <app-builder [results]="r" [run]="run()!.id" [chart]="now().chart" [asked]="now().run" [classColours]="classColourMap()"
+            [names]="namer" (changed)="chart($event)" />
         }
 
         @if (now().tab === 'board') {

@@ -32,7 +32,7 @@ const legend = (paint: Paint, names: string[]) =>
  * One line a series. Those with a slot are coloured, listed in the legend and, when few, named at their end;
  * the rest stand behind them in grey.
  */
-export function multiLine(paint: Paint, at: string[], series: Series[]): Option {
+export function multiLine(paint: Paint, at: string[], series: Series[], axis?: string): Option {
   const shown = series.filter((s) => s.slot !== null);
   const direct = shown.length <= DIRECT_LABELS;
   // Lines that end at the same value share one label, or their names would be written over each other.
@@ -46,7 +46,8 @@ export function multiLine(paint: Paint, at: string[], series: Series[]): Option 
     tooltip: tooltip(paint),
     ...legend(paint, shown.map((s) => s.name)),
     ...axes(paint, at),
-    yAxis: { ...axes(paint, at).yAxis, scale: true, name: 'ด่าน (ไม่เริ่มจาก 0)', nameTextStyle: { color: paint('warning'), align: 'left' } },
+    // An axis that does not start at zero says so, in the words given.
+    ...(axis ? { yAxis: { ...axes(paint, at).yAxis, scale: true, name: axis, nameTextStyle: { color: paint('warning'), align: 'left' } } } : {}),
     series: series.map((s) => {
       const on = s.slot !== null;
       return {
@@ -59,6 +60,33 @@ export function multiLine(paint: Paint, at: string[], series: Series[]): Option 
   };
 }
 
+// Bars lie on their sides: the names are read across, however many and long.
+const sideways = (paint: Paint, labels: string[]) => {
+  const { xAxis, yAxis } = axes(paint, labels);
+  return { xAxis: { ...yAxis, position: 'top' }, yAxis: { ...xAxis, inverse: true } };
+};
+
+/** Bars beside one another, a series each; one series alone has one colour and needs no legend. */
+export function grouped(paint: Paint, labels: string[], series: Series[]): Option {
+  return {
+    animation: false,
+    grid: { left: 4, right: series.length > 1 && series.length <= DIRECT_LABELS ? 110 : 40, top: 56, bottom: 4, containLabel: true },
+    tooltip: tooltip(paint),
+    ...legend(paint, series.filter((s) => s.slot !== null).map((s) => s.name)),
+    ...sideways(paint, labels),
+    series: series.map((s) => ({
+      type: 'bar', name: s.name, data: s.values, barGap: '20%', barCategoryGap: 6,
+      itemStyle: { color: paint(seriesColour(s.slot)) },
+      label: series.length === 1
+        ? { show: true, position: 'right', color: paint('ink') }
+        : {
+          show: s.slot !== null && series.length <= DIRECT_LABELS, position: 'right', color: paint('ink'), fontSize: 11,
+          formatter: (p: { dataIndex: number }) => (p.dataIndex === 0 ? s.name : ''),
+        },
+    })),
+  };
+}
+
 /** One bar a label, its parts one on another with a gap of the ground between them. */
 export function stacked(paint: Paint, labels: string[], series: Series[]): Option {
   return {
@@ -66,7 +94,7 @@ export function stacked(paint: Paint, labels: string[], series: Series[]): Optio
     grid: { left: 4, right: 4, top: 56, bottom: 4, containLabel: true },
     tooltip: tooltip(paint),
     ...legend(paint, series.map((s) => s.name)),
-    ...axes(paint, labels),
+    ...sideways(paint, labels),
     series: series.map((s) => ({
       type: 'bar', name: s.name, data: s.values, stack: 'all',
       itemStyle: { color: paint(seriesColour(s.slot)), borderColor: paint('low'), borderWidth: 2 },
