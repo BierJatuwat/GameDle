@@ -179,7 +179,8 @@ public sealed class TeamSite : IAsyncLifetime
             {
                 "--gm", "--content", Path.Combine(_folder, "data", "content", "stages"),
                 "--team", Path.Combine(_folder, "team.json"), "--port", Owner.ToString(),
-                "--records", Path.Combine(_folder, "records"), "--contentRoot", Path.Combine(TestPaths.Root, "src", "IdleRpg.Web"), "--environment", "Production",
+                "--records", Path.Combine(_folder, "records"), "--balance", Path.Combine(_folder, "balance"),
+                "--balanceThreads", "2", "--contentRoot", Path.Combine(TestPaths.Root, "src", "IdleRpg.Web"), "--environment", "Production",
             },
             new AccessTokens(FakeAccess.Issuer, FakeAccess.Audience, Access.Certs), out var error);
         App = app ?? throw new InvalidOperationException(error);
@@ -255,6 +256,11 @@ public sealed class TeamSiteTests : IClassFixture<TeamSite>
         ["POST /api/share"] = Role.Tester,
         ["POST /api/reports"] = Role.Tester,
         ["POST /api/reports/{id}/close"] = Role.Gm,
+        ["POST /api/balance/runs"] = Role.Gm,
+        ["POST /api/balance/runs/{id}/cancel"] = Role.Gm,
+        ["POST /api/balance/runs/{id}/resume"] = Role.Gm,
+        ["POST /api/balance/runs/{id}/pin"] = Role.Owner,
+        ["DELETE /api/balance/runs/{id}"] = Role.Owner,
     };
 
     private readonly TeamSite _site;

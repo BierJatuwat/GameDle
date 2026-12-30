@@ -25,6 +25,8 @@ public sealed class SearchRun
 
     private const int SaveEveryMs = 20_000;
 
+    private const int TellEveryMs = 3_000;
+
     // The final round saves and looks for a stop after this many measurements.
     private const int Chunk = 240;
 
@@ -106,7 +108,21 @@ public sealed class SearchRun
         var searching = (long)options.Size.Budget * states.Count;
         var total = searching + (FinalWeight * Leaderboards.Expected(_data, options, presets));
         var already = states.Sum(s => (long)s.Used) + (FinalWeight * (long)measured.Count);
-        var queue = new WorkQueue(options.Threads, stop.Token);
+        // Inside a generation the jobs done stand for its measurements, told every few seconds.
+        var searched = states.Sum(s => (long)s.Used);
+        var jobsAtGeneration = 0;
+        var jobs = 0;
+        var told = 0L;
+        var inSearch = true;
+        var queue = new WorkQueue(options.Threads, stop.Token, p =>
+        {
+            jobs = p.Done;
+            if (inSearch && clock.ElapsedMilliseconds - told >= TellEveryMs)
+            {
+                told = clock.ElapsedMilliseconds;
+                Tell("search", Math.Min(searching, searched + jobs - jobsAtGeneration));
+            }
+        });
 
         void Tell(string step, long done) => progress?.Invoke(Estimate(
             step, Math.Min(done, total), total, done - already, clock.Elapsed));
@@ -149,6 +165,7 @@ public sealed class SearchRun
 
         try
         {
+            Tell("search", already);
             search.Run(options, states, queue, all =>
             {
                 whole = Checkpoint();
@@ -158,10 +175,13 @@ public sealed class SearchRun
                 }
 
                 // A search that stopped early counts in full.
-                Tell("search", all.Sum(s => (long)(s.Done ? options.Size.Budget : s.Used)));
+                searched = all.Sum(s => (long)(s.Done ? options.Size.Budget : s.Used));
+                jobsAtGeneration = jobs;
+                Tell("search", searched);
                 after?.Invoke(all);
                 stop.Token.ThrowIfCancellationRequested();
             });
+            inSearch = false;
             whole = Checkpoint();
             SaveNow();
 

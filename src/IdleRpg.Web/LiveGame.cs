@@ -31,6 +31,9 @@ public sealed class LiveGame
 
     public void Reload() => _now = Read();
 
+    /// <summary>Where the game being served is read from.</summary>
+    public string DataFolder => _data;
+
     public IReadOnlyList<NamedBuild> Builds(IContentSource content) =>
         BuildFile.Load(content, "definitions/character/builds/test-builds.json")
             .Concat(BuildFile.Load(content, "definitions/character/builds/companion-builds.json"))

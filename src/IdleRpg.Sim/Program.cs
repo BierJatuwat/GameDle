@@ -74,6 +74,7 @@ try
         "search" => new[]
         {
             "--size", "--seed", "--out", "--data", "--progress", "--presets", "--threads", "--random-only", "--restart",
+            "--parent",
         },
         "trial" => new[] { "--builds-per-line", "--fights", "--seed", "--threads", "--quick", "--out" },
         "bench" => new[] { "--seed", "--threads" },

@@ -19,7 +19,7 @@ git clone https://github.com/BierJatuwat/GameDle.git C:\GameDle-team\repo
 git -C C:\GameDle-team\repo switch -c team-content
 ```
 ```powershell
-New-Item -ItemType Directory -Force C:\GameDle-team\records, C:\GameDle-team\backups, C:\GameDle-team\config
+New-Item -ItemType Directory -Force C:\GameDle-team\records, C:\GameDle-team\balance, C:\GameDle-team\backups, C:\GameDle-team\config
 ```
 ```powershell
 Copy-Item C:\GameDle-team\repo\src\IdleRpg.Web\team.example.json C:\GameDle-team\config\team.json
@@ -115,6 +115,15 @@ service `backup` เก็บ `data/` และ `records/` ลง `C:\GameDle-te
 powershell -ExecutionPolicy Bypass -File C:\GameDle-team\repo\deploy\restore.ps1 -TeamHome C:\GameDle-team -Backup C:\GameDle-team\backups\<ชื่อไฟล์>.tar.gz
 ```
 ของที่อยู่ก่อนกู้ถูกย้ายไป `before-restore-<เวลา>` ไม่ถูกลบ
+
+## รันค้นหา build (งาน 45)
+สั่งจากแท็บ "สั่งรัน" ของหน้าแดชบอร์ด `gm` สั่ง `small` ได้ ส่วน `normal` กับ `night` ต้องเป็น `owner`
+
+- ผลอยู่ใน `C:\GameDle-team\balance` เก็บ 30 รอบหรือ 2 GB แล้วลบรอบเก่าสุด ยกเว้นรอบที่ปักหมุด
+  ปรับได้ด้วย `--balanceKeep=<จำนวนรอบ>` และ `--balanceMb=<MB>` ใน `command` ของ `compose.yml`
+- ใช้คอร์ไม่เกิน "ทั้งหมด − 2" ลดลงได้ด้วย `--balanceThreads=<จำนวน>` Docker Desktop จำกัดคอร์และ RAM ของ container ในหน้า Settings → Resources
+- อัปเดตหรือรีสตาร์ตกลางคัน งานขึ้นว่า "ถูกขัดจังหวะ" และกดทำต่อได้ ถ้าโค้ดเปลี่ยนไปแล้วต้องสั่งรอบใหม่
+- ถ้าติดตั้งไว้ก่อนมีงานนี้ สร้างโฟลเดอร์ `C:\GameDle-team\balance` ก่อนอัปเดต
 
 ## ปิดฉุกเฉิน
 ```powershell

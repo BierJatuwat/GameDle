@@ -5,12 +5,15 @@ services:
   web:
     image: hexbound-web:current
     restart: unless-stopped
+    # ให้ตัวจำลองที่กำลังรันได้บันทึกก่อนปิด
+    stop_grace_period: 40s
     command:
       - --gm
       - --content
       - /team/data/content/stages
       - --team=/team/config/team.json
       - --records=/team/records
+      - --balance=/team/balance
       - --port=5228
     environment:
       TZ: Asia/Bangkok
@@ -20,6 +23,8 @@ services:
     volumes:
       - ${TEAM_HOME}/repo/data:/team/data
       - ${TEAM_HOME}/records:/team/records
+      # ผลรันค้นหา build (งาน 45) ไม่อยู่ใน backup เพราะสั่งรันใหม่ได้
+      - ${TEAM_HOME}/balance:/team/balance
       - ${TEAM_HOME}/config:/team/config:ro
     healthcheck:
       test:
