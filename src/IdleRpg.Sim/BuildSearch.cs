@@ -106,7 +106,7 @@ public sealed class BuildSearch
         var keep = Fights(options, options.KeepFights, queue);
         while (states.Where(s => !s.Done).ToList() is { Count: > 0 } open)
         {
-            var proposed = Wait(queue.Add(open.Count, i => Propose(options, open[i])));
+            var proposed = Wait(queue.Add(open.Count, i => Propose(options, open[i], queue.Cancel)));
             var candidates = open.SelectMany((s, i) => proposed[i].Select(b => (State: s, Build: b))).ToList();
             var screened = Wait(queue.Add(candidates.Count, i =>
                 _scorer.Measure(screen, _scorer.Party(candidates[i].Build), candidates[i].State.Preset)));
@@ -200,8 +200,9 @@ public sealed class BuildSearch
         kept.AddRange(ranked);
     }
 
-    // The builds of one generation, never one measured before. The same state gives the same builds.
-    private IReadOnlyList<CharacterBuild> Propose(SearchOptions options, SearchState state)
+    // The builds of one generation, never one measured before. The same state gives the same builds. A first
+    // generation takes long to make, so it is left at any build when the run is stopped.
+    private IReadOnlyList<CharacterBuild> Propose(SearchOptions options, SearchState state, CancellationToken cancel)
     {
         var rng = new Pcg32(options.Seed, Stream + ((ulong)state.Index * 1_000_000UL) + (ulong)state.Generation);
         var made = new List<CharacterBuild>();
@@ -210,6 +211,7 @@ public sealed class BuildSearch
 
         bool Add(CharacterBuild? build)
         {
+            cancel.ThrowIfCancellationRequested();
             if (build is null || !BuildGenerator.Wears(build, options.Required))
             {
                 return false;

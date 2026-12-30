@@ -158,6 +158,27 @@ public sealed class BuildSearchTests : IDisposable
     }
 
     [Fact]
+    public void A_stop_is_heard_while_the_first_builds_are_still_being_made()
+    {
+        // A first generation that takes minutes to make, so the stop arrives in the middle of it.
+        var huge = Tiny with { Size = new SearchSize("test", 20_000, 20_000, 1, 2, 3, 2, 2), Threads = 2 };
+        using var stop = new CancellationTokenSource();
+        var clock = new System.Diagnostics.Stopwatch();
+
+        Assert.Throws<OperationCanceledException>(() => new SearchRun(TestPaths.GameData, Folder("early")).Execute(
+            huge,
+            progress: _ =>
+            {
+                clock.Start();
+                stop.CancelAfter(500);
+            },
+            cancel: stop.Token));
+
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(30), $"took {clock.Elapsed.TotalSeconds:F0}s to stop");
+        Assert.All(SearchCheckpoint.Read(Folder("early"))!.States, s => Assert.Equal(0, s.Generation));
+    }
+
+    [Fact]
     public void Changed_data_or_settings_are_not_taken_up()
     {
         var data = Folder("data");
