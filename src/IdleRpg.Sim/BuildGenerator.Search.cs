@@ -119,7 +119,7 @@ public sealed partial class BuildGenerator
     /// <summary>One or two class levels move, or the order they were taken in changes. The line stays.</summary>
     public CharacterBuild? Relevel(Pcg32 rng, CharacterBuild build)
     {
-        var line = BuildLines.Of(build.ClassLevels);
+        var line = BuildLines.Of(Classes, build.ClassLevels);
         var history = build.ClassLevels.ToList();
         var move = rng.NextInt(1, 2);
         var from = history[rng.NextInt(0, history.Count - 1)];
@@ -130,7 +130,7 @@ public sealed partial class BuildGenerator
         }
 
         history = Shuffle(rng, history);
-        return BuildLines.Of(history) != line || history.SequenceEqual(build.ClassLevels)
+        return BuildLines.Of(Classes, history) != line || history.SequenceEqual(build.ClassLevels)
             ? null
             : Respend(rng, build, history, null, null, build.MagicalSecrets);
     }
@@ -368,7 +368,7 @@ public sealed partial class BuildGenerator
             }
             else if (_progression.IsSecret(bare, skill))
             {
-                bare = Raise(bare, ClassId.Bard, id, level);
+                bare = Raise(bare, _progression.SecretPayers(bare, skill).First(), id, level);
             }
         }
 
@@ -378,7 +378,8 @@ public sealed partial class BuildGenerator
                 p => p.Key,
                 p => build.AwakeChoices.TryGetValue(p.Key, out var had) ? had : p.Value,
                 StringComparer.Ordinal);
-        var sameClasses = history.OrderBy(c => c).SequenceEqual(build.ClassLevels.OrderBy(c => c));
+        var sameClasses = history.OrderBy(c => c.Name, StringComparer.Ordinal)
+            .SequenceEqual(build.ClassLevels.OrderBy(c => c.Name, StringComparer.Ordinal));
         bare = bare with
         {
             AwakeChoices = awakes,

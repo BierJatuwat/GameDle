@@ -14,7 +14,7 @@ public sealed partial class Balance
 
     private const string Bow = "bow";
 
-    private static readonly ClassId[] WeaponClasses = { ClassId.Fighter, ClassId.Rogue };
+    private static readonly ClassId[] WeaponClasses = { StudyClasses.Fighter, StudyClasses.Rogue };
 
     /// <summary>
     /// Pure builds of the same class histories with each weapon; each spends its points for the weapon

@@ -420,12 +420,12 @@ internal static class Validator
 
     public static void Validate(
         IReadOnlyList<SkillDef>? skills, IReadOnlyList<EnemyDef>? enemies, StageConfig? stage,
-        List<DataError> errors)
+        List<DataError> errors, IReadOnlyList<ClassId>? classes = null)
     {
         if (skills != null)
         {
             Duplicates("skills.json", skills.Select(s => s.Id), errors);
-            foreach (ClassId classId in Enum.GetValues(typeof(ClassId)))
+            foreach (var classId in classes ?? skills.SelectMany(s => s.Classes).Select(c => c.Class).Distinct().ToList())
             {
                 Tree(classId, skills, errors);
             }
@@ -464,6 +464,54 @@ internal static class Validator
                     }
                 }
             }
+        }
+    }
+
+    /// <summary>Whatever names a class has to name one of the class data.</summary>
+    public static void ValidateClasses(
+        IReadOnlyList<ClassId>? classes, IReadOnlyList<SkillDef>? skills, ClassTiers? tiers,
+        ProgressionConfig? progression, List<DataError> errors)
+    {
+        if (classes == null)
+        {
+            return;
+        }
+
+        void Named(string file, string id, ClassId named)
+        {
+            if (!classes.Contains(named))
+            {
+                errors.Add(new DataError(
+                    file, id, "class", $"unknown value '{named}', expected one of: {string.Join(", ", classes)}"));
+            }
+        }
+
+        foreach (var skill in skills ?? Array.Empty<SkillDef>())
+        {
+            foreach (var entry in skill.Classes)
+            {
+                Named("skills.json", skill.Id, entry.Class);
+            }
+        }
+
+        foreach (var gauge in tiers?.Gauges ?? Array.Empty<GaugeDef>())
+        {
+            Named("class-tiers.json", gauge.Id, gauge.Class);
+        }
+
+        foreach (var passive in tiers?.Passives ?? Array.Empty<TierPassiveDef>())
+        {
+            Named("class-tiers.json", passive.Id, passive.Class);
+        }
+
+        if (classes.Distinct().Count() != classes.Count)
+        {
+            errors.Add(new DataError("progression.json", "", "classes", "a class is listed twice"));
+        }
+
+        foreach (var named in progression?.SecretClasses ?? Array.Empty<ClassId>())
+        {
+            Named("progression.json", "secretClasses", named);
         }
     }
 

@@ -22,7 +22,8 @@ public class ShippedDataTests
         Assert.NotEmpty(Data.Skills);
         Assert.NotEmpty(Data.Enemies);
         Assert.NotEmpty(Data.Stage.Presets);
-        Assert.Equal(Enum.GetValues<ClassId>().Length, Data.ClassStats.Classes.Count);
+        Assert.Equal(
+            Data.Skills.SelectMany(s => s.Classes).Select(c => c.Class).Distinct().Count(), Data.ClassStats.Classes.Count);
     }
 
     [Theory]

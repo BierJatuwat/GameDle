@@ -22,7 +22,7 @@ public static class Trial
     {
         var generator = new BuildGenerator(data);
         var companions = BuildGenerator.Companions(data.Companions);
-        var lines = BuildGenerator.Lines;
+        var lines = generator.Lines;
         return Enumerable.Range(0, buildsPerLine * lines.Count).Select(i =>
         {
             var full = generator.WholeAt(seed, i);
@@ -80,7 +80,7 @@ public static class Trial
             .Append(CultureInfo.InvariantCulture, $"stages up to {options.MaxStage}, {buildsPerLine} builds a line. ")
             .Append("Items at tier 5 with middle values. The builds are random, not searched for.\n");
 
-        var lines = BuildGenerator.Lines;
+        var lines = new BuildGenerator(data).Lines;
         text.Append("\n## Mean highest stage over every preset\n\n");
         Table("line", Variants);
         foreach (var line in lines.Append("all"))
@@ -124,7 +124,8 @@ public static class Trial
             var build = builds[best].Variants[^1];
             var weapons = Wearing.Of(data.Items, build, data.Skills).Effects;
             text.Append($"| {line} | {build.Name} | {BuildScorer.Total(scores[best][^1]).Stage} | ")
-                .Append(string.Join(" / ", build.ClassLevels.GroupBy(c => c).OrderBy(g => g.Key)
+                .Append(string.Join(" / ", build.ClassLevels.GroupBy(c => c)
+                    .OrderBy(g => data.Combat.Progression.OrderOf(g.Key))
                     .Select(g => $"{g.Key} {g.Count()}")))
                 .Append($" | {weapons.Weapon}{(weapons.OffHandWeapon is { } other ? " + " + other : "")} | ")
                 .Append($"{BuildScorer.Label(build.Companion)} |\n");

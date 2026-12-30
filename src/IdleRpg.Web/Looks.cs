@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using IdleRpg.Data;
+using IdleRpg.Sim;
 
 namespace IdleRpg.Web;
 
@@ -123,11 +124,9 @@ public static class Looks
     // The order of a class's colour on the charts is written in the file; one that says none takes the next free.
     private static JsonObject Classes(JsonObject? file, GameData data, Action<string, string, string> missing)
     {
-        var ids = data.Skills.SelectMany(s => s.Classes).Select(c => c.Class).Distinct().OrderBy(c => c)
-            .Select(c => c.ToString()).ToList();
-        var taken = ids.Select(id => Slot(file?[id])).OfType<int>().ToHashSet();
+        var ids = data.ClassStats.Order.Select(c => c.Name).ToList();
+        var slots = ResultNames.ChartSlots(ids, id => Slot(file?[id]));
         var classes = new JsonObject();
-        var next = 1;
         foreach (var id in ids)
         {
             var listed = file?[id] as JsonObject;
@@ -136,13 +135,7 @@ public static class Looks
             if (Slot(look) is null)
             {
                 missing("class", id, id);
-                while (taken.Contains(next))
-                {
-                    next++;
-                }
-
-                look["chart"] = next;
-                taken.Add(next);
+                look["chart"] = slots[id];
             }
 
             classes[id] = look;

@@ -1,4 +1,4 @@
-using IdleRpg.Core;
+﻿using IdleRpg.Core;
 using static IdleRpg.Tests.BattleSetup;
 using static IdleRpg.Tests.TierSetup;
 
@@ -6,7 +6,7 @@ namespace IdleRpg.Tests;
 
 public class FighterTierTests
 {
-    private const ClassId Fighter = ClassId.Fighter;
+    private static readonly ClassId Fighter = ClassId.Fighter;
 
     [Theory]
     [InlineData(1, 30)]

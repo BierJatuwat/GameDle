@@ -1,0 +1,41 @@
+{
+  "classes": {
+    "Warden": {
+      "$id": "Warden",
+      "base": {
+        "maxHp": {
+          "$bal": "maxHp"
+        },
+        "pAtk": {
+          "$bal": "pAtk"
+        },
+        "mAtk": {
+          "$bal": "mAtk"
+        },
+        "evasionBp": {
+          "$bal": "evasionBp"
+        },
+        "armor": {
+          "$bal": "armor"
+        },
+        "magicResist": {
+          "$bal": "magicResist"
+        },
+        "attackRange": 1
+      },
+      "perLevel": {
+        "maxHp": {
+          "$perLevel": "maxHp"
+        },
+        "pAtk": {
+          "$perLevel": "pAtk"
+        },
+        "mAtk": {
+          "$perLevel": "mAtk"
+        }
+      },
+      "basicAttackAtk": "P",
+      "defaultBehavior": "frontline"
+    }
+  }
+}

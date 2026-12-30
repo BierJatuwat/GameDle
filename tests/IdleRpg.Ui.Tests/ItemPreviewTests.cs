@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Nodes;
 using IdleRpg.Core;
 using IdleRpg.Data;
@@ -87,14 +87,14 @@ public class ItemPreviewTests
     }
 
     [Theory]
-    [InlineData(ClassId.Fighter, null, null, 0)]
-    [InlineData(ClassId.Fighter, "power-strike", null, 60)]
-    [InlineData(ClassId.Sorcerer, "burning-hands", null, 60)]
-    [InlineData(ClassId.Fighter, null, "smith-hammer", 150)]
-    [InlineData(ClassId.Fighter, null, "veteran-sword", 150)]
-    public void A_real_blow_falls_within_what_the_panel_says(ClassId job, string? skill, string? item, int armor)
+    [InlineData("Fighter", null, null, 0)]
+    [InlineData("Fighter", "power-strike", null, 60)]
+    [InlineData("Sorcerer", "burning-hands", null, 60)]
+    [InlineData("Fighter", null, "smith-hammer", 150)]
+    [InlineData("Fighter", null, "veteran-sword", 150)]
+    public void A_real_blow_falls_within_what_the_panel_says(string name, string? skill, string? item, int armor)
     {
-        var build = Hero(job, skill);
+        var build = Hero(new ClassId(name), skill);
         if (item is not null)
         {
             var piece = new ItemInstance("x", item) { Base = Game.Items.Find(item)!.Base.Select(_ => 5000).ToArray() };

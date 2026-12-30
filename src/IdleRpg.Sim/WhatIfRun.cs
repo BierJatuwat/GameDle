@@ -762,15 +762,15 @@ public sealed class WhatIfRun
             return new WhatIfBuild(
                 x.Subject.Line, x.Subject.Preset, x.Subject.Found!.Build.Name, Mean(x.Stages), Mean(x.Control),
                 stages.Min(), decimal.Round((decimal)stages.Sum() / throws, 1), stages.Max(),
-                Differences(x.Subject.Champion, x.Subject.Found.Build));
+                Differences(x.Subject.Found.Side.Data.Combat.Progression, x.Subject.Champion, x.Subject.Found.Build));
         }).ToList();
     }
 
-    private static List<string> Differences(CharacterBuild old, CharacterBuild now)
+    private static List<string> Differences(ProgressionConfig rules, CharacterBuild old, CharacterBuild now)
     {
         var differences = new List<string>();
         string Classes(CharacterBuild b) => string.Join(" / ", b.ClassLevels.GroupBy(c => c)
-            .OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count()}"));
+            .OrderBy(g => rules.OrderOf(g.Key)).Select(g => $"{g.Key} {g.Count()}"));
         if (Classes(old) != Classes(now))
         {
             differences.Add($"เลเวลคลาส: {Classes(old)} → {Classes(now)}");

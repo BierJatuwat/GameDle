@@ -90,7 +90,7 @@ public class WholeBuildTests
     [Fact]
     public void The_builds_cover_classes_hands_sets_uniques_item_skills_and_companions()
     {
-        Assert.All(BuildGenerator.Classes, c => Assert.Contains(Builds, b => b.ClassLevels.All(x => x == c)));
+        Assert.All(Data.ClassStats.Order, c => Assert.Contains(Builds, b => b.ClassLevels.All(x => x == c)));
         Assert.Contains(Builds, b => b.ClassLevels.Distinct().Count() > 1);
         Assert.Contains(Builds, b => Worn(b).Any(i => Wearing.TwoHanded(Data.Items, i)));
         Assert.Contains(Builds, b => Outfit(b).Effects.OffHandWeapon is not null);

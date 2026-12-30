@@ -4,32 +4,31 @@ using IdleRpg.Data;
 namespace IdleRpg.Sim;
 
 /// <summary>
-/// Which line a build belongs to (task 44): one of the five classes, or one of the ten pairs. A build of
-/// three classes counts as its two highest; equals go to the class listed first.
+/// Which line a build belongs to (task 44): one class, or one pair of them. A build of three classes counts
+/// as its two highest; equals go to the class listed first in the data.
 /// </summary>
 public static class BuildLines
 {
-    public static IReadOnlyList<string> All { get; } = BuildGenerator.Classes.Select(c => c.ToString())
-        .Concat(BuildGenerator.Classes.SelectMany((a, i) =>
-            BuildGenerator.Classes.Skip(i + 1).Select(b => Name(a, b))))
+    public static IReadOnlyList<string> All(IReadOnlyList<ClassId> classes) => classes.Select(c => c.ToString())
+        .Concat(classes.SelectMany((a, i) => classes.Skip(i + 1).Select(b => $"{a}+{b}")))
         .ToList();
 
-    public static string Name(ClassId a, ClassId b) => a < b ? $"{a}+{b}" : $"{b}+{a}";
-
-    public static string Of(IReadOnlyList<ClassId> history)
+    public static string Of(IReadOnlyList<ClassId> classes, IReadOnlyList<ClassId> history)
     {
-        var top = history.GroupBy(c => c)
-            .OrderByDescending(g => g.Count())
-            .ThenBy(g => g.Key)
-            .Select(g => g.Key)
+        var top = classes
+            .Select(c => (Class: c, Levels: history.Count(h => h == c)))
+            .Where(c => c.Levels > 0)
+            .OrderByDescending(c => c.Levels)
             .Take(2)
+            .Select(c => c.Class)
             .ToList();
-        return top.Count == 1 ? top[0].ToString() : Name(top[0], top[1]);
+        // A pair is written in the order of the data, whichever has more levels.
+        return top.Count == 1 ? top[0].ToString() : string.Join('+', classes.Where(top.Contains));
     }
 
     /// <summary>The classes a line is named after.</summary>
     public static IReadOnlyList<ClassId> Parts(string line) =>
-        line.Split('+').Select(Enum.Parse<ClassId>).ToList();
+        line.Split('+').Select(n => new ClassId(n)).ToList();
 
     /// <summary>
     /// Whether two builds of one line are so alike that only the better is kept: the same weapon, and no more

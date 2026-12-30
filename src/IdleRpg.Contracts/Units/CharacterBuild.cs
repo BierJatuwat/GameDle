@@ -80,9 +80,6 @@ public sealed record CharacterBuild(
     public IReadOnlyDictionary<ClassId, IReadOnlyList<string>> Subclasses { get; init; } =
         new Dictionary<ClassId, IReadOnlyList<string>>();
 
-    /// <summary>Class names that the game does not have, kept so that validation can name them.</summary>
-    public IReadOnlyList<string> UnknownClasses { get; init; } = Array.Empty<string>();
-
     /// <summary>Null takes the first class's default.</summary>
     public Behavior? Behavior { get; init; }
 

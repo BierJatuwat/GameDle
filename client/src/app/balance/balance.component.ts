@@ -7,7 +7,7 @@ import { BuilderComponent } from './builder.component';
 import { bars, ChartDirective, heat, paint, spreads } from './charts';
 import { ColourBook, seriesColour, SLOTS } from './colours';
 import { multiLine } from './series';
-import {
+import { lineName,
   clear, detail, fromAddress, gains, grid, lineBests, picked, ranking, say, watched, toAddress, trend, unreadable, uses, watches,
   type Filter, type Sort, type Tab,
 } from './model';
@@ -60,9 +60,16 @@ export class BalanceComponent implements OnDestroy {
   readonly seed = signal(1);
   readonly size = signal('small');
   readonly deleting = signal('');
-  readonly names = signal<Record<string, string>>({});
+  private readonly gameNames = signal<Record<string, string>>({});
+  /** As the run shown called them, and for what it does not say, as the game calls them now. */
+  readonly names = computed<Record<string, string>>(() =>
+    ({ ...this.gameNames(), ...this.results()?.names?.things }));
   /** The colour each class has, from data/definitions/looks. */
-  private readonly classColours = signal<ReadonlyMap<string, number>>(new Map());
+  private readonly lookColours = signal<ReadonlyMap<string, number>>(new Map());
+  private readonly classColours = computed<ReadonlyMap<string, number>>(() => new Map([
+    ...this.lookColours(),
+    ...(this.results()?.names?.classes ?? []).map((c) => [c.id, c.chart] as const),
+  ]));
   private readonly colours = new ColourBook();
 
   private shown = '';
@@ -90,17 +97,18 @@ export class BalanceComponent implements OnDestroy {
   readonly weapons = computed(() => [...new Set(this.results()?.builds.map((b) => b.weapon) ?? [])].sort());
   readonly rows = computed(() => (this.results() ? ranking(this.results()!, this.now()) : []));
   readonly spreadRows = computed(() => this.rows().filter((r) => r.rolls));
-  readonly spreadOption = computed(() => spreads(this.spreadRows(), this.spreadRows().map((r) => `${r.place}. ${r.line}`)));
+  readonly spreadOption = computed(() => spreads(this.spreadRows(), this.spreadRows().map((r) => `${r.place}. ${this.line(r.line)}`)));
   readonly bests = computed(() =>
     this.results() ? lineBests(this.results()!, this.now().preset, this.now().companion) : []);
   readonly bestsOption = computed(() =>
-    bars(this.bests().map((b) => b.line), this.bests().map((b) => b.stage), this.now().line));
+    bars(this.bests().map((b) => this.line(b.line)), this.bests().map((b) => b.stage), this.line(this.now().line)));
   readonly grid = computed(() => (this.results() ? grid(this.results()!, this.now().companion) : []));
   readonly gridOption = computed(() => heat(
-    this.grid().map((g) => g.line), this.results()?.presets ?? [], this.grid().map((g) => g.stages), this.now().line));
+    this.grid().map((g) => this.line(g.line)), this.results()?.presets ?? [], this.grid().map((g) => g.stages),
+    this.line(this.now().line)));
   readonly gains = computed(() => (this.results() ? gains(this.results()!, this.now().preset) : []));
   readonly gainsOption = computed(() =>
-    bars(this.gains().map((g) => g.line), this.gains().map((g) => g.stages), this.now().line));
+    bars(this.gains().map((g) => this.line(g.line)), this.gains().map((g) => g.stages), this.line(this.now().line)));
   readonly used = computed(() => {
     const r = this.results();
     if (!r) return [];
@@ -119,7 +127,7 @@ export class BalanceComponent implements OnDestroy {
   readonly trendOption = computed(() => multiLine(
     paint,
     this.history().map((h) => h.run.at.slice(5, 16)),
-    this.trendRows().map((t) => ({ name: t.line, values: t.stages, slot: this.trendSlots().get(t.line) ?? null })),
+    this.trendRows().map((t) => ({ name: this.line(t.line), values: t.stages, slot: this.trendSlots().get(t.line) ?? null })),
     'ด่าน (ไม่เริ่มจาก 0)'));
   readonly drop = computed(() => {
     const drops = this.results()?.drops ?? [];
@@ -183,11 +191,11 @@ export class BalanceComponent implements OnDestroy {
 
   private async loadClassColours(): Promise<void> {
     const looks = await ask<{ classes?: Record<string, { chart?: number }> }>('/api/looks').catch(() => null);
-    this.classColours.set(new Map(Object.entries(looks?.classes ?? {})
+    this.lookColours.set(new Map(Object.entries(looks?.classes ?? {})
       .flatMap(([id, c]) => (c.chart ? [[id, c.chart] as [string, number]] : []))));
   }
 
-  readonly classColourMap = this.classColours.asReadonly();
+  readonly classColourMap = this.classColours;
   readonly namer = (kind: string, id: string) => this.name(kind, id);
 
   chart(change: { chart: string; run?: string }): void {
@@ -196,8 +204,13 @@ export class BalanceComponent implements OnDestroy {
 
   name(kind: string, id: string): string {
     if (kind === 'stat') return id.toUpperCase();
+    if (kind === 'line' || kind === 'class') return this.line(id);
     if (kind === 'companion') return this.companion(id);
     return this.names()[kind === 'item' ? `item:${id}` : id] ?? id;
+  }
+
+  line(id: string): string {
+    return lineName(this.results()?.names, id);
   }
 
   companion(label: string): string {
@@ -278,7 +291,7 @@ export class BalanceComponent implements OnDestroy {
   private async start(): Promise<void> {
     try {
       const [presets] = await Promise.all([ask<{ skillNames: Record<string, string> }>('/api/presets'), this.refresh()]);
-      this.names.set(presets.skillNames);
+      this.gameNames.set(presets.skillNames);
     } catch (error) {
       this.problem.set((error as Error).message);
     }

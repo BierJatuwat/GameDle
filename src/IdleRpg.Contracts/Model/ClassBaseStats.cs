@@ -15,4 +15,8 @@ public sealed record ClassStats(
     BaseStatBlock Base, PerLevelStats PerLevel, AtkType BasicAttackAtk, Behavior DefaultBehavior);
 
 public sealed record ClassBaseStats(
-    CommonStats Common, IReadOnlyDictionary<ClassId, ClassStats> Classes);
+    CommonStats Common, IReadOnlyDictionary<ClassId, ClassStats> Classes)
+{
+    /// <summary>The classes as the data lists them. Ties between classes go by this.</summary>
+    public IReadOnlyList<ClassId> Order { get; init; } = System.Array.Empty<ClassId>();
+}

@@ -40,11 +40,14 @@ public sealed class SearchRun
     public SearchRun(string dataFolder, string outFolder)
     {
         _data = GameData.Load(dataFolder);
+        _names = ResultNames.Of(_data, dataFolder);
         _contentVersion = ContentVersion.Of(new FileContentSource(dataFolder));
         _folder = outFolder;
     }
 
     public GameData Data => _data;
+
+    private readonly ResultNames _names;
 
     /// <summary>
     /// Throws OperationCanceledException when stopped, with everything up to the last whole step saved. A file
@@ -187,7 +190,7 @@ public sealed class SearchRun
 
             var result = new SearchResult(
                 _contentVersion, codeVersion, options, states, before + clock.ElapsedMilliseconds);
-            var boards = new Leaderboards(_data, Measure).Build(result);
+            var boards = new Leaderboards(_data, Measure).Build(result) with { Names = _names };
             SaveNow();
             Tell("done", total);
             var elapsed = before + clock.ElapsedMilliseconds;

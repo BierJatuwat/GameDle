@@ -45,7 +45,8 @@ public static class StableIds
 
     public static IReadOnlyList<string> Kinds { get; } = new[]
     {
-        "skill", "item", "item-row", "set", "enemy", "weapon", "companion", "tag", "event", "encounter", "campaign",
+        "skill", "item", "item-row", "set", "enemy", "weapon", "companion", "class", "tag", "event", "encounter",
+        "campaign",
     };
 
     /// <summary>Every id in the data now. Draft campaigns are left out unless asked for.</summary>
@@ -62,6 +63,7 @@ public static class StableIds
         Add("enemy", data.Enemies.Select(e => e.Id));
         Add("weapon", data.Weapons.Select(w => w.Id));
         Add("companion", data.Companions.Types.Select(c => c.Id));
+        Add("class", data.ClassStats.Order.Select(c => c.Name));
         Add("tag", data.Combat.Tags.Tags.Select(t => t.Id));
         Add("event", data.Combat.Events.Events.Select(e => e.Id));
         Add("encounter", content.Encounters.Select(e => e.Id));

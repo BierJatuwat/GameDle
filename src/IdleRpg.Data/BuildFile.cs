@@ -68,7 +68,7 @@ public static class BuildFile
         var id = o.String("id");
         var build = new CharacterBuild(
             id,
-            o.EnumList<ClassId>("classLevels"),
+            o.StringList("classLevels").Select(n => new ClassId(n)).ToList(),
             o.Objects("skills", s => new SkillLevel(s.String("skill"), s.Int("level"))),
             o.Objects("loadout", s => new LoadoutEntry(s.String("skill"))
             {

@@ -123,8 +123,9 @@ public sealed class SkillDemo
         return null;
     }
 
-    private static CharacterBuild Friend() =>
-        new("friend", Enumerable.Repeat(ClassId.Fighter, 5).ToList(), Array.Empty<SkillLevel>(),
+    private CharacterBuild Friend() =>
+        new("friend", Enumerable.Repeat(_data.ClassStats.Order.First(
+                c => _data.ClassStats.Classes[c].BasicAttackAtk == AtkType.P), 5).ToList(), Array.Empty<SkillLevel>(),
             Array.Empty<LoadoutEntry>())
         {
             CharacterLevel = 60,

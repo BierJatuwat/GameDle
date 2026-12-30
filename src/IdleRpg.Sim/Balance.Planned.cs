@@ -14,7 +14,7 @@ public sealed partial class Balance
     public IEnumerable<StudyRow> PlannedStyles(BalanceOptions options)
     {
         options = options with { Queue = Work(options) };
-        var classes = BuildGenerator.Classes;
+        var classes = _generator.Classes;
         var queued = new List<(string Study, string Group, IReadOnlyList<int> Skills, Task<BuildResult[]> Results)>();
         foreach (var level in new[] { 5, 10 })
         {

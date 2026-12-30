@@ -13,9 +13,18 @@ public sealed class Editor
         // Class names stay as the build JSON spells them; the first converter that fits wins.
         Converters =
         {
-            new JsonStringEnumConverter<ClassId>(), new JsonStringEnumConverter(JsonNamingPolicy.CamelCase),
+            new ClassIdName(), new JsonStringEnumConverter(JsonNamingPolicy.CamelCase),
         },
     };
+
+    private sealed class ClassIdName : JsonConverter<ClassId>
+    {
+        public override ClassId Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
+            new(reader.GetString()!);
+
+        public override void Write(Utf8JsonWriter writer, ClassId value, JsonSerializerOptions options) =>
+            writer.WriteStringValue(value.Name);
+    }
 
     private readonly GameData _data;
     private readonly BuildAdvisor _advisor;
@@ -48,7 +57,7 @@ public sealed class Editor
     public IResult Data() => Results.Json(new
     {
         buildFormat = BuildFormat.Current,
-        classes = Enum.GetNames<ClassId>(),
+        classes = _data.ClassStats.Order.Select(c => c.Name),
         maxClassLevel = _data.Combat.Progression.MaxClassLevel,
         maxJobLevel = _data.Combat.Progression.JobLevelsPerClassLevel,
         maxActive = _data.Combat.MaxActiveSlots,

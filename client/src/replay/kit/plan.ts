@@ -9,6 +9,7 @@ import type { Board, Cell, Fight, FightEvent, Side, SourceLook } from '../types'
 import { bodiless, COPY_GAP_MS, ITEM_LAG_MS, ITEM_SCALE, onward, parted, smaller, spark, SPARK_GAP_MS } from './items';
 import type { Place, Tints } from './pieces';
 import { genericKind, stepsFor, type Anchor, type GenericKind, type Script, type Scripts, type Step } from './script';
+import { marksOf } from '../../../../src/IdleRpg.Web/wwwroot/marks.js';
 
 export interface Spot {
   place: Place;
@@ -517,6 +518,18 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
   }
 
   for (const { scene } of held.values()) scene.end = scene.over = Math.max(scene.start, events[events.length - 1].t);
+
+  // What a use left behind that the log has no event of.
+  for (const mark of marksOf(events, fight.looks)) {
+    const steps = scriptOf(mark.skillId)?.lasting;
+    if (!steps || mark.count === 0) continue;
+    const scene = make(mark.unitId, mark.skillId, mark.from, steps, { targets: [mark.targetId], wind: 0 });
+    scene.source = `mark of ${mark.skillId}`;
+    scene.stacks.push({ t: mark.from, count: mark.count });
+    scene.over = Math.max(scene.start, Math.min(mark.until, events[events.length - 1].t));
+    scene.end = scene.over + tailOf(steps);
+  }
+
   arrows();
   scenes.sort((a, b) => a.impact - b.impact);
   // No more than three flashes in any second, however many skills go off together.

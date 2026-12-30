@@ -1,0 +1,550 @@
+[
+  {
+    "id": "warden-power-strike",
+    "order": 9000,
+    "name": "Warden Power Strike",
+    "kind": "active",
+    "usesWeaponRange": true,
+    "classes": [
+      {
+        "class": "Warden",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 20,
+    "capacity": {
+      "$bal": "capacity"
+    },
+    "capacityPerRank": {
+      "$bal": "capacityPerRank"
+    },
+    "category": "singleDamage",
+    "noteType": "attack",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": {
+      "$bal": "cooldown"
+    },
+    "castTimeMs": {
+      "$bal": "castTime"
+    },
+    "isBig": false,
+    "targeting": {
+      "range": 1,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "P",
+        "base": {
+          "$bal": "damage"
+        },
+        "perLevel": {
+          "$perLevel": "damage"
+        },
+        "hits": {
+          "$bal": "damage.hits"
+        }
+      }
+    ],
+    "awakes": [
+      {
+        "tier": 1,
+        "effects": [
+          {
+            "type": "modifier",
+            "stat": "armorBp",
+            "base": {
+              "$bal": "awake1.armor"
+            },
+            "perLevel": {
+              "$perLevel": "awake1.armor"
+            },
+            "durationMs": {
+              "$bal": "awake1.armor.duration"
+            },
+            "target": "enemies"
+          },
+          {
+            "type": "modifier",
+            "stat": "magicResistBp",
+            "base": {
+              "$bal": "awake1.magicResist"
+            },
+            "perLevel": {
+              "$perLevel": "awake1.magicResist"
+            },
+            "durationMs": {
+              "$bal": "awake1.magicResist.duration"
+            },
+            "target": "enemies"
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "hits": {
+              "$bal": "awake2.choice1.hits"
+            },
+            "damageScaleBp": {
+              "$bal": "awake2.choice1.damageScale"
+            }
+          },
+          {
+            "damageScaleBp": {
+              "$bal": "awake2.choice2.damageScale"
+            }
+          }
+        ]
+      },
+      {
+        "tier": 3,
+        "traits": [
+          {
+            "name": "resetCooldownOnCrit"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "warden-cleave",
+    "order": 9010,
+    "name": "Warden Cleave",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Warden",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 20,
+    "capacity": {
+      "$bal": "capacity"
+    },
+    "capacityPerRank": {
+      "$bal": "capacityPerRank"
+    },
+    "category": "aoeDamage",
+    "noteType": "attack",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": {
+      "$bal": "cooldown"
+    },
+    "castTimeMs": {
+      "$bal": "castTime"
+    },
+    "isBig": false,
+    "forms": [
+      {
+        "group": "ranged",
+        "name": "Fan Shot",
+        "targeting": {
+          "range": 3,
+          "shape": {
+            "type": "cone",
+            "depth": 3
+          },
+          "affects": "enemies"
+        }
+      }
+    ],
+    "targeting": {
+      "range": 1,
+      "shape": {
+        "type": "cone",
+        "depth": 1
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "P",
+        "base": {
+          "$bal": "damage"
+        },
+        "perLevel": {
+          "$perLevel": "damage"
+        },
+        "hits": {
+          "$bal": "damage.hits"
+        }
+      }
+    ],
+    "awakes": [
+      {
+        "tier": 1,
+        "effects": [
+          {
+            "type": "overTime",
+            "kind": "damage",
+            "statusId": "bleed",
+            "atk": "P",
+            "totalBase": {
+              "$bal": "awake1.overTime.damage.total"
+            },
+            "totalPerLevel": {
+              "$perLevel": "awake1.overTime.damage.total"
+            },
+            "durationMs": {
+              "$bal": "awake1.overTime.damage.duration"
+            }
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "targeting": {
+              "range": 0,
+              "shape": {
+                "type": "circle",
+                "radius": 1
+              },
+              "affects": "enemies"
+            },
+            "forms": [
+              {
+                "group": "ranged",
+                "targeting": {
+                  "range": 4,
+                  "shape": {
+                    "type": "circle",
+                    "radius": 1
+                  },
+                  "affects": "enemies"
+                }
+              }
+            ]
+          },
+          {
+            "damageScaleBp": {
+              "$bal": "awake2.choice2.damageScale"
+            }
+          }
+        ]
+      },
+      {
+        "tier": 3,
+        "traits": [
+          {
+            "name": "gaugePerTarget"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "warden-shield-bash",
+    "order": 9020,
+    "name": "Warden Shield Bash",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Warden",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 20,
+    "capacity": {
+      "$bal": "capacity"
+    },
+    "capacityPerRank": {
+      "$bal": "capacityPerRank"
+    },
+    "category": "control",
+    "noteType": "control",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": {
+      "$bal": "cooldown"
+    },
+    "castTimeMs": {
+      "$bal": "castTime"
+    },
+    "isBig": false,
+    "forms": [
+      {
+        "group": "ranged",
+        "name": "Concussion Shot",
+        "targeting": {
+          "range": 4,
+          "shape": {
+            "type": "single"
+          },
+          "affects": "enemies"
+        }
+      }
+    ],
+    "targeting": {
+      "range": 1,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "enemies"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "atk": "P",
+        "base": {
+          "$bal": "damage"
+        },
+        "perLevel": {
+          "$perLevel": "damage"
+        },
+        "hits": {
+          "$bal": "damage.hits"
+        }
+      },
+      {
+        "type": "status",
+        "statusId": "stun",
+        "durationMs": {
+          "$bal": "stun.duration"
+        },
+        "chanceBase": {
+          "$bal": "stun.chance"
+        },
+        "chancePerLevel": {
+          "$perLevel": "stun.chance"
+        }
+      }
+    ],
+    "awakes": [
+      {
+        "tier": 1,
+        "selfEffects": [
+          {
+            "type": "shield",
+            "ofMaxHp": true,
+            "base": {
+              "$bal": "awake1.self.shield"
+            },
+            "perLevel": {
+              "$perLevel": "awake1.self.shield"
+            },
+            "durationMs": {
+              "$bal": "awake1.self.shield.duration"
+            }
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "statusDurationMs": {
+              "$bal": "awake2.choice1.statusDuration"
+            }
+          },
+          {
+            "effects": [
+              {
+                "type": "displace",
+                "mode": "push",
+                "distance": {
+                  "$bal": "awake2.choice2.displace.distance"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tier": 3,
+        "traits": [
+          {
+            "name": "interruptsBig"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "warden-second-wind",
+    "order": 9030,
+    "name": "Warden Second Wind",
+    "kind": "active",
+    "classes": [
+      {
+        "class": "Warden",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 20,
+    "capacity": {
+      "$bal": "capacity"
+    },
+    "capacityPerRank": {
+      "$bal": "capacityPerRank"
+    },
+    "category": "heal",
+    "noteType": "heal",
+    "tags": [
+      "physical"
+    ],
+    "cooldownMs": {
+      "$bal": "cooldown"
+    },
+    "castTimeMs": {
+      "$bal": "castTime"
+    },
+    "isBig": false,
+    "targeting": {
+      "range": 0,
+      "shape": {
+        "type": "single"
+      },
+      "affects": "self"
+    },
+    "effects": [
+      {
+        "type": "heal",
+        "ofMaxHp": true,
+        "base": {
+          "$bal": "heal"
+        },
+        "perLevel": {
+          "$perLevel": "heal"
+        }
+      }
+    ],
+    "awakes": [
+      {
+        "tier": 1,
+        "traits": [
+          {
+            "name": "cleanse",
+            "value": {
+              "$bal": "awake1.cleanse"
+            }
+          }
+        ]
+      },
+      {
+        "tier": 2,
+        "choices": [
+          {
+            "effects": [
+              {
+                "type": "overTime",
+                "kind": "heal",
+                "ofMaxHp": true,
+                "totalBase": {
+                  "$bal": "awake2.choice1.overTime.heal.total"
+                },
+                "totalPerLevel": {
+                  "$perLevel": "awake2.choice1.overTime.heal.total"
+                },
+                "durationMs": {
+                  "$bal": "awake2.choice1.overTime.heal.duration"
+                }
+              }
+            ]
+          },
+          {
+            "healScaleBp": {
+              "$bal": "awake2.choice2.healScale"
+            }
+          }
+        ]
+      },
+      {
+        "tier": 3,
+        "traits": [
+          {
+            "name": "splashHealBp",
+            "value": {
+              "$bal": "awake3.splashHealBp"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "warden-weapon-training",
+    "order": 9040,
+    "name": "Warden Weapon Training",
+    "kind": "passive",
+    "classes": [
+      {
+        "class": "Warden",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 5,
+    "capacity": {
+      "$bal": "capacity"
+    },
+    "capacityPerRank": {
+      "$bal": "capacityPerRank"
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "pAtkBp",
+        "base": {
+          "$bal": "pAtk"
+        },
+        "perLevel": {
+          "$perLevel": "pAtk"
+        },
+        "durationMs": null,
+        "target": "self"
+      }
+    ]
+  },
+  {
+    "id": "warden-heavy-armor",
+    "order": 9050,
+    "name": "Warden Heavy Armor",
+    "kind": "passive",
+    "classes": [
+      {
+        "class": "Warden",
+        "unlockLevel": 1,
+        "requires": []
+      }
+    ],
+    "maxLevel": 5,
+    "capacity": {
+      "$bal": "capacity"
+    },
+    "capacityPerRank": {
+      "$bal": "capacityPerRank"
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "stat": "damageTakenBp",
+        "base": {
+          "$bal": "damageTaken"
+        },
+        "perLevel": {
+          "$perLevel": "damageTaken"
+        },
+        "durationMs": null,
+        "target": "self"
+      }
+    ]
+  }
+]

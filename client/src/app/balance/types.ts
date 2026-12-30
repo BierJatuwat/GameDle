@@ -61,7 +61,15 @@ export interface Rules {
   runawayStages?: number;
 }
 
+/** What the things of a run were called when it was made; a run from before this has none. */
+export interface Names {
+  classes: { id: string; name: string; chart: number }[];
+  /** Skills, companions, sets and weapons by id; items by "item:" and their id. */
+  things: Record<string, string>;
+}
+
 export interface Results {
+  names?: Names | null;
   format: number;
   note: string;
   contentVersion: string;

@@ -1,4 +1,4 @@
-using IdleRpg.Core;
+﻿using IdleRpg.Core;
 using IdleRpg.Data;
 using static IdleRpg.Tests.BattleSetup;
 using static IdleRpg.Tests.TierSetup;
@@ -8,7 +8,7 @@ namespace IdleRpg.Tests;
 /// <summary>Which uses are open, and which of them goes first.</summary>
 public class GaugeChoiceTests
 {
-    private const ClassId Sorcerer = ClassId.Sorcerer;
+    private static readonly ClassId Sorcerer = ClassId.Sorcerer;
 
     [Theory]
     [InlineData("twinned", "heightened")]

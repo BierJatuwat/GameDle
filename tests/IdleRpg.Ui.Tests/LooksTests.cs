@@ -216,6 +216,7 @@ public sealed class LooksTests
             .Concat(Game.Companions.Types.Select(t => t.Id))
             .Concat(Game.Weapons.Select(w => w.Id))
             .Concat(Game.Items.Items.Select(i => i.Id))
+            .Concat(Game.ClassStats.Order.Select(c => c.Name))
             .Distinct()
             .Select(Regex.Escape)
             .ToList();

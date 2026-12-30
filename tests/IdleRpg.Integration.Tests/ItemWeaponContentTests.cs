@@ -28,11 +28,11 @@ public class ItemWeaponContentTests
 
     // A character with nothing learned but what a test asks for, wearing the item with the rows given.
     private static (CharacterBuild Build, Outfit Outfit) Wear(
-        ItemDef item, IReadOnlyList<ItemRowDef> rows, ClassId classId = ClassId.Fighter, params SkillLevel[] learned)
+        ItemDef item, IReadOnlyList<ItemRowDef> rows, ClassId? classId = null, params SkillLevel[] learned)
     {
         var slot = Game.Items.Slots.Single(s => s.Id == item.Slot);
         var build = new CharacterBuild(
-            "w", Enumerable.Repeat(classId, 10).ToList(), learned, Array.Empty<LoadoutEntry>())
+            "w", Enumerable.Repeat(classId ?? ClassId.Fighter, 10).ToList(), learned, Array.Empty<LoadoutEntry>())
         {
             CharacterLevel = 100,
             Stats = new StatAllocation(

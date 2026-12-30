@@ -1,4 +1,4 @@
-using IdleRpg.Core;
+﻿using IdleRpg.Core;
 using IdleRpg.Data;
 using IdleRpg.Sim;
 
@@ -15,10 +15,10 @@ public class PlannedStyleTests
     public void A_heavy_build_aims_late_and_a_light_one_early(int level)
     {
         var generator = new BuildGenerator(Data);
-        foreach (var classId in BuildGenerator.Classes)
+        foreach (var classId in generator.Classes)
         {
-            var heavy = generator.Planned(new Pcg32(1, (ulong)classId), "h", classId, level, PlannedStyle.Heavy);
-            var light = generator.Planned(new Pcg32(1, (ulong)classId), "l", classId, level, PlannedStyle.Light);
+            var heavy = generator.Planned(new Pcg32(1, (ulong)generator.Classes.ToList().IndexOf(classId)), "h", classId, level, PlannedStyle.Heavy);
+            var light = generator.Planned(new Pcg32(1, (ulong)generator.Classes.ToList().IndexOf(classId)), "l", classId, level, PlannedStyle.Light);
 
             Assert.Null(heavy.Weapon);
             Assert.True(Unlock(heavy.Loadout[0].SkillId, classId) >= (level >= 6 ? 6 : 4), $"{classId} heavy");

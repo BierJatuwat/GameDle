@@ -1,4 +1,9 @@
 campaign lantern-road
+class Bard
+class Cleric
+class Fighter
+class Rogue
+class Sorcerer
 companion guardian
 companion helper
 companion striker

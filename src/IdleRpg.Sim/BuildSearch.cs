@@ -79,7 +79,8 @@ public sealed class BuildSearch
             throw new ArgumentException($"Unknown preset '{unknown}'. Presets: {string.Join(", ", all)}.");
         }
 
-        if ((options.Lines ?? BuildLines.All).FirstOrDefault(l => !BuildLines.All.Contains(l)) is { } line)
+        if ((options.Lines ?? BuildLines.All(_data.ClassStats.Order))
+            .FirstOrDefault(l => !BuildLines.All(_data.ClassStats.Order).Contains(l)) is { } line)
         {
             throw new ArgumentException($"Unknown line '{line}'.");
         }
@@ -115,7 +116,7 @@ public sealed class BuildSearch
 
             // Only those that would be kept on their first look are measured again, the best of each line.
             var promising = candidates.Zip(screened, (c, s) => (c.State, c.Build, s.Score))
-                .GroupBy(c => (c.State.Index, Line: BuildLines.Of(c.Build.ClassLevels)))
+                .GroupBy(c => (c.State.Index, Line: BuildLines.Of(_data.ClassStats.Order, c.Build.ClassLevels)))
                 .SelectMany(g => Score.Rank(g, c => c.Score, c => c.Build.Name)
                     .Where(c => WouldKeep(options, c.State, c.Build, c.Score))
                     .Take(options.Size.Elites))
@@ -191,7 +192,7 @@ public sealed class BuildSearch
 
     private bool WouldKeep(SearchOptions options, SearchState state, CharacterBuild build, Score score)
     {
-        if (!state.Kept.TryGetValue(BuildLines.Of(build.ClassLevels), out var kept))
+        if (!state.Kept.TryGetValue(BuildLines.Of(_data.ClassStats.Order, build.ClassLevels), out var kept))
         {
             return true;
         }
@@ -204,7 +205,7 @@ public sealed class BuildSearch
     // Of those alike only the best stays; of the rest, the best few.
     private void Keep(SearchOptions options, SearchState state, Found found)
     {
-        var line = BuildLines.Of(found.Build.ClassLevels);
+        var line = BuildLines.Of(_data.ClassStats.Order, found.Build.ClassLevels);
         if (!state.Kept.TryGetValue(line, out var kept))
         {
             state.Kept[line] = kept = new List<Found>();
@@ -259,7 +260,7 @@ public sealed class BuildSearch
             Add(build);
         }
 
-        var lines = options.Lines ?? BuildLines.All;
+        var lines = options.Lines ?? BuildLines.All(_data.ClassStats.Order);
         if (state.Generation == 0)
         {
             foreach (var build in options.Start)

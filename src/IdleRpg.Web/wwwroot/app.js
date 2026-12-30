@@ -1,6 +1,7 @@
 import { offer, shared } from './team.js';
 import { advance, emptyState, stateAt } from './replay.js';
 import { namer } from './names.js';
+import { marksOf } from './marks.js';
 import { itemOf, itemsAtWork } from './item-calls.js';
 import { ReplayClock } from './replay-clock.js';
 import { View3d } from './view3d.js';
@@ -50,6 +51,12 @@ const view = new View3d($('board3d'), viewChanged);
 
 // What `unitId` calls it; without one, what the party does.
 const skillName = (id, unitId) => namer(fight, skillNames)(id, unitId);
+// What skills left on units that the log has no event of, worked out once for each fight.
+const marked = new WeakMap();
+const marks = () => {
+  if (!marked.has(fight)) marked.set(fight, marksOf(fight.events, fight.looks));
+  return marked.get(fight);
+};
 const seconds = (ms) => (ms / 1000).toFixed(1);
 const MONO = '"IBM Plex Mono", ui-monospace, monospace';
 const THAI = '"Noto Sans Thai", system-ui, sans-serif';
@@ -161,6 +168,11 @@ function drawUnit(unit) {
   let i = 0;
   for (const [status, stacks] of unit.statuses) {
     const label = (STATUS[status] ?? status) + (stacks > 1 ? stacks : '');
+    text(label, x, y + r + 8 + i++ * 12, 11, paint('crit'), THAI);
+  }
+  for (const mark of marks()) {
+    if (mark.targetId !== unit.id || mark.count === 0 || time < mark.from || time >= mark.until) continue;
+    const label = skillName(mark.skillId, mark.unitId) + (mark.growing ? ` ×${mark.count}` : '');
     text(label, x, y + r + 8 + i++ * 12, 11, paint('crit'), THAI);
   }
 }

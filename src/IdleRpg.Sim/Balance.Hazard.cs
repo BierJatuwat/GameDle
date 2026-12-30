@@ -31,7 +31,7 @@ public sealed partial class Balance
         foreach (var level in sample.Select(s => s.Level).Distinct().OrderBy(l => l))
         {
             var rows = Enumerable.Range(0, sample.Count).Where(i => sample[i].Level == level).ToList();
-            var groups = BuildGenerator.Classes
+            var groups = _generator.Classes
                 .Select(c => (Name: c.ToString(), Builds: rows.Where(i => sample[i].Build.ClassLevels.All(x => x == c))))
                 .Append((Name: Mixed, Builds: rows.Where(i => sample[i].Build.ClassLevels.Distinct().Count() > 1)));
             foreach (var (name, builds) in groups)
