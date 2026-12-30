@@ -123,7 +123,7 @@ function text(value, x, y, size, color, family = MONO) {
 }
 
 function bar(x, y, width, part, color, height) {
-  ctx.fillStyle = paint('lowest');
+  ctx.fillStyle = paint('board-ground');
   ctx.fillRect(x - width / 2, y, width, height);
   ctx.fillStyle = color;
   ctx.fillRect(x - width / 2, y, width * Math.max(0, Math.min(1, part)), height);

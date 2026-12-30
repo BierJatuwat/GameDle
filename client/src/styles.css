@@ -1,3 +1,3 @@
 html, body { margin: 0; height: 100%; overflow: hidden; }
-body { font-family: 'Noto Sans Thai', system-ui, sans-serif; background: var(--ui-back); color: var(--ui-text); }
-:root { color-scheme: dark; scrollbar-color: var(--ui-border) var(--ui-back); }
+body { font-family: 'Noto Sans Thai', system-ui, sans-serif; background: var(--surface); color: var(--ink); }
+:root { color-scheme: dark; scrollbar-color: var(--line) var(--surface); }

@@ -18,7 +18,7 @@ export function paint(name: string): string {
 }
 
 const tooltip = () => ({
-  renderMode: 'richText', confine: true, backgroundColor: paint('container'), borderColor: paint('outline'),
+  renderMode: 'richText', confine: true, backgroundColor: paint('high'), borderColor: paint('outline'),
   textStyle: { color: paint('ink') },
 });
 
@@ -41,7 +41,7 @@ export function bars(labels: string[], values: (number | null)[], chosen: string
     yAxis: names(labels, { inverse: true }),
     series: [{
       type: 'bar',
-      data: values.map((v, i) => ({ value: v, itemStyle: { color: paint(labels[i] === chosen ? 'accent-soft' : 'unknown') } })),
+      data: values.map((v, i) => ({ value: v, itemStyle: { color: paint(labels[i] === chosen ? 'chart-mark' : 'chart-rest') } })),
       label: { show: true, position: 'right', color: paint('ink') },
     }],
   };
@@ -60,10 +60,10 @@ export function steps(labels: string[], rows: { now: number; putOn?: number; rea
     yAxis: names(labels, { inverse: true }),
     series: [
       series(rows.map((r) => r.now), { color: 'transparent', borderColor: paint('ink-soft'), borderWidth: 1 }),
-      series(rows.map((r) => r.putOn ?? null), { color: paint('accent-soft') }),
+      series(rows.map((r) => r.putOn ?? null), { color: paint('chart-mark') }),
       // A quick check builds nothing anew, and an empty series would still take its room.
       ...(rows.some((r) => r.rearranged != null) ? [series(rows.map((r) => r.rearranged ?? null), {
-        color: paint('unknown'), borderColor: paint('ink'), borderWidth: 1, borderType: 'dashed',
+        color: paint('chart-rest'), borderColor: paint('ink'), borderWidth: 1, borderType: 'dashed',
       })] : []),
     ],
   };
@@ -114,7 +114,7 @@ export function spreads(rows: Row[], labels: string[]): Option {
             { type: 'line', shape: { x1: max, y1: y - half / 2, x2: max, y2: y + half / 2 }, style: stroke },
             {
               type: 'rect', shape: { x: p10, y: y - half, width: Math.max(2, p90 - p10), height: half * 2 },
-              style: { fill: paint('accent'), stroke: paint('accent-soft') },
+              style: { fill: paint('chart-box'), stroke: paint('chart-mark') },
             },
             { type: 'line', shape: { x1: avg, y1: y - half, x2: avg, y2: y + half }, style: { stroke: paint('heading'), lineWidth: 3 } },
           ],
@@ -139,7 +139,7 @@ export function heat(lines: string[], presets: string[], rows: (number | null)[]
     yAxis: names(lines.map((l) => (l === chosen ? `▶ ${l}` : l)), { inverse: true }),
     visualMap: {
       show: false, min: Math.min(...all), max: Math.max(...all), dimension: 2,
-      inRange: { color: [paint('lowest'), paint('accent'), paint('accent-soft')] },
+      inRange: { color: [paint('lowest'), paint('chart-box'), paint('chart-mark')] },
     },
     series: [{
       type: 'heatmap',
@@ -168,8 +168,8 @@ export function lines(runs: string[], rows: { line: string; stages: (number | nu
       const on = r.line === chosen;
       return {
         type: 'line', name: r.line, data: r.stages, symbolSize: on ? 7 : 4, z: on ? 3 : 2,
-        lineStyle: { color: paint(on ? 'accent-soft' : 'unknown-line'), width: on ? 3 : 1 },
-        itemStyle: { color: paint(on ? 'accent-soft' : 'unknown-line') },
+        lineStyle: { color: paint(on ? 'chart-mark' : 'chart-rest-line'), width: on ? 3 : 1 },
+        itemStyle: { color: paint(on ? 'chart-mark' : 'chart-rest-line') },
         endLabel: { show: label(r) !== '', formatter: label(r), color: paint('ink'), fontSize: 11 },
       };
     }),

@@ -22,12 +22,12 @@ import { afterNextRender, Component, computed, ElementRef, inject, input, output
   `,
   styles: `
     .window { position: fixed; left: 0; top: 0; width: 320px; max-height: 55vh; display: flex; flex-direction: column;
-      background: var(--ui-panel); color: var(--ui-text); border: 1px solid var(--ui-border); border-radius: 8px;
-      box-shadow: 0 8px 24px var(--ui-shadow); }
+      background: var(--low); color: var(--ink); border: 1px solid var(--line); border-radius: 8px;
+      }
     header { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; cursor: move;
-      border-bottom: 1px solid var(--ui-border); touch-action: none; user-select: none; }
+      border-bottom: 1px solid var(--line); touch-action: none; user-select: none; }
     h2 { flex: 1; margin: 0; font-size: 14px; }
-    kbd { font-size: 11px; color: var(--ui-muted); border: 1px solid var(--ui-border); border-radius: 3px; padding: 0 5px; }
+    kbd { font-size: 11px; color: var(--ink-soft); border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; }
     button { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 0 6px; }
     .body { overflow: auto; padding: 8px 12px; font-size: 13px; }
     @media (max-width: 699px) {
