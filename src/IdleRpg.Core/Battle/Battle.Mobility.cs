@@ -248,14 +248,26 @@ internal sealed partial class Battle
             : skill.Conditions is not null ? _conditions.Qualifies(skill, u, _now)
             : HpBelow(u, below) && (u == caster || AdjacentEnemies(u, u.Cell) > 0);
 
-        var friend = Comrades(caster)
+        var friends = Comrades(caster)
             .Where(u => u.Cell.DistanceTo(caster.Cell) <= skill.Def.Targeting!.Range
                 && (u.Cell.DistanceTo(caster.Cell) == 1 || spot is not null)
-                && Wanted(u))
-            .OrderBy(u => (long)u.Hp * Bp.One / u.MaxHp)
-            .ThenBy(u => u.Id)
-            .FirstOrDefault();
-        var target = friend ?? (Wanted(caster) ? caster : null);
+                && Wanted(u));
+        BattleUnit? target;
+        if (ChoosesAllies(caster))
+        {
+            // The caster stands in line with the others.
+            var wanted = Wanted(caster) ? friends.Append(caster) : friends;
+            target = Ranked(caster, BuffPurpose.Protect, skill.Def.Id, wanted).FirstOrDefault();
+        }
+        else
+        {
+            var friend = friends
+                .OrderBy(u => (long)u.Hp * Bp.One / u.MaxHp)
+                .ThenBy(u => u.Id)
+                .FirstOrDefault();
+            target = friend ?? (Wanted(caster) ? caster : null);
+        }
+
         if (target is null)
         {
             return null;

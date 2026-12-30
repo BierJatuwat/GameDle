@@ -25,6 +25,12 @@ public sealed record SkillConditionConfig(int FinisherHpBelowBp, int HealHpBelow
 
     /// <summary>HP below which an ally beside an enemy is rescued.</summary>
     public int RescueHpBelowBp { get; init; }
+
+    /// <summary>A character below this share of HP comes before companions and summons.</summary>
+    public int AllyHpBelowBp { get; init; }
+
+    /// <summary>How far back damage dealt counts when a damage buff picks its friend.</summary>
+    public int DamageWindowMs { get; init; }
 }
 
 public sealed record CombatConfig(

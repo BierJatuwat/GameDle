@@ -24,26 +24,18 @@ internal static class BardUses
     {
         public bool CanUse(GaugeContext context) => true;
 
-        public bool Wants(GaugeContext context) => Targets(context).Count > 0;
+        public bool Wants(GaugeContext context) => context.Battle
+            .FriendsAboutToStrike(context.Owner, context.Use.Param("bigCooldownMs"), context.UseId).Count > 0;
 
         public void Apply(GaugeContext context, int valueBp)
         {
-            // With a player's own condition nobody may be winding up; the charge then goes to the owner.
-            var targets = Targets(context);
-            if (targets.Count == 0)
-            {
-                targets.Add(context.Owner);
-            }
-
-            foreach (var target in targets.Take(context.Reach))
+            foreach (var target in context.Battle.InspireTargets(
+                context.Owner, context.Use.Param("bigCooldownMs"), context.UseId, context.Reach))
             {
                 Modify(context, target, Stat.DamageDealt, valueBp + context.Owner.Sum(Stat.InspireBonus));
                 Modify(context, target, Stat.Accuracy, Second(context));
             }
         }
-
-        private static System.Collections.Generic.List<BattleUnit> Targets(GaugeContext context) =>
-            context.Battle.FriendsAboutToStrike(context.Owner, context.Use.Param("bigCooldownMs"), context.UseId);
     }
 
     private sealed class CuttingWords : IGaugeUseHandler
@@ -91,7 +83,7 @@ internal static class BardUses
 
         public void Apply(GaugeContext context, int valueBp)
         {
-            foreach (var target in context.Battle.SelfAndClosest(context.Owner).Take(context.Reach))
+            foreach (var target in context.Battle.SelfAndBest(context.Owner, context.UseId).Take(context.Reach))
             {
                 Modify(context, target, Stat.AttackSpeed, valueBp);
                 Modify(context, target, Stat.Evasion, Second(context));

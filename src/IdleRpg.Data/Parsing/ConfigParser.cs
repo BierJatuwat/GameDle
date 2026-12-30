@@ -108,6 +108,8 @@ internal static class ConfigParser
                 EscapeHpBelowBp = s.Int("escapeHpBelowBp"),
                 EngageMinHits = s.Int("engageMinHits"),
                 RescueHpBelowBp = s.Int("rescueHpBelowBp"),
+                AllyHpBelowBp = s.Int("allyHpBelowBp"),
+                DamageWindowMs = s.Ms("damageWindowMs"),
             })!,
             o.Int("sleepWakeBonusBp"),
             o.Int("triggerMaxDepth"),

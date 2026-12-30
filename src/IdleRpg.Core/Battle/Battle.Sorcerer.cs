@@ -79,12 +79,13 @@ internal sealed partial class Battle
             return;
         }
 
-        var friend = _units
-            .Where(u => u.Alive && u != caster && u.Side == caster.Side)
-            .OrderBy(u => u.Spec.Tags.Contains(UnitTag.Companion) ? 0 : 1)
-            .ThenBy(u => u.Cell.DistanceTo(caster.Cell))
-            .ThenBy(u => u.Id)
-            .FirstOrDefault();
+        var others = _units.Where(u => u.Alive && u != caster && u.Side == caster.Side);
+        var friend = ChoosesAllies(caster) && PurposeOf(skill.Def) is { } purpose
+            ? Ranked(caster, purpose, skill.Def.Id, others).FirstOrDefault()
+            : others.OrderBy(u => u.Spec.Tags.Contains(UnitTag.Companion) ? 0 : 1)
+                .ThenBy(u => u.Cell.DistanceTo(caster.Cell))
+                .ThenBy(u => u.Id)
+                .FirstOrDefault();
         if (friend is null)
         {
             return;

@@ -400,7 +400,7 @@ internal sealed partial class Battle
 
         var targeting = skill.Def.Targeting!;
         var statuses = skill.Def.Effects.OfType<StatusEffect>().Select(e => e.Status).ToList();
-        var more = _units
+        var near = _units
             .Where(u => IsAffected(caster, u, targeting.Affects) && !targets.Contains(u)
                 && (targeting.RequiresTag is not { } tag || u.Spec.Tags.Contains(tag))
                 && (u.Side == caster.Side || !u.HasStatus(StatusId.Stealth))
@@ -408,8 +408,13 @@ internal sealed partial class Battle
                 && u.Cell.DistanceTo(primary.Cell) <= extra.Radius)
             .OrderBy(u => u.Cell.DistanceTo(primary.Cell))
             .ThenBy(u => u.Id)
-            .Take(extra.Value);
-        return targets.Concat(more).ToList();
+            .ToList();
+        if (targeting.Affects == Affects.Allies && ChoosesAllies(caster) && PurposeOf(skill.Def) is { } purpose)
+        {
+            near = Ranked(caster, purpose, skill.Def.Id, near);
+        }
+
+        return targets.Concat(near.Take(extra.Value)).ToList();
     }
 
     private static int BonusAgainst(SkillDef skill, BattleUnit target, BattleUnit? lead)
@@ -660,6 +665,8 @@ internal sealed partial class Battle
                 .ThenBy(u => u.Hp).ThenBy(u => u.Id).FirstOrDefault();
         }
 
+        // Among friends the player side chooses by what the skill is for.
+        var purpose = targeting.Affects == Affects.Allies && ChoosesAllies(caster) ? PurposeOf(skill.Def) : null;
         BattleUnit? best = preferred is { Alive: true } && candidates.Contains(preferred) ? preferred : null;
         if (best is null)
         {
@@ -667,7 +674,9 @@ internal sealed partial class Battle
             {
                 if (unit.Cell.DistanceTo(caster.Cell) <= targeting.Range
                     && (!checkConditions || _conditions.Qualifies(skill, unit, _now))
-                    && (best is null || _conditions.Prefer(skill, unit, best)))
+                    && (best is null || (purpose is { } kind
+                        ? CompareAllies(caster, kind, skill.Def.Id, unit, best) < 0
+                        : _conditions.Prefer(skill, unit, best))))
                 {
                     best = unit;
                 }
@@ -773,6 +782,11 @@ internal sealed partial class Battle
         var lost = Math.Min(remaining, Math.Max(0, target.Hp - floor));
         target.Hp -= lost;
         source.DamageDealt += lost;
+        if (source.Side == Side.Player && source != target)
+        {
+            // What a shield took counts as done.
+            source.NoteDamage(_now, lost + amount - remaining);
+        }
         target.DamageTaken += lost;
         _events.Add(new DamageEvent(
             _now, source.Id, target.Id, sourceId, amount, amount - remaining, target.Hp, crit, type, ShieldOf(target))

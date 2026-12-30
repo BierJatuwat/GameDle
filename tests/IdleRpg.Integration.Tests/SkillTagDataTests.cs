@@ -11,6 +11,17 @@ public class SkillTagDataTests
     private static bool HasElement(IReadOnlyList<string> tags) =>
         tags.Any(t => Game.Combat.Tags.Written(t) is var i && i >= 0 && Game.Combat.Tags.Tags[i].Axis == "element");
 
+    [Fact]
+    public void A_buff_for_one_friend_that_does_several_things_says_what_it_is_for()
+    {
+        var several = Game.Skills.Where(s => s.Category == SkillCategory.Buff && s.Effects.Count > 1
+            && s.Targeting is { Affects: Affects.Allies, Shape.Type: ShapeType.Single }).ToList();
+
+        Assert.Equal(
+            new[] { "foresight", "greater-invisibility", "heroism" }, several.Select(s => s.Id).Order());
+        Assert.All(several, s => Assert.Equal(BuffPurpose.Protect, s.Purpose));
+    }
+
     [Theory]
     [InlineData("poison-blade")]
     [InlineData("toxic-cloud")]
