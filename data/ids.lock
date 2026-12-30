@@ -1,6 +1,7 @@
 campaign lantern-road
 companion guardian
 companion helper
+companion striker
 encounter archer-line
 encounter brute-boss
 encounter ember-court

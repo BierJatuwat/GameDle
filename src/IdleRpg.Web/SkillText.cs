@@ -208,6 +208,9 @@ public static class SkillText
             "takeHit" => $"รับดาเมจแทนเจ้าของ {Percent(P("shareBp"))} นาน {Seconds(P("durationMs"))}",
             "cutCooldowns" => $"cooldown ที่เหลือของทุกสกิลของเจ้าของลด {Seconds(P("ms"))}",
             "cleanseStatus" => $"ล้างสถานะ {P("count")} อย่าง",
+            "stackingStrike" => $"กัดเป้าเดียว {Percent(P("bp"))} แรงขึ้น {Percent(P("stepBp"))} ต่อครั้งที่กัดเป้าเดิมติดกัน สูงสุด {P("maxStacks")} ชั้น",
+            "rend" => $"เป้าโดนดาเมจจากเจ้าของแรงขึ้น {Percent(P("bp"))} นาน {Seconds(P("durationMs"))}",
+            "hunt" => $"กระโจนใส่ศัตรู HP ต่ำสุดใน {P("range")} ช่อง ดาเมจ {Percent(P("bp"))} ถ้าฆ่าได้ cooldown เหลือไม่เกิน {Seconds(P("killCooldownMs"))}",
             _ => c.Handler,
         };
     }

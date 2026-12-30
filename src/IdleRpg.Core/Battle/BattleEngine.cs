@@ -161,7 +161,7 @@ internal sealed partial class Battle
     {
         var target = unit.Target;
         var leash = unit.Stats.AttackRange * _config.Behavior.RetargetRangeMultiplier;
-        var next = Taunter(unit);
+        var next = Taunter(unit) ?? OwnersTarget(unit);
         if (next is null)
         {
             next = target is null || !target.Alive || target.HasStatus(StatusId.Stealth)

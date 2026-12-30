@@ -36,7 +36,10 @@ internal static class CompanionParser
             o.Int("armorBp"),
             o.Int("magicResistBp"),
             o.Int("attackRange"),
-            o.Objects("skills", Skill));
+            o.Objects("skills", Skill))
+        {
+            Attack = o.Has("attack") ? o.Enum<AtkType>("attack") : AtkType.P,
+        };
 
     private static CompanionSkillDef Skill(JsonObject o)
     {

@@ -148,18 +148,24 @@ public sealed class UnitFactory
         // The fight redoes these from the owner once passives are on.
         var atk = (int)Bp.Mul(Math.Max(own.PAtk, own.MAtk), def.AtkBp);
         var common = _classes.Common;
+        // An attacker carries only the attack its owner is stronger in, so that Max picks that one.
+        var follows = def.Attack == AtkType.Max;
         var stats = new UnitStats(
-            (int)Math.Max(1, Bp.Mul(own.MaxHp, def.HpBp)), atk, atk, common.AccuracyBp, 0,
+            (int)Math.Max(1, Bp.Mul(own.MaxHp, def.HpBp)),
+            follows && own.MAtk > own.PAtk ? 0 : atk, follows && own.MAtk <= own.PAtk ? 0 : atk, common.AccuracyBp, 0,
             (int)Bp.Mul(own.Armor, def.ArmorBp), (int)Bp.Mul(own.MagicResist, def.MagicResistBp),
             common.CritChanceBp, common.CritDamageBp, def.AttackRange, common.AttackIntervalMs, common.MoveMsPerHex,
             StatusPowerBp: common.StatusPowerBp, StatusResistBp: common.StatusResistBp);
         return new UnitSpec(
-            Side.Player, def.Id, stats, def.Behavior, AtkType.P, new[] { UnitTag.Companion }, cell)
+            Side.Player, def.Id, stats, def.Behavior, def.Attack, new[] { UnitTag.Companion }, cell)
         {
             // In the order the player listed them.
             Skills = choice.Skills.Select(id => Equipped(def.Skills.First(s => s.Id == id))).ToList(),
             Companion = new CompanionLink(
-                0, def.HpBp, def.AtkBp, def.ArmorBp, def.MagicResistBp, _companions.ReturnMs),
+                0, def.HpBp, def.AtkBp, def.ArmorBp, def.MagicResistBp, _companions.ReturnMs)
+            {
+                Attack = def.Attack,
+            },
         };
     }
 
@@ -173,7 +179,7 @@ public sealed class UnitFactory
     // A tank steps in front where the player's rows allow; a helper stands at the side.
     private HexCell Beside(HexCell owner, Behavior behavior)
     {
-        var order = behavior == Behavior.Frontline ? new[] { 1, 2, 0, 3, 5, 4 } : new[] { 0, 3, 5, 4, 1, 2 };
+        var order = behavior is Behavior.Frontline or Behavior.OwnerTarget ? new[] { 1, 2, 0, 3, 5, 4 } : new[] { 0, 3, 5, 4, 1, 2 };
         return order.Select(owner.Neighbor).First(c =>
             c.Col >= 0 && c.Col < _config.Board.Cols && c.Row >= 0 && c.Row < _config.Board.PlayerRows);
     }

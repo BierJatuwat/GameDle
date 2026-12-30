@@ -13,7 +13,11 @@ public sealed record CompanionSkillDef(
 /// <summary>One line of companion. HP, attack and defences are shares of the owner's.</summary>
 public sealed record CompanionDef(
     string Id, string Name, Behavior Behavior, int HpBp, int AtkBp, int ArmorBp, int MagicResistBp,
-    int AttackRange, IReadOnlyList<CompanionSkillDef> Skills);
+    int AttackRange, IReadOnlyList<CompanionSkillDef> Skills)
+{
+    /// <summary>Max is an attacker that strikes with whichever attack its owner has more of.</summary>
+    public AtkType Attack { get; init; } = AtkType.P;
+}
 
 public sealed record CompanionRules(int ReturnMs, int MaxSkills, IReadOnlyList<CompanionDef> Types)
 {
@@ -22,4 +26,7 @@ public sealed record CompanionRules(int ReturnMs, int MaxSkills, IReadOnlyList<C
 
 /// <summary>Ties a unit to its owner: the index among the player's characters, in input order.</summary>
 public sealed record CompanionLink(
-    int Owner, int HpBp, int AtkBp, int ArmorBp, int MagicResistBp, int ReturnMs);
+    int Owner, int HpBp, int AtkBp, int ArmorBp, int MagicResistBp, int ReturnMs)
+{
+    public AtkType Attack { get; init; } = AtkType.P;
+}

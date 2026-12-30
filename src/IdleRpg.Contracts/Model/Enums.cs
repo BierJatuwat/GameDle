@@ -34,7 +34,7 @@ public enum StatusId
 /// </summary>
 public enum DisplaceMode { Push, Pull, JumpBehind, JumpToFarthest, EmergeBehind, JumpToRearmost }
 
-public enum Behavior { Frontline, KeepDistance, Flanker, GuardBack, StayByOwner }
+public enum Behavior { Frontline, KeepDistance, Flanker, GuardBack, StayByOwner, OwnerTarget }
 
 public enum UnitTag { Humanoid, Undead, Boss, Summon, Companion }
 
