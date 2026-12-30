@@ -194,7 +194,7 @@
     "maxLevel": 20,
     "capacity": { "$bal": "capacity" },
     "capacityPerRank": { "$bal": "capacityPerRank" },
-    "category": "buff",
+    "category": "buff", "purpose": "protect",
     "noteType": "buff",
     "tags": ["spell"],
     "cooldownMs": { "$bal": "cooldown" },
