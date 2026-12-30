@@ -1,4 +1,7 @@
 using System.Globalization;
+using IdleRpg.Core;
+using IdleRpg.Data;
+using IdleRpg.Sim;
 
 namespace IdleRpg.Web;
 
@@ -48,9 +51,42 @@ public static class BalanceEndpoints
         }).Needs(Role.Tester);
 
         app.MapGet("/api/balance/runs/{id}/results", (string id) =>
-            runs.FolderOf(id) is { } folder && Path.Combine(folder, "out", "results.json") is var path && File.Exists(path)
-                ? Results.File(path, "application/json")
-                : Missing()).Needs(Role.Tester);
+            runs.ResultsFileOf(id) is { } path ? Results.File(path, "application/json") : Missing()).Needs(Role.Tester);
+
+        // A build of a run, with the companion a board gave it.
+        app.MapGet("/api/balance/runs/{id}/builds/{name}", (string id, string name, string? companion) =>
+        {
+            if (runs.BuildOf(id, name) is not { } text)
+            {
+                return Missing();
+            }
+
+            var build = BuildJson.Read(text);
+            if (companion is { Length: > 0 })
+            {
+                var parts = companion.Split(':', 2);
+                build = build with
+                {
+                    Companion = companion == "none" || parts.Length != 2
+                        ? null
+                        : new CompanionChoice(parts[0], parts[1].Split('+')),
+                };
+            }
+
+            return Results.Text(BuildJson.Write(build), "application/json");
+        }).Needs(Role.Tester);
+
+        app.MapGet("/api/balance/compare", (string before, string after) =>
+        {
+            if (runs.ResultsFileOf(before) is not { } first || runs.ResultsFileOf(after) is not { } second)
+            {
+                return Missing();
+            }
+
+            return ResultsCompare.Of(first, second, out var problem) is { } changes
+                ? Results.Ok(changes)
+                : Results.Conflict(new { error = problem });
+        }).Needs(Role.Tester);
 
         app.MapPost("/api/balance/runs", (RunRequest body, HttpContext context) =>
         {

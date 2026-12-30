@@ -64,7 +64,8 @@ public sealed class ContentSourceTests : IDisposable
         Assert.Throws<ContentUnreadableException>(() => Store.Read("none.json"));
     }
 
-    // Only the file implementation touches the disk, in the loader and in the web pages' server.
+    // Only the file implementation touches the disk, in the loader and in the web pages' server. The one other
+    // place is Web/Balance, which keeps the folders of search runs (task 45).
     [Theory]
     [InlineData("IdleRpg.Data")]
     [InlineData("IdleRpg.Web")]
@@ -74,7 +75,8 @@ public sealed class ContentSourceTests : IDisposable
         var separator = Path.DirectorySeparatorChar;
         var code = Directory.GetFiles(Path.Combine(TestPaths.Root, "src", project), "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{separator}obj{separator}") && !f.Contains($"{separator}bin{separator}"))
-            .Where(f => Path.GetFileName(f) != "FileContent.cs");
+            .Where(f => Path.GetFileName(f) != "FileContent.cs")
+            .Where(f => !f.Contains($"{separator}IdleRpg.Web{separator}Balance{separator}"));
 
         foreach (var file in code)
         {

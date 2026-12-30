@@ -1,3 +1,4 @@
+using IdleRpg.Data;
 using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
@@ -268,6 +269,69 @@ public sealed class BalanceRouteTests : IClassFixture<TeamSite>
         var (status, _) = await As("owner", HttpMethod.Post, "/api/balance/runs", body);
 
         Assert.Equal(HttpStatusCode.BadRequest, status);
+    }
+
+    // A finished run is only files, so one is made by hand in the folder of a cancelled one.
+    private async Task<string> FilesOfARun(string results)
+    {
+        var (_, run) = await As("owner", HttpMethod.Post, "/api/balance/runs", """{ "size": "small" }""");
+        var id = run.GetProperty("id").GetString()!;
+        await As("owner", HttpMethod.Post, $"/api/balance/runs/{id}/cancel");
+        var runs = _site.App.Services.GetRequiredService<BalanceRuns>();
+        var clock = Stopwatch.StartNew();
+        while (runs.Get(id)!.Status != "cancelled" && clock.Elapsed < TimeSpan.FromSeconds(30))
+        {
+            await Task.Delay(200);
+        }
+
+        var builds = Path.Combine(runs.FolderOf(id)!, "out", "builds");
+        Directory.CreateDirectory(builds);
+        File.WriteAllText(Path.Combine(runs.FolderOf(id)!, "out", "results.json"), results);
+        File.WriteAllText(
+            Path.Combine(builds, "b0123456789abcdef.json"),
+            BuildJson.Write(BuildJson.Read("""
+                { "formatVersion": 1, "name": "one", "classHistory": ["Fighter"], "currentJobLevel": 1,
+                  "characterLevel": 1, "stats": { "str": 0, "agi": 0, "vit": 0, "int": 0, "dex": 0, "luk": 0 },
+                  "spentPoints": [], "awakeChoices": {}, "subclasses": {}, "loadout": [], "ranks": {},
+                  "conditions": {} }
+                """)));
+        return id;
+    }
+
+    [Fact]
+    public async Task A_build_of_a_run_is_given_with_the_companion_asked_for()
+    {
+        var id = await FilesOfARun("{}");
+        var path = $"/api/balance/runs/{id}/builds/b0123456789abcdef";
+
+        var (status, alone) = await As("tester", HttpMethod.Get, path + "?companion=none");
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.False(alone.TryGetProperty("companion", out var none) && none.ValueKind == JsonValueKind.Object);
+
+        var (_, with) = await As("tester", HttpMethod.Get, path + "?companion=wolf%3Abite%2Bhowl");
+        Assert.Equal("wolf", with.GetProperty("companion").GetProperty("type").GetString());
+
+        foreach (var wrong in new[] { "b0123456789abcdeg", "..%2F..%2Fresults", "b0123456789abcde0" })
+        {
+            var (missing, _) = await As("tester", HttpMethod.Get, $"/api/balance/runs/{id}/builds/{wrong}");
+            Assert.Equal(HttpStatusCode.NotFound, missing);
+        }
+    }
+
+    [Fact]
+    public async Task Two_runs_of_different_shapes_are_not_compared()
+    {
+        const string old = """{ "format": 1, "champions": [] }""";
+        const string now = """{ "format": 2, "size": "small", "seed": 1, "champions": [] }""";
+        var first = await FilesOfARun(now);
+        var second = await FilesOfARun(old);
+
+        var (same, _) = await As("tester", HttpMethod.Get, $"/api/balance/compare?before={first}&after={first}");
+        var (other, body) = await As("tester", HttpMethod.Get, $"/api/balance/compare?before={second}&after={first}");
+
+        Assert.Equal(HttpStatusCode.OK, same);
+        Assert.Equal(HttpStatusCode.Conflict, other);
+        Assert.Contains("2", body.GetProperty("error").GetString());
     }
 
     [Fact]

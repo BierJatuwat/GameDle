@@ -1,0 +1,319 @@
+// The balance dashboard (task 45), at /play/?view=balance. It shows what the simulator wrote and asks the web
+// to run it; it works nothing out itself.
+
+import { ChangeDetectionStrategy, Component, computed, OnDestroy, signal } from '@angular/core';
+import { KeysPipe } from './keys.pipe';
+import { bars, ChartDirective, heat, lines, spreads } from './charts';
+import {
+  clear, detail, fromAddress, gains, grid, lineBests, ranking, toAddress, trend, unreadable, uses, watches,
+  type Filter, type Sort, type Tab,
+} from './model';
+import { ANY, type Comparison, type Results, type Run, type RunList } from './types';
+
+const POLL_MS = 3000;
+/** The trend looks no further back than this many runs. */
+const TREND_RUNS = 10;
+
+const STATUS: Record<Run['status'], string> = {
+  queued: 'รอคิว', running: 'กำลังรัน', done: 'เสร็จ', failed: 'ไม่สำเร็จ', cancelled: 'ยกเลิกแล้ว',
+  interrupted: 'ถูกขัดจังหวะ',
+};
+const STEPS: Record<string, string> = {
+  search: 'ค้นหา build', boards: 'วัดกระดานอันดับ', 'item values': 'วัดค่าสุ่มไอเทม', 'item swing': 'หาไอเทมที่ทำให้แกว่ง',
+  'other groups': 'วัดกับศัตรูกลุ่มอื่น', done: 'เสร็จ',
+};
+
+async function ask<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  const response = await fetch(path, {
+    method,
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const answer = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(answer?.error ?? `${response.status} ${response.statusText}`);
+  if (answer === null) throw new Error('ไฟล์ผลเสีย');
+  return answer as T;
+}
+
+@Component({
+  selector: 'app-root',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ChartDirective, KeysPipe],
+  templateUrl: './balance.component.html',
+  styleUrl: './balance.component.css',
+  host: { '(window:popstate)': 'back()' },
+})
+export class BalanceComponent implements OnDestroy {
+  readonly filter = signal<Filter>(fromAddress(location.search));
+  readonly list = signal<RunList | null>(null);
+  readonly results = signal<Results | null>(null);
+  readonly loading = signal(true);
+  readonly problem = signal('');
+  readonly said = signal('');
+  readonly comparison = signal<Comparison | null>(null);
+  readonly compareWith = signal('');
+  readonly history = signal<{ run: Run; results: Results }[]>([]);
+  readonly seed = signal(1);
+  readonly size = signal('small');
+  readonly deleting = signal('');
+  private readonly names = signal<Record<string, string>>({});
+
+  private shown = '';
+  private readonly files = new Map<string, Results>();
+  private readonly timer = setInterval(() => void this.poll(), POLL_MS);
+
+  readonly ANY = ANY;
+  readonly clear = clear;
+  readonly STATUS = STATUS;
+  readonly tabs: { id: Tab; name: string }[] = [
+    { id: 'board', name: 'อันดับ' }, { id: 'compare', name: 'เทียบสองรอบ' }, { id: 'trend', name: 'แนวโน้ม' },
+    { id: 'runs', name: 'สั่งรัน' },
+  ];
+
+  readonly done = computed(() => this.list()?.runs.filter((r) => r.status === 'done') ?? []);
+  readonly run = computed(() => this.done().find((r) => r.id === this.filter().run) ?? this.done()[0]);
+  readonly busy = computed(() => this.list()?.runs.filter((r) => r.status === 'running' || r.status === 'queued') ?? []);
+  /** The filter with what it leaves open filled in from the file. */
+  readonly now = computed<Filter>(() => {
+    const f = this.filter();
+    const r = this.results();
+    return { ...f, preset: r && !r.presets.includes(f.preset) ? r.presets[0] : f.preset };
+  });
+
+  readonly weapons = computed(() => [...new Set(this.results()?.builds.map((b) => b.weapon) ?? [])].sort());
+  readonly rows = computed(() => (this.results() ? ranking(this.results()!, this.now()) : []));
+  readonly spreadRows = computed(() => this.rows().filter((r) => r.rolls));
+  readonly spreadOption = computed(() => spreads(this.spreadRows(), this.spreadRows().map((r) => `${r.place}. ${r.line}`)));
+  readonly bests = computed(() =>
+    this.results() ? lineBests(this.results()!, this.now().preset, this.now().companion) : []);
+  readonly bestsOption = computed(() =>
+    bars(this.bests().map((b) => b.line), this.bests().map((b) => b.stage), this.now().line));
+  readonly grid = computed(() => (this.results() ? grid(this.results()!, this.now().companion) : []));
+  readonly gridOption = computed(() => heat(
+    this.grid().map((g) => g.line), this.results()?.presets ?? [], this.grid().map((g) => g.stages), this.now().line));
+  readonly gains = computed(() => (this.results() ? gains(this.results()!, this.now().preset) : []));
+  readonly gainsOption = computed(() =>
+    bars(this.gains().map((g) => g.line), this.gains().map((g) => g.stages), this.now().line));
+  readonly used = computed(() => {
+    const r = this.results();
+    if (!r) return [];
+    return [['stat', 'stat'], ['skill', 'สกิล'], ['item', 'ไอเทม']].map(([kind, title]) => {
+      const rows = uses(r, kind, this.now().line);
+      const labels = rows.map((u) => this.name(kind, u.id) + (u.fewChoices ? ' *' : ''));
+      return { kind, title, rows, option: bars(labels, rows.map((u) => u.share), '') };
+    });
+  });
+  readonly watches = computed(() => (this.results() ? watches(this.results()!) : []));
+  readonly detail = computed(() => (this.results() && this.now().build ? detail(this.results()!, this.now()) : null));
+  readonly trendRows = computed(() => trend(this.history(), this.now().preset));
+  readonly trendOption = computed(() =>
+    lines(this.history().map((h) => h.run.at.slice(5, 16)), this.trendRows(), this.now().line));
+  readonly drop = computed(() => {
+    const drops = this.results()?.drops ?? [];
+    return drops.length ? Math.max(...drops.map((d) => d.searchStage - d.finalStage)) : 0;
+  });
+
+  constructor() {
+    // The same ground, words and buttons as every other page.
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = '/style.css';
+    link.onload = () => this.filter.update((f) => ({ ...f }));
+    document.head.append(link);
+    document.title = 'Hexbound – แดชบอร์ด balance';
+    void this.start();
+  }
+
+  ngOnDestroy(): void {
+    clearInterval(this.timer);
+  }
+
+  back(): void {
+    this.filter.set(fromAddress(location.search));
+    void this.open();
+  }
+
+  go(change: Partial<Filter>): void {
+    this.filter.update((f) => ({ ...f, ...change }));
+    history.replaceState(null, '', toAddress(this.filter()));
+    // What a build is opens above the ranking it was picked from, so it is brought into view.
+    if (change.build) setTimeout(() => document.querySelector('.detail')?.scrollIntoView({ block: 'nearest' }));
+    void this.open();
+  }
+
+  set(key: keyof Filter, event: Event): void {
+    this.go({ [key]: (event.target as HTMLSelectElement).value });
+  }
+
+  sort(event: Event): void {
+    this.go({ sort: (event.target as HTMLSelectElement).value as Sort });
+  }
+
+  /** The name of a thing as the game has it. */
+  name(kind: string, id: string): string {
+    if (kind === 'stat') return id.toUpperCase();
+    return this.names()[kind === 'item' ? `item:${id}` : id] ?? id;
+  }
+
+  companion(label: string): string {
+    if (label === 'none') return 'ไม่พาคู่หู';
+    const [type, skills] = label.split(':');
+    return `${type}: ${(skills ?? '').split('+').map((s) => this.names()[s] ?? s).join(' + ')}`;
+  }
+
+  stats(stats: Record<string, number>): string {
+    return Object.entries(stats).filter(([, v]) => v > 0).map(([k, v]) => `${k.toUpperCase()} ${v}`).join(' · ');
+  }
+
+  skills(ids: string[]): string {
+    return ids.map((id) => this.names()[id] ?? id).join(', ');
+  }
+
+  /** A link into another page for one build of this run. */
+  link(page: 'index.html' | 'editor.html', build: string, companion: string, stage?: number): string {
+    const r = this.results()!;
+    const asked = new URLSearchParams({ run: this.run()!.id, build, companion });
+    if (stage !== undefined) {
+      asked.set('stage', String(stage));
+      asked.set('preset', this.now().preset);
+      // The first fight of the ones the stage was measured with.
+      asked.set('seed', String(r.finalFightSeed));
+    }
+    return `/${page}?${asked}`;
+  }
+
+  progress(run: Run): string {
+    const p = run.progress;
+    if (!p) return 'กำลังเริ่ม';
+    const left = p.secondsLeft === undefined || p.secondsLeft === null ? '' : ` เหลือราว ${Math.ceil(p.secondsLeft / 60)} นาที`;
+    return `${STEPS[p.step] ?? p.step} ${Math.floor((100 * p.done) / Math.max(1, p.total))}%${left}`;
+  }
+
+  async add(): Promise<void> {
+    await this.act('POST', '/api/balance/runs', { size: this.size(), seed: this.seed() }, 'สั่งรันแล้ว');
+  }
+
+  async cancel(run: Run): Promise<void> {
+    await this.act('POST', `/api/balance/runs/${run.id}/cancel`, {}, 'ยกเลิกแล้ว');
+  }
+
+  async resume(run: Run): Promise<void> {
+    await this.act('POST', `/api/balance/runs/${run.id}/resume`, {}, 'เข้าคิวใหม่แล้ว');
+  }
+
+  async pin(run: Run): Promise<void> {
+    await this.act('POST', `/api/balance/runs/${run.id}/pin`, { pinned: !run.pinned }, run.pinned ? 'เลิกปักหมุด' : 'ปักหมุดแล้ว');
+  }
+
+  async remove(run: Run): Promise<void> {
+    // Asked a second time on the button itself.
+    if (this.deleting() !== run.id) {
+      this.deleting.set(run.id);
+      return;
+    }
+    this.deleting.set('');
+    await this.act('DELETE', `/api/balance/runs/${run.id}`, undefined, 'ลบแล้ว');
+  }
+
+  async compare(event: Event): Promise<void> {
+    this.compareWith.set((event.target as HTMLSelectElement).value);
+    await this.loadComparison();
+  }
+
+  private async act(method: string, path: string, body: unknown, done: string): Promise<void> {
+    try {
+      await ask(path, method, body);
+      this.said.set(done);
+    } catch (error) {
+      this.said.set((error as Error).message);
+    }
+    await this.refresh();
+  }
+
+  private async start(): Promise<void> {
+    try {
+      const [presets] = await Promise.all([ask<{ skillNames: Record<string, string> }>('/api/presets'), this.refresh()]);
+      this.names.set(presets.skillNames);
+    } catch (error) {
+      this.problem.set((error as Error).message);
+    }
+    await this.open();
+    this.loading.set(false);
+  }
+
+  private async refresh(): Promise<void> {
+    this.list.set(await ask<RunList>('/api/balance/runs'));
+  }
+
+  private async poll(): Promise<void> {
+    if (!this.busy().length && this.filter().tab !== 'runs') return;
+    try {
+      await this.refresh();
+      await this.open();
+    } catch {
+      // The web may be restarting; the next turn asks again.
+    }
+  }
+
+  private async file(run: Run): Promise<Results> {
+    const kept = this.files.get(run.id);
+    if (kept) return kept;
+    const results = await ask<Results>(`/api/balance/runs/${run.id}/results`);
+    const bad = unreadable(results);
+    if (bad) throw new Error(bad);
+    this.files.set(run.id, results);
+    return results;
+  }
+
+  // Reads what the tab in view needs.
+  private async open(): Promise<void> {
+    const run = this.run();
+    if (!run) {
+      this.results.set(null);
+      this.shown = '';
+      return;
+    }
+    if (run.id !== this.shown) {
+      this.shown = run.id;
+      this.problem.set('');
+      try {
+        this.results.set(await this.file(run));
+      } catch (error) {
+        this.results.set(null);
+        this.problem.set((error as Error).message);
+      }
+    }
+    if (this.filter().tab === 'trend') await this.loadHistory(run);
+    if (this.filter().tab === 'compare') await this.loadComparison();
+  }
+
+  private async loadHistory(run: Run): Promise<void> {
+    const same = this.done().filter((r) => r.size === run.size).slice(0, TREND_RUNS).reverse();
+    const read = await Promise.all(same.map(async (r) => {
+      try {
+        return { run: r, results: await this.file(r) };
+      } catch {
+        // A broken or older file has no place in the trend.
+        return null;
+      }
+    }));
+    this.history.set(read.filter((r) => r !== null));
+  }
+
+  private async loadComparison(): Promise<void> {
+    const after = this.run();
+    const before = this.compareWith() || this.done().find((r) => r.id !== after?.id)?.id;
+    if (!after || !before || before === after.id) {
+      this.comparison.set(null);
+      return;
+    }
+    this.compareWith.set(before);
+    try {
+      this.comparison.set(await ask<Comparison>(`/api/balance/compare?before=${before}&after=${after.id}`));
+      this.said.set('');
+    } catch (error) {
+      this.comparison.set(null);
+      this.said.set((error as Error).message);
+    }
+  }
+}

@@ -16,7 +16,8 @@ public class ArchitectureTests
         ["Items"] = new[] { "Contracts" },
         ["Stages"] = new[] { "Contracts" },
         ["Sim"] = new[] { "Contracts", "Data" }.Concat(Nodes).ToArray(),
-        ["Web"] = new[] { "Contracts", "Data" }.Concat(Nodes).ToArray(),
+        // The web takes the simulator along and starts it as a program of its own (task 45).
+        ["Web"] = new[] { "Contracts", "Data", "Sim" }.Concat(Nodes).ToArray(),
     };
 
     [Fact]

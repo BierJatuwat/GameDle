@@ -19,6 +19,7 @@
     "@babylonjs/core": "^9.40.0",
     "@babylonjs/loaders": "^9.40.0",
     "@fontsource/noto-sans-thai": "^6.0.0",
+    "echarts": "^6.1.0",
     "rxjs": "^7.8.2",
     "tslib": "^2.9.1"
   },

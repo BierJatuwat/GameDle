@@ -141,3 +141,12 @@ docker compose --env-file C:\GameDle-team\config\team.env -f C:\GameDle-team\rep
 - เปิดพอร์ตที่ router หรือใช้ลิงก์ tunnel ชั่วคราว (`trycloudflare.com`) ที่ไม่มี Access
 - ใช้รหัสผ่านรวมของทีม
 - เปิดให้บุคคลทั่วไป ก่อนมีสิ่งที่เขียนใน [11-database-plan.md](shared/11-database-plan.md)
+
+## แดชบอร์ด balance (งาน 45)
+
+- เปิดที่ `/play/?view=balance` หรือเมนู "แดชบอร์ด" ของทุกหน้า
+- tester ดูผลได้ gm สั่งรัน `small` owner สั่งทุกขนาด ปักหมุด และลบ
+- เครื่อง server ต้องมีที่ว่างสำหรับ `balance/` (ค่าตั้งต้นเก็บ 30 รอบ ไม่เกิน 2 GB) และ RAM ว่างราว 1 GB ตอนรัน
+- `small` ใช้ราว 22 นาทีบน 10 คอร์ เว็บใช้งานได้ตามปกติระหว่างรัน
+- หลังอัปเดตโค้ดต้อง build image ใหม่ (`deploy/update.ps1`)
+

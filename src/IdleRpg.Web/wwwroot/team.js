@@ -30,7 +30,9 @@ export function offer(read) {
 
 /** What was shared by the link this page was opened with; null when it was not opened with one. */
 export async function shared() {
-  const id = new URLSearchParams(location.search).get('share');
+  const asked = new URLSearchParams(location.search);
+  if (asked.has('run')) return fromRun(asked);
+  const id = asked.get('share');
   if (!id) return null;
   const response = await fetch(`/api/share/${encodeURIComponent(id)}`);
   const answer = await response.json().catch(() => ({}));
@@ -39,6 +41,25 @@ export async function shared() {
     what: answer.share.what,
     note: `เปิดจากลิงก์ของ ${answer.share.by} (${answer.share.at})${
       answer.changed ? ' · ข้อมูลเกมเปลี่ยนไปแล้วหลังจากแชร์ ผลอาจไม่เหมือนเดิม' : ''}`,
+  };
+}
+
+// A build of a search run, from the balance dashboard: the fight it was measured with, or the build alone.
+async function fromRun(asked) {
+  const [run, build] = [asked.get('run'), asked.get('build') ?? ''];
+  const response = await fetch(`/api/balance/runs/${encodeURIComponent(run)}/builds/${encodeURIComponent(build)}`
+    + `?companion=${encodeURIComponent(asked.get('companion') ?? '')}`);
+  const custom = await response.json().catch(() => ({}));
+  if (!response.ok) return { error: custom.error ?? 'เปิด build ของรอบนี้ไม่ได้' };
+  const fight = asked.has('stage');
+  return {
+    what: fight
+      ? {
+        kind: 'fight', path: '/api/battle', time: 0,
+        body: { custom, stage: Number(asked.get('stage')), preset: asked.get('preset'), seed: Number(asked.get('seed')) },
+      }
+      : { kind: 'build', build: custom },
+    note: `build ${build} จากแดชบอร์ด balance (ใช้ข้อมูลเกมปัจจุบัน)`,
   };
 }
 

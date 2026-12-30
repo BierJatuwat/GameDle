@@ -59,3 +59,9 @@ dotnet test tests/IdleRpg.Ui.Tests -c Release
 - เว็บที่เปิดค้างไว้ล็อกไฟล์ Debug ให้ build ด้วย `-c Release`
 - trigger หรือ stat ใหม่ต้องเพิ่มคำอธิบายใน `SkillText.cs`
 - เปลี่ยนคลาสหรือลดแต้มแล้วต้องขึ้นเตือน ห้ามทำให้ของหายเงียบๆ
+- ไฟล์ของคิวและผลรันแตะได้เฉพาะใน `Balance/` (test ยกเว้นโฟลเดอร์นี้โฟลเดอร์เดียว) endpoint ขอผ่าน `BalanceRuns`
+- `GET .../builds/{name}?companion=` ให้ build ของรอบพร้อมคู่หูที่กระดานระบุ `GET /api/balance/compare` ใช้ `ResultsCompare` ของตัวจำลอง
+
+## แดชบอร์ด balance (งาน 45)
+- อยู่ที่ `/play/?view=balance` โค้ดใน `client/src/app/balance/` เปิดจากเมนูของทุกหน้า
+- ลิงก์ "ดูไฟต์" และ "เปิดในหน้าจัด build" ใช้ `?run=&build=&companion=` ซึ่ง `team.js` อ่านทางเดียวกับลิงก์แชร์

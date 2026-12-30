@@ -172,6 +172,19 @@ public sealed class BalanceRuns : IDisposable
     /// <summary>The folder of a run that is known; its results are under out/.</summary>
     public string? FolderOf(string id) => Get(id) is null ? null : Path.Combine(_folder, "runs", id);
 
+    /// <summary>The run's results.json, null while it has none.</summary>
+    public string? ResultsFileOf(string id) => FileOf(id, "results.json");
+
+    /// <summary>A build the run wrote, as text. Names are made by the search: a b and a hash.</summary>
+    public string? BuildOf(string id, string name) =>
+        name.Length == 17 && name[0] == 'b' && name.Skip(1).All(char.IsAsciiHexDigitLower)
+            && FileOf(id, Path.Combine("builds", name + ".json")) is { } path
+            ? File.ReadAllText(path)
+            : null;
+
+    private string? FileOf(string id, string file) =>
+        FolderOf(id) is { } folder && Path.Combine(folder, "out", file) is var path && File.Exists(path) ? path : null;
+
     public BalanceRun? Add(
         string size, int seed, string by, string email, string at, string dataFolder, string dataVersion,
         out string? problem)
