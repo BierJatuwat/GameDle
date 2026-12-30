@@ -106,7 +106,9 @@ public sealed class BuildSearch
         var keep = Fights(options, options.KeepFights, queue);
         while (states.Where(s => !s.Done).ToList() is { Count: > 0 } open)
         {
-            var proposed = Wait(queue.Add(open.Count, i => Propose(options, open[i], queue.Cancel)));
+            // Read before anything of this generation is kept, so the order of the searches changes nothing.
+            var arrivals = open.Select(s => Arrivals(options, s, states)).ToList();
+            var proposed = Wait(queue.Add(open.Count, i => Propose(options, open[i], arrivals[i], queue.Cancel)));
             var candidates = open.SelectMany((s, i) => proposed[i].Select(b => (State: s, Build: b))).ToList();
             var screened = Wait(queue.Add(candidates.Count, i =>
                 _scorer.Measure(screen, _scorer.Party(candidates[i].Build), candidates[i].State.Preset)));
@@ -150,6 +152,29 @@ public sealed class BuildSearch
             between(states);
         }
     }
+
+    /// <summary>
+    /// The best build so far of every other enemy group, searched the same way. What is strong against one
+    /// group is often strong against another, and a small search may not come upon it twice.
+    /// </summary>
+    public static IReadOnlyList<CharacterBuild> Arrivals(
+        SearchOptions options, SearchState state, IReadOnlyList<SearchState> states)
+    {
+        if (options.RandomOnly || options.ShareEvery <= 0 || state.Generation == 0
+            || state.Generation % options.ShareEvery != 0)
+        {
+            return Array.Empty<CharacterBuild>();
+        }
+
+        return states.Where(o => o.WithCompanion == state.WithCompanion && o.Preset != state.Preset)
+            .Where(o => o.Kept.Count > 0)
+            .Select(o => First(o).Build)
+            .ToList();
+    }
+
+    /// <summary>The best build a search holds, of any line.</summary>
+    internal static Found First(SearchState state) =>
+        Score.Rank(state.Kept.Values.Select(k => k[0]), f => f.Score, f => f.Build.Name)[0];
 
     private static T Wait<T>(Task<T> task) => task.GetAwaiter().GetResult();
 
@@ -202,7 +227,8 @@ public sealed class BuildSearch
 
     // The builds of one generation, never one measured before. The same state gives the same builds. A first
     // generation takes long to make, so it is left at any build when the run is stopped.
-    private IReadOnlyList<CharacterBuild> Propose(SearchOptions options, SearchState state, CancellationToken cancel)
+    private IReadOnlyList<CharacterBuild> Propose(
+        SearchOptions options, SearchState state, IReadOnlyList<CharacterBuild> arrivals, CancellationToken cancel)
     {
         var rng = new Pcg32(options.Seed, Stream + ((ulong)state.Index * 1_000_000UL) + (ulong)state.Generation);
         var made = new List<CharacterBuild>();
@@ -225,6 +251,12 @@ public sealed class BuildSearch
 
             made.Add(build);
             return true;
+        }
+
+        // First, so that they are never the ones cut for room. They count against the budget like any other.
+        foreach (var build in arrivals)
+        {
+            Add(build);
         }
 
         var lines = options.Lines ?? BuildLines.All;

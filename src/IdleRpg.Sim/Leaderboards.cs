@@ -28,7 +28,7 @@ public sealed class Leaderboards
         var lines = (options.Lines ?? BuildLines.All).Count;
         var companions = BuildGenerator.Companions(data.Companions).Count;
         var positions = Wearing.Positions(data.Items).Count();
-        return presets * ((long)companions * ((lines * 2) + (options.Size.Ranked * options.Size.RollThrows))
+        return presets * ((long)companions * ((lines * 2) + (presets - 1) + (options.Size.Ranked * options.Size.RollThrows))
             + (lines * positions * 2) + presets + ((long)lines * presets));
     }
 
@@ -45,9 +45,23 @@ public sealed class Leaderboards
             .SelectMany(s => s.Kept.Select(k => new Candidate(s.Preset, k.Key, k.Value[0])))
             .ToList();
 
+        // Before any ranking the first of each group also stands for every other group.
+        var firsts = presets
+            .Select(p => Score.Rank(
+                candidates.Where(c => c.Preset == p), c => c.Found.Score, c => c.Found.Build.Name).FirstOrDefault())
+            .OfType<Candidate>()
+            .ToList();
+        var visitors = presets.SelectMany(p => firsts
+            .Where(f => f.Preset != p)
+            .DistinctBy(f => f.Found.Build.Name)
+            .Where(f => !candidates.Any(c => c.Preset == p && c.Found.Build.Name == f.Found.Build.Name))
+            .Select(f => f with { Preset = p }))
+            .ToList();
+        var entrants = candidates.Concat(visitors).ToList();
+
         // Every champion of a group, with every companion there is.
         var boardJobs = presets
-            .SelectMany(p => companions.SelectMany(c => candidates.Where(x => x.Preset == p)
+            .SelectMany(p => companions.SelectMany(c => entrants.Where(x => x.Preset == p)
                 .Select(x => (Companion: c, Candidate: x, Build: With(x.Found.Build, c)))))
             .ToList();
         var boardScores = _measure("boards", boardJobs.Select(j => new Job(j.Build, j.Candidate.Preset)).ToList());
@@ -85,7 +99,7 @@ public sealed class Leaderboards
             .ToList();
 
         var champions = Champions(best, spreads);
-        var files = candidates.Select(c => c.Found.Build).DistinctBy(b => b.Name)
+        var files = entrants.Select(c => c.Found.Build).DistinctBy(b => b.Name)
             .ToDictionary(b => b.Name, StringComparer.Ordinal);
         var cross = Cross(presets, champions, files);
         var uses = WatchList.Uses(
@@ -101,6 +115,8 @@ public sealed class Leaderboards
                     && p.Companion == BuildScorer.Label(c.Found.Build.Companion)).Score.Stage))
             .ToList();
 
+        var loops = Loops(options, champions, files);
+
         return new LeaderboardResults(
             LeaderboardResults.CurrentFormat, "The strongest found, not the strongest there is.",
             searched.ContentVersion, searched.CodeVersion, options.Size.Name, options.Seed, options.SearchFightSeed,
@@ -108,7 +124,7 @@ public sealed class Leaderboards
             presets, companions.Select(BuildScorer.Label).ToList(), (options.Lines ?? BuildLines.All).ToList(),
             searched.Searches.Select(s => new SearchDone(s.Preset, s.WithCompanion, s.Used, s.Generation)).ToList(),
             made, champions, cross, drops, uses,
-            WatchList.Find(_data, rules, uses, champions, cross, options.MaxStage), rules,
+            WatchList.Find(_data, rules, uses, champions, cross, options.MaxStage, loops), rules,
             boardScores.Count(s => s.Stage >= options.MaxStage))
         {
             Overall = overall,
@@ -120,6 +136,23 @@ public sealed class Leaderboards
     }
 
     public const string AnyCompanion = "any";
+
+    // One fight of each champion at the stage it reached, read for a skill cast far sooner than it should be.
+    private IReadOnlyList<Loop> Loops(
+        SearchOptions options, IReadOnlyList<Champion> champions, IReadOnlyDictionary<string, CharacterBuild> builds)
+    {
+        var scorer = new BuildScorer(_data);
+        var companions = BuildGenerator.Companions(_data.Companions)
+            .ToDictionary(BuildScorer.Label, c => c, StringComparer.Ordinal);
+        return champions.Where(c => c.Stage > 0)
+            .SelectMany(c =>
+            {
+                var party = scorer.Party(With(builds[c.Build], companions[c.Companion]));
+                var fight = scorer.Fight(party, c.Preset, c.Stage, options.FinalFightSeed);
+                return WatchList.Loops(WatchRules.Default, party[0], fight.Events, c.Build, c.Preset);
+            })
+            .ToList();
+    }
 
     // Ranked by the average over item values, and numbered by the worst and the best throw as well.
     private static List<BoardEntry> ByItemValues(

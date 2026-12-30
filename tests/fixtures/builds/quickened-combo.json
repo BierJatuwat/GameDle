@@ -1,0 +1,435 @@
+{
+  "formatVersion": 1,
+  "name": "b5f436670705b4d72",
+  "classHistory": [
+    "Sorcerer",
+    "Sorcerer",
+    "Sorcerer",
+    "Sorcerer",
+    "Sorcerer",
+    "Sorcerer",
+    "Sorcerer",
+    "Sorcerer",
+    "Sorcerer",
+    "Sorcerer"
+  ],
+  "currentJobLevel": 20,
+  "characterLevel": 100,
+  "stats": {
+    "str": 20,
+    "agi": 20,
+    "vit": 20,
+    "int": 40,
+    "dex": 20,
+    "luk": 40
+  },
+  "spentPoints": [
+    {
+      "skill": "magic-missile",
+      "from": "Sorcerer",
+      "points": 3
+    },
+    {
+      "skill": "magic-missile",
+      "from": "Sorcerer",
+      "points": 12
+    },
+    {
+      "skill": "font-of-magic",
+      "from": "Sorcerer",
+      "points": 4
+    },
+    {
+      "skill": "elemental-affinity",
+      "from": "Sorcerer",
+      "points": 5
+    },
+    {
+      "skill": "burning-hands",
+      "from": "Sorcerer",
+      "points": 12
+    },
+    {
+      "skill": "shield",
+      "from": "Sorcerer",
+      "points": 8
+    },
+    {
+      "skill": "greater-invisibility",
+      "from": "Sorcerer",
+      "points": 4
+    },
+    {
+      "skill": "time-stop",
+      "from": "Sorcerer",
+      "points": 6
+    },
+    {
+      "skill": "magic-missile",
+      "from": "Sorcerer",
+      "points": 5
+    },
+    {
+      "skill": "arcane-apotheosis",
+      "from": "Sorcerer",
+      "points": 5
+    },
+    {
+      "skill": "sleep",
+      "from": "Sorcerer",
+      "points": 11
+    },
+    {
+      "skill": "burning-hands",
+      "from": "Sorcerer",
+      "points": 4
+    },
+    {
+      "skill": "sleep",
+      "from": "Sorcerer",
+      "points": 9
+    },
+    {
+      "skill": "disintegrate",
+      "from": "Sorcerer",
+      "points": 11
+    },
+    {
+      "skill": "burning-hands",
+      "from": "Sorcerer",
+      "points": 3
+    },
+    {
+      "skill": "disintegrate",
+      "from": "Sorcerer",
+      "points": 9
+    },
+    {
+      "skill": "greater-invisibility",
+      "from": "Sorcerer",
+      "points": 9
+    },
+    {
+      "skill": "greater-invisibility",
+      "from": "Sorcerer",
+      "points": 7
+    },
+    {
+      "skill": "burning-hands",
+      "from": "Sorcerer",
+      "points": 1
+    },
+    {
+      "skill": "misty-step",
+      "from": "Sorcerer",
+      "points": 9
+    },
+    {
+      "skill": "misty-step",
+      "from": "Sorcerer",
+      "points": 6
+    },
+    {
+      "skill": "cone-of-cold",
+      "from": "Sorcerer",
+      "points": 10
+    },
+    {
+      "skill": "scorching-ray",
+      "from": "Sorcerer",
+      "points": 5
+    },
+    {
+      "skill": "time-stop",
+      "from": "Sorcerer",
+      "points": 4
+    },
+    {
+      "skill": "cone-of-cold",
+      "from": "Sorcerer",
+      "points": 6
+    },
+    {
+      "skill": "cone-of-cold",
+      "from": "Sorcerer",
+      "points": 4
+    },
+    {
+      "skill": "scorching-ray",
+      "from": "Sorcerer",
+      "points": 5
+    },
+    {
+      "skill": "misty-step",
+      "from": "Sorcerer",
+      "points": 5
+    },
+    {
+      "skill": "hold-person",
+      "from": "Sorcerer",
+      "points": 3
+    },
+    {
+      "skill": "chain-lightning",
+      "from": "Sorcerer",
+      "points": 9
+    },
+    {
+      "skill": "hypnotic-pattern",
+      "from": "Sorcerer",
+      "points": 6
+    }
+  ],
+  "awakeChoices": {
+    "burning-hands": 1,
+    "magic-missile": 1,
+    "misty-step": 1,
+    "sleep": 0
+  },
+  "subclasses": {
+    "Sorcerer": [
+      "heightened",
+      "quickened"
+    ]
+  },
+  "loadout": [
+    "misty-step",
+    "arcane-apotheosis",
+    "time-stop",
+    "disintegrate"
+  ],
+  "ranks": {
+    "misty-step": 0,
+    "arcane-apotheosis": 0,
+    "time-stop": 1,
+    "disintegrate": 3
+  },
+  "conditions": {},
+  "element": "lightning",
+  "equipment": {
+    "accessory:1": {
+      "formatVersion": 1,
+      "uid": "b5f436670705b4d72-accessory-1",
+      "item": "healer-necklace",
+      "tier": 5,
+      "base": [
+        5000
+      ],
+      "rows": [
+        {
+          "row": "vit",
+          "position": 5000
+        },
+        {
+          "row": "heal",
+          "position": 5000
+        },
+        {
+          "row": "mr",
+          "position": 5000
+        },
+        {
+          "row": "shield",
+          "position": 5000
+        },
+        {
+          "row": "proc",
+          "position": 5000
+        }
+      ],
+      "extras": []
+    },
+    "accessory:2": {
+      "formatVersion": 1,
+      "uid": "b5f436670705b4d72-accessory-2",
+      "item": "ash-seal",
+      "tier": 0,
+      "base": [
+        5000
+      ],
+      "rows": [
+        {
+          "row": "int",
+          "position": 5000
+        },
+        {
+          "row": "fire",
+          "position": 5000
+        },
+        {
+          "row": "crit",
+          "position": 5000
+        },
+        {
+          "row": "burn",
+          "position": 5000
+        }
+      ],
+      "extras": []
+    },
+    "chest": {
+      "formatVersion": 1,
+      "uid": "b5f436670705b4d72-chest",
+      "item": "thunder-plate",
+      "tier": 5,
+      "base": [
+        5000,
+        5000
+      ],
+      "rows": [
+        {
+          "row": "str",
+          "position": 5000
+        },
+        {
+          "row": "area",
+          "position": 5000
+        },
+        {
+          "row": "mr",
+          "position": 5000
+        },
+        {
+          "row": "skill-level",
+          "position": 5000
+        },
+        {
+          "row": "proc",
+          "position": 5000
+        }
+      ],
+      "extras": []
+    },
+    "feet": {
+      "formatVersion": 1,
+      "uid": "b5f436670705b4d72-feet",
+      "item": "ash-treads",
+      "tier": 0,
+      "base": [
+        5000
+      ],
+      "rows": [
+        {
+          "row": "dex",
+          "position": 5000
+        },
+        {
+          "row": "fire",
+          "position": 5000
+        },
+        {
+          "row": "burn",
+          "position": 5000
+        },
+        {
+          "row": "evasion",
+          "position": 5000
+        }
+      ],
+      "extras": []
+    },
+    "head": {
+      "formatVersion": 1,
+      "uid": "b5f436670705b4d72-head",
+      "item": "sage-cap",
+      "tier": 5,
+      "base": [
+        5000,
+        5000
+      ],
+      "rows": [
+        {
+          "row": "int",
+          "position": 5000
+        },
+        {
+          "row": "hp",
+          "position": 5000
+        },
+        {
+          "row": "spell",
+          "position": 5000
+        },
+        {
+          "row": "weakened",
+          "position": 5000
+        },
+        {
+          "row": "capacity",
+          "position": 5000
+        }
+      ],
+      "extras": []
+    },
+    "legs": {
+      "formatVersion": 1,
+      "uid": "b5f436670705b4d72-legs",
+      "item": "traveler-trousers",
+      "tier": 5,
+      "base": [
+        5000,
+        5000
+      ],
+      "rows": [
+        {
+          "row": "dex",
+          "position": 5000
+        },
+        {
+          "row": "hp",
+          "position": 5000
+        },
+        {
+          "row": "evasion",
+          "position": 5000
+        },
+        {
+          "row": "capacity",
+          "position": 5000
+        },
+        {
+          "row": "skill-level",
+          "position": 5000
+        }
+      ],
+      "extras": []
+    },
+    "weapon": {
+      "formatVersion": 1,
+      "uid": "b5f436670705b4d72-weapon",
+      "item": "headsman-greatsword",
+      "tier": 5,
+      "base": [
+        5000,
+        5000
+      ],
+      "rows": [
+        {
+          "row": "str",
+          "position": 5000
+        },
+        {
+          "row": "crit",
+          "position": 5000
+        },
+        {
+          "row": "crit-damage",
+          "position": 5000
+        },
+        {
+          "row": "single",
+          "position": 5000
+        },
+        {
+          "row": "proc",
+          "position": 5000
+        }
+      ],
+      "extras": []
+    }
+  },
+  "startCell": {
+    "col": 3,
+    "row": 3
+  }
+}
