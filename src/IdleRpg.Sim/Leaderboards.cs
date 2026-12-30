@@ -29,7 +29,7 @@ public sealed class Leaderboards
         var companions = BuildGenerator.Companions(data.Companions).Count;
         var positions = Wearing.Positions(data.Items).Count();
         return presets * ((long)companions * ((lines * 2) + (options.Size.Ranked * options.Size.RollThrows))
-            + (lines * positions * 2) + presets);
+            + (lines * positions * 2) + presets + ((long)lines * presets));
     }
 
     private sealed record Candidate(string Preset, string Line, Found Found);
@@ -71,16 +71,18 @@ public sealed class Leaderboards
 
         var made = boards.Select(b =>
         {
-            var ranked = b.Entries.Take(options.Size.Ranked)
-                .Select(e => (Placed: e, Spread: spreads[Id(e)]))
-                .OrderByDescending(e => e.Spread.Avg)
-                .ThenBy(e => new Score(e.Placed.Score.Stage, e.Placed.Score.ClearMs), Comparer<Score>.Create(Score.Compare))
-                .ThenBy(e => e.Placed.Build.Name, StringComparer.Ordinal)
-                .Select((e, i) => Entry(e.Placed, i + 1, e.Spread))
-                .ToList();
+            var ranked = ByItemValues(b.Entries.Take(options.Size.Ranked).ToList(), spreads);
             var rest = b.Entries.Skip(options.Size.Ranked).Select(e => Entry(e, null, null));
             return new Board(b.Preset, b.Companion, ranked.Concat(rest).ToList());
         }).ToList();
+        var overall = presets
+            .Select(p => new Board(p, AnyCompanion, ByItemValues(Ranked(best.Where(x => x.Preset == p)), spreads)
+                .Select(e => e with
+                {
+                    Companion = best.First(x => x.Preset == p && x.Build.Name == e.Build && x.Line == e.Line).Companion,
+                })
+                .ToList()))
+            .ToList();
 
         var champions = Champions(best, spreads);
         var files = candidates.Select(c => c.Found.Build).DistinctBy(b => b.Name)
@@ -89,6 +91,7 @@ public sealed class Leaderboards
         var uses = WatchList.Uses(
             _data, champions.Select(c => (c.Line, files[c.Build], c.Companion)).ToList());
         var rules = WatchRules.Default;
+        var profiles = Against(presets, champions.DistinctBy(c => (c.Build, c.Companion)).ToList(), files);
 
         // What the search said of the builds it picked, beside what fresh seeds say.
         var drops = candidates
@@ -106,8 +109,66 @@ public sealed class Leaderboards
             searched.Searches.Select(s => new SearchDone(s.Preset, s.WithCompanion, s.Used, s.Generation)).ToList(),
             made, champions, cross, drops, uses,
             WatchList.Find(_data, rules, uses, champions, cross, options.MaxStage), rules,
-            boardScores.Count(s => s.Stage >= options.MaxStage));
+            boardScores.Count(s => s.Stage >= options.MaxStage))
+        {
+            Overall = overall,
+            Builds = files.Values.OrderBy(b => b.Name, StringComparer.Ordinal).Select(Card).ToList(),
+            Profiles = profiles,
+            Gains = Gains(champions, made),
+            FewChoiceItems = WatchList.FewChoiceItems(_data, rules).Order(StringComparer.Ordinal).ToList(),
+        };
     }
+
+    public const string AnyCompanion = "any";
+
+    // Ranked by the average over item values, and numbered by the worst and the best throw as well.
+    private static List<BoardEntry> ByItemValues(
+        IReadOnlyList<Placed> placed, IReadOnlyDictionary<string, RollSpread> spreads)
+    {
+        List<Placed> By(Func<RollSpread, decimal> value) => placed
+            .OrderByDescending(e => value(spreads[Id(e)]))
+            .ThenBy(e => new Score(e.Score.Stage, e.Score.ClearMs), Comparer<Score>.Create(Score.Compare))
+            .ThenBy(e => e.Build.Name, StringComparer.Ordinal)
+            .ToList();
+        var min = By(s => s.Min);
+        var max = By(s => s.Max);
+        return By(s => s.Avg)
+            .Select((e, i) => Entry(e, i + 1, spreads[Id(e)]) with
+            {
+                RankMin = min.IndexOf(e) + 1,
+                RankMax = max.IndexOf(e) + 1,
+            })
+            .ToList();
+    }
+
+    private BuildCard Card(CharacterBuild build)
+    {
+        var passives = build.LearnedSkillIds()
+            .Where(id => build.LevelOf(id) > 0 && _data.Skills.First(s => s.Id == id).Kind == SkillKind.Passive)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+        var classes = string.Join(
+            " / ", build.ClassLevels.GroupBy(c => c).Select(g => $"{g.Key} {g.Count()}"));
+        return new BuildCard(
+            build.Name, BuildLines.Of(build.ClassLevels), classes, BuildLines.Weapon(_data, build),
+            build.Loadout.Select(l => l.SkillId).ToList(), passives,
+            new SortedDictionary<string, int>(
+                Enum.GetValues<StatId>().ToDictionary(s => s.ToString().ToLowerInvariant(), s => build.Stats.Of(s)),
+                StringComparer.Ordinal),
+            new SortedDictionary<string, string>(
+                build.Equipment.ToDictionary(p => p.Key, p => p.Value.DefId), StringComparer.Ordinal));
+    }
+
+    private static List<Gain> Gains(IReadOnlyList<Champion> champions, IReadOnlyList<Board> boards) => champions
+        .Select(c => (
+            Champion: c,
+            Alone: boards.First(b => b.Preset == c.Preset && b.Companion == "none").Entries
+                .FirstOrDefault(e => e.Line == c.Line)))
+        .Where(x => x.Alone is not null)
+        .Select(x => new Gain(
+            x.Champion.Preset, x.Champion.Line, x.Alone!.Stage, x.Champion.Stage, x.Champion.Companion,
+            x.Champion.Stage - x.Alone.Stage))
+        .ToList();
 
     private static CharacterBuild With(CharacterBuild build, CompanionChoice? companion) =>
         build with { Companion = companion };
@@ -212,13 +273,20 @@ public sealed class Leaderboards
             .Select(p => Score.Rank(
                 champions.Where(c => c.Preset == p), c => new Score(c.Stage, c.ClearMs), c => c.Build)[0])
             .ToList();
+        return Against(presets, firsts, builds);
+    }
+
+    private IReadOnlyList<CrossScore> Against(
+        IReadOnlyList<string> presets, IReadOnlyList<Champion> some,
+        IReadOnlyDictionary<string, CharacterBuild> builds)
+    {
         var companions = BuildGenerator.Companions(_data.Companions)
             .ToDictionary(BuildScorer.Label, c => c, StringComparer.Ordinal);
-        var jobs = firsts
+        var jobs = some
             .SelectMany(f => presets.Select(p => new Job(With(builds[f.Build], companions[f.Companion]), p)))
             .ToList();
         var scores = _measure("other groups", jobs);
-        return firsts.Select((f, i) => new CrossScore(
+        return some.Select((f, i) => new CrossScore(
             f.Build, f.Preset, f.Companion,
             new SortedDictionary<string, int>(
                 presets.Select((p, j) => (p, scores[(i * presets.Count) + j].Stage))

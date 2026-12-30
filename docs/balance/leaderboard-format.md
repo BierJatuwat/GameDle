@@ -59,13 +59,13 @@ dotnet run -c Release --project src/IdleRpg.Sim -- search --size small --out bal
 | `builds/<ชื่อ>.json` | build ที่ถูกอ้างในผล เปิดในหน้าจัด build ได้ |
 | `checkpoint.json` | จุดพัก ลบได้เมื่อไม่ต้องการทำต่อ |
 
-## `results.json` (format 1)
+## `results.json` (format 2)
 
 ชื่อ field เป็น camelCase ค่าที่ไม่มี (null) จะไม่ถูกเขียน รูปแบบตรงกับ `src/IdleRpg.Sim/Leaderboard.cs`
 
 | field | คือ |
 |---|---|
-| `format` | 1 |
+| `format` | 2 |
 | `note` | ข้อความ "strongest found" ต้องแสดงคู่กับผลเสมอ |
 | `contentVersion`, `codeVersion` | เวอร์ชันข้อมูลเกมและโค้ด |
 | `size`, `seed`, `searchFightSeed`, `finalFightSeed`, `fights`, `maxStage` | การตั้งค่าที่ใช้ |
@@ -82,6 +82,14 @@ dotnet run -c Release --project src/IdleRpg.Sim -- search --size small --out bal
 | `watchList[]` | `kind` (`common`, `unused`, `behind`, `everywhere`, `ceiling`), `id`, `detail` |
 | `rules` | เกณฑ์ของ watchList (อยู่ที่ `WatchRules` ที่เดียว) |
 | `ceilingMeasurements` | จำนวนการวัดบนกระดานที่ชนด่านสูงสุด |
+| `overall[]` | (format 2) หนึ่งต่อกลุ่มศัตรู: ตัวดีสุดของทุกสายไม่ว่าคู่หูไหน ติดอันดับทุกตัว `companion` บอกคู่หูของแต่ละตัว |
+| `entries[].rankMin`, `rankMax` | (format 2) อันดับของตัวที่ติดอันดับ เมื่อเรียงด้วยค่าสุ่มที่แย่สุดหรือดีสุด หน้าเว็บไม่เรียงคะแนนเอง |
+| `builds[]` | (format 2) สรุปของ build ไว้แสดง: `name`, `line`, `classes`, `weapon`, `skills`, `passives`, `stats`, `items` |
+| `profiles[]` | (format 2) ตัวดีสุดของสายทุกตัวกับคู่หูของมัน วัดกับศัตรูทุกกลุ่ม รูปเดียวกับ `cross[]` |
+| `gains[]` | (format 2) `preset`, `line`, `alone`, `with`, `companion`, `stages` คือด่านที่คู่หูชุดที่ดีสุดเพิ่มให้ |
+| `fewChoiceItems[]` | (format 2) ไอเทมในช่องที่มีให้เลือกน้อย อัตราใช้สูงจึงไม่บอกอะไร |
+
+เทียบสองรอบ: `ResultsCompare` (ใน `IdleRpg.Sim`) อ่านสองไฟล์ที่ `format` ตรงกันกับรุ่นปัจจุบัน ให้ส่วนต่างด่านของตัวดีสุดต่อสายต่อกลุ่ม และตัวที่เข้าหรือหลุดจาก 5 อันดับแรกของกลุ่ม
 
 ตรวจคะแนนของ build บนกระดาน:
 

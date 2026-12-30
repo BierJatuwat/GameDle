@@ -53,6 +53,73 @@ public sealed class LeaderboardTests : IDisposable
         Assert.NotEmpty(boards.WatchList);
     }
 
+    // What the dashboard shows is all here, so that no page works anything out (task 45).
+    [Fact]
+    public void The_results_say_everything_the_dashboard_shows()
+    {
+        var boards = Run("dashboard", Tiny).Boards!;
+
+        Assert.Equal(new[] { "swarm", "single" }, boards.Overall.Select(b => b.Preset));
+        Assert.All(boards.Overall, board =>
+        {
+            Assert.Equal(Leaderboards.AnyCompanion, board.Companion);
+            Assert.All(board.Entries, e => Assert.NotNull(e.Companion));
+            var count = board.Entries.Count;
+            var places = Enumerable.Range(1, count).Select(i => (int?)i).ToArray();
+            Assert.Equal(places, board.Entries.Select(e => e.Rank));
+            Assert.Equal(places, board.Entries.Select(e => e.RankMin).Order());
+            Assert.Equal(places, board.Entries.Select(e => e.RankMax).Order());
+        });
+
+        var named = boards.Boards.SelectMany(b => b.Entries).Select(e => e.Build)
+            .Concat(boards.Champions.Select(c => c.Build));
+        Assert.Empty(named.Except(boards.Builds.Select(b => b.Name)));
+        Assert.All(boards.Builds, card =>
+        {
+            Assert.Contains(card.Line, boards.Lines);
+            Assert.Equal(6, card.Stats.Count);
+            Assert.NotEmpty(card.Skills);
+        });
+
+        Assert.All(boards.Champions, champion =>
+        {
+            var profile = boards.Profiles.Single(
+                p => p.Build == champion.Build && p.Companion == champion.Companion);
+            Assert.Equal(new[] { "single", "swarm" }, profile.Stages.Keys.Order());
+        });
+
+        Assert.Equal(boards.Champions.Count, boards.Gains.Count);
+        Assert.All(boards.Gains, g => Assert.Equal(g.With - g.Alone, g.Stages));
+        Assert.Equal(WatchList.FewChoiceItems(Data, boards.Rules).Order(), boards.FewChoiceItems.Order());
+    }
+
+    [Fact]
+    public void Two_result_files_are_compared_and_files_of_other_shapes_are_not()
+    {
+        var folder = Path.Combine(_root, "compare");
+        LeaderboardReport.Write(Data, Run("compare", Tiny), folder);
+        var file = Path.Combine(folder, LeaderboardReport.ResultsFile);
+
+        var same = ResultsCompare.Of(file, file, out var problem)!;
+        Assert.Null(problem);
+        Assert.Empty(same.Warnings);
+        Assert.All(same.Lines, l => Assert.Equal(0, l.Change));
+        Assert.Empty(same.Entered);
+        Assert.Empty(same.Left);
+
+        var other = Path.Combine(_root, "other.json");
+        File.WriteAllText(other, File.ReadAllText(file).Replace("\"seed\": 1,", "\"seed\": 2,"));
+        Assert.Single(ResultsCompare.Of(file, other, out _)!.Warnings);
+
+        File.WriteAllText(other, File.ReadAllText(file).Replace("\"format\": 2,", "\"format\": 1,"));
+        Assert.Null(ResultsCompare.Of(other, file, out problem));
+        Assert.NotNull(problem);
+
+        File.WriteAllText(other, "not json");
+        Assert.Null(ResultsCompare.Of(file, other, out problem));
+        Assert.NotNull(problem);
+    }
+
     [Fact]
     public void A_score_on_a_board_is_the_one_the_score_command_gives()
     {

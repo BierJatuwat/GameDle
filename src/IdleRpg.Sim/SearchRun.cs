@@ -205,5 +205,6 @@ public sealed class SearchRun
 
     private static SearchProgress Estimate(string step, long done, long total, long sinceStart, TimeSpan elapsed) =>
         new(step, done, total,
-            sinceStart <= 0 ? null : (int)(elapsed.TotalSeconds * (total - done) / sinceStart));
+            // The first few say little: a guess made from them was out by hundreds of times.
+            sinceStart <= 0 || done * 50 < total ? null : (int)(elapsed.TotalSeconds * (total - done) / sinceStart));
 }
