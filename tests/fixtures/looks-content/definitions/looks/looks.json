@@ -1,0 +1,19 @@
+{
+  "enemies": {
+    "test-slime": {
+      "shape": "diamond",
+      "mark": "◈",
+      "fill": "#24603a",
+      "stroke": "#9ed0ae",
+      "model": {
+        "model": "skeletons/Skeleton_Minion",
+        "holds": "blade"
+      }
+    }
+  },
+  "groups": {
+    "test-nest": {
+      "hint": "กลุ่มทดสอบจากข้อมูลจำลอง"
+    }
+  }
+}

@@ -79,10 +79,11 @@ public sealed class SkillDemo
 
         var factory = new StageFactory(_data.Stage, _data.Enemies, _data.ClassStats.Common, _data.Combat);
         // Enemies that last, first hitting gently, then hard enough to leave someone hurt.
+        // An enemy the game no longer has is passed over, not asked for.
         foreach (var (enemy, count, atk) in new[]
         {
             ("grunt", 6, heals ? 40000 : 10000), ("grunt", 5, 60000), ("archer", 5, 30000), ("brute", 3, 20000),
-        })
+        }.Where(f => _data.Enemies.Any(e => e.Id == f.Item1)))
         {
             var encounter = new Encounter(1, "demo", "demo", "", new[]
             {

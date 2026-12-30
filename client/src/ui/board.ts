@@ -2,14 +2,15 @@
 // clock of its own. Built on its own as play/board.js (tools/build-board.mjs) for pages without Angular;
 // the page for looking at effects uses this same code.
 
-import { ENEMIES, SHAPES } from '../../../src/IdleRpg.Web/wwwroot/enemies.js';
+import { SHAPES } from '../../../src/IdleRpg.Web/wwwroot/enemies.js';
+import { loadLooks } from '../../../src/IdleRpg.Web/wwwroot/looks.js';
 import { namer } from '../../../src/IdleRpg.Web/wwwroot/names.js';
 import { problems, type Scripts } from '../replay/kit/script';
 import type { FightState } from '../replay/state';
 import type { Fight } from '../replay/types';
 import type { EffectLooks } from '../scene/effects';
 import { BOARD_FONT, BOARD_STYLE } from '../scene/look';
-import type { Models } from '../scene/models';
+import { compose, type ModelLooks, type OwnModels } from '../scene/models';
 import type { Kind } from '../scene/overlay';
 import { FightStage, type Words } from '../scene/stage';
 import { calmFirst, keepCalm } from './calm';
@@ -64,9 +65,13 @@ function lendFonts(to: Window, base: string): void {
   }
 }
 
-// The kinds of enemy as the 2D board draws them: one list for both.
-const KINDS: Record<string, Kind> = Object.fromEntries(Object.entries(ENEMIES).map(([id, enemy]) =>
-  [id, { ...enemy, boss: 'boss' in enemy, corners: SHAPES[enemy.shape as keyof typeof SHAPES] }]));
+type EnemyLook = Omit<Kind, 'corners' | 'boss'> & { shape?: string; boss?: boolean };
+
+// The kinds of enemy as the 2D board draws them: one list, from the server, for both.
+const kindsOf = (enemies: Record<string, EnemyLook>): Record<string, Kind> =>
+  Object.fromEntries(Object.entries(enemies).map(([id, enemy]) => [id, {
+    ...enemy, boss: !!enemy.boss, corners: SHAPES[enemy.shape as keyof typeof SHAPES] ?? SHAPES.square,
+  }]));
 
 /** A fight kept from before the server sent what the board needs has none of it, or only a part. */
 const drawable = (fight: Fight): boolean =>
@@ -87,9 +92,12 @@ export class Board {
   static async create(box: HTMLElement, options: BoardOptions = {}): Promise<Board> {
     const base = options.base ?? new URL('./', import.meta.url).href;
     const file = <T>(name: string) => json<T>(new URL(name, base).href);
-    const [theme, models, looks, words, scripts] = await Promise.all([
-      loadTheme(options.theme ?? themeId('', false), base), file<Models>('models.json'), file<EffectLooks>('effects.json'),
+    const [theme, own, looks, words, scripts, drawn] = await Promise.all([
+      loadTheme(options.theme ?? themeId('', false), base), file<OwnModels>('models.json'), file<EffectLooks>('effects.json'),
       file<Words>('words.json'), file<Scripts>('skill-scripts.json'),
+      // How the game's things are drawn is asked of the server each time the board is opened, not built in.
+      // Without an answer the board still works, with pawns.
+      loadLooks(new URL('../api/looks', base).href),
     ]).catch((error) => {
       throw new BoardError('data', error);
     });
@@ -108,7 +116,9 @@ export class Board {
     lendFonts(window, base);
     box.append(element);
     try {
-      const stage = new FightStage(canvas, inside, theme, models, looks, words, scripts, KINDS, base);
+      const models = compose(own, drawn as unknown as ModelLooks);
+      const kinds = kindsOf(drawn.enemies as Record<string, EnemyLook>);
+      const stage = new FightStage(canvas, inside, theme, models, looks, words, scripts, kinds, base);
       stage.calm = calmFirst();
       const board = new Board(element, stage, base, Object.keys(scripts.skills));
       canvas.addEventListener('webglcontextlost', () => {

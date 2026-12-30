@@ -35,6 +35,25 @@ export interface Models {
   clips: Record<string, ClipData>;
 }
 
+/** What public/models.json itself holds: the classes and the animations. */
+export type OwnModels = Pick<Models, 'height' | 'character' | 'clips'>;
+
+/** What /api/looks says of models: data/definitions/looks/, which knows the enemies, companions and weapons. */
+export interface ModelLooks {
+  enemies: Record<string, { model?: UnitModel }>;
+  companions: Record<string, { model?: UnitModel }>;
+  weapons: Record<string, WeaponModel | Record<string, never>>;
+}
+
+/** Puts the two together. What has no model is left out, and is then drawn as a pawn. */
+export function compose(own: OwnModels, looks: ModelLooks): Models {
+  const units = (table: ModelLooks['enemies']) => Object.fromEntries(
+    Object.entries(table).flatMap(([id, look]) => (look.model ? [[id, look.model]] : [])));
+  const weapons = Object.fromEntries(
+    Object.entries(looks.weapons).filter((entry): entry is [string, WeaponModel] => 'attack' in entry[1]));
+  return { ...own, enemy: units(looks.enemies), companion: units(looks.companions), weapons };
+}
+
 export interface Outfit {
   /** Null for what has no model: it is drawn as a wooden pawn with its name. */
   unit: UnitModel | null;

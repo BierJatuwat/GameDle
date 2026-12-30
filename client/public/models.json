@@ -1,5 +1,5 @@
 {
-  "note": "Which model and animation stands for what. Weapons and shields hang from the hand slots; a shape is one the page builds itself because the packs have none (temporary).",
+  "note": "Which model stands for each class, and the animations. Enemies, companions and weapons are in data/definitions/looks/. Weapons and shields hang from the hand slots; a shape is one the page builds itself because the packs have none (temporary).",
   "height": 1.7,
   "character": {
     "Fighter": { "model": "adventurers/Knight", "holds": "sword" },
@@ -7,34 +7,6 @@
     "Sorcerer": { "model": "adventurers/Mage", "holds": "wand" },
     "Cleric": { "model": "adventurers/Knight", "holds": "hammer", "tint": "#fff0bd" },
     "Bard": { "model": "adventurers/Rogue", "holds": "dagger", "tint": "#c79bff" }
-  },
-  "enemy": {
-    "grunt": { "model": "skeletons/Skeleton_Minion", "holds": "blade" },
-    "archer": { "model": "skeletons/Skeleton_Rogue", "holds": "bow" },
-    "skirmisher": { "model": "skeletons/Skeleton_Rogue", "holds": "dagger" },
-    "assassin": { "model": "skeletons/Skeleton_Rogue", "holds": "dagger", "offHand": "dagger" },
-    "shieldbearer": { "model": "skeletons/Skeleton_Warrior", "holds": "blade", "shield": "skeletons/Skeleton_Shield_Large_A" },
-    "shaman": { "model": "skeletons/Skeleton_Mage", "holds": "skullStaff" },
-    "brute": { "model": "skeletons/Skeleton_Warrior", "holds": "hammer", "scale": 1.45 },
-    "scorcher": { "model": "skeletons/Skeleton_Mage", "holds": "skullStaff", "scale": 1.45 }
-  },
-  "companion": {
-    "guardian": { "model": "adventurers/Barbarian", "holds": "axe", "shield": "adventurers/shield_round_barbarian", "tint": "#a8e0a0" },
-    "helper": { "model": "adventurers/Rogue_Hooded", "holds": "dagger", "tint": "#a8e0a0" }
-  },
-  "weapons": {
-    "sword": { "model": "adventurers/sword_1handed", "attack": "slice" },
-    "greatsword": { "model": "adventurers/sword_2handed", "attack": "greatSlice", "idle": "idleTwoHanded" },
-    "axe": { "model": "adventurers/axe_1handed", "attack": "slice" },
-    "dagger": { "model": "adventurers/dagger", "attack": "stab" },
-    "staff": { "model": "adventurers/staff", "attack": "cast" },
-    "wand": { "model": "adventurers/wand", "attack": "cast" },
-    "bow": { "shape": "bow", "attack": "shoot", "hand": "l" },
-    "spear": { "shape": "spear", "attack": "thrust" },
-    "hammer": { "shape": "hammer", "attack": "chop" },
-    "scepter": { "shape": "scepter", "attack": "cast" },
-    "blade": { "model": "skeletons/Skeleton_Blade", "attack": "slice" },
-    "skullStaff": { "model": "skeletons/Skeleton_Staff", "attack": "cast" }
   },
   "clips": {
     "idle": { "animation": "Idle", "loop": true },

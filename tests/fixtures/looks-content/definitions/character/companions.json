@@ -1,0 +1,138 @@
+{
+  "types": [
+    {
+      "id": "test-golem",
+      "name": "Test Golem",
+      "behavior": "frontline",
+      "hpBp": {
+        "$bal": "hp"
+      },
+      "atkBp": {
+        "$bal": "atk"
+      },
+      "armorBp": {
+        "$bal": "armor"
+      },
+      "magicResistBp": {
+        "$bal": "magicResist"
+      },
+      "attackRange": 1,
+      "skills": [
+        {
+          "id": "test-golem-roar",
+          "name": "Test Roar",
+          "cooldownMs": {
+            "$bal": "cooldown"
+          },
+          "targeting": {
+            "range": 0,
+            "shape": {
+              "type": "circle",
+              "radius": 1
+            },
+            "affects": "enemies"
+          },
+          "effects": [
+            {
+              "type": "status",
+              "statusId": "taunt",
+              "durationMs": {
+                "$bal": "taunt.duration"
+              },
+              "valueBp": {
+                "$bal": "taunt.value"
+              },
+              "chanceBase": {
+                "$bal": "taunt.chance"
+              },
+              "chancePerLevel": {
+                "$perLevel": "taunt.chance"
+              }
+            }
+          ]
+        },
+        {
+          "id": "test-golem-guard-master",
+          "name": "Test Guard Master",
+          "cooldownMs": {
+            "$bal": "cooldown"
+          },
+          "targeting": {
+            "range": 0,
+            "shape": {
+              "type": "single"
+            },
+            "affects": "self"
+          },
+          "effects": [
+            {
+              "type": "custom",
+              "handler": "guardOwner",
+              "params": {}
+            }
+          ]
+        },
+        {
+          "id": "test-golem-curl-up",
+          "name": "Test Curl Up",
+          "category": "defense",
+          "cooldownMs": {
+            "$bal": "cooldown"
+          },
+          "targeting": {
+            "range": 0,
+            "shape": {
+              "type": "single"
+            },
+            "affects": "self"
+          },
+          "effects": [
+            {
+              "type": "modifier",
+              "stat": "damageTakenBp",
+              "base": {
+                "$bal": "damageTaken"
+              },
+              "perLevel": {
+                "$perLevel": "damageTaken"
+              },
+              "durationMs": {
+                "$bal": "damageTaken.duration"
+              },
+              "target": "self"
+            }
+          ]
+        },
+        {
+          "id": "test-golem-take-hit",
+          "name": "Test Take the Hit",
+          "category": "defense",
+          "cooldownMs": {
+            "$bal": "cooldown"
+          },
+          "targeting": {
+            "range": 12,
+            "shape": {
+              "type": "single"
+            },
+            "affects": "owner"
+          },
+          "effects": [
+            {
+              "type": "custom",
+              "handler": "takeHit",
+              "params": {
+                "shareBp": {
+                  "$bal": "takeHit.share"
+                },
+                "durationMs": {
+                  "$bal": "takeHit.duration"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

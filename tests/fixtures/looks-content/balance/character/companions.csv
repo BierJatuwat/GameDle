@@ -1,0 +1,16 @@
+id,param,base,perLevel,unit
+test-golem,hp,8000,,bp
+test-golem,atk,1500,,bp
+test-golem,armor,10000,,bp
+test-golem,magicResist,10000,,bp
+test-golem-roar,cooldown,10000,,ms
+test-golem-roar,taunt.duration,2000,,ms
+test-golem-roar,taunt.value,0,,bp
+test-golem-roar,taunt.chance,10000,0,bp
+test-golem-guard-master,cooldown,12000,,ms
+test-golem-curl-up,cooldown,14000,,ms
+test-golem-curl-up,damageTaken,-4000,0,bp
+test-golem-curl-up,damageTaken.duration,3000,,ms
+test-golem-take-hit,cooldown,16000,,ms
+test-golem-take-hit,takeHit.share,3000,,bp
+test-golem-take-hit,takeHit.duration,4000,,ms

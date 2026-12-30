@@ -2,7 +2,7 @@
 // says about it; every rule lives in the server.
 
 import { offer, shared } from './team.js';
-import { PRESET_HINTS } from './enemies.js';
+import { groupHint, loadLooks } from './looks.js';
 import { formulaPanel } from './formula.js';
 
 const $ = (id) => document.getElementById(id);
@@ -974,10 +974,10 @@ function fight() {
 }
 
 async function init() {
-  const [all, presets] = await Promise.all([json('/api/editor/data'), json('/api/presets')]);
+  const [all, presets] = await Promise.all([json('/api/editor/data'), json('/api/presets'), loadLooks()]);
   data = all;
   $('preset').replaceChildren(...presets.presets.map((p) => new Option(`${p.id} (${p.count} ตัว)`, p.id)));
-  const showHint = () => { $('preset-hint').textContent = PRESET_HINTS[$('preset').value] ?? ''; };
+  const showHint = () => { $('preset-hint').textContent = groupHint($('preset').value); };
   $('preset').addEventListener('change', showHint);
   const last = JSON.parse(sessionStorage.getItem('fight') ?? 'null');
   if (last) {
