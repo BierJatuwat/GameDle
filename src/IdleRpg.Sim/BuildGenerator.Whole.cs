@@ -57,6 +57,17 @@ public sealed partial class BuildGenerator
         var history = line == MixedLine
             ? MixedHistory(rng, TopClassLevel)
             : History(rng, (Enum.Parse<ClassId>(line), TopClassLevel));
+        var build = Assemble(rng, name, history, Array.Empty<string>());
+        var companions = Companions(_data.Companions);
+        build = build with { Companion = companions[rng.NextInt(0, companions.Count - 1)] };
+        return Refit(rng, build);
+    }
+
+    // Everything of a whole build but its companion and what it equips. The required items go on first, as far
+    // as the hands and the stats allow.
+    private CharacterBuild Assemble(
+        Pcg32 rng, string name, IReadOnlyList<ClassId> history, IReadOnlyList<string> required)
+    {
         var build = new CharacterBuild(name, history, Array.Empty<SkillLevel>(), Array.Empty<LoadoutEntry>())
         {
             SpentPoints = Array.Empty<SpentPoint>(),
@@ -79,16 +90,12 @@ public sealed partial class BuildGenerator
             Subclasses = Subclasses(rng, build),
         };
 
-        var gear = Gear(rng, twoHands?.Skill);
+        var gear = Gear(rng, twoHands?.Skill, required);
         build = build with
         {
             Stats = StatSpread.Random(rng, _data.Stats, TopCharacterLevel, StatStep, Needed(gear.Values)),
         };
-        build = build with { Equipment = Pieces(rng, name, gear) };
-
-        var companions = Companions(_data.Companions);
-        build = build with { Companion = companions[rng.NextInt(0, companions.Count - 1)] };
-        return Refit(rng, build);
+        return build with { Equipment = Pieces(rng, name, gear) };
     }
 
     /// <summary>
@@ -147,7 +154,7 @@ public sealed partial class BuildGenerator
 
     // Which item goes in each position. A set is put on first one time in four; the rest is filled at
     // random. An item whose requirements cannot be paid on top of the others is passed over.
-    private IReadOnlyDictionary<string, ItemDef> Gear(Pcg32 rng, SkillDef? twoHands)
+    private IReadOnlyDictionary<string, ItemDef> Gear(Pcg32 rng, SkillDef? twoHands, IReadOnlyList<string> required)
     {
         var catalog = _data.Items;
         var positions = Wearing.Positions(catalog).ToList();
@@ -175,8 +182,19 @@ public sealed partial class BuildGenerator
         var weaponSlot = positions.First(p => p.Slot.HoldsWeapon);
         bool Holds(ItemDef item) => item.Slot == weaponSlot.Slot.Id;
 
+        foreach (var id in required)
+        {
+            var item = catalog.Find(id)!;
+            var at = positions.FirstOrDefault(p => p.Slot.Id == item.Slot && !chosen.ContainsKey(p.Key)
+                && !(p.Slot.TakenByTwoHanded && heavy));
+            if (at.Key is not null)
+            {
+                Put(at.Key, at.Slot, new[] { item });
+            }
+        }
+
         // Two weapons are settled first, so that nothing else takes the hands.
-        if (twoHands?.OffHand is { } rule)
+        if (twoHands?.OffHand is { } rule && required.Count == 0)
         {
             var second = positions.First(p => p.Slot.TakesSecondWeapon);
             var first = catalog.Items
@@ -258,7 +276,9 @@ public sealed partial class BuildGenerator
 
     // Takes actives until nothing more fits: the learned ones, those an item gives and those an item
     // lends. A skill from an item is usually taken first, or it would hardly ever be carried.
-    private IReadOnlyList<LoadoutEntry> WholeLoadout(Pcg32 rng, CharacterBuild build)
+    private IReadOnlyList<LoadoutEntry> WholeLoadout(
+        Pcg32 rng, CharacterBuild build, IReadOnlyList<LoadoutEntry>? keep = null,
+        LoadoutStyle style = LoadoutStyle.Mixed)
     {
         var tags = _data.Combat.Tags;
         var levels = _data.Combat.Progression.AwakeLevels;
@@ -287,14 +307,30 @@ public sealed partial class BuildGenerator
             .ToList();
 
         var chosen = new List<LoadoutEntry>();
-        foreach (var skill in order)
+        var kept = (keep ?? Array.Empty<LoadoutEntry>())
+            .Select(e => (Skill: order.FirstOrDefault(s => s.Id == e.SkillId), e.Rank))
+            .Where(e => e.Skill is not null)
+            .Select(e => (Skill: e.Skill!, e.Rank))
+            .ToList();
+        var fill = order.Where(s => kept.All(k => k.Skill.Id != s.Id)).Select(s => (Skill: s, Rank: (int?)null));
+        if (style != LoadoutStyle.Mixed)
+        {
+            fill = fill.OrderBy(f => (style == LoadoutStyle.Tall ? -1 : 1) * CapacityRules
+                .Line(_data.Capacity, _data.Skills, worn, f.Skill, 0, equipment, tags).Cost);
+        }
+
+        foreach (var (skill, wished) in kept.Concat(fill))
         {
             if (chosen.Count == _data.Combat.MaxActiveSlots)
             {
                 break;
             }
 
-            var rank = rng.NextInt(0, Awakening.UnlockedRank(build.LevelOf(skill.Id), levels));
+            var open = Awakening.UnlockedRank(build.LevelOf(skill.Id), levels);
+            var rank = wished is { } w ? Math.Min(w, open)
+                : style == LoadoutStyle.Wide ? 0
+                : style == LoadoutStyle.Tall ? open
+                : rng.NextInt(0, open);
             for (; rank >= 0; rank--)
             {
                 var cost = CapacityRules
@@ -308,7 +344,8 @@ public sealed partial class BuildGenerator
             }
         }
 
-        return Shuffle(rng, chosen);
+        // An order that was kept stays; a new one is drawn.
+        return keep is null ? Shuffle(rng, chosen) : chosen;
     }
 
     // As the fight will have it behave: the build's own word, else the weapon's, else the first class's.

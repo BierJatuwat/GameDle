@@ -31,6 +31,7 @@ dotnet run -c Release --project src/IdleRpg.Sim -- bench
 dotnet run -c Release --project src/IdleRpg.Sim -- whole --count 12 --out ../whole
 dotnet run -c Release --project src/IdleRpg.Sim -- score --build ../whole/W1-0001.json --rolls --out ../score
 dotnet run -c Release --project src/IdleRpg.Sim -- trial --out docs/balance/whole-build-trial.md
+dotnet run -c Release --project src/IdleRpg.Sim -- search --size small --out balance-lab/small
 ```
 
 ## การรันรายงาน
@@ -45,6 +46,11 @@ dotnet run -c Release --project src/IdleRpg.Sim -- trial --out docs/balance/whol
 - "เลเวลตัน" อ่านจากข้อมูล ห้ามใช้ `CharacterLevels` ของรายงานเดิมกับงานนี้
 - ชุดสกิลจัดตามความจุของค่าไอเทมที่แย่ที่สุด build เดียวจึงถูกกติกาทุกค่าสุ่ม
 - stat หรือค่าไอเทมใหม่ที่ "น้อยคือดี" ต้องเพิ่มใน `ItemRolls`
+
+## ค้นหา build (งาน 44)
+- รูปแบบผลและวิธีค้นอยู่ที่ `docs/balance/leaderboard-format.md` เปลี่ยน `Leaderboard.cs` ต้องแก้เอกสารและเลข `CurrentFormat`
+- ผลเต็มอยู่ใน `balance-lab/` ห้าม commit commit ได้เฉพาะสรุปสั้น
+- ห้ามปรับสมดุลตามผลค้นหาโดยเจ้าของเกมไม่ได้สั่ง และต้องเรียกผลว่า "แรงที่สุดที่หาเจอ"
 
 ## test ของการทดลอง
 test ของการทดลองใหม่ต้องเรียกเฉพาะการทดลองนั้น (ไม่ใช่ `Balance.Run` ทั้งชุด) ใช้ build น้อยและ `MaxStage` ต่ำ
