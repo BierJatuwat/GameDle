@@ -2,7 +2,7 @@
 // number and every rank is one the simulator wrote.
 
 import { SLOTS } from './colours';
-import { ANY, FORMAT, type Board, type Card, type Entry, type Results, type Run, type Watch } from './types';
+import { ANY, FORMAT, type Board, type Card, type Entry, type Names, type Results, type Run, type Watch } from './types';
 
 export type Sort = 'avg' | 'min' | 'max';
 export type Tab = 'board' | 'compare' | 'trend' | 'whatif' | 'build' | 'runs';
@@ -53,6 +53,10 @@ export function unreadable(results: unknown): string | null {
   if (!r || typeof r !== 'object' || !Array.isArray(r.champions) || !Array.isArray(r.boards)) return 'ไฟล์ผลเสีย';
   return r.format === FORMAT ? null : `ไฟล์ผลเป็นรูปแบบ ${r.format} หน้านี้อ่านรูปแบบ ${FORMAT}`;
 }
+
+/** A line is one class or two joined by "+", each called what the run called it. */
+export const lineName = (names: Names | null | undefined, line: string): string =>
+  line.split('+').map((id) => names?.classes.find((c) => c.id === id)?.name ?? id).join('+');
 
 export const cardOf = (r: Results, build: string): Card | undefined => r.builds.find((b) => b.name === build);
 

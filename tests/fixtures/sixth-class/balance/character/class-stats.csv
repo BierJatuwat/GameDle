@@ -1,0 +1,7 @@
+id,param,base,perLevel,unit
+Warden,maxHp,900,90,flat
+Warden,pAtk,60,6,flat
+Warden,mAtk,20,1,flat
+Warden,evasionBp,0,,bp
+Warden,armor,30,,flat
+Warden,magicResist,15,,flat

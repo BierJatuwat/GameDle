@@ -79,4 +79,7 @@ public sealed record LeaderboardResults(
 
     /// <summary>Items whose slot has few to choose from, so that their use says little.</summary>
     public IReadOnlyList<string> FewChoiceItems { get; init; } = Array.Empty<string>();
+
+    /// <summary>Null in a file from before the names were kept in it.</summary>
+    public ResultNames? Names { get; init; }
 }

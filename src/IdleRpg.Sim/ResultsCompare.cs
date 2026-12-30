@@ -63,10 +63,37 @@ public static class ResultsCompare
             .ToList();
         var first = Top(before);
         var second = Top(after);
+        Listed(warnings, "สาย", before.Lines, after.Lines);
+        Listed(warnings, "กลุ่มศัตรู", before.Presets, after.Presets);
+        Listed(warnings, "คู่หู", before.Companions, after.Companions);
+
         return new Comparison(
             warnings, lines,
             second.Where(n => first.All(o => o.Preset != n.Preset || o.Build != n.Build)).ToList(),
             first.Where(o => second.All(n => n.Preset != o.Preset || n.Build != o.Build)).ToList());
+    }
+
+    // What only one run has is said to be new or gone: it is no rise and no fall.
+    private static void Listed(
+        List<string> warnings, string what, IReadOnlyList<string>? before, IReadOnlyList<string>? after)
+    {
+        // A file that says nothing of what it covered has nothing to be compared by.
+        if (before is null || after is null)
+        {
+            return;
+        }
+
+        var added = after.Except(before).ToList();
+        var removed = before.Except(after).ToList();
+        if (added.Count > 0)
+        {
+            warnings.Add($"{what}ที่เพิ่มในรอบหลัง: {string.Join(", ", added)}");
+        }
+
+        if (removed.Count > 0)
+        {
+            warnings.Add($"{what}ที่รอบหลังไม่มีแล้ว: {string.Join(", ", removed)}");
+        }
     }
 
     private static LeaderboardResults? Read(string path)

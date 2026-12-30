@@ -126,8 +126,8 @@ export class BuilderComponent {
   }
 
   label(dim: Dim, id: string): string {
-    if (dim === 'item' || dim === 'skill' || dim === 'stat' || dim === 'companion') return this.names()(dim, id);
-    if (dim === 'weapon') return id || 'มือเปล่า';
+    if (dim !== 'weapon' && dim !== 'preset') return this.names()(dim, id);
+    if (dim === 'weapon') return id ? this.names()(dim, id) : 'มือเปล่า';
     return id;
   }
 

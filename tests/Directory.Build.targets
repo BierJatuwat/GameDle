@@ -1,6 +1,7 @@
 <Project>
   <!-- Every test project can name the shipped classes; see Shared/ClassIds.cs. -->
   <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Shared\SixthClass.cs" Link="SixthClass.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Shared\ClassIds.cs" Link="ClassIds.cs" />
   </ItemGroup>
 </Project>
