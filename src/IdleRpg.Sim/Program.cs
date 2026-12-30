@@ -41,6 +41,11 @@ const string Help = """
     compare shows what changed between two balance.json files.
     ids adds the new ids of the data to ids.lock (default folder: data).
     snapshot prints a hash of the event log of a fixed set of fights, to prove behaviour did not change.
+    search looks for the strongest builds against each enemy group, with and without a companion:
+        search --out <dir> [--size small|normal|night] [--seed 1] [--presets a,b] [--threads N]
+               [--data <folder>] [--progress text|json] [--random-only] [--restart]
+    A stopped search (Ctrl+C, or a file named "stop" in the result folder) goes on from where it was when run
+    again. Exit codes of search: 0 finished, 130 stopped, 2 wrong use or changed data, 1 failed.
     """;
 
 if (args.Length == 0 || args[0] is "--help" or "-h" or "help")
@@ -66,6 +71,10 @@ try
         {
             "--build", "--presets", "--companion", "--rolls", "--fights", "--seed", "--threads", "--quick", "--out",
         },
+        "search" => new[]
+        {
+            "--size", "--seed", "--out", "--data", "--progress", "--presets", "--threads", "--random-only", "--restart",
+        },
         "trial" => new[] { "--builds-per-line", "--fights", "--seed", "--threads", "--quick", "--out" },
         "bench" => new[] { "--seed", "--threads" },
         "enemies" => new[] { "--out", "--study-builds", "--fights", "--seed", "--threads" },
@@ -78,8 +87,8 @@ try
     var options = new Dictionary<string, string>(StringComparer.Ordinal);
     for (var i = 1; i < args.Length; i += 2)
     {
-        // The one switch that takes no value.
-        if (args[i] == "--quick" && known.Contains(args[i]))
+        // The switches that take no value.
+        if (args[i] is "--quick" or "--random-only" or "--restart" && known.Contains(args[i]))
         {
             options[args[i]] = "";
             i--;
@@ -147,6 +156,11 @@ try
         }
 
         return problems.Count == 0 ? 0 : 1;
+    }
+
+    if (command == "search")
+    {
+        return SearchCommand.Run(options, Number);
     }
 
     var dataPath = Path.Combine(AppContext.BaseDirectory, "data");
