@@ -16,6 +16,7 @@ const string Help = """
       compare --before <balance.json> --after <balance.json> [--out <file>]
       snapshot [--out <file>]
       whole [--count N] [--seed N] --out <dir>
+      sample [--count N] [--seed N] [--threads N] --out <file>
       score --build <file> [--presets <name,name>] [--companion build|none|all|<type:skill+skill>]
             [--rolls [N]] [--fights N] [--seed N] [--threads N] [--quick] [--out <dir>]
       trial [--builds-per-line N] [--fights N] [--seed N] [--threads N] [--quick] [--out <file>]
@@ -73,6 +74,7 @@ try
             "--only", "--quick",
         },
         "whole" => new[] { "--count", "--seed", "--out" },
+        "sample" => new[] { "--count", "--seed", "--threads", "--out" },
         "score" => new[]
         {
             "--build", "--presets", "--companion", "--rolls", "--fights", "--seed", "--threads", "--quick", "--out",
@@ -302,6 +304,30 @@ try
         }
 
         Console.WriteLine($"Wrote {count} builds to {folder}.");
+        return 0;
+    }
+
+    if (command == "sample")
+    {
+        if (!options.TryGetValue("--out", out var sampleFile))
+        {
+            throw new ArgumentException("sample needs --out <file>.");
+        }
+
+        var data = GameData.Load(dataPath);
+        var measure = new SampleMeasure(data, seed);
+        var count = Number("--count", 200);
+        var lines = new string[count * measure.Presets];
+        var parallel = new ParallelOptions { MaxDegreeOfParallelism = Number("--threads", Environment.ProcessorCount) };
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        // A measurer of its own for every thread, as the browser has one for every worker.
+        Parallel.For(0, lines.Length, parallel, () => new SampleMeasure(data, seed), (i, _, own) =>
+        {
+            lines[i] = own.Measure(i / measure.Presets, i % measure.Presets);
+            return own;
+        }, _ => { });
+        File.WriteAllLines(sampleFile, lines);
+        Console.WriteLine($"{lines.Length} measurements in {watch.Elapsed.TotalSeconds:0.0}s.");
         return 0;
     }
 
