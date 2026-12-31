@@ -10,6 +10,9 @@ public sealed record CompanionSkillDef(
     public IReadOnlyList<string> Tags { get; init; } = new[] { "physical" };
 }
 
+/// <summary>A point of a share that grows with the owner's character level.</summary>
+public sealed record LevelBp(int Level, int Bp);
+
 /// <summary>One line of companion. HP, attack and defences are shares of the owner's.</summary>
 public sealed record CompanionDef(
     string Id, string Name, Behavior Behavior, int HpBp, int AtkBp, int ArmorBp, int MagicResistBp,
@@ -17,6 +20,9 @@ public sealed record CompanionDef(
 {
     /// <summary>Max is an attacker that strikes with whichever attack its owner has more of.</summary>
     public AtkType Attack { get; init; } = AtkType.P;
+
+    /// <summary>The attack share by character level; empty when AtkBp holds at every level.</summary>
+    public IReadOnlyList<LevelBp> AtkByLevel { get; init; } = Array.Empty<LevelBp>();
 }
 
 public sealed record CompanionRules(int ReturnMs, int MaxSkills, IReadOnlyList<CompanionDef> Types)

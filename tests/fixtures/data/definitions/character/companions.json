@@ -132,7 +132,12 @@
       "behavior": "ownerTarget",
       "attack": "max",
       "hpBp": { "$bal": "hp" },
-      "atkBp": { "$bal": "atk" },
+      "atkByLevel": [
+        { "level": { "$bal": "atk.point1.level" }, "bp": { "$bal": "atk.point1" } },
+        { "level": { "$bal": "atk.point2.level" }, "bp": { "$bal": "atk.point2" } },
+        { "level": { "$bal": "atk.point3.level" }, "bp": { "$bal": "atk.point3" } },
+        { "level": { "$bal": "atk.point4.level" }, "bp": { "$bal": "atk.point4" } }
+      ],
       "armorBp": { "$bal": "armor" },
       "magicResistBp": { "$bal": "magicResist" },
       "attackRange": 1,

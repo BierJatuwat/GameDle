@@ -31,6 +31,36 @@ public static class StatRules
     public static int Spent(StatConfig rules, StatAllocation stats) => All.Sum(s => Cost(rules, stats.Of(s)));
 
     /// <summary>What the points put in add to the attack of one kind, as a share of it.</summary>
+    /// <summary>
+    /// A companion's share of its owner's attack at a character level: on the straight line between the
+    /// two points around it, and the value of the end point beyond either end.
+    /// </summary>
+    public static int CompanionAtkBp(CompanionDef companion, int characterLevel)
+    {
+        var points = companion.AtkByLevel;
+        if (points.Count == 0)
+        {
+            return companion.AtkBp;
+        }
+
+        if (characterLevel <= points[0].Level)
+        {
+            return points[0].Bp;
+        }
+
+        for (var i = 1; i < points.Count; i++)
+        {
+            var (from, to) = (points[i - 1], points[i]);
+            if (characterLevel <= to.Level)
+            {
+                return from.Bp
+                    + (int)((long)(to.Bp - from.Bp) * (characterLevel - from.Level) / (to.Level - from.Level));
+            }
+        }
+
+        return points[points.Count - 1].Bp;
+    }
+
     public static int AtkBp(StatConfig rules, StatAllocation stats, string attack, StatId from) =>
         stats.Of(from) * (attack == ItemStats.PAtk ? rules.Str.PAtkBp : rules.Int.MAtkBp);
 
