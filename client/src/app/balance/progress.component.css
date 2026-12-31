@@ -1,0 +1,13 @@
+/* The bar of a running search (task 51). */
+.run-bar { margin: 8px 0 16px; max-width: 720px; }
+.run-head, .run-foot { display: flex; justify-content: space-between; gap: 12px; margin: 4px 0; }
+.run-bar .track { position: relative; display: flex; height: 16px; overflow: hidden; background: var(--highest); border-radius: var(--round); }
+.run-bar .server, .run-bar .dot { background: var(--run-server); }
+.run-bar .mine { background: var(--run-mine); }
+.run-bar .team { background: var(--run-team); }
+.run-bar .light { position: absolute; top: 0; bottom: 0; left: 0; width: 24px; background: var(--run-light); border-radius: var(--round); }
+.run-bar .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; }
+.run-state { margin: 0; min-height: 0; color: var(--run-lost); }
+.run-bar.lost .light, .run-bar.lost .dot { background: var(--run-lost); }
+@media (prefers-reduced-motion: reduce) { .run-bar .light { display: none; } }
+:host { display: block; }

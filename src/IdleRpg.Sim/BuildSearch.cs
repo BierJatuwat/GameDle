@@ -69,6 +69,9 @@ public sealed class BuildSearch
         _companions = BuildGenerator.Companions(data.Companions).OfType<CompanionChoice>().ToList();
     }
 
+    /// <summary>Called after each measurement, from whichever thread made it.</summary>
+    internal Action? Measured { get; set; }
+
     /// <summary>The searches of these options, not yet begun.</summary>
     public IReadOnlyList<SearchState> States(SearchOptions options)
     {
@@ -111,8 +114,8 @@ public sealed class BuildSearch
             var arrivals = open.Select(s => Arrivals(options, s, states)).ToList();
             var proposed = Wait(queue.Add(open.Count, i => Propose(options, open[i], arrivals[i], queue.Cancel)));
             var candidates = open.SelectMany((s, i) => proposed[i].Select(b => (State: s, Build: b))).ToList();
-            var screened = Wait(queue.Add(candidates.Count, i =>
-                _scorer.Measure(screen, _scorer.Party(candidates[i].Build), candidates[i].State.Preset)));
+            var screened = Wait(queue.Add(candidates.Count, i => Count(
+                _scorer.Measure(screen, _scorer.Party(candidates[i].Build), candidates[i].State.Preset))));
 
             // Only those that would be kept on their first look are measured again, the best of each line.
             var promising = candidates.Zip(screened, (c, s) => (c.State, c.Build, s.Score))
@@ -121,8 +124,8 @@ public sealed class BuildSearch
                     .Where(c => WouldKeep(options, c.State, c.Build, c.Score))
                     .Take(options.Size.Elites))
                 .ToList();
-            var kept = Wait(queue.Add(promising.Count, i =>
-                _scorer.Measure(keep, _scorer.Party(promising[i].Build), promising[i].State.Preset)));
+            var kept = Wait(queue.Add(promising.Count, i => Count(
+                _scorer.Measure(keep, _scorer.Party(promising[i].Build), promising[i].State.Preset))));
 
             for (var i = 0; i < open.Count; i++)
             {
@@ -178,6 +181,12 @@ public sealed class BuildSearch
         Score.Rank(state.Kept.Values.Select(k => k[0]), f => f.Score, f => f.Build.Name)[0];
 
     private static T Wait<T>(Task<T> task) => task.GetAwaiter().GetResult();
+
+    private PresetScore Count(PresetScore score)
+    {
+        Measured?.Invoke();
+        return score;
+    }
 
     private static Dictionary<string, Score> Bests(SearchState state) =>
         state.Kept.ToDictionary(k => k.Key, k => k.Value[0].Score, StringComparer.Ordinal);

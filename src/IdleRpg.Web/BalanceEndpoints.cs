@@ -53,6 +53,12 @@ public static class BalanceEndpoints
         app.MapGet("/api/balance/runs/{id}/results", (string id) =>
             runs.ResultsFileOf(id) is { } path ? Results.File(path, "application/json") : Missing()).Needs(Role.Tester);
 
+        // Asked once a second by the bar of a run (task 51), so it says no more than that needs.
+        app.MapGet("/api/balance/runs/{id}/progress", (string id) =>
+            runs.Get(id) is { Kind: RunKind.Search } run
+                ? Results.Ok(new { run.Status, run.Progress })
+                : Missing()).Needs(Role.Tester);
+
         // A build of a run, with the companion a board gave it.
         app.MapGet("/api/balance/runs/{id}/builds/{name}", (string id, string name, string? companion) =>
         {

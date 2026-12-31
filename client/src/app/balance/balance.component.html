@@ -337,6 +337,10 @@
         <p class="note">รันทีละงาน ใช้ {{ l.threads }} คอร์ ปิดหน้านี้ได้ งานเดินต่อ เวลาเป็นการประมาณ</p>
         <p role="status">{{ said() }}</p>
 
+        @for (r of l.runs; track r.id) {
+          @if (r.status === 'running') { <app-run-progress [run]="r" /> }
+        }
+
         <h2>คิวและประวัติ</h2>
         <div class="scroll"><table class="runs">
           <thead><tr><th scope="col">สั่งเมื่อ</th><th scope="col">ขนาด</th><th scope="col">seed</th><th scope="col">โดย</th><th scope="col">สถานะ</th><th scope="col">ทำอะไรได้</th></tr></thead>

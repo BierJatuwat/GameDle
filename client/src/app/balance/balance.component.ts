@@ -6,6 +6,7 @@ import { KeysPipe } from './keys.pipe';
 import { BuilderComponent } from './builder.component';
 import { bars, ChartDirective, heat, paint, spreads } from './charts';
 import { ColourBook, seriesColour, SLOTS } from './colours';
+import { RunProgressComponent } from './progress.component';
 import { multiLine } from './series';
 import { lineName,
   clear, detail, fromAddress, gains, grid, lineBests, picked, ranking, say, watched, toAddress, trend, unreadable, uses, watches,
@@ -42,7 +43,7 @@ async function ask<T>(path: string, method = 'GET', body?: unknown): Promise<T> 
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BuilderComponent, ChartDirective, KeysPipe, WhatIfComponent],
+  imports: [BuilderComponent, ChartDirective, KeysPipe, RunProgressComponent, WhatIfComponent],
   templateUrl: './balance.component.html',
   styleUrl: './balance.component.css',
   host: { '(window:popstate)': 'back()' },

@@ -3,8 +3,11 @@ using IdleRpg.Data;
 
 namespace IdleRpg.Sim;
 
-/// <summary>How far a run is. The seconds left are a guess from the time taken so far.</summary>
-public sealed record SearchProgress(string Step, long Done, long Total, int? SecondsLeft);
+/// <summary>
+/// How far a run is. The seconds left are a guess from the time taken so far. Builds counts the measurements made
+/// in this sitting, one build against one enemy group each; Done is the whole run, in units of work.
+/// </summary>
+public sealed record SearchProgress(string Step, long Done, long Total, int? SecondsLeft, long Builds = 0);
 
 /// <summary>What a run came to. ElapsedMs adds up every sitting of a resumed run.</summary>
 public sealed record SearchResult(
@@ -25,7 +28,8 @@ public sealed class SearchRun
 
     private const int SaveEveryMs = 20_000;
 
-    private const int TellEveryMs = 3_000;
+    // Told at least once a second (task 51): the dashboard's light follows the count.
+    private const int TellEveryMs = 800;
 
     // The final round saves and looks for a stop after this many measurements.
     private const int Chunk = 240;
@@ -115,20 +119,46 @@ public sealed class SearchRun
         var searched = states.Sum(s => (long)s.Used);
         var jobsAtGeneration = 0;
         var jobs = 0;
-        var told = 0L;
         var inSearch = true;
-        var queue = new WorkQueue(options.Threads, stop.Token, p =>
+        // Measurements of this sitting, counted as each is made.
+        long made = 0, madeFinal = 0;
+        var finalAtStart = (long)measured.Count;
+        var telling = new object();
+        var told = 0L;
+        var toldStep = "search";
+        var toldDone = already;
+        var queue = new WorkQueue(options.Threads, stop.Token, p => jobs = p.Done);
+
+        // One at a time, and never less than was said before, whichever thread says it.
+        void Tell(string step, long done)
         {
-            jobs = p.Done;
-            if (inSearch && clock.ElapsedMilliseconds - told >= TellEveryMs)
+            lock (telling)
             {
                 told = clock.ElapsedMilliseconds;
-                Tell("search", Math.Min(searching, searched + jobs - jobsAtGeneration));
+                toldStep = step;
+                toldDone = Math.Max(toldDone, Math.Min(done, total));
+                progress?.Invoke(Estimate(step, toldDone, total, toldDone - already, clock.Elapsed)
+                    with { Builds = Interlocked.Read(ref made) });
             }
-        });
+        }
 
-        void Tell(string step, long done) => progress?.Invoke(Estimate(
-            step, Math.Min(done, total), total, done - already, clock.Elapsed));
+        using var beat = new Timer(
+            _ =>
+            {
+                lock (telling)
+                {
+                    if (progress is null || toldStep == "done" || clock.ElapsedMilliseconds - told < TellEveryMs)
+                    {
+                        return;
+                    }
+
+                    Tell(toldStep, inSearch
+                        ? Math.Min(searching, searched + jobs - jobsAtGeneration)
+                        : searching + (FinalWeight * (finalAtStart + Interlocked.Read(ref madeFinal))));
+                }
+            },
+            null, 200, 200);
+        search.Measured = () => Interlocked.Increment(ref made);
 
         var scorer = new BuildScorer(_data);
         var final = new BalanceOptions(options.FinalFightSeed, 1, options.FinalFights, options.Threads)
@@ -147,6 +177,8 @@ public sealed class SearchRun
                 var scores = queue.Add(chunk.Length, i =>
                 {
                     var score = scorer.Measure(final, scorer.Party(chunk[i].Second.Build), chunk[i].Second.Preset);
+                    Interlocked.Increment(ref made);
+                    Interlocked.Increment(ref madeFinal);
                     return new SavedScore(score.Stage, score.ClearMs);
                 }).GetAwaiter().GetResult();
                 for (var i = 0; i < chunk.Length; i++)

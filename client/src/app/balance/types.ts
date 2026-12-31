@@ -108,7 +108,7 @@ export interface Run {
   finished?: string;
   message?: string;
   pinned: boolean;
-  progress?: { step: string; done: number; total: number; secondsLeft?: number };
+  progress?: { step: string; done: number; total: number; secondsLeft?: number; builds?: number };
   position?: number;
   stale: boolean;
   mayCancel: boolean;

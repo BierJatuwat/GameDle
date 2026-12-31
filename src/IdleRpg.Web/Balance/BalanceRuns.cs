@@ -451,6 +451,9 @@ public sealed class BalanceRuns : IDisposable
         var folder = Path.Combine(_folder, "runs", run.Id);
         var log = Path.Combine(folder, "log.txt");
         var last = "";
+        var wrote = Environment.TickCount64;
+        // What the sittings before this one measured: the count goes on from there, done again or not.
+        var earlier = run.Progress?.Builds ?? 0;
         _cancelled = false;
         _paused = false;
         _runningId = run.Id;
@@ -466,7 +469,13 @@ public sealed class BalanceRuns : IDisposable
                     {
                         if (_runningId == run.Id && _runs.TryGetValue(run.Id, out var now))
                         {
-                            _runs[run.Id] = now with { Progress = progress };
+                            _runs[run.Id] = now with { Progress = NotBefore(now.Progress, progress with { Builds = earlier + progress.Builds }) };
+                            // Kept on disk about once a second, so that a web that dies shows no less when it is back.
+                            if (Environment.TickCount64 - wrote >= 1_000)
+                            {
+                                wrote = Environment.TickCount64;
+                                Write(_runs[run.Id]);
+                            }
                         }
                     }
                 },
@@ -498,6 +507,13 @@ public sealed class BalanceRuns : IDisposable
             },
             TaskScheduler.Default);
     }
+
+    // A run taken up again does the part it had not saved once more; how far it is does not go back meanwhile.
+    private static RunProgress NotBefore(RunProgress? old, RunProgress now) => old is null ? now : now with
+    {
+        Done = old.Total == now.Total ? Math.Max(old.Done, now.Done) : now.Done,
+        Builds = Math.Max(old.Builds, now.Builds),
+    };
 
     private void Finish(string id, int code, string last)
     {

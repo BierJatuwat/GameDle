@@ -7,7 +7,8 @@ namespace IdleRpg.Web;
 /// <summary>What one search is started with. Folder holds the copy of the data and takes the results.</summary>
 public sealed record SearchSpec(string Folder, string Size, int Seed, int Threads, string Kind = RunKind.Search);
 
-public sealed record RunProgress(string Step, long Done, long Total, int? SecondsLeft);
+/// <summary>Builds counts measurements made by this server; a what-if does not say it.</summary>
+public sealed record RunProgress(string Step, long Done, long Total, int? SecondsLeft, long Builds = 0);
 
 /// <summary>A search that is going on. Exit gives the simulator's exit code.</summary>
 public interface IRunningSearch
