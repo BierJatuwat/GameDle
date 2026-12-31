@@ -30,7 +30,7 @@ shake-fur,cooldown,16000,,ms
 shake-fur,cleanseStatus.count,1,,flat
 striker,hp,6000,,bp
 striker,atk.point1.level,1,,flat
-striker,atk.point1,10000,,bp
+striker,atk.point1,8000,,bp
 striker,atk.point2.level,50,,flat
 striker,atk.point2,15000,,bp
 striker,atk.point3.level,80,,flat
