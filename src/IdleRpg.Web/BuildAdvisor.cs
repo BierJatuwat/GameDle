@@ -63,7 +63,12 @@ public sealed record BuildReport(
     public required CapacityReport Capacity { get; init; }
 
     public required EquipmentReport Equipment { get; init; }
+
+    public CompanionReport? Companion { get; init; }
 }
+
+/// <summary>The companion's attack as a share of its owner's, at the build's character level.</summary>
+public sealed record CompanionReport(int AtkBp, bool Grows);
 
 /// <summary>
 /// What the editor may show about a build. It has no rules of its own: whether something is allowed
@@ -112,8 +117,14 @@ public sealed class BuildAdvisor
             Stats = Stats(build, worn, errors),
             Capacity = Capacity(build, worn),
             Equipment = _items.Report(build, outfit),
+            Companion = Companion(build),
         };
     }
+
+    private CompanionReport? Companion(CharacterBuild build) =>
+        _data.Companions.Types.FirstOrDefault(t => t.Id == build.Companion?.Type) is { } type
+            ? new CompanionReport(StatRules.CompanionAtkBp(type, build.CharacterLevel), type.AtkByLevel.Count > 0)
+            : null;
 
     private int Bonus(CharacterBuild build, EquipmentEffects worn, SkillDef skill) =>
         EquipmentRules.LevelBonus(_data.Combat.Tags, worn, build, skill);

@@ -132,10 +132,10 @@ public sealed class UnitFactory
         CharacterBuild build, HexCell startCell, EquipmentEffects? equipment = null)
     {
         var owner = Create(build, startCell, equipment);
-        return build.Companion is null ? new[] { owner } : new[] { owner, Companion(build.Companion, owner) };
+        return build.Companion is null ? new[] { owner } : new[] { owner, Companion(build.Companion, owner, build.CharacterLevel) };
     }
 
-    private UnitSpec Companion(CompanionChoice choice, UnitSpec owner)
+    private UnitSpec Companion(CompanionChoice choice, UnitSpec owner, int characterLevel)
     {
         var def = _companions.Types.First(t => t.Id == choice.Type);
         var cell = choice.StartCell ?? Beside(owner.StartCell!.Value, def.Behavior);
@@ -145,8 +145,9 @@ public sealed class UnitFactory
         }
 
         var own = owner.Stats;
-        // The fight redoes these from the owner once passives are on.
-        var atk = (int)Bp.Mul(Math.Max(own.PAtk, own.MAtk), def.AtkBp);
+        // The fight redoes these from the owner once passives are on, with the same share from the link.
+        var atkBp = StatRules.CompanionAtkBp(def, characterLevel);
+        var atk = (int)Bp.Mul(Math.Max(own.PAtk, own.MAtk), atkBp);
         var common = _classes.Common;
         // An attacker carries only the attack its owner is stronger in, so that Max picks that one.
         var follows = def.Attack == AtkType.Max;
@@ -162,7 +163,7 @@ public sealed class UnitFactory
             // In the order the player listed them.
             Skills = choice.Skills.Select(id => Equipped(def.Skills.First(s => s.Id == id))).ToList(),
             Companion = new CompanionLink(
-                0, def.HpBp, def.AtkBp, def.ArmorBp, def.MagicResistBp, _companions.ReturnMs)
+                0, def.HpBp, atkBp, def.ArmorBp, def.MagicResistBp, _companions.ReturnMs)
             {
                 Attack = def.Attack,
             },

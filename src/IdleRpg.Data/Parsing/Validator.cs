@@ -219,6 +219,35 @@ internal static class Validator
         }
     }
 
+    public static void ValidateCompanions(CompanionRules? rules, int maxCharacterLevel, List<DataError> errors)
+    {
+        const string file = "companions.json";
+        foreach (var type in rules?.Types ?? (IReadOnlyList<CompanionDef>)Array.Empty<CompanionDef>())
+        {
+            var last = 0;
+            foreach (var point in type.AtkByLevel)
+            {
+                if (point.Level < 1 || point.Level > maxCharacterLevel)
+                {
+                    errors.Add(new DataError(file, type.Id, "atkByLevel",
+                        $"level {point.Level} must be from 1 to {maxCharacterLevel}"));
+                }
+                else if (point.Level <= last)
+                {
+                    errors.Add(new DataError(file, type.Id, "atkByLevel",
+                        $"level {point.Level} must come after level {last}"));
+                }
+
+                if (point.Bp < 0)
+                {
+                    errors.Add(new DataError(file, type.Id, "atkByLevel", "bp must not be below 0"));
+                }
+
+                last = Math.Max(last, point.Level);
+            }
+        }
+    }
+
     public static void ValidateItems(
         ItemCatalog catalog, IReadOnlyList<SkillDef> itemSkills, IReadOnlyList<SkillDef> skills, TagRegistry tags,
         EventRegistry events, List<DataError> errors)

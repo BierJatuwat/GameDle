@@ -180,6 +180,7 @@ public sealed class GameData
         Validator.Validate(skills, enemies, stage, errors, classStats?.Order);
         Validator.ValidateClasses(classStats?.Order, skills, classTiers, combat?.Progression, errors);
         Validator.ValidateTiers(classTiers, errors);
+        Validator.ValidateCompanions(companions, stats?.MaxCharacterLevel ?? int.MaxValue, errors);
         Validator.ValidateWeapons(weapons, errors);
         Validator.ValidateForms(skills, weapons, errors);
         Validator.ValidateTags(tags, skills, weapons, errors, enemies, companions, events);

@@ -46,6 +46,10 @@ dotnet test -c Release
 
 `definitions/character/companions.json` `types` กับ `balance/character/companions.csv` ช่อง `id`, `name`, `behavior`, ค่าพลังเป็น bp ของเจ้าของ, `attackRange`, `skills` หน้าตาใน `looks.json` `companions.<id>` การค้นหา build ลองคู่หูใหม่ให้เอง
 
+พลังโจมตีตั้งได้สองแบบ ใส่อย่างใดอย่างหนึ่ง
+- `atkBp`: สัดส่วนของเจ้าของ ค่าเดียวทุกเลเวล
+- `atkByLevel`: รายการจุด `{ "level", "bp" }` ที่โตตามเลเวลตัวละคร ไล่เป็นเส้นตรงระหว่างจุด ก่อนจุดแรกและหลังจุดสุดท้ายใช้ค่าของจุดนั้น เลเวลต้องเรียงจากน้อยไปมาก ไม่ซ้ำ และไม่เกินเลเวลตัน ตัวเลขทั้งเลเวลและ bp อยู่ใน `companions.csv` (ดูตัวอย่างที่ Striker)
+
 ## อาวุธ
 
 `definitions/character/weapons.json` กับ `balance/character/weapons.csv` ช่อง `id`, `name`, `group`, `twoHanded`, `attackRange`, `basicAttackAtk`, `behavior`, `pAtkStat`, `crowdedPenaltyBp` หน้าตาใน `looks.json` `weapons.<id>`

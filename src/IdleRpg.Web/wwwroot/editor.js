@@ -293,6 +293,14 @@ function renderCompanion() {
     (v) => (v ? useName(v) : 'ไม่พาคู่หู'))];
   const about = looks.companions[chosen?.type]?.about;
   if (about) rows.push(el('p', { className: 'muted', textContent: about }));
+  // The server works the share out; the page only writes it.
+  const share = report.companion;
+  if (share) {
+    rows.push(el('p', {
+      className: 'muted',
+      textContent: `พลังโจมตี ${share.atkBp / 100}% ของเจ้าของ${share.grows ? ` ที่เลเวล ${report.stats.characterLevel} (โตตามเลเวลตัวละคร)` : ''}`,
+    }));
+  }
   (type?.skills ?? []).forEach((k, i) => {
     const on = chosen.skills.includes(k.id);
     rows.push(el('button', {
