@@ -248,6 +248,28 @@ export class BalanceComponent implements OnDestroy {
     return `${STEPS[p.step] ?? p.step} ${Math.floor((100 * p.done) / Math.max(1, p.total))}%${left}`;
   }
 
+  async importRun(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.said.set('กำลังนำเข้า…');
+    try {
+      const response = await fetch('/api/balance/import', {
+        method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: file,
+      });
+      const answer = await response.json().catch(() => null) as { id?: string; already?: boolean; error?: string } | null;
+      if (!response.ok || !answer?.id) throw new Error(answer?.error ?? `${response.status} ${response.statusText}`);
+      await this.refresh();
+      this.said.set(answer.already ? 'มีผลนี้อยู่แล้ว กำลังเปิดรอบนั้น' : 'นำเข้าแล้ว');
+      this.go({ tab: 'board', run: answer.id });
+    } catch (error) {
+      this.said.set((error as Error).message);
+    } finally {
+      // The same file chosen again is asked about again.
+      input.value = '';
+    }
+  }
+
   async add(): Promise<void> {
     await this.act('POST', '/api/balance/runs', { size: this.size(), seed: this.seed() }, 'สั่งรันแล้ว');
   }

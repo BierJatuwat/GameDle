@@ -110,6 +110,8 @@ export interface Run {
   pinned: boolean;
   progress?: { step: string; done: number; total: number; secondsLeft?: number; builds?: number };
   position?: number;
+  /** Set for a result that was brought in; by is then who asked for it where it was made. */
+  importedBy?: string | null;
   stale: boolean;
   mayCancel: boolean;
   mayResume: boolean;
@@ -119,6 +121,7 @@ export interface RunList {
   ready: boolean;
   threads: number;
   owner: boolean;
+  mayImport: boolean;
   sizes: { id: string; minutes: number; allowed: boolean }[];
   runs: Run[];
 }

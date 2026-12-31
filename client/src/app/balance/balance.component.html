@@ -30,7 +30,7 @@
         <label>รอบที่ดู
           <select (change)="set('run', $event)">
             @for (r of done(); track r.id) {
-              <option [value]="r.id" [selected]="r.id === run()?.id">{{ r.at.slice(0, 16) }} · {{ r.size }} · seed {{ r.seed }}{{ r.pinned ? ' · ปักหมุด' : '' }}</option>
+              <option [value]="r.id" [selected]="r.id === run()?.id">{{ r.at.slice(0, 16) }} · {{ r.size }} · seed {{ r.seed }}{{ r.pinned ? ' · ปักหมุด' : '' }}{{ r.importedBy ? ' · นำเข้า' : '' }}</option>
             }
           </select>
         </label>
@@ -91,6 +91,11 @@
           ข้อมูลเกม {{ r.contentVersion.slice(0, 12) }} · {{ r.fights }} ไฟต์ต่อด่าน · ชนด่าน {{ r.maxStage }}: {{ r.ceilingMeasurements }} ครั้ง ·
           คะแนนตอนค้นลดลงเมื่อวัดใหม่มากสุด {{ drop() }} ด่าน
         </p>
+        <p class="note">
+          @if (run()?.importedBy; as by) { <span class="tag">นำเข้า</span> โดย {{ by }} · ข้อมูลเกม {{ run()?.dataVersion?.slice(0, 12) }} · }
+          <a [href]="'/api/balance/runs/' + run()!.id + '/export'" download>ดาวน์โหลดผล</a>
+        </p>
+        @if (said()) { <p role="status">{{ said() }}</p> }
         @if (run()?.stale) {
           <p class="banner" role="status">ข้อมูลเกมเปลี่ยนไปแล้วหลังรอบนี้ ผลไฟต์และหน้าจัด build ใช้ข้อมูลปัจจุบัน จึงอาจไม่ตรงกับตัวเลขที่นี่</p>
         }
@@ -335,6 +340,9 @@
           <button type="submit" class="primary" [disabled]="!l.ready || !l.sizes[0].allowed">สั่งรัน</button>
         </form>
         <p class="note">รันทีละงาน ใช้ {{ l.threads }} คอร์ ปิดหน้านี้ได้ งานเดินต่อ เวลาเป็นการประมาณ</p>
+        @if (l.mayImport) {
+          <p><label>นำเข้าผล (ไฟล์ zip ที่ดาวน์โหลดจากเครื่องอื่น) <input type="file" accept=".zip,application/zip" (change)="importRun($event)"></label></p>
+        }
         <p role="status">{{ said() }}</p>
 
         @for (r of l.runs; track r.id) {
@@ -350,7 +358,10 @@
                 <td data-label="สั่งเมื่อ">{{ r.at.slice(0, 16) }}</td>
                 <td data-label="ขนาด">{{ r.size }}</td>
                 <td class="num" data-label="seed">{{ r.seed }}</td>
-                <td data-label="โดย">{{ r.by }}</td>
+                <td data-label="โดย">
+                  {{ r.by }}
+                  @if (r.importedBy) { <span class="tag">นำเข้า</span> <span class="note">โดย {{ r.importedBy }} · ข้อมูล {{ r.dataVersion.slice(0, 12) }}</span> }
+                </td>
                 <td data-label="สถานะ">
                   {{ STATUS[r.status] }}
                   @if (r.status === 'queued') { (คิวที่ {{ r.position }}) }
@@ -358,7 +369,7 @@
                   @if (r.message) { <span class="note">{{ r.message }}</span> }
                 </td>
                 <td data-label="ทำอะไรได้">
-                  @if (r.status === 'done') { <button type="button" (click)="go({ tab: 'board', run: r.id })">ดูผล</button> }
+                  @if (r.status === 'done') { <button type="button" (click)="go({ tab: 'board', run: r.id })">ดูผล</button> <a class="button" [href]="'/api/balance/runs/' + r.id + '/export'" download>ดาวน์โหลดผล</a> }
                   @if (r.mayCancel) { <button type="button" class="danger" (click)="cancel(r)">ยกเลิก</button> }
                   @if (r.mayResume) { <button type="button" (click)="resume(r)">ทำต่อ</button> }
                   @if (l.owner) {

@@ -120,3 +120,12 @@ dotnet run -c Release --project src/IdleRpg.Sim -- score --build balance-lab/sma
 ## ส่วนที่ยังไม่ได้ค้น
 
 เงื่อนไขการใช้สกิล, เงื่อนไขเพลงและ gauge, ลำดับและการเปิด gauge use, ตำแหน่งยืนของตัวละครและคู่หู, พฤติกรรม, ไอเทมระดับต่ำกว่า 5, เลเวลอื่นนอกจากเลเวลตัน และ extra บนไอเทม
+
+## ไฟล์ zip สำหรับส่งข้ามเครื่อง (งาน 51)
+
+`results.json`, `report.md`, `builds/<ชื่อ>.json` และ `run.json` เท่านั้น ไม่มี `checkpoint.json` อีเมล หรือ path ในเครื่อง
+ชื่อไฟล์ `balance-<ขนาด>-seed<N>-<วันที่สั่ง>.zip`
+
+`run.json`: `{"format":1,"size":"small","seed":1,"at":"2026-12-31 10:00:00 +07:00","dataVersion":"…","codeVersion":"…","by":"ชื่อที่แสดง"}`
+
+นำเข้า: ไม่เกิน 20 MB ตอนบีบ และ 100 MB ตอนแตก ตรวจรูปแบบและโครงของทุกไฟล์ก่อนเก็บ

@@ -1,5 +1,8 @@
 namespace IdleRpg.Web;
 
+/// <summary>Set on the one kind of route that takes a file, which may be bigger than other requests of a team.</summary>
+public sealed record TakesBytes(long Most);
+
 /// <summary>Who a request is from. Email is "" for the owner at this machine.</summary>
 public sealed record Who(string Email, string Name, Role Role, bool Tunnel);
 
@@ -106,7 +109,8 @@ public static class TeamGate
                 }
             }
 
-            if (team != null && context.Request.ContentLength > team.Limits.BodyKb * 1024L)
+            if (team != null && context.Request.ContentLength
+                > (endpoint?.Metadata.GetMetadata<TakesBytes>()?.Most ?? team.Limits.BodyKb * 1024L))
             {
                 await Refuse(context, StatusCodes.Status413PayloadTooLarge, $"ข้อมูลที่ส่งใหญ่เกิน {team.Limits.BodyKb} KB");
                 return;

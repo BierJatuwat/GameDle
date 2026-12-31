@@ -2,6 +2,7 @@ using System.Globalization;
 using IdleRpg.Core;
 using IdleRpg.Data;
 using IdleRpg.Sim;
+using Microsoft.AspNetCore.Http.Features;
 
 namespace IdleRpg.Web;
 
@@ -25,7 +26,7 @@ public static class BalanceEndpoints
         object View(BalanceRun run, Who who) => new
         {
             run.Id, run.Size, run.Seed, run.By, run.At, run.Status, run.DataVersion, run.Started, run.Finished,
-            run.Message, run.Pinned, run.Progress,
+            run.Message, run.Pinned, run.Progress, run.ImportedBy,
             position = runs.Position(run.Id),
             // The data may have been changed since it ran.
             stale = run.DataVersion != live.Now.Battles.ContentVersion,
@@ -46,6 +47,7 @@ public static class BalanceEndpoints
                     id = s.Id, minutes = s.Minutes * 12 / runs.Threads, allowed = who.Role >= s.Role,
                 }),
                 owner = who.Role >= Role.Owner,
+                mayImport = who.Role >= Role.Gm,
                 runs = runs.List().Where(r => r.Kind == RunKind.Search).Select(r => View(r, who)),
             };
         }).Needs(Role.Tester);
@@ -58,6 +60,82 @@ public static class BalanceEndpoints
             runs.Get(id) is { Kind: RunKind.Search } run
                 ? Results.Ok(new { run.Status, run.Progress })
                 : Missing()).Needs(Role.Tester);
+
+        app.MapGet("/api/balance/runs/{id}/export", (string id) =>
+            runs.Export(id) is { } packed
+                ? Results.File(packed.Bytes, "application/zip", packed.Name)
+                : Missing()).Needs(Role.Tester);
+
+        // One at a time: an archive is unpacked in memory.
+        var importing = new SemaphoreSlim(1);
+        app.MapPost("/api/balance/import", async (HttpContext context) =>
+        {
+            // Through the tunnel the sender's page is already checked. On the owner's own port this is what keeps another
+            // site out: it cannot send this type without asking first, which this server never grants.
+            if (context.Request.ContentType != "application/zip")
+            {
+                return Results.Json(new { error = "ต้องส่งเป็นไฟล์ zip" }, statusCode: StatusCodes.Status415UnsupportedMediaType);
+            }
+
+            var tooBig = Results.Json(new { error = "ไฟล์ใหญ่เกิน 20 MB" }, statusCode: StatusCodes.Status413PayloadTooLarge);
+            if (context.Request.ContentLength > RunArchive.MostPacked)
+            {
+                return tooBig;
+            }
+
+            // Only here may a request be this big, in team mode too.
+            if (context.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
+            {
+                limit.MaxRequestBodySize = RunArchive.MostPacked;
+            }
+
+            await importing.WaitAsync(context.RequestAborted);
+            try
+            {
+                using var packed = new MemoryStream();
+                var buffer = new byte[81920];
+                try
+                {
+                    int got;
+                    while ((got = await context.Request.Body.ReadAsync(buffer, context.RequestAborted)) > 0)
+                    {
+                        if (packed.Length + got > RunArchive.MostPacked)
+                        {
+                            return tooBig;
+                        }
+
+                        packed.Write(buffer, 0, got);
+                    }
+                }
+                catch (BadHttpRequestException)
+                {
+                    return tooBig;
+                }
+
+                packed.Position = 0;
+                if (RunArchive.Read(packed, Sizes.Select(s => s.Id).ToList(), out var problem) is not { } upload)
+                {
+                    return Bad(problem!);
+                }
+
+                var who = context.Who();
+                if (runs.Import(upload, who.Name, who.Email, out var already, out problem) is not { } run)
+                {
+                    return Results.Conflict(new { error = problem });
+                }
+
+                if (!already)
+                {
+                    records.Changed("balance", run.Id, who, $"import {run.Size} seed {run.Seed}");
+                }
+
+                return Results.Ok(new { run.Id, already });
+            }
+            finally
+            {
+                importing.Release();
+            }
+        }).Needs(Role.Gm).WithMetadata(new TakesBytes(RunArchive.MostPacked));
 
         // A build of a run, with the companion a board gave it.
         app.MapGet("/api/balance/runs/{id}/builds/{name}", (string id, string name, string? companion) =>
