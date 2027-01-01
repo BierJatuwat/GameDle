@@ -37,11 +37,16 @@ public sealed partial class BuildGenerator
     private readonly Progression _progression;
     private readonly BuildValidator _validator;
 
-    public BuildGenerator(GameData data)
+    public BuildGenerator(GameData data, bool lowerTiersFirst = true)
     {
         _data = data;
-        _progression = new Progression(data.Skills, data.Combat.Progression, data.ClassTiers);
-        _validator = new BuildValidator(data.Skills, data.ClassTiers, data.Combat, data.Companions, data.Stats, data.Weapons);
+        _progression = new Progression(data.Skills, data.Combat.Progression, data.ClassTiers)
+        {
+            LowerTiersFirst = lowerTiersFirst,
+        };
+        _validator = new BuildValidator(
+            data.Skills, data.ClassTiers, data.Combat, data.Companions, data.Stats, data.Weapons,
+            lowerTiersFirst: lowerTiersFirst);
     }
 
     public IReadOnlyList<ClassId> Classes => _data.ClassStats.Order;
@@ -206,6 +211,7 @@ public sealed partial class BuildGenerator
         var wanted = Math.Min(goal, _progression.Cap(build, skill));
         while (build.LevelOf(id) < wanted)
         {
+            build = PayBelow(build, classId, skill);
             var open = _progression.LearnableNow(build).FirstOrDefault(o => o.SkillId == id);
             if (open is not null)
             {
@@ -232,6 +238,39 @@ public sealed partial class BuildGenerator
             {
                 break;
             }
+        }
+
+        return build;
+    }
+
+    // Puts points into lower tiers until the class may have them in this skill's tier: passives first,
+    // then the lowest tier, by id. Nothing here is drawn at random, so later picks are not shifted.
+    private CharacterBuild PayBelow(CharacterBuild build, ClassId classId, SkillDef skill)
+    {
+        var tier = _progression.SkillTier(skill, classId);
+        int shortfall;
+        while ((shortfall = _progression.LowerTierShortfall(build, skill, classId)) > 0)
+        {
+            var open = _progression.LearnableNow(build)
+                .Where(o => o.From == classId && Def(o.SkillId).OffHand is null
+                    && _progression.SkillTier(Def(o.SkillId), classId) < tier)
+                .OrderBy(o => Def(o.SkillId).Kind == SkillKind.Passive ? 0 : 1)
+                .ThenBy(o => _progression.SkillTier(Def(o.SkillId), classId))
+                .ThenBy(o => o.SkillId, StringComparer.Ordinal)
+                .FirstOrDefault();
+            if (open is null)
+            {
+                break;
+            }
+
+            var free = _progression.PointsFor(build, classId)
+                - build.SpentPoints!.Where(p => p.From == classId).Sum(p => p.Points);
+            var room = _progression.Cap(build, Def(open.SkillId)) - build.LevelOf(open.SkillId);
+            var points = Math.Min(Math.Min(free, room), shortfall);
+            build = build with
+            {
+                SpentPoints = build.SpentPoints!.Append(new SpentPoint(open.SkillId, classId, points)).ToList(),
+            };
         }
 
         return build;

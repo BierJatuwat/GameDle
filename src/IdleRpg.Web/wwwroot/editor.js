@@ -17,7 +17,7 @@ const FIRST = () => ({
 const CODES = {
   EMPTY_CLASS_HISTORY: 'ยังไม่มีคลาส', TOTAL_LEVEL_EXCEEDED: 'class level เกิน', INVALID_JOB_LEVEL: 'job level ผิด',
   UNKNOWN_SKILL: 'ไม่รู้จักสกิล', UNKNOWN_CLASS: 'ไม่รู้จักคลาส', WRONG_CLASS_POINTS: 'ใช้แต้มผิดคลาส',
-  POINTS_EXCEEDED: 'ใช้แต้มเกิน', NOT_UNLOCKED: 'ยังไม่ปลดล็อก', PREREQ_NOT_MET: 'เงื่อนไขก่อนหน้าไม่ครบ',
+  POINTS_EXCEEDED: 'ใช้แต้มเกิน', NOT_UNLOCKED: 'ยังไม่ปลดล็อก', LOWER_TIER_POINTS: 'แต้มใน tier ต่ำกว่ายังไม่ครบ', PREREQ_NOT_MET: 'เงื่อนไขก่อนหน้าไม่ครบ',
   ABOVE_CAP: 'เกินเพดาน', TOO_MANY_ACTIVE: 'ใส่สกิลเกิน', NOT_EQUIPPABLE: 'ใส่ไม่ได้', ELEMENT_MISSING: 'ยังไม่เลือกธาตุ',
   AWAKE_CHOICE_MISSING: 'ยังไม่เลือก awake', SUBCLASS_NOT_AVAILABLE: 'สายย่อยเกิน',
   TOO_MANY_GAUGE_USES: 'วิธีใช้ gauge เกิน', GAUGE_USE_NOT_AVAILABLE: 'วิธีใช้ gauge ใช้ไม่ได้',
@@ -395,11 +395,17 @@ function brief(entry) {
 }
 
 // Why a locked card is locked, in the words of the skill's own unlock data.
+const tierOf = (classId, tier) => report.classes.find((c) => c.id === classId)?.tiers.find((t) => t.tier === tier);
+
 function lockReason(s, tree, option) {
   if (option.code === 'NOT_UNLOCKED') return `ต้องอัป ${tree.classId} ถึง Lv ${tree.unlock}`;
   if (option.code === 'PREREQ_NOT_MET') {
     return `ต้องมี ${tree.requires.map((r) => (r.skill ? `${nameOf(r.skill)} Lv ${r.level}`
       : `สกิลคลาส level ${r.anyOfUnlock} สักตัว Lv ${r.level}`)).join(' และ ')}`;
+  }
+  if (option.code === 'LOWER_TIER_POINTS') {
+    const paid = tierOf(tree.classId, tree.unlock ?? 0);
+    return paid ? `ต้องใช้แต้ม ${tree.classId} ใน tier ต่ำกว่าอีก ${paid.needed - paid.below}` : CODES[option.code];
   }
   return CODES[option.code] ?? option.blocked;
 }
@@ -412,6 +418,9 @@ function card(entry, treeClass, unlock) {
   const mine = points(entry.id, treeClass);
   const others = points(entry.id) - mine;
   const blocked = option?.blocked;
+  // Points that higher tiers rest on stay until theirs are out.
+  const held = mine ? option?.heldBy ?? [] : [];
+  const holding = held.length ? `ลดไม่ได้: ต้องเอาแต้มของ ${held.map(nameOf).join(', ')} ออกก่อน` : null;
   // Sitting at the cap is normal, not something to warn about.
   const full = entry.level > 0 && entry.level >= entry.cap;
   const locked = !!blocked && !entry.level && !errors.length;
@@ -422,7 +431,7 @@ function card(entry, treeClass, unlock) {
     : locked ? span('line', lockReason(s, tree, option)) : span('line', brief(entry));
   line.title = brief(entry);
   const foot = locked ? el('footer', {}, span('lv', `0/${entry.cap}`)) : el('footer', {},
-    button('−1', () => remove(entry.id, treeClass), { disabled: !mine, title: mine ? 'ลด' : 'ไม่มีแต้มจากคลาสนี้' }),
+    button('−1', () => remove(entry.id, treeClass), { disabled: !mine || held.length > 0, title: holding ?? (mine ? 'ลด' : 'ไม่มีแต้มจากคลาสนี้') }),
     span('lv', `Lv ${entry.level}${entry.bonus ? `+${entry.bonus}` : ''}/${entry.cap}`),
     el('span', { className: 'more' },
       button('+1', () => add(entry.id, treeClass, 1), { disabled: !option || !!blocked, title: blocked ?? 'เพิ่ม 1' }),
@@ -443,6 +452,7 @@ function card(entry, treeClass, unlock) {
     ...s.tags.map((t) => el('span', { className: 'tag', title: t.axisName, textContent: t.name }))) : null,
   room,
   others ? el('div', { className: 'muted', textContent: `${others} แต้มมาจากคลาสอื่น` }) : null,
+  holding ? el('div', { className: 'muted', textContent: holding }) : null,
   foot);
   node.dataset.id = entry.id;
   node.dataset.unlock = unlock;
@@ -719,8 +729,12 @@ function renderTree() {
     el('div', { className: 'cards' }, ...cards));
   const rows = unlocks.map((u) => {
     const here = own.filter((x) => x.tree.unlock === u);
-    const shut = here.every((x) => info(x.s.id).add.find((a) => a.from === tab)?.code === 'NOT_UNLOCKED' && !info(x.s.id).level);
-    return tier(`${tab} level ${u}`, shut ? `ยังล็อก · ต้องมี ${tab} level ${u}` : 'ปลดล็อกแล้ว', shut,
+    const blockedBy = (code) => here.every((x) => info(x.s.id).add.find((a) => a.from === tab)?.code === code && !info(x.s.id).level);
+    const closed = blockedBy('NOT_UNLOCKED');
+    const paid = tierOf(tab, u);
+    const progress = paid?.needed ? `ใช้ใน tier ต่ำกว่าแล้ว ${Math.min(paid.below, paid.needed)}/${paid.needed}` : '';
+    const note = closed ? `ยังล็อก · ต้องมี ${tab} level ${u}` : progress || 'ปลดล็อกแล้ว';
+    return tier(`${tab} level ${u}`, closed && progress ? `${note} · ${progress}` : note, closed || blockedBy('LOWER_TIER_POINTS'),
       here.map((x) => card(info(x.s.id), tab, u)));
   });
   const secrets = hasSecrets(tab) ? (build.magicalSecrets ?? []).map(info).filter(Boolean) : [];

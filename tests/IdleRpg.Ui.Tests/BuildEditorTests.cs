@@ -81,7 +81,12 @@ public class BuildEditorTests
         var needs = Game.Skills.First(s => s.Classes[0].Class == ClassId.Fighter
             && s.Classes[0].Requires.Any(r => r.SkillId is not null));
         var first = needs.Classes[0].Requires.First(r => r.SkillId is not null).SkillId!;
-        var build = Buy(Empty((ClassId.Fighter, 7)), first, ClassId.Fighter, 3);
+        // Tier 1 is paid for by other skills first, so that only the prerequisite is in question (task 52).
+        var build = Game.Skills
+            .Where(s => s.Id != first && s.Classes[0].Class == ClassId.Fighter && s.Classes[0].UnlockLevel == 1)
+            .Take(4)
+            .Aggregate(Empty((ClassId.Fighter, 7)), (b, s) => Buy(b, s.Id, ClassId.Fighter, 5));
+        build = Buy(build, first, ClassId.Fighter, 3);
         build = Buy(build, needs.Id, ClassId.Fighter, 1);
         Assert.DoesNotContain(Advisor.Check(build).Errors, e => e.SkillId == needs.Id);
 

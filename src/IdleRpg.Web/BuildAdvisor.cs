@@ -5,7 +5,17 @@ using IdleRpg.Data;
 namespace IdleRpg.Web;
 
 /// <summary>Code is the validator's, null when the skill is simply at its top level.</summary>
-public sealed record AddOption(ClassId From, string? Blocked, string? Code);
+public sealed record AddOption(ClassId From, string? Blocked, string? Code)
+{
+    /// <summary>
+    /// Skills of higher tiers that rest on this class's points here: one fewer and they would lack points
+    /// below them, so theirs have to come out first.
+    /// </summary>
+    public IReadOnlyList<string> HeldBy { get; init; } = Array.Empty<string>();
+}
+
+/// <summary>How far a class has paid for one of its tiers with points in the tiers below.</summary>
+public sealed record TierProgress(int Tier, int Below, int Needed);
 
 /// <summary>One upcast rank of a skill for this build: what it costs and the level it fights at (0 unlearned).</summary>
 public sealed record RankOption(int Rank, bool Open, int Cost, int Level);
@@ -42,6 +52,9 @@ public sealed record ClassReport(
 {
     /// <summary>Whether this class has Magical Secrets.</summary>
     public bool Secrets { get; init; }
+
+    /// <summary>One for each tier its tree has, lowest first.</summary>
+    public IReadOnlyList<TierProgress> Tiers { get; init; } = Array.Empty<TierProgress>();
 }
 
 public sealed record GaugeOption(string Id, ClassId Class, bool IsBase);
@@ -207,6 +220,10 @@ public sealed class BuildAdvisor
                 .ToList())
         {
             Secrets = _data.Combat.Progression.SecretClasses.Contains(id),
+            Tiers = _data.Skills.SelectMany(s => s.Classes).Where(c => c.Class == id)
+                .Select(c => c.UnlockLevel).Distinct().OrderBy(u => u)
+                .Select(u => new TierProgress(u, _progression.PointsBelow(build, id, u), _progression.PointsNeededBelow(u)))
+                .ToList(),
         };
     }
 
@@ -276,7 +293,7 @@ public sealed class BuildAdvisor
             cap,
             fights > 0 ? Text(fights) : null,
             level < skill.MaxLevel ? Text(fights + 1) : null,
-            payers.Select(from => Option(build, skill, from)).ToList(),
+            payers.Select(from => Option(build, skill, from) with { HeldBy = HeldBy(build, skill, from) }).ToList(),
             choices,
             choiceAwake is not null && level >= awakeLevels[choiceAwake.Tier - 1])
         {
@@ -312,6 +329,23 @@ public sealed class BuildAdvisor
             _ => HexShapes.Single(board, away),
         };
         return cells.Where(c => c != from).Select(c => new AimCell(c.Q - from.Q, c.R - from.R)).ToList();
+    }
+
+    private IReadOnlyList<string> HeldBy(CharacterBuild build, SkillDef skill, ClassId from)
+    {
+        var spent = build.SpentPoints?.ToList();
+        var at = spent?.FindIndex(p => p.SkillId == skill.Id && p.From == from && p.Points > 0) ?? -1;
+        if (spent is null || at < 0)
+        {
+            return Array.Empty<string>();
+        }
+
+        spent[at] = spent[at] with { Points = spent[at].Points - 1 };
+        var less = build with { SpentPoints = spent };
+        return spent.Where(p => p.From == from && p.Points > 0).Select(p => p.SkillId).Distinct()
+            .Where(id => _data.Skills.FirstOrDefault(s => s.Id == id) is { } other
+                && _progression.LowerTierShortfall(less, other, from) > _progression.LowerTierShortfall(build, other, from))
+            .ToList();
     }
 
     // Why one more point from this class is not allowed, or nothing when it is.
