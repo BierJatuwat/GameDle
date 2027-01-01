@@ -48,3 +48,5 @@ th.num, td.num { text-align: right; }
 td.up { background: var(--chart-up); }
 td.down { background: var(--chart-down); }
 td.flat { background: var(--chart-flat); }
+.tag { background: var(--highest); border-radius: var(--round); padding: 0 8px; }
+.runs td a.button { color: var(--ink); border-color: var(--outline); padding: 4px 12px; font: 13px var(--body); display: inline-block; }

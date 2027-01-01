@@ -257,6 +257,7 @@ public sealed class TeamSiteTests : IClassFixture<TeamSite>
         ["POST /api/reports"] = Role.Tester,
         ["POST /api/reports/{id}/close"] = Role.Gm,
         ["POST /api/balance/runs"] = Role.Gm,
+        ["POST /api/balance/import"] = Role.Gm,
         ["POST /api/balance/runs/{id}/cancel"] = Role.Gm,
         ["POST /api/balance/runs/{id}/resume"] = Role.Gm,
         ["POST /api/balance/runs/{id}/pin"] = Role.Owner,

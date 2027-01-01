@@ -63,6 +63,9 @@ public sealed record BalanceRun
 
     public IReadOnlyList<TriedItem> Items { get; init; } = Array.Empty<TriedItem>();
 
+    /// <summary>Who brought in the result; null for a run made here. By is then who asked for it where it was made.</summary>
+    public string? ImportedBy { get; init; }
+
     /// <summary>A quick check goes ahead of everything that has not begun, and pauses what has.</summary>
     public bool Urgent => Kind == RunKind.WhatIf && Size == "quick";
 }
@@ -197,7 +200,7 @@ public sealed class BalanceRuns : IDisposable
 
     /// <summary>A build the run wrote, as text. Names are made by the search: a b and a hash.</summary>
     public string? BuildOf(string id, string name) =>
-        name.Length == 17 && name[0] == 'b' && name.Skip(1).All(char.IsAsciiHexDigitLower)
+        RunArchive.IsBuildName(name)
             && FileOf(id, Path.Combine("builds", name + ".json")) is { } path
             ? File.ReadAllText(path)
             : null;
@@ -285,8 +288,7 @@ public sealed class BalanceRuns : IDisposable
             ? null
             : new BalanceRun
             {
-                Id = DateTimeOffset.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-"
-                    + Convert.ToHexString(RandomNumberGenerator.GetBytes(3)).ToLowerInvariant(),
+                Id = NewId(),
                 Kind = kind,
                 Size = size,
                 Seed = seed,
@@ -314,6 +316,89 @@ public sealed class BalanceRuns : IDisposable
         Next();
         return _runs[run.Id];
     }
+
+    /// <summary>The finished search as a zip with its file name, null when there is none.</summary>
+    public (string Name, byte[] Bytes)? Export(string id)
+    {
+        lock (_gate)
+        {
+            Open();
+            return _runs.TryGetValue(id, out var run) && run is { Kind: RunKind.Search, Status: RunStatus.Done }
+                && ResultsFileOf(id) is not null
+                ? (RunArchive.FileName(run), RunArchive.Pack(run, Path.Combine(_folder, "runs", id, "out")))
+                : null;
+        }
+    }
+
+    /// <summary>
+    /// Keeps a result that was checked as a finished run of its own. The same result again is not kept twice:
+    /// the run that has it is given back. Null with a reason when it cannot be kept.
+    /// </summary>
+    public BalanceRun? Import(RunUpload upload, string by, string email, out bool already, out string? problem)
+    {
+        lock (_gate)
+        {
+            Open();
+            already = false;
+            problem = _lock is null ? "มีเว็บอีกตัวใช้โฟลเดอร์ผลนี้อยู่" : null;
+            if (problem != null)
+            {
+                return null;
+            }
+
+            foreach (var known in _runs.Values.Where(r => r is { Kind: RunKind.Search, Status: RunStatus.Done }))
+            {
+                if (ResultsFileOf(known.Id) is { } file && RunArchive.IdentityOf(File.ReadAllBytes(file)) == upload.Identity)
+                {
+                    already = true;
+                    return known;
+                }
+            }
+
+            var run = new BalanceRun
+            {
+                Id = NewId(),
+                Size = upload.Run.Size,
+                Seed = upload.Run.Seed,
+                By = upload.Run.By,
+                ByEmail = email,
+                ImportedBy = by,
+                At = upload.Run.At,
+                Finished = Now(),
+                Order = ++_order,
+                Status = RunStatus.Done,
+                DataVersion = upload.Run.DataVersion,
+            };
+
+            // Written aside and moved into place whole, so that nothing half kept is ever a run.
+            var aside = Path.Combine(_folder, "import-" + run.Id);
+            try
+            {
+                Directory.CreateDirectory(Path.Combine(aside, "out", "builds"));
+                foreach (var (name, bytes) in upload.Files)
+                {
+                    File.WriteAllBytes(Path.Combine(aside, "out", name), bytes);
+                }
+
+                File.WriteAllText(Path.Combine(aside, "job.json"), JsonSerializer.Serialize(run, Json));
+                Directory.Move(aside, Path.Combine(_folder, "runs", run.Id));
+            }
+            finally
+            {
+                if (Directory.Exists(aside))
+                {
+                    Directory.Delete(aside, true);
+                }
+            }
+
+            _runs[run.Id] = run;
+            Prune();
+            return run;
+        }
+    }
+
+    private static string NewId() => DateTimeOffset.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)
+        + "-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(3)).ToLowerInvariant();
 
     /// <summary>False when there is nothing to stop.</summary>
     public bool Cancel(string id)
@@ -451,6 +536,9 @@ public sealed class BalanceRuns : IDisposable
         var folder = Path.Combine(_folder, "runs", run.Id);
         var log = Path.Combine(folder, "log.txt");
         var last = "";
+        var wrote = Environment.TickCount64;
+        // What the sittings before this one measured: the count goes on from there, done again or not.
+        var earlier = run.Progress?.Builds ?? 0;
         _cancelled = false;
         _paused = false;
         _runningId = run.Id;
@@ -466,7 +554,13 @@ public sealed class BalanceRuns : IDisposable
                     {
                         if (_runningId == run.Id && _runs.TryGetValue(run.Id, out var now))
                         {
-                            _runs[run.Id] = now with { Progress = progress };
+                            _runs[run.Id] = now with { Progress = NotBefore(now.Progress, progress with { Builds = earlier + progress.Builds }) };
+                            // Kept on disk about once a second, so that a web that dies shows no less when it is back.
+                            if (Environment.TickCount64 - wrote >= 1_000)
+                            {
+                                wrote = Environment.TickCount64;
+                                Write(_runs[run.Id]);
+                            }
                         }
                     }
                 },
@@ -498,6 +592,13 @@ public sealed class BalanceRuns : IDisposable
             },
             TaskScheduler.Default);
     }
+
+    // A run taken up again does the part it had not saved once more; how far it is does not go back meanwhile.
+    private static RunProgress NotBefore(RunProgress? old, RunProgress now) => old is null ? now : now with
+    {
+        Done = old.Total == now.Total ? Math.Max(old.Done, now.Done) : now.Done,
+        Builds = Math.Max(old.Builds, now.Builds),
+    };
 
     private void Finish(string id, int code, string last)
     {

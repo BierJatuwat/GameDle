@@ -6,6 +6,7 @@ import { KeysPipe } from './keys.pipe';
 import { BuilderComponent } from './builder.component';
 import { bars, ChartDirective, heat, paint, spreads } from './charts';
 import { ColourBook, seriesColour, SLOTS } from './colours';
+import { RunProgressComponent } from './progress.component';
 import { multiLine } from './series';
 import { lineName,
   clear, detail, fromAddress, gains, grid, lineBests, picked, ranking, say, watched, toAddress, trend, unreadable, uses, watches,
@@ -42,7 +43,7 @@ async function ask<T>(path: string, method = 'GET', body?: unknown): Promise<T> 
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BuilderComponent, ChartDirective, KeysPipe, WhatIfComponent],
+  imports: [BuilderComponent, ChartDirective, KeysPipe, RunProgressComponent, WhatIfComponent],
   templateUrl: './balance.component.html',
   styleUrl: './balance.component.css',
   host: { '(window:popstate)': 'back()' },
@@ -245,6 +246,28 @@ export class BalanceComponent implements OnDestroy {
     if (!p) return 'กำลังเริ่ม';
     const left = p.secondsLeft === undefined || p.secondsLeft === null ? '' : ` เหลือราว ${Math.ceil(p.secondsLeft / 60)} นาที`;
     return `${STEPS[p.step] ?? p.step} ${Math.floor((100 * p.done) / Math.max(1, p.total))}%${left}`;
+  }
+
+  async importRun(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.said.set('กำลังนำเข้า…');
+    try {
+      const response = await fetch('/api/balance/import', {
+        method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: file,
+      });
+      const answer = await response.json().catch(() => null) as { id?: string; already?: boolean; error?: string } | null;
+      if (!response.ok || !answer?.id) throw new Error(answer?.error ?? `${response.status} ${response.statusText}`);
+      await this.refresh();
+      this.said.set(answer.already ? 'มีผลนี้อยู่แล้ว กำลังเปิดรอบนั้น' : 'นำเข้าแล้ว');
+      this.go({ tab: 'board', run: answer.id });
+    } catch (error) {
+      this.said.set((error as Error).message);
+    } finally {
+      // The same file chosen again is asked about again.
+      input.value = '';
+    }
   }
 
   async add(): Promise<void> {

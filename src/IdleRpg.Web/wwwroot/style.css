@@ -30,6 +30,8 @@
   /* What is not picked out; one hue from dark to light for heat; a change up, none, or down. */
   --chart-rest: #5b6675; --chart-box: #1c4a7d;
   --chart-up: #16324f; --chart-flat: #2b313a; --chart-down: #4a2023;
+  /* The bar of a running search (task 51): who measured, the light, and out of reach. */
+  --run-server: #338ced; --run-mine: #62c6f2; --run-team: #4a5a6b; --run-light: #f5f8fb99; --run-lost: #d28e05;
 
   /* ---- type and shape ---- */
   --display: "Barlow Condensed", "Noto Sans Thai", sans-serif;
