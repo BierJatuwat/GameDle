@@ -57,7 +57,7 @@ Copy-Item C:\GameDle-team\repo\deploy\team.env.example C:\GameDle-team\config\te
 | `contact` | คนที่สมาชิกติดต่อเมื่อเข้าไม่ได้ |
 | `members` | `email`, `name` (ชื่อเล่น ห้ามเป็นอีเมล เพราะลงในประวัติที่ commit), `role` |
 
-role: `tester` ดู จัด build สู้ สร้างและลองร่าง · `gm` + บันทึกด่าน/แคมเปญ ใช้จริงไอเทม ดูรายการปัญหา · `owner` + ปลดระวาง ลบ และย้อนกลับ
+role: `tester` ดู จัด build สู้ สร้างและลองร่าง · `gm` + บันทึกด่าน/แคมเปญ ใช้จริงไอเทม ปรับสถานะคอมเมนต์ · `owner` + ปลดระวาง ลบ และย้อนกลับ
 
 ตั้งค่าไม่ครบ เว็บจะไม่เปิดและบอกว่าขาดอะไร (`docker compose ... logs web`)
 

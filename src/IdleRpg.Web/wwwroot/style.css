@@ -204,19 +204,12 @@ th:first-child, td:first-child { text-align: left; }
 /* Who is signed in, in team mode (task 41). */
 .who { color: var(--ink-soft); font-size: 12px; margin-left: 12px; white-space: nowrap; }
 
-/* Sharing and reporting (task 41). */
+/* Sharing (task 41). */
 .team-bar { display: inline-flex; gap: 8px; align-items: center; margin-left: 12px; white-space: nowrap; }
-.team-bar a { color: var(--accent-soft); }
 .team-box { background: var(--container); color: var(--ink); border: 1px solid transparent; border-radius: var(--round-card); width: min(520px, 92vw); }
 .team-box::backdrop { background: var(--backdrop); }
 .team-box input, .team-box textarea { width: 100%; margin-bottom: 8px; }
 .shared-note { color: var(--warning); margin: 0; padding: 4px 16px; }
-.reports { max-width: 800px; margin: 0 auto; padding: 16px; }
-.reports ul { list-style: none; padding: 0; display: grid; gap: 12px; }
-.reports li { border: 1px solid transparent; border-radius: var(--round-card); padding: 12px; display: grid; gap: 4px; justify-items: start; background: var(--low); }
-.reports li p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.reports li.closed { opacity: .65; }
-.reports a { color: var(--accent-soft); }
 .version-corner { position: fixed; right: 8px; bottom: 4px; color: var(--ink-soft); font: 11px var(--mono); pointer-events: none; }
 
 /* The box that explains a value or a word (popover.js). */

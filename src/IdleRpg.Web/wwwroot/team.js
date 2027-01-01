@@ -1,6 +1,4 @@
-// Sharing what is on the page and saying what is wrong with it (task 41).
-import { may } from './who.js';
-
+// Sharing what is on the page (task 41).
 const make = (tag, props = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children);
@@ -89,29 +87,6 @@ async function share() {
   }
 }
 
-function report() {
-  const text = make('textarea', { rows: 5, maxLength: 4000, ariaLabel: 'ปัญหาที่พบ' });
-  const said = make('p', { role: 'status' });
-  const ok = make('button', { type: 'button', textContent: 'ส่ง', className: 'primary' });
-  ok.onclick = async () => {
-    ok.disabled = true;
-    try {
-      // With what is on the page, when there is something, so that the reader sees the same thing.
-      const what = offered?.();
-      const link = what ? await linkTo(what) : here();
-      await send('/api/reports', { page: here(), message: text.value, link });
-      said.textContent = 'ส่งแล้ว ขอบคุณ';
-    } catch (error) {
-      said.textContent = `ส่งไม่ได้: ${error.message}`;
-      ok.disabled = false;
-    }
-  };
-  box('แจ้งปัญหา', text, said, ok);
-  text.focus();
-}
-
 const shareButton = make('button', { type: 'button', textContent: 'แชร์', hidden: true, onclick: share });
-const bar = make('span', { className: 'team-bar' }, shareButton,
-  make('button', { type: 'button', textContent: 'แจ้งปัญหา', onclick: report }));
-if (may('gm')) bar.append(make('a', { href: 'reports.html', textContent: 'รายการปัญหา' }));
+const bar = make('span', { className: 'team-bar' }, shareButton);
 document.querySelector('nav.modes')?.after(bar);
