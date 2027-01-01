@@ -4,6 +4,7 @@
 import { offer, shared } from './team.js';
 import { groupHint, loadLooks, looks } from './looks.js';
 import { formulaPanel } from './formula.js';
+import { follow, keepPlace, swap } from './swap.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'build';
@@ -146,7 +147,7 @@ function renderProblems() {
     ...report.equipment.problems.map((p) => ({ code: p.code, message: `ช่อง ${positionName(p.key)}: ${p.message}` })),
   ];
   const count = all.length;
-  $('problems').replaceChildren(...all.map((e, i) => el('div', { className: 'problem' },
+  swap($('problems'), ...all.map((e, i) => el('div', { className: 'problem' },
     icon('error'),
     el('p', {},
       el('b', { textContent: i ? `${i + 1}.` : `พบ ${count} ปัญหา:` }),
@@ -188,7 +189,7 @@ function renderClasses() {
     type: 'number', min: 1, max: data.maxJobLevel, value: build.currentJobLevel,
     onchange: () => change(() => { build.currentJobLevel = Number(job.value); }),
   });
-  $('classes').replaceChildren(
+  swap($('classes'), 
     heading(`ลำดับคลาส (${build.classHistory.length}/${data.maxClassLevel})`, span('tag', `JOB LV ${build.currentJobLevel}`)),
     el('div', { className: 'runs' }, ...classRows(),
       el('div', { className: 'run' }, next, button('+ class level', () => {
@@ -225,6 +226,47 @@ async function addStat(id, count) {
   }
 }
 
+// ---- clearing, with one step back ----
+
+// The build as it was before the last clearing, offered until anything else is changed.
+let undo = null;
+
+function renderUndo() {
+  if (undo && JSON.stringify(build) !== undo.after) undo = null;
+  $('undo').hidden = !undo;
+}
+
+async function cleared(before) {
+  await refresh();
+  undo = { before, after: JSON.stringify(build) };
+  renderUndo();
+}
+
+function clearStats() {
+  const before = structuredClone(build);
+  delete build.stats;
+  return cleared(before);
+}
+
+// Points back to every class, and with them what only they paid for. Items and what they teach stay.
+async function clearSkills() {
+  const before = structuredClone(build);
+  build.spentPoints = [];
+  build.ranks = {};
+  build.awakeChoices = {};
+  delete build.magicalSecrets;
+  try {
+    const answer = await ask(build);
+    const known = new Set(answer.skills.filter((s) => s.level > 0 || s.bonus > 0).map((s) => s.id));
+    build.loadout = build.loadout.filter((id) => known.has(id));
+  } catch (error) {
+    build = before;
+    $('error').textContent = error.message;
+    return;
+  }
+  await cleared(before);
+}
+
 function renderStats() {
   const s = report.stats;
   const level = el('input', {
@@ -232,7 +274,8 @@ function renderStats() {
     onchange: () => change(() => { build.characterLevel = Number(level.value); }),
   });
   const rows = [
-    heading('Stat', span(`tag${s.spent > s.budget ? ' over' : ''}`, `เหลือ ${s.budget - s.spent}/${s.budget} แต้ม`)),
+    heading('Stat', span(`tag${s.spent > s.budget ? ' over' : ''}`, `เหลือ ${s.budget - s.spent}/${s.budget} แต้ม`),
+      button('ล้าง stat', clearStats, { className: 'mini', disabled: !s.spent })),
     field(`character level (1–${data.maxCharacterLevel})`, level),
     ...s.lines.map((line, i) => {
       const stat = data.stats[i];
@@ -253,16 +296,21 @@ function renderStats() {
       el('p', { className: 'muted', textContent: 'ยังไม่รวม passive และบัฟระหว่างสู้' })));
     rows.at(-1).addEventListener('toggle', (e) => { valuesOpen = e.target.open; });
   }
-  $('stats').replaceChildren(...rows);
+  swap($('stats'), ...rows);
 }
 
 function renderOptions() {
-  const rows = [heading('อาวุธ นิสัย และสายย่อย')];
+  const rows = [heading('นิสัยและสายย่อย')];
+  // A weapon named without an item comes from an older build. It stays until the player takes it off.
   const weapon = data.weapons.find((w) => w.id === build.weapon);
-  rows.push(field('อาวุธ', select(['', ...data.weapons.map((w) => w.id)], build.weapon ?? '',
-    (v) => change(() => { if (v) build.weapon = v; else delete build.weapon; }),
-    (v) => data.weapons.find((w) => w.id === v)?.name ?? 'อาวุธเดิมของคลาส')));
-  if (weapon) rows.push(el('p', { className: 'muted', textContent: weapon.text }));
+  if (build.weapon) {
+    const main = mainHand();
+    rows.push(el('div', { className: 'entry old-weapon' },
+      el('p', { textContent: `build นี้ใช้${weapon?.name ?? build.weapon}แบบเก่าที่ไม่มีไอเทม` }),
+      weapon ? el('p', { className: 'muted', textContent: weapon.text }) : null,
+      button('เอาออก', () => change(() => delete build.weapon), { className: 'mini' }),
+      main ? button('ไปช่องอาวุธ', () => goToSlot(main.key), { className: 'mini' }) : null));
+  }
   rows.push(field('นิสัยการเดิน', select(['', ...data.behaviors], build.behavior ?? '',
     (v) => change(() => { if (v) build.behavior = v; else delete build.behavior; }), (v) => v || (weapon ? 'ตามอาวุธ' : 'ตามคลาสแรก'))));
   if (report.needsElement || build.element) {
@@ -282,7 +330,7 @@ function renderOptions() {
         build.subclasses[c.id] = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id];
       }), { className: picked.includes(id) ? 'on' : '' }))));
   }
-  $('options').replaceChildren(...rows);
+  swap($('options'), ...rows);
 }
 
 function renderCompanion() {
@@ -311,7 +359,7 @@ function renderCompanion() {
     }, el('span', { className: 'top' }, el('b', { textContent: `${i + 1}. ${k.name}` }), span('state', on ? 'เลือกแล้ว' : '')),
     span('muted', k.text)));
   });
-  $('companion').replaceChildren(...rows);
+  swap($('companion'), ...rows);
 }
 
 function renderPlace() {
@@ -329,7 +377,7 @@ function renderPlace() {
   }
   const toggle = (label, who) => button(label, () => { placing = who; renderPlace(); },
     { className: placing === who ? 'on' : '' });
-  $('place').replaceChildren(
+  swap($('place'), 
     heading(`ช่องเริ่ม (${data.board.cols}×${data.board.playerRows})`,
       el('div', { className: 'segmented' }, toggle('ฉัน', 'hero'), build.companion && toggle('คู่หู', 'pet'))),
     el('p', { className: 'muted', textContent: 'แถวบนคือแนวหน้า (น้ำเงิน = ฉัน, เขียว = คู่หู)' }),
@@ -424,6 +472,7 @@ function formulaView() {
     formula.pick.addEventListener('change', () => { formulaSlot = formula.pick.value; showFormula(); });
     formula.node = el('div', { className: 'compare-slot' },
       el('label', {}, span('', 'ช่องที่เทียบ '), formula.pick), formula.against = el('p', { className: 'muted' }), root);
+    follow(formula.node);
   }
   showFormula();
   return formula.node;
@@ -467,6 +516,8 @@ async function roll(key, itemId, tier) {
   rollSeed += 1;
   const seed = Date.now() % 1000000000 + rollSeed;
   try {
+    // Asked before the piece is put on, so its card is never drawn short of its value lines.
+    await loadChoices(itemId);
     await wear(key, await json(`/api/editor/roll?item=${encodeURIComponent(itemId)}&seed=${seed}${tier ? `&tier=${tier}` : ''}`));
   } catch (error) {
     $('error').textContent = error.message;
@@ -475,14 +526,18 @@ async function roll(key, itemId, tier) {
 
 // The values each item can have, asked once.
 const choices = new Map();
-function choicesOf(id) {
-  if (!choices.has(id)) {
-    choices.set(id, null);
-    json(`/api/items/values?item=${encodeURIComponent(id)}`)
-      .then((all) => { choices.set(id, all); render(); })
-      .catch((error) => { choices.delete(id); $('error').textContent = error.message; });
+const asking = new Map();
+function loadChoices(id) {
+  if (!asking.has(id)) {
+    asking.set(id, json(`/api/items/values?item=${encodeURIComponent(id)}`)
+      .then((all) => { choices.set(id, all); })
+      .catch((error) => { asking.delete(id); throw error; }));
   }
-  return choices.get(id);
+  return asking.get(id);
+}
+function choicesOf(id) {
+  if (!choices.has(id)) loadChoices(id).then(render).catch((error) => { $('error').textContent = error.message; });
+  return choices.get(id) ?? null;
 }
 
 // The listed value a roll position gives: the last one that starts at or below it.
@@ -548,8 +603,31 @@ function valueLines(position, worn, all) {
   return lines;
 }
 
+const mainHand = () => data.equipment.positions.find((p) => p.holdsWeapon && !p.takesSecondWeapon);
+
+// Opens the items tab at one slot.
+function goToSlot(key) {
+  tab = ITEMS;
+  setPane('tree');
+  const pick = $('rows').querySelector(`[data-key="${CSS.escape(key)}"] select`);
+  pick?.scrollIntoView({ block: 'center' });
+  pick?.focus({ preventScroll: true });
+}
+
 function pieceCard(position) {
   const worn = build.equipment?.[position.key];
+  // A two-handed weapon fills the second hand too: there is nothing to pick there.
+  if (position.takesSecondWeapon && !worn) {
+    const main = mainHand();
+    const held = main && itemOf(build.equipment?.[main.key]?.item);
+    if (held?.twoHanded) {
+      const card = el('article', { className: 'piece held' },
+        el('header', {}, span('eyebrow', position.name), span('tag', 'ถือสองมือ')),
+        button(held.name, () => goToSlot(main.key), { className: 'held-name', title: `ไปที่ช่อง ${main.name}` }));
+      card.dataset.key = position.key;
+      return card;
+    }
+  }
   const shown = report.equipment.pieces.find((p) => p.key === position.key);
   const problem = report.equipment.problems.find((p) => p.key === position.key);
   const choices = data.equipment.items.filter((i) => position.slots.includes(i.slot) && !(i.slot !== position.slot && i.twoHanded));
@@ -561,6 +639,7 @@ function pieceCard(position) {
   const card = el('article', { className: `piece${problem ? ' bad' : ''}${worn ? ' worn' : ''}` },
     el('header', {}, span('eyebrow', position.name), item && span('tag', item.rolled ? `${item.kind} · ${worn.tier} แถว` : item.kind)),
     pick);
+  card.dataset.key = position.key;
   card.append(el('a', { className: 'browse', href: `items.html?pick=${encodeURIComponent(position.key)}&${position.slots.map((s) => `slot=${encodeURIComponent(s)}`).join('&')}&wear=1`,
     textContent: 'ค้นในรายการไอเทม' }));
   if (!worn) return card;
@@ -621,11 +700,15 @@ function renderTree() {
   if (tab !== ITEMS && !classes.includes(tab)) tab = classes[0] ?? data.classes[0];
   const tabButton = (id, label) => button(label, () => { tab = id; renderTree(); }, { className: id === tab ? 'on' : '' });
   const worn = Object.keys(build.equipment ?? {}).length;
-  $('tabs').replaceChildren(...report.classes.map((c) => tabButton(c.id, `${c.id} (${c.level})`)),
+  $('clearPoints').disabled = !(build.spentPoints.length || Object.keys(build.ranks).length
+    || Object.keys(build.awakeChoices).length || build.magicalSecrets?.length);
+  swap($('tabs'), ...report.classes.map((c) => tabButton(c.id, `${c.id} (${c.level})`)),
     tabButton(ITEMS, `ไอเทม (${worn})`));
+  // Room under the cards, so one that gets shorter does not pull the page down with it.
+  $('rows').classList.toggle('items', tab === ITEMS);
   if (tab === ITEMS) {
-    $('lines').replaceChildren();
-    $('rows').replaceChildren(...itemsView());
+    swap($('lines'));
+    swap($('rows'), ...itemsView());
     return;
   }
 
@@ -642,7 +725,7 @@ function renderTree() {
   });
   const secrets = hasSecrets(tab) ? (build.magicalSecrets ?? []).map(info).filter(Boolean) : [];
   if (secrets.length) rows.push(tier('Magical Secrets', '', false, secrets.map((e) => card(e, tab, 0))));
-  $('rows').replaceChildren(...rows);
+  swap($('rows'), ...rows);
   drawLines(own);
 }
 
@@ -671,7 +754,7 @@ function drawLines(own) {
       }
     }
   }
-  $('lines').replaceChildren(...paths);
+  swap($('lines'), ...paths);
 }
 
 function show(id) {
@@ -747,7 +830,7 @@ function renderDetail() {
       }, el('b', { textContent: `ทางที่ ${i + 1}: ${nameOf(entry.id)} II` }), span('', text)))));
     }
   }
-  $('detail').replaceChildren(...rows);
+  swap($('detail'), ...rows);
 }
 
 // ---- loadout, gauge, secrets ----
@@ -836,6 +919,7 @@ function ordered(list, key, label, problem, redraw, withConditions) {
       key === 'loadout' ? rankRow(id) : null,
       problem(id) ? el('div', { className: 'muted', textContent: `⚠ ${problem(id)}` }) : null,
       ...parts.below);
+    node.dataset.key = `${key}:${id}`;
     node.addEventListener('dragstart', () => { dragged = { key, i }; });
     node.addEventListener('dragover', (e) => e.preventDefault());
     node.addEventListener('drop', (e) => {
@@ -853,7 +937,7 @@ function capacitySources({ base, fromLevel, fromInt, fromPassives, fromItems }) 
 function renderLoadout() {
   const learned = report.skills.filter((s) => (s.level > 0 || s.bonus > 0) && !skill(s.id).passive && !build.loadout.includes(s.id));
   const { used, pool } = report.capacity;
-  $('loadout').replaceChildren(
+  swap($('loadout'), 
     heading(`สกิลที่ใส่ (${build.loadout.length}/${data.maxActive})`, span('muted', 'เรียงลำดับใช้ก่อน')),
     el('div', { className: `capacity${used > pool ? ' over' : ''}` },
       span('', `ความจุ ${used}/${pool}`),
@@ -887,13 +971,13 @@ function renderGauges() {
         ...parts.below));
     }
   }
-  $('gauges').replaceChildren(...rows);
+  swap($('gauges'), ...rows);
 }
 
 function renderSecrets() {
   const taken = build.magicalSecrets ?? [];
   if (!report.secretSlots && !taken.length) {
-    $('secrets').replaceChildren();
+    swap($('secrets'));
     return;
   }
   const set = (list) => change(() => {
@@ -901,7 +985,7 @@ function renderSecrets() {
     else delete build.magicalSecrets;
   });
   const choices = report.secretOptions.filter((id) => !taken.includes(id));
-  $('secrets').replaceChildren(
+  swap($('secrets'), 
     heading(`Magical Secrets (${taken.length}/${report.secretSlots})`),
     el('div', { className: 'row' }, ...taken.map((id) => button(`✕ ${nameOf(id)}`, () => set(taken.filter((x) => x !== id))))),
     ...(taken.length < report.secretSlots
@@ -910,6 +994,11 @@ function renderSecrets() {
 }
 
 function render() {
+  keepPlace(draw);
+}
+
+function draw() {
+  renderUndo();
   if (document.activeElement !== $('name')) $('name').value = build.name;
   renderProblems();
   renderClasses();
@@ -984,6 +1073,13 @@ function fight() {
   location.href = 'index.html#custom';
 }
 
+// Which part a narrow screen shows.
+function setPane(pane) {
+  document.body.dataset.pane = pane;
+  for (const b of $('panes').children) b.classList.toggle('on', b.dataset.pane === pane);
+  renderTree();
+}
+
 async function init() {
   const [all, presets] = await Promise.all([json('/api/editor/data'), json('/api/presets'), loadLooks()]);
   data = all;
@@ -1014,6 +1110,12 @@ async function init() {
   if (location.hash === '#items') tab = ITEMS;
   $('name').addEventListener('change', () => change(() => { build.name = $('name').value; }));
   $('save').addEventListener('click', save);
+  $('clearPoints').addEventListener('click', clearSkills);
+  $('undoButton').addEventListener('click', () => {
+    build = undo.before;
+    undo = null;
+    refresh();
+  });
   // Starting over throws the build away, so it is confirmed in a dialog.
   $('reset').addEventListener('click', () => {
     $('confirmText').textContent = `การเริ่มใหม่จะล้างลำดับคลาส stat สกิลที่อัป และเงื่อนไขทั้งหมดของ build "${build.name}"`;
@@ -1027,10 +1129,7 @@ async function init() {
   });
   $('panes').addEventListener('click', (e) => {
     const pane = e.target.closest('button')?.dataset.pane;
-    if (!pane) return;
-    document.body.dataset.pane = pane;
-    for (const b of $('panes').children) b.classList.toggle('on', b.dataset.pane === pane);
-    renderTree();
+    if (pane) setPane(pane);
   });
   $('load').addEventListener('change', async () => {
     const file = $('load').files[0];

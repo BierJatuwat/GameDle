@@ -28,6 +28,13 @@ button.dashed:hover:not(:disabled) { color: var(--heading); border-color: var(--
 .problem b { color: var(--error); font-size: 13px; }
 .problem button { font-size: 12px; min-height: 26px; }
 
+#undo { display: flex; align-items: center; gap: 8px; padding: 4px 16px; background: var(--container); flex: none; font-size: 13px; }
+#undo[hidden] { display: none; }
+.piece.held { opacity: .6; }
+#rows.items { padding-bottom: 50vh; }
+button.held-name { justify-content: flex-start; }
+.old-weapon p { margin: 0 0 4px; }
+
 #panes { display: none; }
 .columns { flex: 1; min-height: 0; display: grid; grid-template-columns: 288px minmax(0, 1fr) 360px; }
 .rail { display: flex; flex-direction: column; min-height: 0; background: var(--low); border-right: 1px solid var(--line); }

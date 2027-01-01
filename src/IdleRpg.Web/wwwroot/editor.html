@@ -24,6 +24,7 @@
     <button type="button" id="reset" class="reset"><span class="icon" aria-hidden="true">restart_alt</span>เริ่มใหม่</button>
   </header>
   <div id="problems" aria-live="polite"></div>
+  <div id="undo" role="status" hidden><span>ล้างแล้ว</span><button type="button" id="undoButton">ย้อนกลับ</button></div>
   <nav id="panes" class="segmented" aria-label="ส่วนของหน้าจัด Build">
     <button type="button" data-pane="setup">ตั้งค่าตัว</button>
     <button type="button" data-pane="tree" class="on">ต้นไม้สกิล</button>
@@ -51,6 +52,7 @@
     <div class="canvas">
       <div class="toolbar">
         <nav id="tabs" class="segmented"></nav>
+        <button type="button" id="clearPoints" class="mini">ล้างแต้มสกิล</button>
         <div class="legend">
           <span class="dot" style="--dot: var(--success)"><i></i>เรียนแล้ว / เต็ม</span>
           <span class="dot" style="--dot: var(--accent)"><i></i>กำลังดู</span>
