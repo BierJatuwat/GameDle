@@ -1,6 +1,8 @@
 // The item list. Everything it shows and filters by comes from /api/items: nothing here names an item,
 // a slot, a kind or a weapon.
 
+import { linked } from './terms.js';
+
 const $ = (id) => document.getElementById(id);
 const STORE = 'build';
 let data;
@@ -88,17 +90,17 @@ function rows(item) {
   return groups.map((group) => {
     const here = item.rows.filter((r) => r.group === group);
     return el('div', { className: `rows ${group}` }, el('h4', { textContent: `แถว${here[0].groupName}` }),
-      ...here.map((r) => el('p', { textContent: r.text })));
+      ...here.map((r) => el('p', {}, ...linked(r.text))));
   });
 }
 
 function body(item) {
   return [
-    el('p', { className: 'muted', textContent: item.description }),
+    el('p', { className: 'muted' }, ...linked(item.description)),
     item.weapon && el('p', { className: 'muted', textContent: item.weapon }),
     el('p', { className: 'muted', textContent: item.requires.length ? `ต้องลง ${item.requires.join(', ')}` : 'ไม่มีเงื่อนไข' }),
-    ...item.base.map((t) => el('p', { className: 'base', textContent: t })),
-    ...item.powers.map((t) => el('p', { className: 'power', textContent: t })),
+    ...item.base.map((t) => el('p', { className: 'base' }, ...linked(t))),
+    ...item.powers.map((t) => el('p', { className: 'power' }, ...linked(t))),
     ...rows(item),
   ];
 }

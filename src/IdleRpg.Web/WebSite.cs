@@ -141,6 +141,7 @@ public static class WebSite
 
         // Read anew each time: a change to how things look needs no restart, only the page opened again.
         app.MapGet("/api/looks", () => Looks.Of(live.Now.Data, live.Content));
+        app.MapGet("/api/glossary", () => Glossary.Of(live.Now.Data, live.Content));
 
         app.MapGet("/api/presets", (BattleService battles) => new
         {

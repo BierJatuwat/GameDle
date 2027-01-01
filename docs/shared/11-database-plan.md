@@ -482,3 +482,5 @@ FULL JOIN (SELECT * FROM balance_numbers WHERE content_version = :new) b
   USING (document, id, param)
 WHERE a.base IS DISTINCT FROM b.base OR a.per_level IS DISTINCT FROM b.per_level;
 ```
+
+- `data/definitions/glossary/` (งาน 52) เป็นคำอธิบายบนหน้าเว็บ ไม่มีกติกาไหนอ่าน จึงถูกยกไปทั้งไฟล์แบบเดียวกับ `definitions/looks/`

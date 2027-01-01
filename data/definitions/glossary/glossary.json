@@ -1,0 +1,744 @@
+{
+  "$id": "glossary",
+  "terms": [
+    {
+      "id": "momentum",
+      "name": "Momentum",
+      "aliases": [
+        "ตีฟรี",
+        "Spellblade"
+      ],
+      "category": "mechanic",
+      "summary": "โจมตีโดนสะสมแต้ม ครบแล้วได้ใช้กลไกของ Fighter",
+      "detail": "กลไกของ Fighter นับจากการตีปกติหรือสกิลที่ใช้ P.atk ที่โดนเป้า หนึ่งฮิตนับหนึ่งแต้ม การตีฟรีไม่นับ เต็มที่ {momentum.fullAt} แต้ม (ตามขั้น I–V) เต็มแล้วใช้สายย่อยที่เข้าเงื่อนไขตัวแรกตามลำดับที่จัดไว้ ไม่มีก็ตีฟรีแรง {freeAttack.value|pct} P.atk ขั้น III ได้ Spellblade: หลังใช้สกิล ตีปกติครั้งถัดไปแรงขึ้น {spellblade.p|pct} P.atk ถ้าเป็นเวทบวกอีก {spellblade.m|pct} M.atk ขั้น IV เริ่มไฟต์ด้วยแต้มเต็ม",
+      "covers": [
+        "gauge:momentum",
+        "use:freeAttack"
+      ]
+    },
+    {
+      "id": "sneak-attack",
+      "name": "Sneak Attack",
+      "aliases": [
+        "Contagion"
+      ],
+      "category": "mechanic",
+      "summary": "ตีเป้าที่เสียท่าแล้วแรงขึ้น ทำสำเร็จหลายครั้งได้ผลของสายย่อย",
+      "detail": "กลไกของ Rogue ทำงานเมื่อตีจากด้านหลัง ตีตอนซ่อนตัว หรือเป้าติดสถานะด้านลบ ดาเมจเพิ่ม {sneakAttack.value|pct} (ตามขั้น I–V) สำเร็จครบ {sneak.fullAt} ครั้งแล้ว ครั้งถัดไปได้ผลของสายย่อย ขั้น III ได้ Contagion: ดาเมจต่อเนื่องคริได้ และนานขึ้น {contagion.longer|pct} ขั้น V การตีครั้งแรกใส่ศัตรูแต่ละตัวเป็น Sneak Attack เสมอ",
+      "covers": [
+        "gauge:sneak"
+      ]
+    },
+    {
+      "id": "metamagic",
+      "name": "Metamagic",
+      "aliases": [
+        "Empowered",
+        "Twin Soul"
+      ],
+      "category": "mechanic",
+      "summary": "ใช้สกิลเวทครบจำนวนแล้วเวทถัดไปถูกดัดแปลง",
+      "detail": "กลไกของ Sorcerer นับทุกครั้งที่ใช้สกิลติดป้ายเวทของคลาสใดก็ได้ ครบ {metamagic.fullAt} ครั้ง (ตามขั้น I–V) แล้วเวทถัดไปถูกดัดแปลง เวทนั้นไม่นับแต้ม สายย่อยที่เข้าเงื่อนไขได้ก่อน ไม่มีก็ใช้ Empowered: ดาเมจเวทเพิ่ม {empowered.value|pct} ขั้น III ได้ Twin Soul: บัฟที่ใช้กับตัวเอง คู่หูหรือเพื่อนใกล้สุดได้ด้วย {twinSoul.share|pct} ขั้น V เวทที่ถูกดัดแปลงได้สองแบบพร้อมกัน",
+      "covers": [
+        "gauge:metamagic",
+        "use:empowered"
+      ]
+    },
+    {
+      "id": "channel-divinity",
+      "name": "Channel Divinity",
+      "aliases": [
+        "Channel",
+        "Shepherd"
+      ],
+      "category": "mechanic",
+      "summary": "ฮีลและดาเมจที่ทำสะสมจนเต็ม แล้วใช้ผลของสายย่อย",
+      "detail": "กลไกของ Cleric นับฮีลที่ทำได้จริงรวมกับดาเมจที่ทำ เต็มเมื่อรวมได้เท่ากับ {channel.fullAt|pct} ของ HP สูงสุดของตัวเอง ต้องมีสายย่อยจึงใช้ได้ ขั้น III ได้ Shepherd: คู่หูและสิ่งที่อัญเชิญฝั่งเดียวกันทำดาเมจและฮีลแรงขึ้น {shepherd.ally|pct}",
+      "covers": [
+        "gauge:channel"
+      ]
+    },
+    {
+      "id": "overheal",
+      "name": "Overheal",
+      "aliases": [],
+      "category": "mechanic",
+      "summary": "ฮีลส่วนที่เกิน HP กลายเป็นโล่",
+      "detail": "ของ Cleric ทำงานเสมอ โล่สะสมได้ไม่เกิน {overheal.value|pct} ของ HP สูงสุดของผู้ถูกฮีล (ตามขั้น I–V) อยู่ {overheal.duration|sec} ขั้น IV เริ่มไฟต์ด้วยโล่ {startShield.capShare|pct} ของเพดาน ขั้น V โล่นี้ไม่หมดเวลา"
+    },
+    {
+      "id": "inspiration",
+      "name": "Inspiration",
+      "aliases": [
+        "Bardic Inspiration",
+        "โน้ต"
+      ],
+      "category": "mechanic",
+      "summary": "สลับสกิลเก็บโน้ต ครบแล้วได้ชาร์จไว้บัฟเพื่อนหรือขัดศัตรู",
+      "detail": "กลไกของ Bard ใช้สกิลที่ไม่ใช่สกิลเดียวกับครั้งก่อนได้หนึ่งโน้ต โน้ตครบ {inspiration.fullAt} ตัวได้หนึ่งชาร์จ เก็บได้ {inspiration.maxCharges} ชาร์จ (ตามขั้น I–V) ชาร์จแรงตามจำนวนชนิดโน้ตที่ต่างกันเรียงจากชนิดเดียวไปครบทุกชนิด: {notes.value|pct} ครบทุกชนิดได้ฮีลเพื่อนด้วย {notes.allTypesHeal|pct} atk เริ่มไฟต์มีหนึ่งชาร์จ ขั้น V หนึ่งชาร์จมีผลสองเป้า",
+      "covers": [
+        "gauge:inspiration"
+      ]
+    },
+    {
+      "id": "songs",
+      "name": "เพลงประจำตัว",
+      "aliases": [
+        "เพลงศึก",
+        "เพลงเยียวยา",
+        "เพลงสะกด"
+      ],
+      "category": "mechanic",
+      "summary": "Bard ร้องเพลงทีละเพลง เปลี่ยนเองตามสถานการณ์",
+      "detail": "เพลงศึกเพิ่มดาเมจ {songs.battle|pct} เป็นเพลงปกติ เพลงเยียวยาเพิ่มพลังฮีล {songs.heal|pct} เมื่อมีเพื่อน HP ต่ำกว่า {songs.healHpBelow|pct} เพลงสะกดเพิ่มโอกาสติดสถานะ {songs.charm|pct} เมื่อมีศัตรูอันตรายที่ยังไม่ติดสถานะ เปลี่ยนเพลงได้ทุก {songs.switch|sec}"
+    },
+    {
+      "id": "harmony",
+      "name": "Harmony",
+      "aliases": [],
+      "category": "mechanic",
+      "summary": "ใช้สกิลหลากหลายติดกันแล้วดาเมจและฮีลเพิ่ม",
+      "detail": "Bard ขั้น III ขึ้นไป นับสกิลที่ไม่ซ้ำกันภายใน {harmony.window|sec} สกิลละ {harmony.perSkill|pct} สกิลจากคลาสอื่นนับเป็น {harmony.otherClassWeight} สูงสุด {harmony.max|pct}"
+    },
+    {
+      "id": "magical-secrets",
+      "name": "Magical Secrets",
+      "aliases": [],
+      "category": "mechanic",
+      "summary": "Bard หยิบสกิลของคลาสอื่นมาใช้",
+      "detail": "เลือกสกิลกดใช้ของคลาสอื่นที่ปลดล็อกต่ำกว่าเลเวล Bard อย่างน้อย {progression.secretUnlockGap} เลเวล ไม่ต้องผ่าน tree ของคลาสนั้น จ่ายด้วยแต้ม Bard เพดาน {progression.secretCap}"
+    },
+    {
+      "id": "champion",
+      "name": "Champion",
+      "aliases": [],
+      "category": "subclass",
+      "summary": "Momentum เต็มแล้วสกิลถัดไปคริง่ายขึ้น",
+      "detail": "สายย่อยของ Fighter เพิ่มโอกาสคริของสกิลถัดไป {champion.value|pct} (ตามขั้น I–V) ใช้เองเมื่อมีสกิลตีเป้าเดียวพร้อมใช้",
+      "covers": [
+        "use:champion"
+      ]
+    },
+    {
+      "id": "breaker",
+      "name": "Breaker",
+      "aliases": [],
+      "category": "subclass",
+      "summary": "Momentum เต็มแล้วทำเป้าที่กำลังร่ายท่าใหญ่ให้ล้ม",
+      "detail": "สายย่อยของ Fighter ทำให้ล้มนาน {breaker.value|sec} (ตามขั้น I–V) ใช้เองเมื่อมีศัตรูในระยะกำลังใช้ท่าใหญ่",
+      "covers": [
+        "use:breaker"
+      ]
+    },
+    {
+      "id": "guardian",
+      "name": "Guardian",
+      "aliases": [],
+      "category": "subclass",
+      "summary": "Momentum เต็มแล้วลดดาเมจที่ได้รับตอนเจ็บหนัก",
+      "detail": "สายย่อยของ Fighter ลดดาเมจที่ได้รับ {guardian.value|pct} (ตามขั้น I–V) นาน {guardian.duration|sec} ใช้เองเมื่อ HP ต่ำกว่า {guardian.hpBelow|pct}",
+      "covers": [
+        "use:guardian"
+      ]
+    },
+    {
+      "id": "twinned",
+      "name": "Twinned",
+      "aliases": [],
+      "category": "subclass",
+      "summary": "เวทเป้าเดียวโดนเป้าที่สองด้วย",
+      "detail": "สายย่อยของ Sorcerer เป้าที่สองโดน {twinned.value|pct} (ตามขั้น I–V) ใช้เองเมื่อมีศัตรูในระยะอย่างน้อย {twinned.minTargets} ตัว",
+      "covers": [
+        "use:twinned"
+      ]
+    },
+    {
+      "id": "quickened",
+      "name": "Quickened",
+      "aliases": [],
+      "category": "subclass",
+      "summary": "เวทที่ใช้กลับมาพร้อมเร็วขึ้น",
+      "detail": "สายย่อยของ Sorcerer ตัด cooldown ของเวทนั้น {quickened.value|pct} (ตามขั้น I–V) ใช้เองกับเวทที่มี cooldown ตั้งแต่ {quickened.minCooldown|sec} ใช้แล้วต้องพัก {quickened.cooldown|sec} นับรวมทั้งตัว",
+      "covers": [
+        "use:quickened"
+      ]
+    },
+    {
+      "id": "heightened",
+      "name": "Heightened",
+      "aliases": [],
+      "category": "subclass",
+      "summary": "เวทควบคุมติดง่ายขึ้น",
+      "detail": "สายย่อยของ Sorcerer เพิ่มโอกาสติดสถานะ {heightened.value|pct} (ตามขั้น I–V) ใช้เองกับเวทควบคุม",
+      "covers": [
+        "use:heightened"
+      ]
+    },
+    {
+      "id": "venom",
+      "name": "Venom",
+      "aliases": [],
+      "category": "subclass",
+      "summary": "Sneak Attack ครบแล้วใส่พิษ",
+      "detail": "สายย่อยของ Rogue ใส่พิษ {venom.value} ชั้น (ตามขั้น I–V) ใช้เองเมื่อเป้ามีพิษไม่ถึง {venom.belowStacks} ชั้น",
+      "covers": [
+        "use:venom"
+      ]
+    },
+    {
+      "id": "cripple",
+      "name": "Cripple",
+      "aliases": [],
+      "category": "subclass",
+      "summary": "Sneak Attack ครบแล้วทำเป้าช้าลง",
+      "detail": "สายย่อยของ Rogue ทำให้ช้าลง {cripple.value|pct} (ตามขั้น I–V) นาน {cripple.duration|sec} ใช้เองเมื่อเป้ากำลังเข้าหาเพื่อน",
+      "covers": [
+        "use:cripple"
+      ]
+    },
+    {
+      "id": "phantom",
+      "name": "Phantom",
+      "aliases": [],
+      "category": "subclass",
+      "summary": "Sneak Attack ครบแล้วถอยไปซ่อนตัว",
+      "detail": "สายย่อยของ Rogue ซ่อนตัวนาน {phantom.value|sec} (ตามขั้น I–V) ใช้เองเมื่อมีศัตรูประชิดอย่างน้อย {phantom.adjacentEnemies} ตัว",
+      "covers": [
+        "use:phantom"
+      ]
+    },
+    {
+      "id": "life",
+      "name": "Life",
+      "aliases": [],
+      "category": "subclass",
+      "summary": "Channel Divinity เต็มแล้วฮีลรอบตัว",
+      "detail": "สายย่อยของ Cleric ฮีลเพื่อนรอบตัว {life.value|pct} M.atk (ตามขั้น I–V) ใช้เองเมื่อมีเพื่อน HP ต่ำกว่า {life.hpBelow|pct}",
+      "covers": [
+        "use:life"
+      ]
+    },
+    {
+      "id": "light",
+      "name": "Light",
+      "aliases": [],
+      "category": "subclass",
+      "summary": "Channel Divinity เต็มแล้วระเบิดแสงใส่กลุ่มศัตรู",
+      "detail": "สายย่อยของ Cleric ระเบิดแสง {light.value|pct} M.atk (ตามขั้น I–V) ใช้เองเมื่อโดนศัตรูอย่างน้อย {light.minTargets} ตัว หรือเหลือตัวเดียว",
+      "covers": [
+        "use:light"
+      ]
+    },
+    {
+      "id": "protection",
+      "name": "Protection",
+      "aliases": [],
+      "category": "subclass",
+      "summary": "Channel Divinity เต็มแล้วให้โล่คนที่กำลังจะโดนท่าใหญ่",
+      "detail": "สายย่อยของ Cleric ให้โล่ {protection.value|pct} M.atk (ตามขั้น I–V) นาน {protection.duration|sec} ใช้เองเมื่อศัตรูกำลังใช้ท่าใหญ่",
+      "covers": [
+        "use:protection"
+      ]
+    },
+    {
+      "id": "inspire",
+      "name": "Inspire",
+      "aliases": [],
+      "category": "subclass",
+      "summary": "ใช้ชาร์จบัฟดาเมจและโอกาสโดนให้เพื่อน",
+      "detail": "การใช้ชาร์จพื้นฐานของ Bard ให้เพื่อน คู่หู หรือตัวเอง ดาเมจเพิ่ม {inspire.value|pct} และโอกาสโดนเพิ่ม {inspire.value2|pct} (ตามขั้น I–V) นาน {inspire.duration|sec} ใช้เองเมื่อผู้รับกำลังจะใช้ท่าใหญ่",
+      "covers": [
+        "use:inspire"
+      ]
+    },
+    {
+      "id": "cutting-words",
+      "name": "Lore: Cutting Words",
+      "aliases": [
+        "Cutting Words",
+        "Lore"
+      ],
+      "category": "subclass",
+      "summary": "ใช้ชาร์จลดดาเมจและความแม่นของศัตรูที่กำลังใช้ท่าใหญ่",
+      "detail": "สายย่อยของ Bard ลดดาเมจ {lore.value|pct} และโอกาสโดน {lore.value2|pct} (ตามขั้น I–V) นาน {lore.duration|sec} ศัตรูที่เพิ่งโดนจะโดนซ้ำไม่ได้ {lore.immune|sec}",
+      "covers": [
+        "use:lore"
+      ]
+    },
+    {
+      "id": "rally",
+      "name": "Valor: Rally",
+      "aliases": [
+        "Rally",
+        "Valor"
+      ],
+      "category": "subclass",
+      "summary": "ใช้ชาร์จให้โล่คนที่ใกล้ตาย",
+      "detail": "สายย่อยของ Bard ให้โล่ {valor.value|pct} atk (ตามขั้น I–V) นาน {valor.duration|sec} ใช้เองเมื่อมีคน HP ต่ำกว่า {valor.hpBelow|pct}",
+      "covers": [
+        "use:valor"
+      ]
+    },
+    {
+      "id": "bravado",
+      "name": "Swords: Bravado",
+      "aliases": [
+        "Bravado",
+        "Swords"
+      ],
+      "category": "subclass",
+      "summary": "ใช้ชาร์จให้ตัวเองตีเร็วและหลบเก่งขึ้น",
+      "detail": "สายย่อยของ Bard ตีเร็วขึ้น {swords.value|pct} และหลบเพิ่ม {swords.value2|pct} (ตามขั้น I–V) นาน {swords.duration|sec} ใช้เองเมื่อมีศัตรูประชิด",
+      "covers": [
+        "use:swords"
+      ]
+    },
+    {
+      "id": "stun",
+      "name": "มึน",
+      "aliases": [
+        "stun"
+      ],
+      "category": "status",
+      "summary": "ทำอะไรไม่ได้ และการร่ายถูกขัด",
+      "detail": "ระหว่างมึน เดิน ตี และใช้สกิลไม่ได้ การตีใส่โดนเสมอ บอสที่เพิ่งหลุดจะต้านสถานะชนิดเดิมต่ออีก {combat.bossStatusImmunity|sec}",
+      "covers": [
+        "status:Stun"
+      ]
+    },
+    {
+      "id": "knockdown",
+      "name": "ล้ม",
+      "aliases": [
+        "knockdown"
+      ],
+      "category": "status",
+      "summary": "ทำอะไรไม่ได้ และการร่ายถูกขัด",
+      "detail": "ระหว่างล้ม เดิน ตี และใช้สกิลไม่ได้ การตีใส่โดนเสมอ บอสที่เพิ่งหลุดจะต้านสถานะชนิดเดิมต่ออีก {combat.bossStatusImmunity|sec}",
+      "covers": [
+        "status:Knockdown"
+      ]
+    },
+    {
+      "id": "hold",
+      "name": "ตรึง (Hold)",
+      "aliases": [
+        "ตรึง",
+        "hold"
+      ],
+      "category": "status",
+      "summary": "ขยับไม่ได้เลย และโดนคริง่ายมาก",
+      "detail": "ทำอะไรไม่ได้ การร่ายถูกขัด การตีปกติและสกิลใส่คริเสมอจากทุกระยะ พื้นที่ค้างและผลที่ทำงานเองคริเสมอเฉพาะจากช่องติดกัน ดาเมจต่อเนื่องไม่คริเพราะสถานะนี้",
+      "covers": [
+        "status:Hold"
+      ]
+    },
+    {
+      "id": "sleep",
+      "name": "หลับ",
+      "aliases": [
+        "sleep"
+      ],
+      "category": "status",
+      "summary": "ทำอะไรไม่ได้จนกว่าจะโดนตีหรือหมดเวลา",
+      "detail": "ดาเมจครั้งแรกที่โดน (ไม่นับดาเมจต่อเนื่อง) แรงขึ้น {combat.sleepWakeBonus|pct} แล้วตื่น",
+      "covers": [
+        "status:Sleep"
+      ]
+    },
+    {
+      "id": "daze",
+      "name": "เหม่อ",
+      "aliases": [
+        "daze"
+      ],
+      "category": "status",
+      "summary": "ทำอะไรไม่ได้ และไม่หลุดเมื่อโดนตี",
+      "detail": "ต่างจากหลับตรงที่โดนตีแล้วยังเหม่อต่อจนหมดเวลา",
+      "covers": [
+        "status:Daze"
+      ]
+    },
+    {
+      "id": "dance",
+      "name": "เต้น",
+      "aliases": [
+        "dance"
+      ],
+      "category": "status",
+      "summary": "ตีและใช้สกิลไม่ได้ และหลบไม่ได้เลย",
+      "detail": "ค่าหลบของผู้ติดเป็นศูนย์ตลอดเวลาที่เต้น",
+      "covers": [
+        "status:Dance"
+      ]
+    },
+    {
+      "id": "blind",
+      "name": "บอด",
+      "aliases": [
+        "blind"
+      ],
+      "category": "status",
+      "summary": "ตีพลาดง่ายขึ้น",
+      "detail": "ความแม่นของผู้ติดลดลงตามค่าที่สกิลระบุ",
+      "covers": [
+        "status:Blind"
+      ]
+    },
+    {
+      "id": "slow",
+      "name": "ช้า",
+      "aliases": [
+        "slow"
+      ],
+      "category": "status",
+      "summary": "เดินและตีช้าลง",
+      "detail": "เวลาเดินและเวลาระหว่างตีเพิ่มตามค่าที่สกิลระบุ ถ้าไม่ระบุใช้ {combat.defaultSlow|pct}",
+      "covers": [
+        "status:Slow"
+      ]
+    },
+    {
+      "id": "taunt",
+      "name": "ยั่ว",
+      "aliases": [
+        "taunt"
+      ],
+      "category": "status",
+      "summary": "ต้องเล็งผู้ยั่ว",
+      "detail": "ผู้ติดเลือกเป้าเป็นคนที่ยั่วตราบที่ยังเล็งได้",
+      "covers": [
+        "status:Taunt"
+      ]
+    },
+    {
+      "id": "stealth",
+      "name": "ซ่อน",
+      "aliases": [
+        "ซ่อนตัว",
+        "ล่องหน",
+        "stealth"
+      ],
+      "category": "status",
+      "summary": "ศัตรูเลือกเป็นเป้าไม่ได้",
+      "detail": "ยังโดนดาเมจแบบพื้นที่ได้ หลุดเมื่อโจมตีหรือใช้สกิลที่ทำดาเมจ ไม่นับเป็นสถานะด้านลบ",
+      "covers": [
+        "status:Stealth"
+      ]
+    },
+    {
+      "id": "poison",
+      "name": "พิษ",
+      "aliases": [
+        "poison"
+      ],
+      "category": "status",
+      "summary": "ดาเมจต่อเนื่องที่ซ้อนได้เป็นชั้น",
+      "detail": "หนึ่งชั้นทำดาเมจรวม {poison.total|pct} P.atk ใน {poison.duration|sec} แต่ละชั้นจับเวลาของตัวเอง เป้าหนึ่งตัวมีได้ไม่เกิน {poison.maxStacks} ชั้นรวมจากทุกคน",
+      "covers": [
+        "status:Poison"
+      ]
+    },
+    {
+      "id": "bleed",
+      "name": "เลือดไหล",
+      "aliases": [
+        "เลือด",
+        "bleed"
+      ],
+      "category": "status",
+      "summary": "เสีย HP เป็นจังหวะจนหมดเวลา",
+      "detail": "ดาเมจต่อเนื่องตามสกิลที่ใส่ คิดค่า atk ตอนใส่ ใส่ซ้ำจากคนเดิมสกิลเดิมจะเริ่มนับใหม่ ต่างคนหรือต่างสกิลอยู่พร้อมกันได้",
+      "covers": [
+        "status:Bleed"
+      ]
+    },
+    {
+      "id": "burn",
+      "name": "ไหม้",
+      "aliases": [
+        "เผาไหม้",
+        "burn"
+      ],
+      "category": "status",
+      "summary": "เสีย HP จากไฟเป็นจังหวะ",
+      "detail": "ดาเมจต่อเนื่องตามสกิลที่ใส่ คิดค่า atk ตอนใส่",
+      "covers": [
+        "status:Burn"
+      ]
+    },
+    {
+      "id": "phantasm",
+      "name": "หลอน",
+      "aliases": [
+        "phantasm"
+      ],
+      "category": "status",
+      "summary": "เสีย HP จากภาพหลอนเป็นจังหวะ",
+      "detail": "ดาเมจต่อเนื่องประเภทจิตตามสกิลที่ใส่",
+      "covers": [
+        "status:Phantasm"
+      ]
+    },
+    {
+      "id": "curse",
+      "name": "สาป",
+      "aliases": [
+        "curse"
+      ],
+      "category": "status",
+      "summary": "ถูกสาป มักมาพร้อมการรับดาเมจเพิ่ม",
+      "detail": "นับเป็นสถานะด้านลบ ผลที่เพิ่มขึ้นอยู่ในคำอธิบายของสกิลที่สาป",
+      "covers": [
+        "status:Curse"
+      ]
+    },
+    {
+      "id": "death-mark",
+      "name": "หมายหัว",
+      "aliases": [
+        "death mark"
+      ],
+      "category": "status",
+      "summary": "ถูกหมายหัว รับดาเมจหนักขึ้น",
+      "detail": "นับเป็นสถานะด้านลบ ผลที่เพิ่มขึ้นอยู่ในคำอธิบายของสกิลที่ใส่",
+      "covers": [
+        "status:DeathMark"
+      ]
+    },
+    {
+      "id": "exposed",
+      "name": "เปิดช่อง",
+      "aliases": [
+        "exposed"
+      ],
+      "category": "status",
+      "summary": "หลบไม่ได้และซ่อนตัวไม่ได้",
+      "detail": "การตีใส่โดนเสมอ และถ้าซ่อนอยู่จะถูกเปิดเผยทันที",
+      "covers": [
+        "status:Exposed"
+      ]
+    },
+    {
+      "id": "root",
+      "name": "ตรึง (Root)",
+      "aliases": [
+        "root"
+      ],
+      "category": "status",
+      "summary": "เดินหรือย้ายตัวเองไม่ได้ แต่ยังตีและร่ายได้",
+      "detail": "ต่างจาก Hold ตรงที่ยังโจมตีและใช้สกิลได้ตามปกติ",
+      "covers": [
+        "status:Root"
+      ]
+    },
+    {
+      "id": "str",
+      "name": "STR",
+      "aliases": [],
+      "category": "stat",
+      "summary": "เพิ่ม P.atk และ HP",
+      "detail": "แต้มละ P.atk {stat.str.pAtk|pct} และ HP {stat.str.hp|pct} ของค่าจากคลาส",
+      "covers": [
+        "stat:Str"
+      ]
+    },
+    {
+      "id": "agi",
+      "name": "AGI",
+      "aliases": [],
+      "category": "stat",
+      "summary": "ตีเร็ว หลบเก่ง cooldown ไว",
+      "detail": "แต้มละ ความเร็วตี {stat.agi.attackSpeed|pct} หลบ {stat.agi.evasion|pct} และความเร็ว cooldown {stat.agi.cooldownSpeed|pct}",
+      "covers": [
+        "stat:Agi"
+      ]
+    },
+    {
+      "id": "vit",
+      "name": "VIT",
+      "aliases": [],
+      "category": "stat",
+      "summary": "ถึกขึ้นและต้านสถานะ",
+      "detail": "แต้มละ HP {stat.vit.hp|pct} armor {stat.vit.armor|centi} magicResist {stat.vit.magicResist|centi} และต้านสถานะ {stat.vit.statusResist|pct}",
+      "covers": [
+        "stat:Vit"
+      ]
+    },
+    {
+      "id": "int",
+      "name": "INT",
+      "aliases": [],
+      "category": "stat",
+      "summary": "เพิ่ม M.atk และความจุ",
+      "detail": "แต้มละ M.atk {stat.int.mAtk|pct} และความจุ {capacity.intPool|pct}",
+      "covers": [
+        "stat:Int"
+      ]
+    },
+    {
+      "id": "dex",
+      "name": "DEX",
+      "aliases": [],
+      "category": "stat",
+      "summary": "ตีแม่นและติดสถานะง่าย",
+      "detail": "แต้มละ ความแม่น {stat.dex.accuracy|pct} พลังติดสถานะ {stat.dex.statusPower|pct} และดาเมจต่ำสุด {stat.dex.varianceMin|pct}",
+      "covers": [
+        "stat:Dex"
+      ]
+    },
+    {
+      "id": "luk",
+      "name": "LUK",
+      "aliases": [],
+      "category": "stat",
+      "summary": "คริและโชค",
+      "detail": "แต้มละ โอกาสคริ {stat.luk.critChance|pct} ดาเมจคริ {stat.luk.critDamage|pct} และโอกาสดรอป {stat.luk.dropChance|pct}",
+      "covers": [
+        "stat:Luk"
+      ]
+    },
+    {
+      "id": "capacity",
+      "name": "ความจุ",
+      "aliases": [],
+      "category": "general",
+      "summary": "งบที่สกิลที่ใส่และ passive ต้องอยู่ภายใน",
+      "detail": "พื้นฐาน {capacity.base} เพิ่มตาม character level ({capacity.perCharacterLevel|pct} ของเลเวล) INT passive และไอเทม ส่วนลดค่าความจุรวมกันไม่เกิน {capacity.discountCap|pct}"
+    },
+    {
+      "id": "rank",
+      "name": "ขั้นของสกิล",
+      "aliases": [
+        "rank"
+      ],
+      "category": "general",
+      "summary": "เลือกใช้สกิลต่ำกว่าที่เรียนได้เพื่อประหยัดความจุ",
+      "detail": "สกิลกดใช้เลือกขั้นตอนใส่ในคิวได้ ขั้นเปิดตามเลเวลสกิล {progression.awakeLevels} ขั้นสูงแรงกว่าแต่กินความจุมากกว่า"
+    },
+    {
+      "id": "awake",
+      "name": "Awake",
+      "aliases": [
+        "awake"
+      ],
+      "category": "general",
+      "summary": "สกิลได้ความสามารถเพิ่มเมื่อเลเวลถึง",
+      "detail": "เปิดเมื่อสกิลถึงเลเวล {progression.awakeLevels} บางขั้นให้เลือกหนึ่งอย่าง นับจากแต้มที่ลงเอง ไม่นับเลเวลจากไอเทม"
+    },
+    {
+      "id": "tier",
+      "name": "Tier ของสกิล",
+      "aliases": [
+        "tier"
+      ],
+      "category": "general",
+      "summary": "ต้องใช้แต้ม tier ต่ำให้ครบก่อนลง tier สูง",
+      "detail": "tier คือเลเวลคลาสที่ปลดล็อกสกิล จะมีแต้มใน tier ไหนได้เมื่อใช้แต้มคลาสนั้นใน tier ต่ำกว่าแล้วอย่างน้อย {progression.jobLevelsPerClassLevel} คูณด้วยจำนวน tier ที่อยู่ต่ำกว่า"
+    },
+    {
+      "id": "cooldown",
+      "name": "Cooldown",
+      "aliases": [
+        "cooldown",
+        "CD"
+      ],
+      "category": "general",
+      "summary": "เวลาที่ต้องรอก่อนใช้สกิลเดิมอีกครั้ง",
+      "detail": "เริ่มนับตั้งแต่เริ่มร่าย ความเร็ว cooldown ทำให้รอสั้นลง เริ่มไฟต์ทุกสกิลพร้อมใช้ ถ้าไม่ได้ระบุเป็นอย่างอื่น"
+    },
+    {
+      "id": "cast",
+      "name": "การร่าย",
+      "aliases": [
+        "ร่าย",
+        "ท่าใหญ่",
+        "cast"
+      ],
+      "category": "general",
+      "summary": "ช่วงเวลาก่อนผลของสกิลจะออก",
+      "detail": "สกิลส่วนใหญ่ออกทันที ท่าใหญ่ใช้เวลาร่าย {combat.bigCastTime|sec} หลังผลออกจะทำอย่างอื่นไม่ได้อีก {combat.actionLock|sec}"
+    },
+    {
+      "id": "interrupt",
+      "name": "การขัดร่าย",
+      "aliases": [
+        "ขัดร่าย",
+        "interrupt"
+      ],
+      "category": "general",
+      "summary": "ทำให้สกิลที่กำลังร่ายไม่ออก",
+      "detail": "มึน ล้ม ตรึง (Hold) และสถานะที่ห้ามทำอะไรจะขัดการร่าย สกิลที่ถูกขัดเหลือ cooldown {combat.interruptedCooldown|pct}"
+    },
+    {
+      "id": "aoe",
+      "name": "พื้นที่ (AoE)",
+      "aliases": [
+        "AoE",
+        "พื้นที่"
+      ],
+      "category": "general",
+      "summary": "สกิลที่โดนหลายช่องพร้อมกัน",
+      "detail": "มีทั้งเส้นตรง กรวย วง และกำแพง เงื่อนไขตั้งต้นจะใช้เมื่อโดนศัตรูอย่างน้อย {combat.aoeMinTargets} ตัว หรือเหลือตัวเดียว"
+    },
+    {
+      "id": "proc",
+      "name": "ผลที่ทำงานเอง (proc)",
+      "aliases": [
+        "proc",
+        "trigger"
+      ],
+      "category": "general",
+      "summary": "ผลจากไอเทมหรือ passive ที่ออกเองเมื่อมีเหตุการณ์",
+      "detail": "เกิดตามโอกาสที่ระบุเมื่อถึงเหตุการณ์ เช่น ตีโดนหรือถูกตี แต่ละผลมีเวลาพักของตัวเอง ไม่นับเป็นการใช้สกิล"
+    },
+    {
+      "id": "shield",
+      "name": "โล่",
+      "aliases": [],
+      "category": "general",
+      "summary": "รับดาเมจแทน HP",
+      "detail": "มีได้หลายก้อน ก้อนที่ใกล้หมดเวลาถูกใช้ก่อน"
+    },
+    {
+      "id": "dot",
+      "name": "ดาเมจต่อเนื่อง",
+      "aliases": [],
+      "category": "general",
+      "summary": "ดาเมจที่ออกเป็นจังหวะตามเวลา",
+      "detail": "คิดหนึ่งจังหวะทุก {combat.overTimeInterval|sec} ด้วยค่า atk ตอนใส่ ปกติคริไม่ได้"
+    },
+    {
+      "id": "crit",
+      "name": "คริ",
+      "aliases": [
+        "คริติคอล",
+        "crit"
+      ],
+      "category": "general",
+      "summary": "ตีติดจุดตาย ดาเมจคูณเพิ่ม",
+      "detail": "ทอยเมื่อการโจมตีโดน คูณด้วยค่าดาเมจคริของผู้ตี"
+    },
+    {
+      "id": "accuracy",
+      "name": "โอกาสโดน",
+      "aliases": [
+        "หลบ"
+      ],
+      "category": "general",
+      "summary": "ความแม่นของผู้ตีหักด้วยค่าหลบของเป้า",
+      "detail": "อยู่ระหว่าง {combat.hitMin|pct} ถึง {combat.hitMax|pct} ค่าหลบรวมทุกแหล่งนับได้ไม่เกิน {combat.evasionCap|pct}"
+    },
+    {
+      "id": "defense",
+      "name": "armor และ magicResist",
+      "aliases": [
+        "armor",
+        "magicResist"
+      ],
+      "category": "general",
+      "summary": "ลดดาเมจกายภาพและเวท",
+      "detail": "ดาเมจคูณด้วย {combat.armorConstant} ส่วน ({combat.armorConstant} บวกค่าเกราะ) armor ใช้กับ P magicResist ใช้กับ M"
+    }
+  ]
+}

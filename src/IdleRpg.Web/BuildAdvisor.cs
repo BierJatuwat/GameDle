@@ -53,6 +53,9 @@ public sealed record ClassReport(
     /// <summary>Whether this class has Magical Secrets.</summary>
     public bool Secrets { get; init; }
 
+    /// <summary>The gauges the class brings.</summary>
+    public IReadOnlyList<string> Mechanics { get; init; } = Array.Empty<string>();
+
     /// <summary>One for each tier its tree has, lowest first.</summary>
     public IReadOnlyList<TierProgress> Tiers { get; init; } = Array.Empty<TierProgress>();
 }
@@ -226,6 +229,7 @@ public sealed class BuildAdvisor
                 .ToList())
         {
             Secrets = _data.Combat.Progression.SecretClasses.Contains(id),
+            Mechanics = _data.ClassTiers.Gauges.Where(g => g.Class == id).Select(g => g.Id).ToList(),
             Tiers = _data.Skills.SelectMany(s => s.Classes).Where(c => c.Class == id)
                 .Select(c => c.UnlockLevel).Distinct().OrderBy(u => u)
                 .Select(u => new TierProgress(u, _progression.PointsBelow(build, id, u), _progression.PointsNeededBelow(u)))

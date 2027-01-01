@@ -58,6 +58,9 @@ function open(node, content) {
   close();
   anchor = node;
   box.replaceChildren(...content());
+  // A modal dialog covers the page: the box has to be inside it to be seen.
+  const host = node.closest('dialog') ?? document.body;
+  if (box.parentNode !== host) host.append(box);
   box.hidden = false;
   node.setAttribute('aria-describedby', box.id);
   place();

@@ -6,6 +6,7 @@ import { groupHint, loadLooks, looks } from './looks.js';
 import { formulaPanel } from './formula.js';
 import { explain } from './popover.js';
 import { follow, keepPlace, swap } from './swap.js';
+import { linked, termsFor } from './terms.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'build';
@@ -349,6 +350,8 @@ function renderOptions() {
       () => change(() => {
         build.subclasses[c.id] = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id];
       }), { className: picked.includes(id) ? 'on' : '' }))));
+    const about = termsFor([...new Set([...c.subclasses, ...picked])].map((id) => `use:${id}`));
+    if (about.length) rows.push(el('p', { className: 'muted terms' }, 'อ่าน: ', ...about));
   }
   swap($('options'), ...rows);
 }
@@ -378,6 +381,8 @@ function renderCompanion() {
       }),
     }, el('span', { className: 'top' }, el('b', { textContent: `${i + 1}. ${k.name}` }), span('state', on ? 'เลือกแล้ว' : '')),
     span('muted', k.text)));
+    const words = linked(k.text).filter((n) => typeof n !== 'string');
+    if (words.length) rows.push(el('p', { className: 'muted terms' }, 'อ่าน: ', ...words));
   });
   swap($('companion'), ...rows);
 }
@@ -675,16 +680,16 @@ function pieceCard(position) {
   if (!worn) return card;
   if (problem) card.append(el('p', { className: 'why', textContent: `${CODES[problem.code] ?? problem.code} (${problem.code})` }));
   if (item) {
-    card.append(el('p', { className: 'muted', textContent: item.description }));
+    card.append(el('p', { className: 'muted' }, ...linked(item.description)));
     if (item.weapon) card.append(el('p', { className: 'muted', textContent: item.weapon }));
     if (item.requires.length) card.append(el('p', { className: 'muted', textContent: `ต้องลง ${item.requires.join(', ')}` }));
   }
   const all = item && choicesOf(item.id);
   if (all) card.append(...valueLines(position, worn, all));
-  if (shown) shown.powers.forEach((text) => card.append(el('div', { className: 'effect power' }, span('', text))));
+  if (shown) shown.powers.forEach((text) => card.append(el('div', { className: 'effect power' }, el('span', {}, ...linked(text)))));
   if (item) {
     card.append(el('details', {}, el('summary', { textContent: `แถวที่ออกได้ (${item.possible.length})` }),
-      ...item.possible.map((r) => el('p', { className: `muted ${r.group}`, textContent: `${r.group === 'rare' ? '★ ' : ''}${r.text}` }))));
+      ...item.possible.map((r) => el('p', { className: `muted ${r.group}` }, r.group === 'rare' ? '★ ' : '', ...linked(r.text)))));
     const actions = el('div', { className: 'actions' }, button('สุ่มใหม่', () => roll(position.key, item.id), { className: 'mini' }));
     if (all) {
       actions.append(
@@ -838,7 +843,7 @@ function renderDetail() {
     // The server sends one sentence per level; its parts are shown line by line, changed ones marked.
     const now = entry.now?.split(' · ') ?? [];
     const box = (title, lines, name, known) => el('div', { className: name }, el('h4', { textContent: title }),
-      ...lines.map((line) => el('p', { textContent: line, className: known && !known.includes(line) ? 'diff' : '' })));
+      ...lines.map((line) => el('p', { className: known && !known.includes(line) ? 'diff' : '' }, ...linked(line))));
     rows.push(el('div', { className: 'compare' },
       entry.now ? box(`ตอนนี้ (Lv ${entry.level})`, now, 'now') : null,
       entry.next ? box(`ถัดไป (Lv ${entry.level + 1})`, entry.next.split(' · '), 'next', entry.now ? now : null) : null));
@@ -847,7 +852,7 @@ function renderDetail() {
       rows.push(el('div', { className: 'forms' }, ...entry.forms.map((f) => el('div', { className: f.held ? 'held' : '' },
         el('h4', { textContent: `${GROUPS[f.group] ?? f.group}: ${f.name}${f.held ? ' (ถืออยู่)' : ''}` }),
         aimPicture(f.cells),
-        ...f.text.split(' · ').map((line) => el('p', { textContent: line }))))));
+        ...f.text.split(' · ').map((line) => el('p', {}, ...linked(line)))))));
     }
     if (!skill(entry.id).passive || entry.capacity.ranks[0].cost) {
       const off = entry.capacity.discountBp;
@@ -862,6 +867,9 @@ function renderDetail() {
         ariaPressed: String(build.awakeChoices[entry.id] === i),
         onclick: () => change(() => { build.awakeChoices[entry.id] = i; }),
       }, el('b', { textContent: `ทางที่ ${i + 1}: ${nameOf(entry.id)} II` }), span('', text)))));
+      // A button cannot hold another, so the words of the choices are listed under them.
+      const words = linked(entry.awakeChoices.join(' ')).filter((n) => typeof n !== 'string');
+      if (words.length) rows.push(el('p', { className: 'muted terms' }, 'อ่าน: ', ...words));
     }
   }
   swap($('detail'), ...rows);
@@ -1019,6 +1027,9 @@ function renderGauges() {
         ...parts.below));
     }
   }
+  const about = termsFor([...report.classes.flatMap((c) => c.mechanics.map((id) => `gauge:${id}`)),
+    ...report.gaugeUses.map((u) => `use:${u.id}`)]);
+  if (about.length) rows.push(el('p', { className: 'muted terms' }, 'อ่าน: ', ...about));
   swap($('gauges'), ...rows);
 }
 
