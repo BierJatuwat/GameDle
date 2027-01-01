@@ -760,8 +760,12 @@ async function start(event) {
     return;
   }
   const own = samples.get($('build').value)?.play;
-  const preset = own ? { id: 'ของตัวอย่าง', count: headcount(own) } : presets.find((p) => p.id === $('preset').value);
-  show(`STAGE ${$('stage').value} // SEED ${$('seed').value}`, preset ? ` · ${preset.count} ศัตรู (${preset.id})` : '');
+  // A fight of chosen enemies is not a preset's, whatever the preset box happens to show.
+  const chosen = asking.path === '/api/gm/play';
+  const preset = chosen ? null
+    : own ? { id: 'ของตัวอย่าง', count: headcount(own) } : presets.find((p) => p.id === $('preset').value);
+  show(`STAGE ${$('stage').value} // SEED ${$('seed').value}`,
+    preset ? ` · ${preset.count} ศัตรู (${preset.id})` : chosen ? ' · ศัตรูที่กำหนดเอง' : '');
 }
 
 const showVersion = (content) => { $('version').textContent = content ? `DATA ${content.slice(0, 12)}` : ''; };

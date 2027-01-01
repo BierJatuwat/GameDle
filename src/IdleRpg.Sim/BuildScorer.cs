@@ -54,6 +54,9 @@ public sealed class BuildScorer
     /// <summary>Every enemy group there is.</summary>
     public IReadOnlyList<string> Presets => _data.Stage.Presets.Select(p => p.Id).ToList();
 
+    /// <summary>The fights of a stage the search takes for the scores it shows.</summary>
+    public static int ShownFights => new SearchOptions(SearchSize.Of("small"), 0, 1).FinalFights;
+
     /// <summary>The party as the fight takes it. A build without a start cell stands where the web puts it.</summary>
     public IReadOnlyList<UnitSpec> Party(CharacterBuild build) =>
         _units.CreateParty(
@@ -64,19 +67,31 @@ public sealed class BuildScorer
         BattleEngine.Run(_stages.Create(stage, preset, party, seed));
 
     /// <summary>The highest stage passed, and the median time of the fights won there.</summary>
-    public PresetScore Measure(BalanceOptions options, IReadOnlyList<UnitSpec> party, string preset)
+    public PresetScore Measure(BalanceOptions options, IReadOnlyList<UnitSpec> party, string preset) =>
+        Measure(options, preset, (stage, seed) => Fight(party, preset, stage, seed));
+
+    /// <summary>
+    /// The same against one wave of chosen enemies, each grown from its own numbers to the level that stands
+    /// for the stage. It is not a preset's fight, so the two cannot be set side by side.
+    /// </summary>
+    public PresetScore Measure(
+        BalanceOptions options, IReadOnlyList<UnitSpec> party, string name, Encounter enemies) =>
+        Measure(options, name, (stage, seed) => BattleEngine.Run(_stages.CreateEncounter(enemies, stage, party, seed)));
+
+    private PresetScore Measure(BalanceOptions options, string name, Func<int, ulong, BattleResult> fight)
     {
-        var stage = _balance.MaxStage(options, party, preset);
+        var stage = _balance.MaxStage(options, fight);
         if (stage == 0)
         {
-            return new PresetScore(preset, 0, null);
+            return new PresetScore(name, 0, null);
         }
 
         var clears = new List<int>();
         for (var i = 0; i < options.Fights; i++)
         {
             options.Queue?.Cancel.ThrowIfCancellationRequested();
-            var result = BattleEngine.Run(_stages.Create(stage, preset, party, options.Seed + (ulong)i));
+            options.Stop.ThrowIfCancellationRequested();
+            var result = fight(stage, options.Seed + (ulong)i);
             if (result.Outcome == BattleOutcome.Victory)
             {
                 clears.Add(result.DurationMs);
@@ -85,7 +100,7 @@ public sealed class BuildScorer
 
         clears.Sort();
         var middle = clears.Count / 2;
-        return new PresetScore(preset, stage, clears.Count == 0 ? null
+        return new PresetScore(name, stage, clears.Count == 0 ? null
             : clears.Count % 2 == 1 ? clears[middle]
             : (clears[middle - 1] + clears[middle]) / 2);
     }

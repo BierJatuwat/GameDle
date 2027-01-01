@@ -135,39 +135,8 @@
           </section>
 
           @if (detail(); as d) {
-            <section class="detail" aria-label="build ที่เลือก">
-              <h2>{{ line(d.card.line) }} · {{ d.card.name }}</h2>
-              <button type="button" (click)="go({ build: '' })">ปิด</button>
-              <dl>
-                <dt>เลเวลคลาส</dt><dd>{{ d.card.classes }}</dd>
-                <dt>อาวุธ</dt><dd>{{ d.card.weapon || 'มือเปล่า' }}</dd>
-                <dt>stat</dt><dd>{{ stats(d.card.stats) }}</dd>
-                <dt>สกิลที่ใส่</dt><dd>{{ skills(d.card.skills) }}</dd>
-                <dt>สกิลติดตัว</dt><dd>{{ skills(d.card.passives) || '–' }}</dd>
-                <dt>ไอเทม</dt>
-                <dd>@for (item of d.card.items | keys; track item.key) { <span class="chip">{{ item.key }}: {{ name('item', item.value) }}</span> }</dd>
-                <dt>คู่หู</dt><dd>{{ companion(d.companion) }}</dd>
-                @if (d.champion?.swingItem; as swing) {
-                  <dt>ไอเทมที่ทำให้แกว่งมากสุด</dt>
-                  <dd>{{ name('item', swing) }}: ค่าต่ำสุดได้ด่าน {{ d.champion!.swingLow }} ค่าสูงสุดได้ {{ d.champion!.swingHigh }}</dd>
-                }
-              </dl>
-              @if (d.against; as a) {
-                <h3>ด่านกับศัตรูทุกกลุ่ม (คู่หู {{ companion(a.companion) }})</h3>
-                <div class="scroll"><table>
-                  <tr>@for (p of r.presets; track p) { <th scope="col" class="num">{{ p }}</th> }</tr>
-                  <tr>@for (p of r.presets; track p) { <td class="num">{{ a.stages[p] }}</td> }</tr>
-                </table></div>
-              } @else {
-                <p class="note">build นี้ไม่ได้ถูกวัดกับกลุ่มอื่น</p>
-              }
-              <p class="actions">
-                @if (d.row && d.row.stage > 0) {
-                  <a class="button" [href]="link('index.html', d.card.name, d.companion, d.row.stage)">ดูไฟต์ (ด่าน {{ d.row.stage }} กลุ่ม {{ now().preset }})</a>
-                }
-                <a class="button" [href]="link('editor.html', d.card.name, d.companion)">เปิดในหน้าจัด build</a>
-              </p>
-            </section>
+            <app-build-modal [detail]="d" [results]="r" [run]="run()!.id" [preset]="now().preset" [stale]="!!run()?.stale"
+              [names]="namer" (closed)="go({ build: '' })" />
           }
 
           <section>
@@ -290,9 +259,9 @@
                 }
               </table></div>
               <h3>เข้า 5 อันดับแรก</h3>
-              <ul>@for (x of c.entered; track x.preset + x.build) { <li>{{ x.preset }} · {{ line(x.line) }} · {{ x.build }} · ด่าน {{ x.stage }}</li> } @empty { <li>ไม่มี</li> }</ul>
+              <ul>@for (x of c.entered; track x.preset + x.build) { <li>{{ x.preset }} · {{ line(x.line) }} · <button type="button" class="link" (click)="go({ tab: 'board', preset: x.preset, build: x.build })">{{ x.build }}</button> · ด่าน {{ x.stage }}</li> } @empty { <li>ไม่มี</li> }</ul>
               <h3>หลุดจาก 5 อันดับแรก</h3>
-              <ul>@for (x of c.left; track x.preset + x.build) { <li>{{ x.preset }} · {{ line(x.line) }} · {{ x.build }} · ด่าน {{ x.stage }}</li> } @empty { <li>ไม่มี</li> }</ul>
+              <ul>@for (x of c.left; track x.preset + x.build) { <li>{{ x.preset }} · {{ line(x.line) }} · <button type="button" class="link" (click)="go({ tab: 'board', run: compareWith(), preset: x.preset, build: x.build })">{{ x.build }}</button> · ด่าน {{ x.stage }}</li> } @empty { <li>ไม่มี</li> }</ul>
             } @else if (done().length < 2) {
               <p>ต้องมีผลอย่างน้อยสองรอบ</p>
             }

@@ -301,6 +301,7 @@ public static class WebSite
         app.MapCharts(app.Services.GetRequiredService<SavedCharts>(), records);
         app.MapWhatIf(runs, live, records, Guarded);
         app.MapTeam(records, live);
+        app.MapLab(runs, live);
         return app;
     }
 

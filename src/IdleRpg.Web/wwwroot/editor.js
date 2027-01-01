@@ -2,6 +2,7 @@
 // says about it; every rule lives in the server.
 
 import { offer, shared } from './team.js';
+import { buildCodes } from './codes.js';
 import { groupHint, loadLooks, looks } from './looks.js';
 import { formulaPanel } from './formula.js';
 import { explain } from './popover.js';
@@ -255,11 +256,12 @@ let undo = null;
 function renderUndo() {
   if (undo && JSON.stringify(build) !== undo.after) undo = null;
   $('undo').hidden = !undo;
+  if (undo) $('undoSaid').textContent = undo.said;
 }
 
-async function cleared(before) {
+async function cleared(before, said = 'ล้างแล้ว') {
   await refresh();
-  undo = { before, after: JSON.stringify(build) };
+  undo = { before, said, after: JSON.stringify(build) };
   renderUndo();
 }
 
@@ -1169,6 +1171,18 @@ async function init() {
   if (location.hash === '#items') tab = ITEMS;
   $('name').addEventListener('change', () => change(() => { build.name = $('name').value; }));
   $('save').addEventListener('click', save);
+  buildCodes({
+    current: () => build,
+    // A build from a code takes the place of this one and can be undone, like a clearing.
+    apply: async (canonical) => {
+      const before = structuredClone(build);
+      openRuns.clear();
+      openConditions.clear();
+      adopt(canonical);
+      detail = null;
+      await cleared(before, 'ใช้ build จากโค้ดแล้ว');
+    },
+  });
   $('clearPoints').addEventListener('click', clearSkills);
   $('undoButton').addEventListener('click', () => {
     build = undo.before;

@@ -9,6 +9,9 @@ public sealed record BalanceOptions(ulong Seed, int BuildsPerLevel, int Fights, 
 
     public int MaxStage { get; init; } = 100;
 
+    /// <summary>Asked between fights: whoever started the measurement wants no more of it.</summary>
+    public CancellationToken Stop { get; init; }
+
     /// <summary>Builds per composition in the class pair study, per role and per gauge use.</summary>
     public int StudyBuilds { get; init; } = 30;
 
@@ -347,9 +350,13 @@ public sealed partial class Balance
     /// The highest stage won at least half the time, 0 if not even the first. Found by doubling then
     /// halving, which assumes later stages are never easier.
     /// </summary>
-    public int MaxStage(BalanceOptions options, IReadOnlyList<UnitSpec> party, string preset)
+    public int MaxStage(BalanceOptions options, IReadOnlyList<UnitSpec> party, string preset) =>
+        MaxStage(options, (stage, seed) => Fight(party, preset, stage, seed));
+
+    /// <summary>The same for a fight that is not a preset's, told what to fight at a stage and a seed.</summary>
+    public int MaxStage(BalanceOptions options, Func<int, ulong, BattleResult> fight)
     {
-        if (!Passes(options, party, preset, 1))
+        if (!Passes(options, fight, 1))
         {
             return 0;
         }
@@ -358,7 +365,7 @@ public sealed partial class Balance
         var lost = options.MaxStage + 1;
         for (var step = 1; won + step < lost; step *= 2)
         {
-            if (Passes(options, party, preset, won + step))
+            if (Passes(options, fight, won + step))
             {
                 won += step;
             }
@@ -372,7 +379,7 @@ public sealed partial class Balance
         while (lost - won > 1)
         {
             var middle = (won + lost) / 2;
-            if (Passes(options, party, preset, middle))
+            if (Passes(options, fight, middle))
             {
                 won = middle;
             }
@@ -388,13 +395,14 @@ public sealed partial class Balance
     private const int QuickFights = 5;
 
     // Stops as soon as half is reached or can no longer be.
-    private bool Passes(BalanceOptions options, IReadOnlyList<UnitSpec> party, string preset, int stage)
+    private static bool Passes(BalanceOptions options, Func<int, ulong, BattleResult> fight, int stage)
     {
         var wins = 0;
         for (var i = 0; i < options.Fights; i++)
         {
             options.Queue?.Cancel.ThrowIfCancellationRequested();
-            if (Fight(party, preset, stage, options.Seed + (ulong)i).Outcome == BattleOutcome.Victory)
+            options.Stop.ThrowIfCancellationRequested();
+            if (fight(stage, options.Seed + (ulong)i).Outcome == BattleOutcome.Victory)
             {
                 wins++;
             }
