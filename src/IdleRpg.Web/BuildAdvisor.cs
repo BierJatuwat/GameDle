@@ -73,6 +73,8 @@ public sealed record BuildReport(
 {
     public required StatReport Stats { get; init; }
 
+    public required IReadOnlyList<ValueSource> Values { get; init; }
+
     public required CapacityReport Capacity { get; init; }
 
     public required EquipmentReport Equipment { get; init; }
@@ -93,12 +95,14 @@ public sealed class BuildAdvisor
     private readonly BuildValidator _validator;
     private readonly Progression _progression;
     private readonly ItemEditor _items;
+    private readonly ValueSources _sources;
 
     public BuildAdvisor(GameData data)
     {
         _data = data;
         _validator = new BuildValidator(data.Skills, data.ClassTiers, data.Combat, data.Companions, data.Stats, data.Weapons, data.ItemSkills);
         _items = new ItemEditor(data);
+        _sources = new ValueSources(data);
         _progression = new Progression(data.Skills, data.Combat.Progression, data.ClassTiers);
     }
 
@@ -128,6 +132,7 @@ public sealed class BuildAdvisor
                 && s.Effects.Any(e => e is ModifierEffect { Choice: "element" })))
         {
             Stats = Stats(build, worn, errors),
+            Values = Values(build, worn),
             Capacity = Capacity(build, worn),
             Equipment = _items.Report(build, outfit),
             Companion = Companion(build),
@@ -170,6 +175,17 @@ public sealed class BuildAdvisor
             ranks);
     }
 
+    // Nothing to tell for a build with no class the game knows.
+    private IReadOnlyList<ValueSource> Values(CharacterBuild build, EquipmentEffects worn) =>
+        Stages(build, worn) is { } stages ? _sources.Of(build, worn, stages) : Array.Empty<ValueSource>();
+
+    private UnitStages? Stages(CharacterBuild build, EquipmentEffects worn) =>
+        build.ClassLevels.Count > 0 && build.ClassLevels.All(c => _data.ClassStats.Order.Contains(c))
+            ? UnitStages.Of(
+                new BaseStatCalculator(_data.ClassStats), _data.Stats, _data.Weapons,
+                EquipmentRules.Worn(build, worn), worn)
+            : null;
+
     private StatReport Stats(CharacterBuild build, EquipmentEffects worn, IReadOnlyList<BuildError> errors)
     {
         var rules = _data.Stats;
@@ -185,24 +201,14 @@ public sealed class BuildAdvisor
             })
             .ToList();
 
-        var known = build.ClassLevels.Count > 0 && build.ClassLevels.All(c => _data.ClassStats.Order.Contains(c));
-        var plain = known ? new BaseStatCalculator(_data.ClassStats).Calculate(build.ClassLevels) : null;
+        var stages = Stages(build, worn);
         return new StatReport(
             build.CharacterLevel,
             StatRules.Budget(rules, build.CharacterLevel),
             StatRules.Spent(rules, build.Stats),
             lines,
-            plain,
-            plain is null ? null : Held(build, plain));
-    }
-
-    // What the weapon and the stats together make of the class values.
-    private UnitStats Held(CharacterBuild build, UnitStats plain)
-    {
-        var weapon = WeaponRules.Held(_data.Weapons, build);
-        return StatRules.Apply(
-            _data.Stats, weapon is null ? plain : plain with { AttackRange = weapon.AttackRange }, build.Stats,
-            weapon?.PAtkStat ?? StatId.Str);
+            stages?.Plain,
+            stages?.Final);
     }
 
     private ClassReport Class(CharacterBuild build, ClassId id)

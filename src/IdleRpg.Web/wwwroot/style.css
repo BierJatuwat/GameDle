@@ -218,3 +218,14 @@ th:first-child, td:first-child { text-align: left; }
 .reports li.closed { opacity: .65; }
 .reports a { color: var(--accent-soft); }
 .version-corner { position: fixed; right: 8px; bottom: 4px; color: var(--ink-soft); font: 11px var(--mono); pointer-events: none; }
+
+/* The box that explains a value or a word (popover.js). */
+.popover { position: fixed; z-index: 20; width: max-content; max-width: min(340px, calc(100vw - 16px)); overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--round-card); background: var(--high); color: var(--ink); font-size: 12px; text-align: left; }
+.popover[hidden] { display: none; }
+.popover h4, .popover p { margin: 0; }
+.popover table { border-collapse: collapse; }
+.popover td { padding: 4px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.popover td.num { padding-left: 12px; text-align: right; white-space: nowrap; }
+.popover tr:last-child td { border-bottom: 0; font-weight: 600; color: var(--accent); }
+.popover ul { margin: 0; padding-left: 16px; }
+button.sourced { min-height: 0; padding: 0; border: 0; border-bottom: 1px dotted var(--outline); border-radius: 0; background: none; color: inherit; font: inherit; text-align: right; justify-self: end; cursor: help; }

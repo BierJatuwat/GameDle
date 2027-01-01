@@ -47,24 +47,10 @@ public sealed class UnitFactory
         }
 
         build = EquipmentRules.Worn(build, worn);
-        var stats = _stats.Calculate(build.ClassLevels);
         var weapon = WeaponRules.Held(_weapons, build);
-        if (weapon is not null)
-        {
-            stats = stats with { AttackRange = weapon.AttackRange };
-        }
-        stats = EquipmentRules.Attacks(worn, stats);
-        var (before, grows) = (stats, Growth(build, worn, weapon));
-        if (build.Stats != StatAllocation.None || EquipmentRules.Converts(worn))
-        {
-            // The validator above has refused a build with stats when there are no rules for them.
-            stats = StatRules.Apply(
-                _statRules!, stats, build.Stats,
-                EquipmentRules.Attack(worn, ItemStats.PAtk, weapon?.PAtkStat ?? StatId.Str),
-                EquipmentRules.Attack(worn, ItemStats.MAtk, StatId.Int));
-        }
-
-        stats = EquipmentRules.Flats(worn, stats);
+        var stages = UnitStages.Of(_stats, _statRules, _weapons, build, worn);
+        var stats = stages.Final;
+        var (before, grows) = (stages.Attacked, Growth(build, worn, weapon));
         var first = _classes.Classes[build.ClassLevels[0]];
         return new UnitSpec(
             Side.Player, build.Name, stats, build.Behavior ?? weapon?.DefaultBehavior ?? first.DefaultBehavior,

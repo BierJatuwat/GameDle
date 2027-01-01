@@ -4,6 +4,7 @@
 import { offer, shared } from './team.js';
 import { groupHint, loadLooks, looks } from './looks.js';
 import { formulaPanel } from './formula.js';
+import { explain } from './popover.js';
 import { follow, keepPlace, swap } from './swap.js';
 
 const $ = (id) => document.getElementById(id);
@@ -214,6 +215,25 @@ const UNIT_VALUES = [
   ['โอกาสดรอป +', 'dropChanceBp', percent],
 ];
 
+// A value that tells where it comes from. The server says what it is made of; nothing is added up here.
+function sourced(key, label, write) {
+  const source = report.values.find((v) => v.key === key);
+  const node = el('button', { type: 'button', className: 'sourced', textContent: write(source.value) });
+  node.dataset.key = `value-${key}`;
+  node.ariaLabel = `${label} ${node.textContent} มาจากไหน`;
+  return explain(node, () => [
+    el('h4', { textContent: `${label} มาจากไหน` }),
+    el('table', {}, el('tbody', {},
+      ...source.parts.map((part) => el('tr', {}, el('td', { textContent: part.label }),
+        el('td', { className: 'num', textContent: write(part.amount) }))),
+      el('tr', {}, el('td', { textContent: 'รวม' }), el('td', { className: 'num', textContent: write(source.value) })))),
+    ...(source.fight.length ? [
+      el('p', { textContent: 'เพิ่มระหว่างสู้ (ไม่รวมในตัวเลขข้างบน)' }),
+      el('ul', {}, ...source.fight.map((line) => el('li', { textContent: line }))),
+    ] : []),
+  ]);
+}
+
 function setStat(id, value) {
   return change(() => { build.stats = { ...(build.stats ?? {}), [id]: Math.max(0, value) }; });
 }
@@ -290,9 +310,9 @@ function renderStats() {
   ];
   if (s.plain) {
     rows.push(el('details', { className: 'values', open: valuesOpen },
-      el('summary', { textContent: 'ค่าจริง: คลาสอย่างเดียว → รวม stat' }),
+      el('summary', { textContent: 'ค่าจริง: คลาสอย่างเดียว → รวม stat และของที่ใส่' }),
       ...UNIT_VALUES.map(([label, key, write = String]) => el('div', { className: s.plain[key] === s.final[key] ? 'value' : 'value changed' },
-        span('', label), span('', write(s.plain[key])), span('', '→'), span('', write(s.final[key])))),
+        span('', label), span('', write(s.plain[key])), span('', '→'), sourced(key, label, write))),
       el('p', { className: 'muted', textContent: 'ยังไม่รวม passive และบัฟระหว่างสู้' })));
     rows.at(-1).addEventListener('toggle', (e) => { valuesOpen = e.target.open; });
   }
@@ -690,7 +710,7 @@ function itemsView() {
       ...UNIT_SHOWN.map(([label, key, share]) => {
         const write = (v) => (share ? percent(v) : String(v));
         return el('div', { className: before[key] === after[key] ? 'value' : 'value changed' },
-          span('', label), span('', write(before[key])), span('', '→'), span('', write(after[key])));
+          span('', label), span('', write(before[key])), span('', '→'), sourced(key, label, write));
       }),
       el('p', { className: 'muted', textContent: 'โบนัส % ผลติดตัว และชุด ทำงานระหว่างสู้ ไม่รวมในตารางนี้' })));
   }
@@ -948,13 +968,27 @@ function capacitySources({ base, fromLevel, fromInt, fromPassives, fromItems }) 
   return `พื้นฐาน ${base} + เลเวล ${fromLevel} + INT ${fromInt} + passive ${fromPassives}${fromItems ? ` + ไอเทม ${fromItems}` : ''}`;
 }
 
+function capacityBreakdown({ used, pool, sources }) {
+  const parts = [['พื้นฐาน', sources.base], ['character level', sources.fromLevel], ['INT', sources.fromInt],
+    ['passive', sources.fromPassives], ['ไอเทม', sources.fromItems]].filter(([, amount]) => amount);
+  const row = (label, amount) => el('tr', {}, el('td', { textContent: label }), el('td', { className: 'num', textContent: String(amount) }));
+  return [
+    el('h4', { textContent: 'ความจุมาจากไหน' }),
+    el('table', {}, el('tbody', {}, ...parts.map((p) => row(...p)), row('รวม', pool))),
+    el('p', { textContent: `ใช้ไป ${used} จากสกิลที่ใส่และ passive ที่เรียน` }),
+  ];
+}
+
 function renderLoadout() {
   const learned = report.skills.filter((s) => (s.level > 0 || s.bonus > 0) && !skill(s.id).passive && !build.loadout.includes(s.id));
   const { used, pool } = report.capacity;
+  const room = el('button', { type: 'button', className: 'sourced', textContent: `ความจุ ${used}/${pool}` });
+  room.dataset.key = 'value-capacity';
+  explain(room, () => capacityBreakdown(report.capacity));
   swap($('loadout'), 
     heading(`สกิลที่ใส่ (${build.loadout.length}/${data.maxActive})`, span('muted', 'เรียงลำดับใช้ก่อน')),
     el('div', { className: `capacity${used > pool ? ' over' : ''}` },
-      span('', `ความจุ ${used}/${pool}`),
+      room,
       el('progress', { max: pool, value: Math.min(used, pool), ariaLabel: `ใช้ความจุ ${used} จาก ${pool}` })),
     el('p', { className: 'muted', textContent: capacitySources(report.capacity.sources) }),
     ...ordered(build.loadout, 'loadout', nameOf, (id) => errorsOf(id).map((e) => CODES[e.code] ?? e.code).join(', '),
