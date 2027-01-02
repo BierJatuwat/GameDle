@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Http.Features;
+
 namespace IdleRpg.Web;
 
 /// <summary>Set on the one kind of route that takes a file, which may be bigger than other requests of a team.</summary>
@@ -109,10 +111,11 @@ public static class TeamGate
                 }
             }
 
-            if (team != null && context.Request.ContentLength
-                > (endpoint?.Metadata.GetMetadata<TakesBytes>()?.Most ?? team.Limits.BodyKb * 1024L))
+            var most = endpoint?.Metadata.GetMetadata<TakesBytes>()?.Most ?? team?.Limits.BodyKb * 1024L;
+            if (team != null && context.Request.ContentLength > most)
             {
-                await Refuse(context, StatusCodes.Status413PayloadTooLarge, $"ข้อมูลที่ส่งใหญ่เกิน {team.Limits.BodyKb} KB");
+                var said = most >= 1024 * 1024 ? $"{most / (1024 * 1024)} MB" : $"{most / 1024} KB";
+                await Refuse(context, StatusCodes.Status413PayloadTooLarge, $"ข้อมูลที่ส่งใหญ่เกิน {said}");
                 return;
             }
 
@@ -120,9 +123,35 @@ public static class TeamGate
         });
     }
 
-    private static Task Refuse(HttpContext context, int status, string why)
+    /// <summary>
+    /// Reads and throws away a file that is going to be refused, so that the refusal reaches its sender. A server
+    /// that answers without reading closes the line on a sender that is still sending, who then sees only a broken
+    /// line. Only for a route that takes files, which only somebody already known gets to, and only up to twice
+    /// what it takes: past that the line is closed.
+    /// </summary>
+    public static async Task Discard(HttpContext context)
     {
+        if (context.GetEndpoint()?.Metadata.GetMetadata<TakesBytes>() is not { } takes
+            || context.Features.Get<IHttpMaxRequestBodySizeFeature>() is not { IsReadOnly: false } limit)
+        {
+            return;
+        }
+
+        limit.MaxRequestBodySize = takes.Most * 2;
+        try
+        {
+            await context.Request.Body.CopyToAsync(Stream.Null, context.RequestAborted);
+        }
+        catch (BadHttpRequestException)
+        {
+            // Bigger than even that: there is no telling this sender anything.
+        }
+    }
+
+    private static async Task Refuse(HttpContext context, int status, string why)
+    {
+        await Discard(context);
         context.Response.StatusCode = status;
-        return context.Response.WriteAsJsonAsync(new { error = why });
+        await context.Response.WriteAsJsonAsync(new { error = why });
     }
 }
