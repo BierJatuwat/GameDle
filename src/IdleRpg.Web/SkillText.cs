@@ -11,8 +11,12 @@ public static class SkillText
     {
         string Names(IReadOnlyList<string> ids) =>
             string.Join(" หรือ ", ids.Select(id => weapons.FirstOrDefault(x => x.Id == id)?.Name ?? id));
+        var further = def.Mastery is { } m
+            ? $" · สกิลเลเวล {m.SkillLevel} และคลาสเลเวล {m.ClassLevel}: ถือ{Names(m.Weapons)}ในมือรองได้ เมื่อมือหลักถือ{Names(m.Main)}"
+                + (m.Capacity > 0 ? $" (ความจุ +{m.Capacity} ระหว่างถือคู่)" : string.Empty)
+            : string.Empty;
         return $"ถือ{Names(def.Weapons)}ในมือรองได้ เมื่อมือหลักถือ{Names(def.Main)}"
-            + $" · มือรองตีตามทุกครั้ง แรง {def.ScaleBp.At(level) / 100}% (ใช้หลายตัวคิดค่าที่สูงกว่า)";
+            + $" · มือรองตีตามทุกครั้ง แรง {def.ScaleBp.At(level) / 100}% (ใช้หลายตัวคิดค่าที่สูงกว่า)" + further;
     }
 
     public static string Describe(SkillDef skill, int level)

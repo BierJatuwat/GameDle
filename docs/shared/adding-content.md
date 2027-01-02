@@ -58,6 +58,8 @@ dotnet test -c Release
 
 `trait` (ไม่ใส่ก็ได้) คือคุณสมบัติที่ใช้กับสกิลที่ตีด้วยอาวุธ: `{ "kind": "sweep" | "pierce" | "armorBreak" | "followUp" | "backStrike", "bp": { "$bal": "traitBp" } }` อธิบายคำในอภิธานศัพท์ด้วย **ต้องเขียนโค้ดเมื่อ** ต้องการคุณสมบัติชนิดใหม่ (`WeaponTraitKind`, `Battle.Weapons.cs`, `SkillText.WeaponEffect`)
 
+passive ถืออาวุธในมือรองเขียนใน `offHand` ของสกิล คู่ที่เปิดเพิ่มเมื่อสกิลและคลาสถึงเลเวลอยู่ใน `offHand.mastery` (`skillLevel`, `classLevel`, `main`, `weapons`, `capacity`) ใส่อาวุธสองมือใน `weapons` ได้ถ้าจะให้ถือคู่ ไม่ต้องแก้โค้ด
+
 ## ไอเทมและชุด
 
 `definitions/items/items.json`, `sets.json`, `skills.json` กับ `balance/items/items.csv` สร้างจากแท็บไอเทมในหน้า GM ได้ **ต้องเขียนโค้ดเมื่อ** ต้องการ effect หรือ trigger ที่ยังไม่มี

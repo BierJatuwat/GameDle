@@ -90,7 +90,7 @@ public sealed partial class BuildGenerator
             Subclasses = Subclasses(rng, build),
         };
 
-        var gear = Gear(rng, twoHands?.Skill, required);
+        var gear = Gear(rng, twoHands?.Skill, required, build);
         build = build with
         {
             Stats = StatSpread.Random(rng, _data.Stats, TopCharacterLevel, StatStep, Needed(gear.Values)),
@@ -154,7 +154,8 @@ public sealed partial class BuildGenerator
 
     // Which item goes in each position. A set is put on first one time in four; the rest is filled at
     // random. An item whose requirements cannot be paid on top of the others is passed over.
-    private IReadOnlyDictionary<string, ItemDef> Gear(Pcg32 rng, SkillDef? twoHands, IReadOnlyList<string> required)
+    private IReadOnlyDictionary<string, ItemDef> Gear(
+        Pcg32 rng, SkillDef? twoHands, IReadOnlyList<string> required, CharacterBuild build)
     {
         var catalog = _data.Items;
         var positions = Wearing.Positions(catalog).ToList();
@@ -197,13 +198,17 @@ public sealed partial class BuildGenerator
         if (twoHands?.OffHand is { } rule && required.Count == 0)
         {
             var second = positions.First(p => p.Slot.TakesSecondWeapon);
-            var first = catalog.Items
-                .Where(i => Holds(i) && i.Weapon is { } w && rule.Main.Contains(w) && !Wearing.TwoHanded(catalog, i));
+            // One time in two, a build that has mastered its passive takes one of the further pairs.
+            var further = twoHands.Mastered(build) is { } mastery && rng.NextInt(0, 1) == 0 ? mastery : null;
+            var mains = further?.Main ?? rule.Main;
+            var others = further?.Weapons ?? rule.Weapons;
+            // Only a further pair names two-handed weapons.
+            bool Fits(ItemDef i) => further != null || !Wearing.TwoHanded(catalog, i);
+            var first = catalog.Items.Where(i => Holds(i) && i.Weapon is { } w && mains.Contains(w) && Fits(i));
             if (Put(weaponSlot.Key, weaponSlot.Slot, first.ToList()))
             {
                 Put(second.Key, second.Slot, catalog.Items
-                    .Where(i => Holds(i) && i.Weapon is { } w && rule.Weapons.Contains(w)
-                        && !Wearing.TwoHanded(catalog, i))
+                    .Where(i => Holds(i) && i.Weapon is { } w && others.Contains(w) && Fits(i))
                     .ToList());
             }
         }

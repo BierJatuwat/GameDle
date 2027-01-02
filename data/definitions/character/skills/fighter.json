@@ -771,7 +771,14 @@
     "offHand": {
       "main": ["sword", "dagger"],
       "weapons": ["sword", "dagger"],
-      "scaleBp": { "base": { "$bal": "offHand" }, "perLevel": { "$perLevel": "offHand" } }
+      "scaleBp": { "base": { "$bal": "offHand" }, "perLevel": { "$perLevel": "offHand" } },
+      "mastery": {
+        "skillLevel": {"$bal": "mastery.skillLevel"},
+        "classLevel": {"$bal": "mastery.classLevel"},
+        "main": ["greatsword"],
+        "weapons": ["greatsword"],
+        "capacity": {"$bal": "mastery.capacity"}
+      }
     }
   }
 ]

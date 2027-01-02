@@ -38,7 +38,9 @@ public static class CapacityRules
             // Every point is summed before the one rounding down.
             (int)Bp.Mul(Math.Max(0, build.Stats.Int), rules.IntPoolBp),
             skills.Where(s => s.CapacityBonus != null && build.LevelOf(s.Id) > 0)
-                .Sum(s => s.CapacityBonus!.At(Level(s))))
+                .Sum(s => s.CapacityBonus!.At(Level(s)))
+                // What a pair of weapons adds comes from the passive that allows it.
+                + (equipment?.PairCapacity ?? 0))
         {
             FromItems = equipment == null ? 0 : EquipmentRules.Capacity(equipment),
         };

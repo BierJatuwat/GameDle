@@ -51,6 +51,9 @@ public sealed record EquipmentEffects(IReadOnlyList<EquipmentSource> Sources)
     /// <summary>The weapon held in the other hand, when the build may hold one there.</summary>
     public string? OffHandWeapon { get; init; }
 
+    /// <summary>The capacity the pair of weapons in the hands adds, while it is worn.</summary>
+    public int PairCapacity { get; init; }
+
     /// <summary>The own values of the two weapons; those of the other hand are in no source.</summary>
     public IReadOnlyList<ItemEffect> WeaponBase { get; init; } = Array.Empty<ItemEffect>();
 

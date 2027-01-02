@@ -63,6 +63,7 @@ public sealed class ItemEditor
                     name = i.Name,
                     slot = i.Slot,
                     twoHanded = Wearing.TwoHanded(items, i),
+                    weaponKind = i.Weapon,
                     kind = kind.Name,
                     rolled = kind.RollByTier,
                     description = i.Description,

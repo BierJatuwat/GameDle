@@ -49,6 +49,17 @@ internal static class SkillParser
         }
 
         var allowed = new OffHandDef(o.StringList("main"), o.StringList("weapons"), Scaled(o, "scaleBp")!);
+        if (o.Has("mastery") && o.Object("mastery") is { } m)
+        {
+            allowed = allowed with
+            {
+                Mastery = new OffHandMastery(
+                    m.Int("skillLevel"), m.Int("classLevel"), m.StringList("main"), m.StringList("weapons"),
+                    m.OptionalInt("capacity")),
+            };
+            m.Finish();
+        }
+
         o.Finish();
         return allowed;
     }

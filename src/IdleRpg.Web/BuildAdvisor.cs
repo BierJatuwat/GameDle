@@ -85,8 +85,14 @@ public sealed record BuildReport(
     /// <summary>The kind of weapon in the first hand, from the item worn there or an old build's own.</summary>
     public string? Weapon { get; init; }
 
+    /// <summary>The further pairs of weapons a passive offers beside the one in the first hand.</summary>
+    public IReadOnlyList<PairReport> Pairs { get; init; } = Array.Empty<PairReport>();
+
     public CompanionReport? Companion { get; init; }
 }
+
+/// <summary>Weapons that may go in the other hand once earned, and what earning them takes.</summary>
+public sealed record PairReport(IReadOnlyList<string> Weapons, bool Open, string Needs);
 
 /// <summary>The companion's attack as a share of its owner's, at the build's character level.</summary>
 public sealed record CompanionReport(int AtkBp, bool Grows);
@@ -142,9 +148,20 @@ public sealed class BuildAdvisor
             Capacity = Capacity(build, worn),
             Equipment = _items.Report(build, outfit),
             Weapon = worn.Weapon ?? build.Weapon,
+            Pairs = Pairs(build, worn.Weapon),
             Companion = Companion(build),
         };
     }
+
+    private IReadOnlyList<PairReport> Pairs(CharacterBuild build, string? mainHand) =>
+        _data.Skills
+            .Where(s => mainHand != null && (s.OffHand?.Mastery?.Main.Contains(mainHand) ?? false))
+            .Select(s => new PairReport(
+                s.OffHand!.Mastery!.Weapons,
+                s.Mastered(build) != null,
+                $"ต้องมี {s.Name} เลเวล {s.OffHand.Mastery.SkillLevel} และ {string.Join(" หรือ ", s.Classes.Select(c => c.Class.Name))}"
+                    + $" เลเวล {s.OffHand.Mastery.ClassLevel}"))
+            .ToList();
 
     private CompanionReport? Companion(CharacterBuild build) =>
         _data.Companions.Types.FirstOrDefault(t => t.Id == build.Companion?.Type) is { } type

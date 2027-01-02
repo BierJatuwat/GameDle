@@ -101,7 +101,8 @@ public sealed class UnitFactory
         }
 
         var scale = 0;
-        foreach (var skill in _skills.Where(s => s.OffHand is { } o && o.Weapons.Contains(held)))
+        foreach (var skill in _skills.Where(s => s.OffHand is { } o
+            && (o.Weapons.Contains(held) || (s.Mastered(build)?.Weapons.Contains(held) ?? false))))
         {
             var level = build.LevelOf(skill.Id);
             if (level > 0)

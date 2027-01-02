@@ -113,10 +113,46 @@ public sealed record SkillDef(
     public int CooldownAt(int level) =>
         CooldownStepEvery > 0 ? Math.Max(0, CooldownMs - CooldownStepMs * (level / CooldownStepEvery)) : CooldownMs;
 
+    /// <summary>The further pairs of this passive, when the build has earned them.</summary>
+    public OffHandMastery? Mastered(CharacterBuild build)
+    {
+        if (OffHand?.Mastery is not { } mastery || build.LevelOf(Id) < mastery.SkillLevel)
+        {
+            return null;
+        }
+
+        foreach (var taught in Classes)
+        {
+            var level = 0;
+            foreach (var taken in build.ClassLevels)
+            {
+                level += taken == taught.Class ? 1 : 0;
+            }
+
+            if (level >= mastery.ClassLevel)
+            {
+                return mastery;
+            }
+        }
+
+        return null;
+    }
+
     public SkillTrait? Trait(string name) => Traits.FirstOrDefault(t => t.Name == name);
 }
 
 /// <summary>
 /// Which weapon the first hand must hold, which may go in the other, and how hard the other strikes.
 /// </summary>
-public sealed record OffHandDef(IReadOnlyList<string> Main, IReadOnlyList<string> Weapons, ScaledValue ScaleBp);
+public sealed record OffHandDef(IReadOnlyList<string> Main, IReadOnlyList<string> Weapons, ScaledValue ScaleBp)
+{
+    /// <summary>More pairs the passive opens once it and its class are far enough. Null for none.</summary>
+    public OffHandMastery? Mastery { get; init; }
+}
+
+/// <summary>
+/// The skill level and the class level the further pairs ask for, what they are, and the capacity they add
+/// while worn. A two-handed weapon named here may be held in each hand.
+/// </summary>
+public sealed record OffHandMastery(
+    int SkillLevel, int ClassLevel, IReadOnlyList<string> Main, IReadOnlyList<string> Weapons, int Capacity);

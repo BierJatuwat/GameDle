@@ -656,11 +656,22 @@ function goToSlot(key) {
 
 function pieceCard(position) {
   const worn = build.equipment?.[position.key];
-  // A two-handed weapon fills the second hand too: there is nothing to pick there.
+  const main = position.takesSecondWeapon && mainHand();
+  const held = main ? itemOf(build.equipment?.[main.key]?.item) : null;
+  // The two-handed weapons a passive lets the other hand hold beside this one.
+  const paired = (i) => i.twoHanded && i.id !== held?.id
+    && report.pairs.some((p) => p.open && p.weapons.includes(i.weaponKind));
+  // A two-handed weapon fills the second hand too, unless a pair of them may be held.
   if (position.takesSecondWeapon && !worn) {
-    const main = mainHand();
-    const held = main && itemOf(build.equipment?.[main.key]?.item);
-    if (held?.twoHanded) {
+    if (held?.twoHanded && report.pairs.length && !report.pairs.some((p) => p.open)) {
+      const card = el('article', { className: 'piece held' },
+        el('header', {}, span('eyebrow', position.name), span('tag', 'ยังไม่ปลด')),
+        el('p', { textContent: 'ถือเล่มที่สองได้เมื่อปลด' }),
+        ...report.pairs.map((p) => el('p', { className: 'muted', textContent: p.needs })));
+      card.dataset.key = position.key;
+      return card;
+    }
+    if (held?.twoHanded && !report.pairs.length) {
       const card = el('article', { className: 'piece held' },
         el('header', {}, span('eyebrow', position.name), span('tag', 'ถือสองมือ')),
         button(held.name, () => goToSlot(main.key), { className: 'held-name', title: `ไปที่ช่อง ${main.name}` }));
@@ -670,7 +681,8 @@ function pieceCard(position) {
   }
   const shown = report.equipment.pieces.find((p) => p.key === position.key);
   const problem = report.equipment.problems.find((p) => p.key === position.key);
-  const choices = data.equipment.items.filter((i) => position.slots.includes(i.slot) && !(i.slot !== position.slot && i.twoHanded));
+  const choices = data.equipment.items.filter((i) => position.slots.includes(i.slot)
+    && (held?.twoHanded ? paired(i) : !(i.slot !== position.slot && i.twoHanded)));
   const item = worn && itemOf(worn.item);
   const pick = select(['', ...choices.map((i) => i.id), ...(worn && !item ? [worn.item] : [])], worn?.item ?? '',
     (v) => (v ? roll(position.key, v) : wear(position.key, null)),
