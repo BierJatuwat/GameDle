@@ -1,6 +1,6 @@
 <dialog #window class="detail" aria-label="build ที่เลือก" (close)="closed.emit()">
   <header>
-    <h2>{{ name('line', detail().card.line) }} · {{ detail().card.name }}</h2>
+    <h2>{{ name('line', detail().card.line) }} · {{ detail().card.name }} <app-help-tip term="report-build" /></h2>
     <button type="button" (click)="shut()">ปิด</button>
   </header>
   @if (stale()) {
@@ -28,10 +28,10 @@
   </dl>
 
   @if (removals().length) {
-    <h3>ถอดแล้วตกกี่ด่าน</h3>
+    <h3>ถอดแล้วตกกี่ด่าน <app-help-tip term="report-removal" /></h3>
     <p class="note">ถอดทีละอย่างจากตัวที่ได้ด่าน {{ detail().champion!.stage }} กับกลุ่ม {{ preset() }} ไม่ใส่อะไรแทน</p>
     <div class="scroll"><table>
-      <thead><tr><th scope="col">ถอด</th><th scope="col" class="num">ด่านที่เหลือ</th><th scope="col" class="num">ตก</th></tr></thead>
+      <thead><tr><th scope="col">ถอด <app-help-tip term="report-without" /></th><th scope="col" class="num">ด่านที่เหลือ <app-help-tip term="report-stage" /></th><th scope="col" class="num">ตก <app-help-tip term="report-removal" /></th></tr></thead>
       <tbody>
         @for (x of removals(); track x.kind + x.id) {
           <tr><th scope="row">{{ removed(x.kind, x.id) }}@if (x.illegal) { <span class="tag">ผิดกติกา</span> }@if (x.note) { <span class="sub">{{ x.note }}</span> }</th>
@@ -44,9 +44,9 @@
   }
 
   @if (report(); as r) {
-    <h3>สกิลตามลำดับที่ใช้</h3>
+    <h3>สกิลตามลำดับที่ใช้ <app-help-tip term="report-skills" /></h3>
     <div class="scroll"><table>
-      <thead><tr><th scope="col">สกิล</th><th scope="col" class="num">เลเวล</th><th scope="col" class="num">แต้ม</th><th scope="col" class="num">ขั้น</th><th scope="col" class="num">ความจุ</th></tr></thead>
+      <thead><tr><th scope="col">สกิล <app-help-tip term="report-skill" /></th><th scope="col" class="num">เลเวล <app-help-tip term="report-skillLevel" /></th><th scope="col" class="num">แต้ม <app-help-tip term="report-points" /></th><th scope="col" class="num">ขั้น <app-help-tip term="report-skillRank" /></th><th scope="col" class="num">ความจุ <app-help-tip term="report-capacity" /></th></tr></thead>
       <tbody>
         @for (s of skills().queue; track $index) {
           <tr><th scope="row"><span class="named">{{ s.name }}<span appPreview kind="skill" [thing]="s.id" [name]="s.name" [weapon]="r.weapon"></span></span></th><td class="num">{{ s.level }}</td><td class="num">{{ s.points }}</td><td class="num">{{ s.rank }}</td><td class="num">{{ s.cost }}</td></tr>
@@ -56,7 +56,7 @@
     <p class="note">ความจุที่ใช้ {{ r.capacity.used }} / {{ r.capacity.pool }}</p>
     <p>สกิลติดตัว: @for (s of skills().passive; track s.name) { <span class="chip">{{ s.name }} {{ s.level }}</span> } @empty { – }</p>
 
-    <h3>ไอเทม</h3>
+    <h3>ไอเทม <app-help-tip term="report-items" /></h3>
     @for (p of pieces(); track p.key) {
       <p class="piece"><strong>{{ p.where }}: {{ p.name }}</strong> (ระดับ {{ p.tier }}) <span appPreview kind="item" [thing]="p.item" [name]="p.name"></span>
         <span class="note">@for (line of p.base; track $index) { {{ line.text }} · } @for (line of p.rows; track $index) { {{ line.text }} · } @for (line of p.powers; track $index) { {{ line }} }</span>
@@ -64,7 +64,7 @@
     } @empty { <p>ไม่ใส่ไอเทม</p> }
     @for (problem of r.equipment.problems; track $index) { <p class="note">{{ problem.message }}</p> }
 
-    <h3>ค่ารวม</h3>
+    <h3>ค่ารวม <app-help-tip term="report-totals" /></h3>
     <p class="note">กดค่าเพื่อดูที่มา</p>
     <div class="values">
       @for (v of values(); track v.key) {
@@ -80,7 +80,7 @@
   }
 
   @if (detail().against; as a) {
-    <h3>ด่านกับศัตรูทุกกลุ่มในรายงาน (คู่หู {{ name('companion', a.companion) }})</h3>
+    <h3>ด่านกับศัตรูทุกกลุ่มในรายงาน (คู่หู {{ name('companion', a.companion) }}) <app-help-tip term="report-grid" /></h3>
     <div class="scroll"><table>
       <tr>@for (p of results().presets; track p) { <th scope="col" class="num">{{ p }}</th> }</tr>
       <tr>@for (p of results().presets; track p) { <td class="num">{{ a.stages[p] }}</td> }</tr>
@@ -91,25 +91,25 @@
 
   @if (lab(); as l) {
     <section class="lab" aria-label="จำลองการต่อสู้">
-      <h3>จำลองการต่อสู้</h3>
+      <h3>จำลองการต่อสู้ <app-help-tip term="report-lab" /></h3>
       <p class="note">ผลในส่วนนี้ไม่ถูกบันทึกลงรายงานหรือข้อมูลเกม</p>
       <div class="fields">
-        <label>กลุ่มศัตรู
+        <span class="field"><label>กลุ่มศัตรู
           <select (change)="choose($event)">
             <option value="" [selected]="group() === ''">กำหนดเอง</option>
             @for (p of l.presets; track p.id) { <option [value]="p.id" [selected]="group() === p.id">{{ p.id }}</option> }
           </select>
-        </label>
+        </label> <app-help-tip term="report-presets" /></span>
         @if (changed()) { <span class="tag">แก้ไขแล้ว</span> }
       </div>
       @for (e of enemies(); track $index; let i = $index) {
         <div class="fields enemy">
-          <label>มอน
+          <span class="field"><label>มอน
             <select (change)="kind(i, $event)">
               @for (x of l.enemies; track x.id) { <option [value]="x.id" [selected]="e.enemy === x.id">{{ x.id }}</option> }
             </select>
-          </label>
-          <label>จำนวน <input type="number" min="1" [max]="l.most" [value]="e.count" (change)="count(i, $event)"></label>
+          </label> <app-help-tip term="report-enemy" /></span>
+          <span class="field"><label>จำนวน <input type="number" min="1" [max]="l.most" [value]="e.count" (change)="count(i, $event)"></label> <app-help-tip term="report-enemy" /></span>
           <button type="button" (click)="drop(i)" [attr.aria-label]="'เอา ' + e.enemy + ' ออก'">เอาออก</button>
           <span class="note">{{ enemy(e.enemy) }}</span>
         </div>
@@ -122,20 +122,20 @@
         <p class="banner">มอนที่กำหนดเองใช้ค่าพลังของมอนเองตามระดับด่าน ผลจึงเทียบกับตัวเลขในรายงานไม่ได้</p>
       }
       <div class="fields">
-        <label>คู่หู
+        <span class="field"><label>คู่หู
           <select (change)="pet($event)">
             <option value="" [selected]="!companion()">ไม่พาคู่หู</option>
             @for (c of l.companions; track c.id) { <option [value]="c.id" [selected]="companion() === c.id">{{ c.id }}</option> }
           </select>
-        </label>
+        </label> <app-help-tip term="report-companions" /></span>
         @for (s of petChoices(); track s.id) {
           <label class="check"><input type="checkbox" [checked]="petSkills().includes(s.id)"
             [disabled]="!petSkills().includes(s.id) && petSkills().length >= l.companionSkills" (change)="petSkill(s.id, $event)"> {{ s.name }}</label>
         }
       </div>
       <div class="fields">
-        <label>ด่าน <input type="number" min="1" [max]="l.maxStage" [value]="stage()" (change)="number($event, setStage)"></label>
-        <label>seed <input type="number" min="0" [value]="seed()" (change)="number($event, setSeed)"></label>
+        <span class="field"><label>ด่าน <input type="number" min="1" [max]="l.maxStage" [value]="stage()" (change)="number($event, setStage)"></label> <app-help-tip term="report-stage" /></span>
+        <span class="field"><label>seed <input type="number" min="0" [value]="seed()" (change)="number($event, setSeed)"></label> <app-help-tip term="report-seed" /></span>
       </div>
       <p class="actions">
         <button type="button" class="primary" (click)="watch()" [disabled]="!total()">ดูการต่อสู้</button>
@@ -147,9 +147,9 @@
         <p role="status">{{ STATUS[j.status] }} {{ j.done }}/{{ j.total }} {{ j.message }}</p>
         <progress [value]="j.done" [max]="j.total" aria-label="ความคืบหน้าของการวัด"></progress>
         @if (j.rows.length) {
-          <h4>ผลจากการจำลอง (ไม่อยู่ในรายงาน)</h4>
+          <h4>ผลจากการจำลอง (ไม่อยู่ในรายงาน) <app-help-tip term="report-lab" /></h4>
           <table>
-            <thead><tr><th scope="col">กลุ่ม</th><th scope="col" class="num">ด่านสูงสุด</th><th scope="col" class="num">เวลาเคลียร์</th></tr></thead>
+            <thead><tr><th scope="col">กลุ่ม <app-help-tip term="report-presets" /></th><th scope="col" class="num">ด่านสูงสุด <app-help-tip term="report-stage" /></th><th scope="col" class="num">เวลาเคลียร์ <app-help-tip term="report-clear" /></th></tr></thead>
             <tbody>
               @for (row of j.rows; track row.group) {
                 <tr><th scope="row">{{ row.group === 'custom' || ownGroup() ? 'กำหนดเอง' : row.group }}</th><td class="num">{{ row.stage }}</td><td class="num">{{ row.clearMs ? shown('Ms', row.clearMs) : '–' }}</td></tr>

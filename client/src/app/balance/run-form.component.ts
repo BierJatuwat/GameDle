@@ -1,6 +1,7 @@
 // Asking for a run (task 53): ready plans as cards, every choice a button, and a bar that always says how long the
 // plan as it stands would take. The server works out the time and says who may ask; this page only shows it.
 
+import { HelpTipComponent } from './help-tip.component';
 import { ChangeDetectionStrategy, Component, computed, effect, input, OnDestroy, output, signal } from '@angular/core';
 import {
   cautions, duration, latestOnly, shapeOf, toggled, type Estimate, type Plan, type PlanOptions, type Shape,
@@ -12,6 +13,7 @@ const REST_MS = 250;
 @Component({
   selector: 'app-run-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [HelpTipComponent],
   templateUrl: './run-form.component.html',
   styleUrls: ['./balance.component.css', './run-form.component.css'],
 })

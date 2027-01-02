@@ -9,19 +9,19 @@
   <p class="note">ตอนนี้: <strong>{{ shapeName() }}</strong></p>
 
   <fieldset class="choice">
-    <legend>อาชีพที่ให้ใช้</legend>
+    <legend>อาชีพที่ให้ใช้ <app-help-tip term="report-classes" /></legend>
     @for (c of options().classes; track c) {
       <button type="button" [class.on]="has(p.classes, c)" [attr.aria-pressed]="has(p.classes, c)" (click)="flip('classes', c, options().classes)">{{ names()('class', c) }}</button>
     }
   </fieldset>
   <fieldset class="choice">
-    <legend>อาชีพสูงสุดต่อตัวละคร</legend>
+    <legend>อาชีพสูงสุดต่อตัวละคร <app-help-tip term="report-maxClasses" /></legend>
     @for (n of [1, 2, 3, 0]; track n) {
       <button type="button" [class.on]="p.maxClasses === n" [attr.aria-pressed]="p.maxClasses === n" (click)="change({ maxClasses: n })">{{ n || 'ไม่จำกัด' }}</button>
     }
   </fieldset>
   <fieldset class="choice">
-    <legend>เลเวลตัวละคร</legend>
+    <legend>เลเวลตัวละคร <app-help-tip term="report-levels" /></legend>
     @for (l of options().levels; track l.characterLevel) {
       <button type="button" [class.on]="has(p.levels, l.characterLevel)" [attr.aria-pressed]="has(p.levels, l.characterLevel)"
         (click)="flip('levels', l.characterLevel, levelIds())">{{ l.characterLevel }} <span class="note">คลาส {{ l.classLevels }} · ไอเทม tier {{ l.itemTier }}</span></button>
@@ -29,31 +29,31 @@
     <p class="note">ระดับไอเทมของแต่ละเลเวลเป็นข้อสมมติ</p>
   </fieldset>
   <fieldset class="choice">
-    <legend>กลุ่มศัตรู</legend>
+    <legend>กลุ่มศัตรู <app-help-tip term="report-presets" /></legend>
     @for (g of options().presets; track g) {
       <button type="button" [class.on]="has(p.presets, g)" [attr.aria-pressed]="has(p.presets, g)" (click)="flip('presets', g, options().presets)">{{ g }}</button>
     }
   </fieldset>
   <fieldset class="choice">
-    <legend>ชนิดคู่หูที่ค้น</legend>
+    <legend>ชนิดคู่หูที่ค้น <app-help-tip term="report-companions" /></legend>
     @for (c of options().companions; track c) {
       <button type="button" [class.on]="has(p.companions, c)" [attr.aria-pressed]="has(p.companions, c)" (click)="flip('companions', c, options().companions)">{{ c }}</button>
     }
   </fieldset>
   <fieldset class="choice">
-    <legend>build ต่อสาย ต่อการค้น</legend>
+    <legend>build ต่อสาย ต่อการค้น <app-help-tip term="report-perLine" /></legend>
     @for (n of options().perLines; track n) {
       <button type="button" [class.on]="p.perLine === n" [attr.aria-pressed]="p.perLine === n" (click)="change({ perLine: n })">{{ n }}</button>
     }
   </fieldset>
   <fieldset class="choice">
-    <legend>วัดเพิ่ม</legend>
-    <button type="button" [class.on]="p.minAvgMax" [attr.aria-pressed]="p.minAvgMax" (click)="change({ minAvgMax: !p.minAvgMax })">Min/Avg/Max</button>
-    <button type="button" [class.on]="p.removal" [attr.aria-pressed]="p.removal" (click)="change({ removal: !p.removal })">ถอดแล้วตกกี่ด่าน</button>
+    <legend>วัดเพิ่ม <app-help-tip term="report-middle" /></legend>
+    <button type="button" [class.on]="p.minAvgMax" [attr.aria-pressed]="p.minAvgMax" (click)="change({ minAvgMax: !p.minAvgMax })">Min/Avg/Max</button> <app-help-tip term="report-minAvgMax" />
+    <button type="button" [class.on]="p.removal" [attr.aria-pressed]="p.removal" (click)="change({ removal: !p.removal })">ถอดแล้วตกกี่ด่าน</button> <app-help-tip term="report-removal" />
   </fieldset>
   <details>
     <summary>ขั้นสูง</summary>
-    <label>seed <input type="number" min="1" [max]="options().maxSeed" [value]="p.seed" (change)="seed($event)"></label>
+    <span class="field"><label>seed <input type="number" min="1" [max]="options().maxSeed" [value]="p.seed" (change)="seed($event)"></label> <app-help-tip term="report-seed" /></span>
   </details>
 
   @for (c of cautions(); track c) { <p class="banner">{{ c }}</p> }

@@ -1,16 +1,16 @@
 <section>
-  <h2>เช็กผลกระทบ</h2>
+  <h2>เช็กผลกระทบ <app-help-tip term="report-impact" /></h2>
   <p class="note">ใช้เมื่อเพิ่งแก้ตัวเลข อยากรู้ว่า build เดิมขึ้นหรือลง ไม่ค้นหา build ใหม่ วัดแชมป์ของรอบฐานกับทุกกลุ่มของรอบนั้นอีกครั้ง</p>
   @if (list(); as l) {
     <form class="filters" (submit)="$event.preventDefault(); start()">
       @if (l.bases.length) {
-        <label>รอบฐาน
+        <span class="field"><label>รอบฐาน
           <select (change)="choose($event)">
             @for (b of l.bases; track b.id) {
               <option [value]="b.id" [selected]="b.id === chosen()?.id">{{ baseName(b.id) }}{{ b.pinned ? ' · ปักหมุด' : '' }}</option>
             }
           </select>
-        </label>
+        </label> <app-help-tip term="report-base" /></span>
         <span class="note">ราว {{ duration(chosen()!.seconds) }}</span>
       }
       <button type="submit" class="primary" [disabled]="!!why()">เช็กผลกระทบ</button>
@@ -37,7 +37,7 @@
       <details [open]="first">
         <summary><strong>เลเวล {{ g.level }} · {{ g.preset }}</strong> <span class="note">ขึ้น {{ g.up.length }} · ลง {{ g.down.length }}</span></summary>
         <div class="scroll"><table>
-          <thead><tr><th scope="col">สาย</th><th scope="col" class="num">ก่อน → หลัง</th><th scope="col" class="num">ต่าง</th></tr></thead>
+          <thead><tr><th scope="col">สาย <app-help-tip term="report-line" /></th><th scope="col" class="num">ก่อน → หลัง <app-help-tip term="report-change" /></th><th scope="col" class="num">ต่าง <app-help-tip term="report-change" /></th></tr></thead>
           <tbody>
             @for (r of g.up; track r.line) {
               <tr><th scope="row">{{ line(r.line) }}</th><td class="num">{{ r.before }} → {{ r.after }}</td><td class="num up">▲ +{{ r.change }}</td></tr>
@@ -52,9 +52,9 @@
       <p>ไม่มีสายไหนเปลี่ยน ทุกสายได้ด่านเท่าเดิม</p>
     }
     @if (s.result.illegal.length) {
-      <h3>build ที่ผิดกติกาแล้ว (ไม่ได้วัด)</h3>
+      <h3>build ที่ผิดกติกาแล้ว (ไม่ได้วัด) <app-help-tip term="report-illegal" /></h3>
       <div class="scroll"><table>
-        <thead><tr><th scope="col">สาย</th><th scope="col" class="num">เลเวล</th><th scope="col">build</th><th scope="col">เหตุผล</th></tr></thead>
+        <thead><tr><th scope="col">สาย <app-help-tip term="report-line" /></th><th scope="col" class="num">เลเวล <app-help-tip term="report-levels" /></th><th scope="col">build <app-help-tip term="report-build" /></th><th scope="col">เหตุผล <app-help-tip term="report-reason" /></th></tr></thead>
         <tbody>
           @for (x of s.result.illegal; track x.level + x.build + x.companion) {
             <tr><th scope="row">{{ line(x.line) }}</th><td class="num">{{ x.level }}</td><td>{{ x.build }}</td><td>{{ x.reason }}</td></tr>

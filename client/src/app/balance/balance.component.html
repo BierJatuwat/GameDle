@@ -4,10 +4,11 @@
     <a href="/editor.html">จัด Build</a><a href="/index.html">ดู Replay</a><a href="/items.html">ไอเทม</a><a href="/gm.html">GM</a>
     <a href="/play/?view=balance" aria-current="page">แดชบอร์ด</a>
   </nav>
+  <app-help-guide />
 </header>
 
 <main>
-  <h1>แดชบอร์ด balance</h1>
+  <h1>แดชบอร์ด balance <app-help-tip term="report-strongest" /></h1>
   <p class="note">อันดับทุกที่ในหน้านี้คือ <strong>แรงที่สุดที่หาเจอ</strong> ไม่ใช่แรงที่สุดที่เป็นไปได้</p>
   @for (said of runNotes(); track said) {
     <p class="note">{{ said }}</p>
@@ -30,64 +31,64 @@
   } @else {
     @if (now().tab !== 'runs' && now().tab !== 'whatif' && done().length) {
       <form class="filters" (submit)="$event.preventDefault()">
-        <label>รอบที่ดู
+        <span class="field"><label>รอบที่ดู
           <select (change)="set('run', $event)">
             @for (r of done(); track r.id) {
               <option [value]="r.id" [selected]="r.id === run()?.id">{{ r.at.slice(0, 16) }} · {{ r.plan ? r.plan.perLine + ' ต่อสาย · เลเวล ' + r.plan.levels.join('/') : r.size }} · seed {{ r.seed }}{{ r.pinned ? ' · ปักหมุด' : '' }}{{ r.importedBy ? ' · นำเข้า' : '' }}</option>
             }
           </select>
-        </label>
+        </label> <app-help-tip term="report-run" /></span>
         @if (now().tab !== 'build' ? results() : null; as r) {
           @if (levels().length > 1) {
-            <label>เลเวล
+            <span class="field"><label>เลเวล
               <select (change)="set('level', $event)">
                 @for (l of levels(); track l) { <option [value]="l" [selected]="l === level()">{{ l }}</option> }
               </select>
-            </label>
+            </label> <app-help-tip term="report-levels" /></span>
           }
-          <label>จำนวนอาชีพ
+          <span class="field"><label>จำนวนอาชีพ
             <select (change)="set('count', $event)">
               <option value="" [selected]="!now().count">ทุกจำนวน</option>
               @for (n of counts(); track n) { <option [value]="n" [selected]="'' + n === now().count">{{ n }} อาชีพ</option> }
             </select>
-          </label>
-          <label>มีอาชีพ
+          </label> <app-help-tip term="report-countFilter" /></span>
+          <span class="field"><label>มีอาชีพ
             <select (change)="set('cls', $event)">
               <option value="" [selected]="!now().cls">ทุกอาชีพ</option>
               @for (c of classesSeen(); track c) { <option [value]="c" [selected]="c === now().cls">{{ line(c) }}</option> }
             </select>
-          </label>
-          <label>กลุ่มศัตรู
+          </label> <app-help-tip term="report-classFilter" /></span>
+          <span class="field"><label>กลุ่มศัตรู
             <select (change)="set('preset', $event)">
               @for (p of r.presets; track p) { <option [value]="p" [selected]="p === now().preset">{{ p }}</option> }
             </select>
-          </label>
-          <label>คู่หู
+          </label> <app-help-tip term="report-presets" /></span>
+          <span class="field"><label>คู่หู
             <select (change)="set('companion', $event)">
               <option [value]="ANY" [selected]="now().companion === ANY">ทุกชุด (ดีที่สุดของแต่ละสาย)</option>
               @for (c of r.companions; track c) { <option [value]="c" [selected]="c === now().companion">{{ companion(c) }}</option> }
             </select>
-          </label>
-          <label>สาย
+          </label> <app-help-tip term="report-companions" /></span>
+          <span class="field"><label>สาย
             <select (change)="set('line', $event)">
               <option value="" [selected]="!now().line">ทุกสาย</option>
               @for (l of r.lines; track l) { <option [value]="l" [selected]="l === now().line">{{ line(l) }}</option> }
             </select>
-          </label>
-          <label>อาวุธ
+          </label> <app-help-tip term="report-line" /></span>
+          <span class="field"><label>อาวุธ
             <select (change)="set('weapon', $event)">
               <option value="" [selected]="!now().weapon">ทุกอาวุธ</option>
               @for (w of weapons(); track w) { <option [value]="w" [selected]="w === now().weapon">{{ w || 'มือเปล่า' }}</option> }
             </select>
-          </label>
+          </label> <app-help-tip term="report-weapon" /></span>
           @if (sortable()) {
-            <label>เรียงตาม
+            <span class="field"><label>เรียงตาม
               <select (change)="sort($event)">
                 <option value="avg" [selected]="now().sort === 'avg'">Avg</option>
                 <option value="min" [selected]="now().sort === 'min'">Min</option>
                 <option value="max" [selected]="now().sort === 'max'">Max</option>
               </select>
-            </label>
+            </label> <app-help-tip term="report-sort" /></span>
           }
         }
       </form>
@@ -100,7 +101,7 @@
     @if (now().tab !== 'runs' && now().tab !== 'whatif') {
       @if (!done().length) {
         <section>
-          <h2>ยังไม่มีผล</h2>
+          <h2>ยังไม่มีผล <app-help-tip term="report-run" /></h2>
           @if (list()?.sizes?.[0]?.allowed) {
             <button type="button" class="primary" (click)="go({ tab: 'runs' })">สั่งรันรอบแรก</button>
           } @else {
@@ -131,7 +132,7 @@
 
         @if (now().tab === 'board') {
           <section>
-            <h2>รายการที่ควรดู</h2>
+            <h2>รายการที่ควรดู <app-help-tip term="report-watch" /></h2>
             @for (group of watches(); track group.kind) {
               <details [open]="group.kind !== 'unused'">
                 <summary><strong>{{ group.title }}</strong> ({{ group.items.length }}) <span class="note">เกณฑ์: {{ group.rule }}</span></summary>
@@ -164,14 +165,14 @@
           }
 
           <section>
-            <h2>อันดับกับ {{ now().preset }} <small>แรงที่สุดที่หาเจอ</small></h2>
+            <h2>อันดับกับ {{ now().preset }} <small>แรงที่สุดที่หาเจอ</small> <app-help-tip term="report-rank" /></h2>
             @if (spreadRows().length) {
               <p class="note">เส้น = Min–Max · กล่อง = ช่วง 80% · ขีดหนา = Avg ข้ามค่าสุ่มไอเทม</p>
               <div class="chart" [appChart]="spreadOption()" [style.height.px]="60 + 24 * spreadRows().length" role="img" aria-label="ช่วงด่านของอันดับต้น ตัวเลขอยู่ในตารางด้านล่าง"></div>
             }
             <div class="scroll"><table class="ranking">
               <thead>
-                <tr><th scope="col" class="num">อันดับ</th><th scope="col">สาย (เลเวลอาชีพ)</th><th scope="col">อาวุธ</th><th scope="col">สกิลหลัก</th><th scope="col">stat</th><th scope="col">คู่หู</th><th scope="col" class="num">ด่าน</th><th scope="col" class="num">เวลาเคลียร์</th><th scope="col" class="num">80%</th></tr>
+                <tr><th scope="col" class="num">อันดับ <app-help-tip term="report-rank" /></th><th scope="col">สาย (เลเวลอาชีพ) <app-help-tip term="report-line" /></th><th scope="col">อาวุธ <app-help-tip term="report-weapon" /></th><th scope="col">สกิลหลัก <app-help-tip term="report-skills" /></th><th scope="col">stat <app-help-tip term="report-stats" /></th><th scope="col">คู่หู <app-help-tip term="report-companions" /></th><th scope="col" class="num">ด่าน <app-help-tip term="report-stage" /></th><th scope="col" class="num">เวลาเคลียร์ <app-help-tip term="report-clear" /></th><th scope="col" class="num">80% <app-help-tip term="report-range" /></th></tr>
               </thead>
               <tbody>
                 @for (row of rows(); track row.line + row.build) {
@@ -202,7 +203,7 @@
 
           @if (levels().length > 1) {
             <section>
-              <h2>ด่านตามเลเวล ({{ now().preset }})</h2>
+              <h2>ด่านตามเลเวล ({{ now().preset }}) <app-help-tip term="report-growth" /></h2>
               <div class="picks">
                 @for (l of growPicks(); track l) {
                   <span class="chip"><i [style.background]="growSwatch(l)" aria-hidden="true"></i> {{ line(l) }}
@@ -218,7 +219,7 @@
               <div class="scroll"><div class="chart" [appChart]="growOption()" [style.height.px]="380" style="min-width: 520px" role="img" aria-label="ด่านของแต่ละสายในแต่ละเลเวล ตัวเลขอยู่ในตารางด้านล่าง"></div></div>
               <details><summary>ตารางตัวเลข</summary>
                 <div class="scroll"><table>
-                  <tr><th scope="col">สาย</th>@for (l of levels(); track l) { <th scope="col" class="num">เลเวล {{ l }}</th> }</tr>
+                  <tr><th scope="col">สาย <app-help-tip term="report-line" /></th>@for (l of levels(); track l) { <th scope="col" class="num">เลเวล {{ l }}</th> }</tr>
                   @for (g of growTable(); track g.line) {
                     <tr><th scope="row">{{ line(g.line) }}</th>@for (s of g.stages; track $index) { <td class="num">{{ s ?? '–' }}</td> }</tr>
                   }
@@ -228,21 +229,21 @@
           }
 
           <section>
-            <h2>ความต่างระหว่างสาย ({{ now().preset }})</h2>
+            <h2>ความต่างระหว่างสาย ({{ now().preset }}) <app-help-tip term="report-gap" /></h2>
             <div class="chart" [appChart]="bestsOption()" [style.height.px]="380" role="img" aria-label="ด่านของตัวดีที่สุดแต่ละสาย"></div>
             <details><summary>ตารางตัวเลข</summary>
-              <table><tr><th scope="col">สาย</th><th scope="col">ด่าน</th></tr>
+              <table><tr><th scope="col">สาย <app-help-tip term="report-line" /></th><th scope="col">ด่าน <app-help-tip term="report-stage" /></th></tr>
                 @for (b of bests(); track b.line) { <tr><th scope="row">{{ line(b.line) }}</th><td class="num">{{ b.stage ?? '–' }}</td></tr> }
               </table>
             </details>
           </section>
 
           <section>
-            <h2>สาย × กลุ่มศัตรู</h2>
+            <h2>สาย × กลุ่มศัตรู <app-help-tip term="report-grid" /></h2>
             <div class="scroll"><div class="chart" [appChart]="gridOption()" [style.height.px]="440" [style.min-width.px]="130 + 44 * r.presets.length" role="img" aria-label="ตารางสีด่านของแต่ละสายกับศัตรูแต่ละกลุ่ม"></div></div>
             <details><summary>ตารางตัวเลข</summary>
               <div class="scroll"><table class="grid">
-                <tr><th scope="col">สาย</th>@for (p of r.presets; track p) { <th scope="col" class="num">{{ p }}</th> }</tr>
+                <tr><th scope="col">สาย <app-help-tip term="report-line" /></th>@for (p of r.presets; track p) { <th scope="col" class="num">{{ p }}</th> }</tr>
                 @for (g of grid(); track g.line) {
                   <tr><th scope="row">{{ line(g.line) }}</th>@for (s of g.stages; track $index) { <td class="num">{{ s ?? '–' }}</td> }</tr>
                 }
@@ -251,12 +252,12 @@
           </section>
 
           <section>
-            <h2>มีคู่หูกับไม่มี ({{ now().preset }})</h2>
+            <h2>มีคู่หูกับไม่มี ({{ now().preset }}) <app-help-tip term="report-gain" /></h2>
             <p class="note">ด่านที่คู่หูชุดที่ดีสุดของสายนั้นเพิ่มให้</p>
             <div class="chart" [appChart]="gainsOption()" [style.height.px]="380" role="img" aria-label="ด่านที่คู่หูเพิ่มให้แต่ละสาย"></div>
             <details><summary>ตารางตัวเลข</summary>
               <div class="scroll"><table class="gains">
-                <tr><th scope="col">สาย</th><th scope="col" class="num">ไม่พา</th><th scope="col" class="num">พา</th><th scope="col" class="num">เพิ่ม</th><th scope="col">คู่หู</th></tr>
+                <tr><th scope="col">สาย <app-help-tip term="report-line" /></th><th scope="col" class="num">ไม่พา <app-help-tip term="report-gain" /></th><th scope="col" class="num">พา <app-help-tip term="report-gain" /></th><th scope="col" class="num">เพิ่ม <app-help-tip term="report-gain" /></th><th scope="col">คู่หู <app-help-tip term="report-companions" /></th></tr>
                 @for (g of gains(); track g.line) {
                   <tr><th scope="row">{{ line(g.line) }}</th><td class="num">{{ g.alone }}</td><td class="num">{{ g.with }}</td><td class="num">{{ g.stages }}</td><td>{{ companion(g.companion) }}</td></tr>
                 }
@@ -265,15 +266,15 @@
           </section>
 
           <section id="used">
-            <h2>ของที่ตัวท็อปใช้ {{ now().line ? '(' + line(now().line) + ')' : '(ทุกสาย)' }}</h2>
+            <h2>ของที่ตัวท็อปใช้ {{ now().line ? '(' + line(now().line) + ')' : '(ทุกสาย)' }} <app-help-tip term="report-used" /></h2>
             <p class="note">% ของตัวดีสุดของแต่ละสายในแต่ละกลุ่ม · * ช่องที่มีของให้เลือกไม่เกิน {{ r.rules.fewChoices }} ชิ้น อัตราใช้สูงจึงไม่บอกอะไร</p>
             <div class="columns">
               @for (u of used(); track u.kind) {
                 <div>
-                  <h3>{{ u.title }}</h3>
+                  <h3>{{ u.title }} <app-help-tip term="report-used" /></h3>
                   <div class="chart" [appChart]="u.option" [style.height.px]="30 + 22 * u.rows.length" role="img" [attr.aria-label]="'อัตราใช้ ' + u.title"></div>
                   <details><summary>ตารางตัวเลข</summary>
-                    <table><tr><th scope="col">{{ u.title }}</th><th scope="col">ตัว</th><th scope="col">%</th></tr>
+                    <table><tr><th scope="col">{{ u.title }} <app-help-tip term="report-used" /></th><th scope="col">ตัว <app-help-tip term="report-count" /></th><th scope="col">% <app-help-tip term="report-share" /></th></tr>
                       @for (row of u.rows; track row.id) {
                         <tr><th scope="row">{{ name(u.kind, row.id) }}{{ row.fewChoices ? ' *' : '' }}</th><td class="num">{{ row.count }}</td><td class="num">{{ row.share }}</td></tr>
                       }
@@ -287,7 +288,7 @@
 
         @if (now().tab === 'compare') {
           <section>
-            <h2>เทียบสองรอบ</h2>
+            <h2>เทียบสองรอบ <app-help-tip term="report-compare" /></h2>
             @if (done().length > 1) {
               <p>รอบที่ดูอยู่เทียบกับ
                 <select aria-label="รอบก่อนหน้า" (change)="compare($event)">
@@ -302,9 +303,9 @@
             @if (said()) { <p class="banner bad" role="alert">{{ said() }}</p> }
             @if (comparison(); as c) {
               @for (w of c.warnings; track w) { <p class="banner">{{ w }}</p> }
-              <h3>สายที่ขึ้นหรือลง ({{ now().preset }})</h3>
+              <h3>สายที่ขึ้นหรือลง ({{ now().preset }}) <app-help-tip term="report-change" /></h3>
               <div class="scroll"><table>
-                <tr><th scope="col">สาย</th><th scope="col" class="num">ก่อน</th><th scope="col" class="num">หลัง</th><th scope="col" class="num">ต่าง</th></tr>
+                <tr><th scope="col">สาย <app-help-tip term="report-line" /></th><th scope="col" class="num">ก่อน <app-help-tip term="report-change" /></th><th scope="col" class="num">หลัง <app-help-tip term="report-change" /></th><th scope="col" class="num">ต่าง <app-help-tip term="report-change" /></th></tr>
                 @for (l of c.lines; track l.preset + l.line) {
                   @if (l.preset === now().preset) {
                     <tr><th scope="row">{{ line(l.line) }}</th><td class="num">{{ l.before ?? '–' }}</td><td class="num">{{ l.after ?? '–' }}</td>
@@ -312,9 +313,9 @@
                   }
                 }
               </table></div>
-              <h3>เข้า 5 อันดับแรก</h3>
+              <h3>เข้า 5 อันดับแรก <app-help-tip term="report-top" /></h3>
               <ul>@for (x of c.entered; track x.preset + x.build) { <li>{{ x.preset }} · {{ line(x.line) }} · <button type="button" class="link" (click)="go({ tab: 'board', preset: x.preset, build: x.build })">{{ x.build }}</button> · ด่าน {{ x.stage }}</li> } @empty { <li>ไม่มี</li> }</ul>
-              <h3>หลุดจาก 5 อันดับแรก</h3>
+              <h3>หลุดจาก 5 อันดับแรก <app-help-tip term="report-top" /></h3>
               <ul>@for (x of c.left; track x.preset + x.build) { <li>{{ x.preset }} · {{ line(x.line) }} · <button type="button" class="link" (click)="go({ tab: 'board', run: compareWith(), preset: x.preset, build: x.build })">{{ x.build }}</button> · ด่าน {{ x.stage }}</li> } @empty { <li>ไม่มี</li> }</ul>
             } @else if (done().length < 2) {
               <p>ต้องมีผลอย่างน้อยสองรอบ</p>
@@ -324,9 +325,9 @@
 
         @if (now().tab === 'trend') {
           <section>
-            <h2>แนวโน้มกับ {{ now().preset }} <small>เฉพาะรอบขนาด {{ r.size }}</small></h2>
+            <h2>แนวโน้มกับ {{ now().preset }} <small>เฉพาะรอบขนาด {{ r.size }}</small> <app-help-tip term="report-trend" /></h2>
             <fieldset class="picks">
-              <legend>สายที่ลงสี (เลือกได้ {{ SLOTS }} สาย ที่เหลือเป็นสีเทา)</legend>
+              <legend>สายที่ลงสี (เลือกได้ {{ SLOTS }} สาย ที่เหลือเป็นสีเทา) <app-help-tip term="report-line" /></legend>
               @for (t of trendRows(); track t.line) {
                 <label><input type="checkbox" [checked]="trendPicks().includes(t.line)"
                   [disabled]="!trendPicks().includes(t.line) && trendPicks().length >= SLOTS" (change)="togglePick(t.line)">
@@ -339,7 +340,7 @@
               <p>กราฟต้องมีผลขนาดเดียวกันอย่างน้อยสองรอบ ตอนนี้มีรอบเดียว</p>
             }
             <div class="scroll"><table>
-              <tr><th scope="col">สาย</th>@for (h of history(); track h.run.id) { <th scope="col" class="num">{{ h.run.at.slice(5, 16) }} seed {{ h.run.seed }}</th> }</tr>
+              <tr><th scope="col">สาย <app-help-tip term="report-line" /></th>@for (h of history(); track h.run.id) { <th scope="col" class="num">{{ h.run.at.slice(5, 16) }} seed {{ h.run.seed }}</th> }</tr>
               @for (t of trendRows(); track t.line) {
                 <tr><th scope="row">{{ line(t.line) }}</th>@for (s of t.stages; track $index) { <td class="num">{{ s ?? '–' }}</td> }</tr>
               }
@@ -349,14 +350,14 @@
       }
     } @else if (now().tab === 'runs' && list(); as l) {
       <section>
-        <h2>สั่งรัน</h2>
+        <h2>สั่งรัน <app-help-tip term="report-runForm" /></h2>
         @if (!l.ready) { <p class="banner bad">มีเว็บอีกตัวใช้โฟลเดอร์ผลอยู่ สั่งรันจากเว็บนี้ไม่ได้</p> }
         @if (options(); as o) {
           <app-run-form [options]="o" [ready]="l.ready" [reuse]="reuse()" [names]="namer" (ran)="ran()" />
         }
         <p class="note">รันทีละงาน ใช้ {{ l.threads }} คอร์ ปิดหน้านี้ได้ งานเดินต่อ เวลาเป็นการประมาณ</p>
         @if (l.mayImport) {
-          <p><label>นำเข้าผล (ไฟล์ zip ที่ดาวน์โหลดจากเครื่องอื่น) <input type="file" accept=".zip,application/zip" (change)="importRun($event)"></label></p>
+          <p><span class="field"><label>นำเข้าผล (ไฟล์ zip ที่ดาวน์โหลดจากเครื่องอื่น) <input type="file" accept=".zip,application/zip" (change)="importRun($event)"></label> <app-help-tip term="report-import" /></span></p>
         }
         <p role="status">{{ said() }}</p>
 
@@ -366,9 +367,9 @@
 
         <app-impact [names]="namer" />
 
-        <h2>คิวและประวัติ</h2>
+        <h2>คิวและประวัติ <app-help-tip term="report-queue" /></h2>
         <div class="scroll"><table class="runs">
-          <thead><tr><th scope="col">สั่งเมื่อ</th><th scope="col">แผน</th><th scope="col">seed</th><th scope="col">โดย</th><th scope="col">สถานะ</th><th scope="col">ทำอะไรได้</th></tr></thead>
+          <thead><tr><th scope="col">สั่งเมื่อ <app-help-tip term="report-when" /></th><th scope="col">แผน <app-help-tip term="report-plan" /></th><th scope="col">seed <app-help-tip term="report-seed" /></th><th scope="col">โดย <app-help-tip term="report-by" /></th><th scope="col">สถานะ <app-help-tip term="report-status" /></th><th scope="col">ทำอะไรได้ <app-help-tip term="report-actions" /></th></tr></thead>
           <tbody>
             @for (r of l.runs; track r.id) {
               <tr>

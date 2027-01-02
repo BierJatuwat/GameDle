@@ -6,7 +6,9 @@ import { explain } from './popover.js';
 const page = await fetch('/api/glossary').then((r) => r.json()).catch(() => ({ categories: [], terms: [] }));
 
 // What is looked for in a text: names and other spellings, the longest first so that a longer word wins.
+// The words of the balance dashboard are said by its own marks, and are not underlined in texts of the game.
 const words = page.terms
+  .filter((term) => term.category !== 'report')
   .flatMap((term) => [term.name, ...term.aliases].map((word) => ({ word, term })))
   .sort((a, b) => b.word.length - a.word.length);
 const latin = /[A-Za-z]/;

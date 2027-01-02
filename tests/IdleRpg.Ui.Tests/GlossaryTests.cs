@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using IdleRpg.Core;
 using IdleRpg.Data;
+using IdleRpg.Sim;
 using IdleRpg.Web;
 
 namespace IdleRpg.Tests;
@@ -52,5 +53,38 @@ public class GlossaryTests
             var text = term.GetProperty("summary").GetString() + " " + term.GetProperty("detail").GetString();
             Assert.DoesNotMatch("[0-9]", Regex.Replace(text, @"\{[^}]*\}", ""));
         }
+    }
+}
+
+// Task 53 PR 6: the words of the balance dashboard.
+public class ReportWordTests
+{
+    private static readonly GameData Data = GameData.Load(TestPaths.Data);
+
+    private static readonly GlossaryPage Page = Glossary.Of(
+        GameData.Load(TestPaths.GameData), new FileContentSource(TestPaths.GameData));
+
+    [Fact]
+    public void Every_field_of_a_plan_is_explained()
+    {
+        using var plan = JsonDocument.Parse(RunPlan.Standard(Data).Write());
+        var covered = Page.Terms.SelectMany(t => t.Covers).ToHashSet();
+
+        var missing = plan.RootElement.EnumerateObject().Select(f => "plan:" + f.Name)
+            .Where(c => !covered.Contains(c)).ToList();
+
+        Assert.True(missing.Count == 0, "Fields of a plan with no words: " + string.Join(", ", missing));
+    }
+
+    [Fact]
+    public void The_words_of_the_task_are_there()
+    {
+        var names = Page.Terms.Where(t => t.Category == "report").Select(t => t.Name).ToList();
+
+        Assert.Empty(new[]
+        {
+            "สาย", "การค้น", "build ต่อสาย", "seed", "ค่าไอเทมกลาง", "Min/Avg/Max", "ด่านที่ผ่าน",
+            "ถอดแล้วตกกี่ด่าน", "อาชีพที่ให้ใช้", "อาชีพสูงสุดต่อตัวละคร", "แรงที่สุดที่หาเจอ",
+        }.Except(names));
     }
 }

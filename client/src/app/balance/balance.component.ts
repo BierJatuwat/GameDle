@@ -1,6 +1,8 @@
 // The balance dashboard (task 45), at /play/?view=balance. It shows what the simulator wrote and asks the web
 // to run it; it works nothing out itself.
 
+import { HelpGuideComponent } from './help-guide.component';
+import { HelpTipComponent } from './help-tip.component';
 import { ChangeDetectionStrategy, Component, computed, OnDestroy, signal } from '@angular/core';
 import { BuildModalComponent } from './build-modal.component';
 import { BuilderComponent } from './builder.component';
@@ -48,7 +50,7 @@ async function ask<T>(path: string, method = 'GET', body?: unknown): Promise<T> 
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BuildModalComponent, BuilderComponent, ChartDirective, RunHelperComponent, RunProgressComponent, RunFormComponent, ImpactComponent, WhatIfComponent],
+  imports: [HelpTipComponent, HelpGuideComponent, BuildModalComponent, BuilderComponent, ChartDirective, RunHelperComponent, RunProgressComponent, RunFormComponent, ImpactComponent, WhatIfComponent],
   templateUrl: './balance.component.html',
   styleUrl: './balance.component.css',
   host: { '(window:popstate)': 'back()' },

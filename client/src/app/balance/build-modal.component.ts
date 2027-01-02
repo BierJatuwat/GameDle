@@ -1,6 +1,7 @@
 // One build, in a window over the dashboard (task 52): what it is, what it measured, and what it does against
 // enemies chosen here. The server works everything out; this only shows it.
 
+import { HelpTipComponent } from './help-tip.component';
 import {
   ChangeDetectionStrategy, Component, computed, effect, ElementRef, input, OnDestroy, output, signal, viewChild,
 } from '@angular/core';
@@ -83,7 +84,7 @@ export function counted(preset: LabData['presets'][number]): Enemy[] {
 
 @Component({
   selector: 'app-build-modal',
-  imports: [PreviewDirective],
+  imports: [HelpTipComponent, PreviewDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './build-modal.component.html',
   styleUrl: './build-modal.component.css',

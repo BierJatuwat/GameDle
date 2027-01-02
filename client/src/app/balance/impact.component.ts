@@ -1,6 +1,7 @@
 // Impact check (task 53): the champions of a finished run measured again with the numbers as they are now. The
 // server measures; this page only asks and shows.
 
+import { HelpTipComponent } from './help-tip.component';
 import { ChangeDetectionStrategy, Component, computed, input, OnDestroy, OnInit, signal } from '@angular/core';
 import { about, moved, type ImpactList, type ImpactResults } from './impact';
 import { duration } from './plan';
@@ -15,6 +16,7 @@ const STATUS: Record<string, string> = {
 @Component({
   selector: 'app-impact',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [HelpTipComponent],
   templateUrl: './impact.component.html',
   styleUrls: ['./balance.component.css', './run-form.component.css'],
 })
