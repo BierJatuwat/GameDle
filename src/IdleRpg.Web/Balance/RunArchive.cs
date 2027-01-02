@@ -171,7 +171,7 @@ public static class RunArchive
 
         var results = Parse<LeaderboardResults>(files[Results]);
         if (results is null || !Whole(results)
-            || results.Champions.DistinctBy(c => (c.Preset, c.Line)).Count() != results.Champions.Count)
+            || results.Champions.DistinctBy(c => (c.Level, c.Preset, c.Line)).Count() != results.Champions.Count)
         {
             problem = "โครงของ results.json ไม่ถูกต้อง";
             return null;

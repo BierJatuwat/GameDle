@@ -9,6 +9,9 @@
 <main>
   <h1>แดชบอร์ด balance</h1>
   <p class="note">อันดับทุกที่ในหน้านี้คือ <strong>แรงที่สุดที่หาเจอ</strong> ไม่ใช่แรงที่สุดที่เป็นไปได้</p>
+  @for (said of runNotes(); track said) {
+    <p class="note">{{ said }}</p>
+  }
 
   <div class="tabs" role="tablist">
     @for (t of tabs; track t.id) {

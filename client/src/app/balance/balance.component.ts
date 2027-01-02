@@ -10,7 +10,7 @@ import { RunHelperComponent } from './helper.component';
 import { RunProgressComponent } from './progress.component';
 import { multiLine } from './series';
 import { lineName,
-  clear, detail, fromAddress, gains, grid, lineBests, picked, ranking, say, watched, toAddress, trend, unreadable, uses, watches,
+  clear, detail, fromAddress, gains, grid, lineBests, picked, ranking, say, watched, toAddress, trend, unreadable, uses, watches, atTopLevel, runNotes, samePlan,
   type Filter, type Sort, type Tab,
 } from './model';
 import { WhatIfComponent } from './whatif.component';
@@ -25,7 +25,7 @@ const STATUS: Record<Run['status'], string> = {
   interrupted: 'ถูกขัดจังหวะ',
 };
 const STEPS: Record<string, string> = {
-  search: 'ค้นหา build', boards: 'วัดกระดานอันดับ', 'item values': 'วัดค่าสุ่มไอเทม', 'item swing': 'หาไอเทมที่ทำให้แกว่ง',
+  search: 'ค้นหา build', boards: 'วัดกระดานอันดับ', 'item values': 'วัดค่าสุ่มไอเทม', 'item swing': 'หาไอเทมที่ทำให้แกว่ง', removals: 'ถอดทีละอย่าง',
   'other groups': 'วัดกับศัตรูกลุ่มอื่น', done: 'เสร็จ',
 };
 
@@ -97,6 +97,7 @@ export class BalanceComponent implements OnDestroy {
   });
 
   readonly weapons = computed(() => [...new Set(this.results()?.builds.map((b) => b.weapon) ?? [])].sort());
+  readonly runNotes = computed(() => (this.results() ? runNotes(this.results()!) : []));
   readonly rows = computed(() => (this.results() ? ranking(this.results()!, this.now()) : []));
   readonly spreadRows = computed(() => this.rows().filter((r) => r.rolls));
   readonly spreadOption = computed(() => spreads(this.spreadRows(), this.spreadRows().map((r) => `${r.place}. ${this.line(r.line)}`)));
@@ -338,9 +339,10 @@ export class BalanceComponent implements OnDestroy {
   private async file(run: Run): Promise<Results> {
     const kept = this.files.get(run.id);
     if (kept) return kept;
-    const results = await ask<Results>(`/api/balance/runs/${run.id}/results`);
-    const bad = unreadable(results);
+    const read = await ask<Results>(`/api/balance/runs/${run.id}/results`);
+    const bad = unreadable(read);
     if (bad) throw new Error(bad);
+    const results = atTopLevel(read);
     this.files.set(run.id, results);
     return results;
   }
@@ -377,7 +379,8 @@ export class BalanceComponent implements OnDestroy {
         return null;
       }
     }));
-    this.history.set(read.filter((r) => r !== null));
+    const mine = await this.file(run);
+    this.history.set(read.filter((r) => r !== null).filter((r) => samePlan(r.results, mine)));
   }
 
   private async loadComparison(): Promise<void> {

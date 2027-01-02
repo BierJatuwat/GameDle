@@ -12,6 +12,8 @@ const filter = { ...FIRST, preset: file.presets[0] };
 describe('the balance dashboard', () => {
   it('reads the format the simulator writes and no other', () => {
     expect(unreadable(file)).toBeNull();
+    // Task 53: files of format 2 and 3 are both read.
+    expect(unreadable({ ...file, format: 3 })).toBeNull();
     expect(unreadable({ ...file, format: 1 })).toContain('1');
     expect(unreadable({})).not.toBeNull();
     expect(unreadable(null)).not.toBeNull();

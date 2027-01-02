@@ -29,7 +29,11 @@ public sealed record Board(string Preset, string Companion, IReadOnlyList<BoardE
 /// </summary>
 public sealed record Champion(
     string Preset, string Line, string Build, string Companion, int Stage, int? ClearMs, RollSpread? Rolls,
-    string? SwingItem, int? SwingLow, int? SwingHigh, int Level = 100);
+    string? SwingItem, int? SwingLow, int? SwingHigh, int Level = 100)
+{
+    /// <summary>What it loses without each thing it has. Null when the plan did not ask, and in format 2.</summary>
+    public IReadOnlyList<Removal>? Removals { get; init; }
+}
 
 /// <summary>The first of one enemy group measured against the others.</summary>
 public sealed record CrossScore(

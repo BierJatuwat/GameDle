@@ -125,6 +125,10 @@ public sealed class Leaderboards
             .ToList();
 
         var champions = Champions(options, best, spreads);
+        if (options.Removal)
+        {
+            champions = WithRemovals(champions, best);
+        }
         var files = entrants.Select(c => c.Found.Build).DistinctBy(b => b.Name)
             .ToDictionary(b => b.Name, StringComparer.Ordinal);
         var cross = Cross(groups, presets, champions, files);
@@ -317,6 +321,45 @@ public sealed class Leaderboards
                 has ? p.Build.Equipment[swing.Key].DefId : null, has ? swing.Low : null, has ? swing.High : null,
                 p.Level);
         }).ToList();
+    }
+
+    // Each champion without one thing at a time, at the middle item values, on the seeds of the final round.
+    private IReadOnlyList<Champion> WithRemovals(IReadOnlyList<Champion> champions, IReadOnlyList<Placed> best)
+    {
+        var companions = BuildGenerator.Companions(_data.Companions)
+            .ToDictionary(BuildScorer.Label, c => c, StringComparer.Ordinal);
+        var generator = new BuildGenerator(_data);
+        var scorer = new BuildScorer(_data);
+        var tried = best.SelectMany((p, at) =>
+            Removals.Of(_data, With(p.Build, companions[p.Companion])).Select(w =>
+            {
+                var problems = generator.Problems(w.Build);
+                string? broken = null;
+                try
+                {
+                    scorer.Party(w.Build);
+                }
+                catch (Exception e) when (e is InvalidOperationException or ArgumentException
+                    or KeyNotFoundException or GameDataException)
+                {
+                    broken = e.Message;
+                }
+
+                return (At: at, What: w, Illegal: problems.Count > 0,
+                    Note: broken ?? (problems.Count > 0 ? string.Join("; ", problems) : null),
+                    Job: broken is null ? new Job(w.Build, p.Preset) : (Job?)null);
+            })).ToList();
+        var scores = _measure("removals", tried.Where(t => t.Job is not null).Select(t => t.Job!.Value).ToList());
+        var next = 0;
+        var found = champions.Select(_ => new List<Removal>()).ToList();
+        foreach (var t in tried)
+        {
+            var stage = t.Job is null ? (int?)null : scores[next++].Stage;
+            found[t.At].Add(new Removal(
+                t.What.Kind, t.What.Id, stage, champions[t.At].Stage - stage, t.Illegal, t.Note));
+        }
+
+        return champions.Select((c, i) => c with { Removals = found[i] }).ToList();
     }
 
     // The first of each group against all the others of its level.

@@ -2,7 +2,7 @@
 // number and every rank is one the simulator wrote.
 
 import { SLOTS } from './colours';
-import { ANY, FORMAT, type Board, type Card, type Entry, type Names, type Results, type Run, type Watch } from './types';
+import { ANY, FORMAT, type Board, type Card, type Entry, type Names, type Results, type Run, type Watch, OLDEST_FORMAT } from './types';
 
 export type Sort = 'avg' | 'min' | 'max';
 export type Tab = 'board' | 'compare' | 'trend' | 'whatif' | 'build' | 'runs';
@@ -51,7 +51,34 @@ export function toAddress(filter: Filter): string {
 export function unreadable(results: unknown): string | null {
   const r = results as Partial<Results> | null;
   if (!r || typeof r !== 'object' || !Array.isArray(r.champions) || !Array.isArray(r.boards)) return 'ไฟล์ผลเสีย';
-  return r.format === FORMAT ? null : `ไฟล์ผลเป็นรูปแบบ ${r.format} หน้านี้อ่านรูปแบบ ${FORMAT}`;
+  return r.format! >= OLDEST_FORMAT && r.format! <= FORMAT ? null : `ไฟล์ผลเป็นรูปแบบ ${r.format} หน้านี้อ่านรูปแบบ ${FORMAT}`;
+}
+
+/** The highest level of a run. Levels are never added together: the page shows one at a time. */
+export function atTopLevel(r: Results): Results {
+  if (!r.levels || r.levels.length < 2) return r;
+  const top = Math.max(...r.levels);
+  const only = <T extends { level?: number }>(list: T[]) => list.filter((x) => (x.level ?? 100) === top);
+  return {
+    ...r, boards: only(r.boards), overall: only(r.overall), champions: only(r.champions), cross: only(r.cross),
+    profiles: only(r.profiles), gains: only(r.gains),
+  };
+}
+
+/** What the reader of a run has to know besides its numbers. */
+export function runNotes(r: Results): string[] {
+  const notes: string[] = [];
+  if (r.format === OLDEST_FORMAT) notes.push('รอบนี้นับสายจากสองอาชีพหลัก');
+  if (r.levels && r.levels.length > 1) {
+    notes.push(`รอบนี้มีเลเวล ${r.levels.join(', ')} หน้านี้แสดงเลเวล ${Math.max(...r.levels)}`);
+  }
+  return notes;
+}
+
+/** Two runs whose plans differ in nothing but the seed belong to one trend. */
+export function samePlan(a: Results, b: Results): boolean {
+  const asked = (r: Results) => JSON.stringify({ ...(r.plan ?? { format: r.format, size: r.size }), seed: 0 });
+  return asked(a) === asked(b);
 }
 
 /** A line is one class or two joined by "+", each called what the run called it. */
@@ -76,7 +103,8 @@ export interface Row extends Entry {
 export function ranking(r: Results, f: Filter): Row[] {
   const board = boardOf(r, f.preset, f.companion);
   if (!board) return [];
-  const place = (e: Entry) => (f.sort === 'min' ? e.rankMin : f.sort === 'max' ? e.rankMax : e.rank);
+  // A run of format 3 ranks by the middle values only, whatever order is asked.
+  const place = (e: Entry) => (f.sort === 'min' ? (e.rankMin ?? e.rank) : f.sort === 'max' ? (e.rankMax ?? e.rank) : e.rank);
   return board.entries
     .map((e) => ({ ...e, place: place(e), companion: e.companion ?? board.companion, card: cardOf(r, e.build) }))
     .filter((e) => (!f.line || e.line === f.line) && (!f.weapon || e.card?.weapon === f.weapon))
