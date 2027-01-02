@@ -49,6 +49,12 @@ public static class SearchCommand
             }
         }
 
+        var broker = options.ContainsKey("--helpers") ? new HelpBroker() : null;
+        if (broker is not null)
+        {
+            HelpLines.Listen(broker, Console.In, Console.Out);
+        }
+
         using var stop = new CancellationTokenSource();
         void Stop(PosixSignalContext signal)
         {
@@ -73,7 +79,7 @@ public static class SearchCommand
         try
         {
             var run = new SearchRun(options.GetValueOrDefault("--data", Path.Combine(AppContext.BaseDirectory, "data")), folder);
-            var result = run.Execute(settings, options.ContainsKey("--restart"), Say, stop.Token);
+            var result = run.Execute(settings, options.ContainsKey("--restart"), Say, stop.Token, broker: broker);
             LeaderboardReport.Write(run.Data, result, folder);
             Console.Error.WriteLine($"Wrote {folder} after {result.ElapsedMs / 1000}s on {settings.Threads} threads.");
             return Finished;

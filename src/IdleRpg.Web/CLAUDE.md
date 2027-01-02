@@ -72,3 +72,8 @@ dotnet test tests/IdleRpg.Ui.Tests -c Release
 ## แดชบอร์ด balance (งาน 45)
 - อยู่ที่ `/play/?view=balance` โค้ดใน `client/src/app/balance/` เปิดจากเมนูของทุกหน้า
 - ลิงก์ "ดูไฟต์" และ "เปิดในหน้าจัด build" ใช้ `?run=&build=&companion=` ซึ่ง `team.js` อ่านทางเดียวกับลิงก์แชร์
+
+## ช่วยรันบนเบราว์เซอร์ (งาน 52)
+- `browser/` compile โค้ดวัดของตัวจำลองเป็น WebAssembly, `node browser/publish.mjs` เอาไปไว้ใน `wwwroot/browser-helper/`
+- เว็บส่งคำขอต่อให้โปรแกรมค้นหาทาง stdin/stdout (`SimProcess.Ask`) การแจกและตรวจงานอยู่ใน `HelpBroker` ของตัวจำลอง
+- หน้าเว็บไม่คำนวณคะแนน ส่งแค่ด่านและเวลาที่วัดได้ และห้ามส่งอีเมลของคนช่วยกลับไปหน้าใคร

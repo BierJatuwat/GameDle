@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace IdleRpg.Web;
 
@@ -401,6 +402,46 @@ public sealed class BalanceRuns : IDisposable
         + "-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(3)).ToLowerInvariant();
 
     /// <summary>False when there is nothing to stop.</summary>
+    /// <summary>A helper's request to the search that is running; null when this one is not.</summary>
+    public Task<JsonObject?> Help(string id, JsonObject request)
+    {
+        IRunningSearch? running;
+        lock (_gate)
+        {
+            running = id == _runningId ? _running : null;
+        }
+
+        return running?.Ask(request) ?? Task.FromResult<JsonObject?>(null);
+    }
+
+    public string? RunningSearch
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _runningId is { } id && _runs.TryGetValue(id, out var run) && run.Kind == RunKind.Search
+                    ? id
+                    : null;
+            }
+        }
+    }
+
+    /// <summary>The run's copy of the data, by path under its folder, for a browser that helps to measure.</summary>
+    public IReadOnlyDictionary<string, string>? DataOf(string id)
+    {
+        if (FolderOf(id) is not { } folder)
+        {
+            return null;
+        }
+
+        var data = Path.Combine(folder, "data");
+        return Directory.Exists(data)
+            ? Directory.GetFiles(data, "*", SearchOption.AllDirectories).ToDictionary(
+                file => Path.GetRelativePath(data, file).Replace('\\', '/'), File.ReadAllText, StringComparer.Ordinal)
+            : null;
+    }
+
     public bool Cancel(string id)
     {
         lock (_gate)

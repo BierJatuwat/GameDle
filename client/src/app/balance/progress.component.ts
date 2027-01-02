@@ -2,8 +2,9 @@
 // what it is told.
 
 import {
-  ChangeDetectionStrategy, Component, computed, ElementRef, input, OnDestroy, OnInit, signal, viewChild,
+  ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, OnDestroy, OnInit, signal, viewChild,
 } from '@angular/core';
+import { HelperService } from './helper';
 import { advance, heard, type Light, LOST_AFTER_MS, parts, percent, place } from './progress';
 import type { Run } from './types';
 
@@ -25,7 +26,7 @@ const ASK_MS = 1000;
         <span #light class="light"></span>
       </div>
       <p class="run-foot">
-        <span><span class="dot" aria-hidden="true"></span>Server {{ builds().toLocaleString('en-US') }} build</span>
+        <span><span class="dot" aria-hidden="true"></span>Server {{ server().toLocaleString('en-US') }} build</span>
         <span>{{ left() }}</span>
       </p>
       <p class="run-state" role="status">{{ lost() ? 'Server ขาดการติดต่อ' : '' }}</p>
@@ -46,11 +47,21 @@ export class RunProgressComponent implements OnInit, OnDestroy {
   private drawn = 0;
 
   readonly percent = percent;
+  private readonly helper = inject(HelperService);
   private readonly now = computed(() => this.progress() ?? this.run().progress);
   readonly builds = computed(() => this.now()?.builds ?? 0);
   readonly bar = computed(() => {
     const p = this.now();
-    return parts(p?.done ?? 0, p?.total ?? 0, this.builds());
+    // What helpers measured is part of the count: this machine's own, the others', and the server has the rest.
+    const helping = this.helper.helping();
+    const of = helping.run === this.run().id ? helping : null;
+    const mine = of?.mine ?? 0;
+    const team = Math.max(0, (of?.helped ?? 0) - mine);
+    return parts(p?.done ?? 0, p?.total ?? 0, Math.max(0, this.builds() - mine - team), mine, team);
+  });
+  readonly server = computed(() => {
+    const helping = this.helper.helping();
+    return Math.max(0, this.builds() - (helping.run === this.run().id ? helping.helped : 0));
   });
   readonly left = computed(() => {
     const seconds = this.now()?.secondsLeft;

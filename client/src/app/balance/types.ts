@@ -108,7 +108,7 @@ export interface Run {
   finished?: string;
   message?: string;
   pinned: boolean;
-  progress?: { step: string; done: number; total: number; secondsLeft?: number; builds?: number };
+  progress?: { step: string; done: number; total: number; secondsLeft?: number; builds?: number; rejected?: number };
   position?: number;
   /** Set for a result that was brought in; by is then who asked for it where it was made. */
   importedBy?: string | null;

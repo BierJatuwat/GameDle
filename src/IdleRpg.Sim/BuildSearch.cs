@@ -72,6 +72,43 @@ public sealed class BuildSearch
     /// <summary>Called after each measurement, from whichever thread made it.</summary>
     internal Action? Measured { get; set; }
 
+    /// <summary>Who may measure for this search besides this machine; null for nobody.</summary>
+    internal HelpBroker? Broker { get; set; }
+
+    /// <summary>
+    /// The measurements asked, in the order asked, on the queue's threads and on those of any helpers. each is
+    /// called once for each as it is had.
+    /// </summary>
+    internal static PresetScore[] MeasureAll(
+        BuildScorer scorer, BalanceOptions options, IReadOnlyList<HelpJob> jobs, WorkQueue queue, HelpBroker? broker,
+        Action each)
+    {
+        PresetScore Make(int i) => scorer.Measure(options, scorer.Party(jobs[i].Build), jobs[i].Preset);
+
+        if (broker is null)
+        {
+            return Wait(queue.Add(jobs.Count, i =>
+            {
+                var score = Make(i);
+                each();
+                return score;
+            }));
+        }
+
+        var batch = broker.Open(
+            new HelpRules(options.Seed, options.Fights, options.Quick, options.MaxStage), jobs, Make, each);
+        try
+        {
+            // One job of the queue for each measurement; those a helper made leave theirs with nothing to do.
+            Wait(queue.Add(jobs.Count, _ => batch.RunOne()));
+            return batch.Results();
+        }
+        finally
+        {
+            broker.Close(batch);
+        }
+    }
+
     /// <summary>The searches of these options, not yet begun.</summary>
     public IReadOnlyList<SearchState> States(SearchOptions options)
     {
@@ -114,8 +151,9 @@ public sealed class BuildSearch
             var arrivals = open.Select(s => Arrivals(options, s, states)).ToList();
             var proposed = Wait(queue.Add(open.Count, i => Propose(options, open[i], arrivals[i], queue.Cancel)));
             var candidates = open.SelectMany((s, i) => proposed[i].Select(b => (State: s, Build: b))).ToList();
-            var screened = Wait(queue.Add(candidates.Count, i => Count(
-                _scorer.Measure(screen, _scorer.Party(candidates[i].Build), candidates[i].State.Preset))));
+            var screened = MeasureAll(
+                _scorer, screen, candidates.Select(c => new HelpJob(c.Build, c.State.Preset)).ToList(), queue, Broker,
+                () => Measured?.Invoke());
 
             // Only those that would be kept on their first look are measured again, the best of each line.
             var promising = candidates.Zip(screened, (c, s) => (c.State, c.Build, s.Score))
@@ -124,8 +162,9 @@ public sealed class BuildSearch
                     .Where(c => WouldKeep(options, c.State, c.Build, c.Score))
                     .Take(options.Size.Elites))
                 .ToList();
-            var kept = Wait(queue.Add(promising.Count, i => Count(
-                _scorer.Measure(keep, _scorer.Party(promising[i].Build), promising[i].State.Preset))));
+            var kept = MeasureAll(
+                _scorer, keep, promising.Select(p => new HelpJob(p.Build, p.State.Preset)).ToList(), queue, Broker,
+                () => Measured?.Invoke());
 
             for (var i = 0; i < open.Count; i++)
             {
@@ -181,12 +220,6 @@ public sealed class BuildSearch
         Score.Rank(state.Kept.Values.Select(k => k[0]), f => f.Score, f => f.Build.Name)[0];
 
     private static T Wait<T>(Task<T> task) => task.GetAwaiter().GetResult();
-
-    private PresetScore Count(PresetScore score)
-    {
-        Measured?.Invoke();
-        return score;
-    }
 
     private static Dictionary<string, Score> Bests(SearchState state) =>
         state.Kept.ToDictionary(k => k.Key, k => k.Value[0].Score, StringComparer.Ordinal);

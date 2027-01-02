@@ -6,6 +6,7 @@ import { BuildModalComponent } from './build-modal.component';
 import { BuilderComponent } from './builder.component';
 import { bars, ChartDirective, heat, paint, spreads } from './charts';
 import { ColourBook, seriesColour, SLOTS } from './colours';
+import { RunHelperComponent } from './helper.component';
 import { RunProgressComponent } from './progress.component';
 import { multiLine } from './series';
 import { lineName,
@@ -43,7 +44,7 @@ async function ask<T>(path: string, method = 'GET', body?: unknown): Promise<T> 
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BuildModalComponent, BuilderComponent, ChartDirective, RunProgressComponent, WhatIfComponent],
+  imports: [BuildModalComponent, BuilderComponent, ChartDirective, RunHelperComponent, RunProgressComponent, WhatIfComponent],
   templateUrl: './balance.component.html',
   styleUrl: './balance.component.css',
   host: { '(window:popstate)': 'back()' },

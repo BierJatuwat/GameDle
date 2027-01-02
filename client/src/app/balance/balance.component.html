@@ -315,7 +315,7 @@
         <p role="status">{{ said() }}</p>
 
         @for (r of l.runs; track r.id) {
-          @if (r.status === 'running') { <app-run-progress [run]="r" /> }
+          @if (r.status === 'running') { <app-run-progress [run]="r" /> <app-run-helper [run]="r" /> }
         }
 
         <h2>คิวและประวัติ</h2>

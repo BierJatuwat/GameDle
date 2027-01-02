@@ -27,6 +27,17 @@ jobs:
       - run: dotnet build -c Release
       - run: dotnet test -c Release --no-build
 
+  # The browser helper is not in the solution (it needs the wasm-tools workload), so it is built on its own here.
+  browser-helper:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet workload install wasm-tools
+      - run: node browser/publish.mjs
+
   # Warns, never blocks, when a pull request touches more than one node.
   nodes:
     if: github.event_name == 'pull_request'

@@ -37,6 +37,27 @@ dotnet test -c Release
 
 สกิลที่ใช้ท่าทางกายภาพหรือทำดาเมจจาก P.atk **ต้องใส่ `weaponAttack`** (มี test บังคับ): `any` ตีด้วยอาวุธ ได้คุณสมบัติของอาวุธที่ถือ, id ของอาวุธ (เช่น `hammer`) ได้เฉพาะอาวุธนั้น, `none` ไม่ได้
 
+## กลไกใหม่ (effect ที่ข้อมูลยังบอกไม่ได้)
+
+สกิลอ้างกลไกที่เขียนเป็นโค้ดด้วย effect แบบ `custom` พร้อมชื่อ rule และพารามิเตอร์
+
+1. **engine** เขียน handler ใน `src/IdleRpg.Core/Skills/BuiltInEffects.cs` (ใช้ได้เฉพาะเลขจำนวนเต็มและตัวสุ่มของไฟต์) พร้อม test
+2. พารามิเตอร์ทุกตัวอ้างตัวเลขจาก csv ด้วย `$bal`
+3. **ui** เพิ่มคำอธิบายใน `SkillText.cs` และอภิธานศัพท์ `definitions/glossary/glossary.json` ถ้าเป็นคำที่ผู้เล่นต้องรู้
+4. ถ้า effect ใช้ event ใหม่ ต้องเพิ่มใน contracts ก่อน (PR แยก) แล้วให้หน้า Replay อ่านได้
+
+## สถานะใหม่
+
+| ที่ | ใส่อะไร |
+|---|---|
+| `src/IdleRpg.Contracts/Model/Enums.cs` `StatusId` | ชื่อใหม่ **ต่อท้ายเสมอ** (PR แยกของ contracts) |
+| `src/IdleRpg.Core/Battle/Battle.Status.cs` (และจุดที่สถานะมีผล เช่น `BattleEngine.cs`) | ผลของสถานะ ตัวเลขมาจาก `data/balance/` |
+| `data/definitions/shared/tags.json` แกน `status` | id, ชื่อ, คำอธิบาย |
+| `data/definitions/glossary/glossary.json` | คำอธิบายให้ผู้เล่น อ้าง `status:<ชื่อ>` |
+| `src/IdleRpg.Web/SkillText.cs`, `wwwroot/app.js` | ชื่อไทย |
+| `client/public/words.json` | ชื่อไทยและไอคอนบนกระดาน 3D |
+| `client/src/scene/stage.ts` `CONTROLS` | เฉพาะสถานะที่คุมตัว |
+
 ## ศัตรูและกลุ่มศัตรู
 
 - ศัตรู: `definitions/stages/enemies.json` กับ `balance/stages/enemies.csv` ช่อง `id`, `name`, `tags`, `about`, ค่าพลัง, `attackRange`, `behavior`, `skills`

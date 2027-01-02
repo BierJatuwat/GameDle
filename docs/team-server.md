@@ -98,6 +98,9 @@ powershell -ExecutionPolicy Bypass -File C:\GameDle-team\repo\deploy\update.ps1 
 
 **ส่งงานทีมเข้า main** ใช้สองคำสั่งที่สคริปต์พิมพ์ให้ (push `team-content` แล้วเปิด PR)
 
+ตั้งแต่งาน 52 การ build image จะติดตั้ง `wasm-tools` ใน image และ compile ตัวช่วยรันบนเบราว์เซอร์ด้วย
+ครั้งแรกจึงดาวน์โหลดเพิ่มหลายร้อย MB และช้าลงหลายนาที
+
 ## ย้อนรุ่นโค้ด
 ```powershell
 docker tag hexbound-web:previous hexbound-web:current

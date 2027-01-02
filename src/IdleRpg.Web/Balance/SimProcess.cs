@@ -1,6 +1,8 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace IdleRpg.Web;
 
@@ -8,7 +10,7 @@ namespace IdleRpg.Web;
 public sealed record SearchSpec(string Folder, string Size, int Seed, int Threads, string Kind = RunKind.Search);
 
 /// <summary>Builds counts measurements made by this server; a what-if does not say it.</summary>
-public sealed record RunProgress(string Step, long Done, long Total, int? SecondsLeft, long Builds = 0);
+public sealed record RunProgress(string Step, long Done, long Total, int? SecondsLeft, long Builds = 0, int Rejected = 0);
 
 /// <summary>A search that is going on. Exit gives the simulator's exit code.</summary>
 public interface IRunningSearch
@@ -19,6 +21,9 @@ public interface IRunningSearch
     void Stop();
 
     void Kill();
+
+    /// <summary>Passes a helper's request to the search and gives its reply; null when it takes no helpers.</summary>
+    Task<JsonObject?> Ask(JsonObject request) => Task.FromResult<JsonObject?>(null);
 }
 
 public delegate IRunningSearch StartSearch(SearchSpec spec, Action<RunProgress> progress, Action<string> log);
@@ -33,6 +38,8 @@ public sealed class SimProcess : IRunningSearch
 
     private readonly Process _process;
     private readonly string _stopFile;
+    private readonly ConcurrentDictionary<long, TaskCompletionSource<JsonObject?>> _asked = new();
+    private long _asks;
 
     private SimProcess(Process process, string stopFile)
     {
@@ -46,6 +53,7 @@ public sealed class SimProcess : IRunningSearch
     {
         var info = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet")
         {
+            RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
@@ -77,6 +85,12 @@ public sealed class SimProcess : IRunningSearch
             info.ArgumentList.Add(argument);
         }
 
+        // A search takes the help of teammates' browsers (task 52).
+        if (!whatIf)
+        {
+            info.ArgumentList.Add("--helpers");
+        }
+
         return info;
     }
 
@@ -84,10 +98,16 @@ public sealed class SimProcess : IRunningSearch
         ProcessStartInfo info, string stopFile, Action<RunProgress> progress, Action<string> log)
     {
         var process = new Process { StartInfo = info };
+        var running = new SimProcess(process, stopFile);
         process.OutputDataReceived += (_, e) =>
         {
             if (e.Data is { Length: > 0 } line)
             {
+                if (running.Answered(line))
+                {
+                    return;
+                }
+
                 try
                 {
                     if (JsonSerializer.Deserialize<RunProgress>(line, Json) is { Step: not null } now)
@@ -120,8 +140,7 @@ public sealed class SimProcess : IRunningSearch
 
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
-        var running = new SimProcess(process, stopFile);
-        running.Exit = Wait(process);
+        running.Exit = running.Wait();
         return running;
     }
 
@@ -143,11 +162,68 @@ public sealed class SimProcess : IRunningSearch
         }
     }
 
-    private static async Task<int> Wait(Process process)
+    public async Task<JsonObject?> Ask(JsonObject request)
     {
-        await process.WaitForExitAsync();
-        var code = process.ExitCode;
-        process.Dispose();
+        var id = Interlocked.Increment(ref _asks);
+        var waiting = new TaskCompletionSource<JsonObject?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _asked[id] = waiting;
+        var line = (JsonObject)request.DeepClone();
+        line["id"] = id;
+        try
+        {
+            lock (_asked)
+            {
+                _process.StandardInput.WriteLine(line.ToJsonString());
+                _process.StandardInput.Flush();
+            }
+
+            return await waiting.Task.WaitAsync(TimeSpan.FromSeconds(60));
+        }
+        catch (Exception e) when (e is IOException or InvalidOperationException or TimeoutException)
+        {
+            // It has left, or is leaving: nothing to hand out.
+            return null;
+        }
+        finally
+        {
+            _asked.TryRemove(id, out _);
+        }
+    }
+
+    private bool Answered(string line)
+    {
+        if (!line.StartsWith("{\"reply\":", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        try
+        {
+            if (JsonNode.Parse(line) is JsonObject reply && (long?)reply["reply"] is { } id
+                && _asked.TryGetValue(id, out var waiting))
+            {
+                reply.Remove("reply");
+                waiting.TrySetResult(reply);
+            }
+        }
+        catch (JsonException)
+        {
+            // Half a line from a program that was killed.
+        }
+
+        return true;
+    }
+
+    private async Task<int> Wait()
+    {
+        await _process.WaitForExitAsync();
+        var code = _process.ExitCode;
+        foreach (var waiting in _asked.Values)
+        {
+            waiting.TrySetResult(null);
+        }
+
+        _process.Dispose();
         return code;
     }
 }

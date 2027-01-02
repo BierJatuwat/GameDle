@@ -492,3 +492,6 @@ team.json
 
 # Full results of the build search (task 44): large, and remade by running it.
 balance-lab/
+
+# The browser helper: built from browser/ (node browser/publish.mjs).
+src/IdleRpg.Web/wwwroot/browser-helper/

@@ -7,7 +7,7 @@ namespace IdleRpg.Sim;
 /// How far a run is. The seconds left are a guess from the time taken so far. Builds counts the measurements made
 /// in this sitting, one build against one enemy group each; Done is the whole run, in units of work.
 /// </summary>
-public sealed record SearchProgress(string Step, long Done, long Total, int? SecondsLeft, long Builds = 0);
+public sealed record SearchProgress(string Step, long Done, long Total, int? SecondsLeft, long Builds = 0, int Rejected = 0);
 
 /// <summary>What a run came to. ElapsedMs adds up every sitting of a resumed run.</summary>
 public sealed record SearchResult(
@@ -59,7 +59,8 @@ public sealed class SearchRun
     /// </summary>
     public SearchResult Execute(
         SearchOptions options, bool restart = false, Action<SearchProgress>? progress = null,
-        CancellationToken cancel = default, Action<IReadOnlyList<SearchState>>? after = null)
+        CancellationToken cancel = default, Action<IReadOnlyList<SearchState>>? after = null,
+        HelpBroker? broker = null)
     {
         if (options.Seed is 0 or > SearchOptions.MaxSeed)
         {
@@ -80,7 +81,7 @@ public sealed class SearchRun
                 + $"{fingerprint}). Nothing was changed. Run again with --restart to start over.");
         }
 
-        var search = new BuildSearch(_data);
+        var search = new BuildSearch(_data) { Broker = broker };
         var states = saved is null ? search.States(options) : saved.States.Select(SearchCheckpoint.Restore).ToList();
         var before = saved?.ElapsedMs ?? 0;
         var clock = Stopwatch.StartNew();
@@ -138,7 +139,7 @@ public sealed class SearchRun
                 toldStep = step;
                 toldDone = Math.Max(toldDone, Math.Min(done, total));
                 progress?.Invoke(Estimate(step, toldDone, total, toldDone - already, clock.Elapsed)
-                    with { Builds = Interlocked.Read(ref made) });
+                    with { Builds = Interlocked.Read(ref made), Rejected = broker?.Rejected ?? 0 });
             }
         }
 
@@ -174,13 +175,15 @@ public sealed class SearchRun
             var missing = keys.Zip(jobs).DistinctBy(j => j.First).Where(j => !measured.ContainsKey(j.First)).ToList();
             foreach (var chunk in missing.Chunk(Chunk))
             {
-                var scores = queue.Add(chunk.Length, i =>
-                {
-                    var score = scorer.Measure(final, scorer.Party(chunk[i].Second.Build), chunk[i].Second.Preset);
-                    Interlocked.Increment(ref made);
-                    Interlocked.Increment(ref madeFinal);
-                    return new SavedScore(score.Stage, score.ClearMs);
-                }).GetAwaiter().GetResult();
+                var scores = BuildSearch.MeasureAll(
+                        scorer, final, chunk.Select(j => new HelpJob(j.Second.Build, j.Second.Preset)).ToList(), queue,
+                        broker, () =>
+                        {
+                            Interlocked.Increment(ref made);
+                            Interlocked.Increment(ref madeFinal);
+                        })
+                    .Select(s => new SavedScore(s.Stage, s.ClearMs))
+                    .ToList();
                 for (var i = 0; i < chunk.Length; i++)
                 {
                     measured[chunk[i].First] = scores[i];

@@ -21,6 +21,7 @@ const string Help = """
             [--rolls [N]] [--fights N] [--seed N] [--threads N] [--quick] [--out <dir>]
       trial [--builds-per-line N] [--fights N] [--seed N] [--threads N] [--quick] [--out <file>]
       bench [--seed N] [--threads N]
+      version
       weapons [--builds-per-line N] [--fights N] [--seed N] [--threads N] [--quick] [--out <file>]
       ids [--data <dir>]
 
@@ -86,10 +87,11 @@ try
         "search" => new[]
         {
             "--size", "--seed", "--out", "--data", "--progress", "--presets", "--threads", "--random-only", "--restart",
-            "--parent",
+            "--parent", "--helpers",
         },
         "trial" => new[] { "--builds-per-line", "--fights", "--seed", "--threads", "--quick", "--out" },
         "bench" => new[] { "--seed", "--threads" },
+        "version" => Array.Empty<string>(),
         "weapons" => new[] { "--builds-per-line", "--fights", "--seed", "--threads", "--quick", "--out" },
         "enemies" => new[] { "--out", "--study-builds", "--fights", "--seed", "--threads" },
         "compare" => new[] { "--before", "--after", "--out" },
@@ -102,7 +104,7 @@ try
     for (var i = 1; i < args.Length; i += 2)
     {
         // The switches that take no value.
-        if (args[i] is "--quick" or "--random-only" or "--restart" && known.Contains(args[i]))
+        if (args[i] is "--quick" or "--random-only" or "--restart" or "--helpers" && known.Contains(args[i]))
         {
             options[args[i]] = "";
             i--;
@@ -180,6 +182,13 @@ try
     if (command == "search")
     {
         return SearchCommand.Run(options, Number);
+    }
+
+    if (command == "version")
+    {
+        // What the browser helper is stamped with, so that the web can tell whether it fits (task 52).
+        Console.WriteLine(SearchCheckpoint.CodeVersion());
+        return 0;
     }
 
     var dataPath = Path.Combine(AppContext.BaseDirectory, "data");

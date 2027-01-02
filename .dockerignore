@@ -13,3 +13,4 @@ src/IdleRpg.Web/wwwroot/play
 **/team.json
 **/*.local.json
 **/*.env
+src/IdleRpg.Web/wwwroot/browser-helper
