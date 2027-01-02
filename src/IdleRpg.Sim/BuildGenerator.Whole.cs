@@ -66,7 +66,8 @@ public sealed partial class BuildGenerator
     // Everything of a whole build but its companion and what it equips. The required items go on first, as far
     // as the hands and the stats allow.
     private CharacterBuild Assemble(
-        Pcg32 rng, string name, IReadOnlyList<ClassId> history, IReadOnlyList<string> required)
+        Pcg32 rng, string name, IReadOnlyList<ClassId> history, IReadOnlyList<string> required,
+        IReadOnlyList<string>? first = null)
     {
         var build = new CharacterBuild(name, history, Array.Empty<SkillLevel>(), Array.Empty<LoadoutEntry>())
         {
@@ -80,6 +81,16 @@ public sealed partial class BuildGenerator
         {
             build = Raise(build, passive.From, passive.Skill.Id, int.MaxValue);
             twoHands = build.LevelOf(passive.Skill.Id) > 0 ? passive : null;
+        }
+
+        foreach (var id in first ?? Array.Empty<string>())
+        {
+            // Skills to have whatever else is picked, where a class of the build teaches them.
+            var skill = Def(id);
+            if (skill.Classes.FirstOrDefault(c => Progression.Unlocked(build, c)) is { } taught)
+            {
+                build = Raise(build, taught.Class, id, int.MaxValue);
+            }
         }
 
         build = Spend(rng, build, null);

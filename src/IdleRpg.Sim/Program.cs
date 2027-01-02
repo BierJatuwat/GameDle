@@ -20,6 +20,7 @@ const string Help = """
             [--rolls [N]] [--fights N] [--seed N] [--threads N] [--quick] [--out <dir>]
       trial [--builds-per-line N] [--fights N] [--seed N] [--threads N] [--quick] [--out <file>]
       bench [--seed N] [--threads N]
+      weapons [--builds-per-line N] [--fights N] [--seed N] [--threads N] [--quick] [--out <file>]
       ids [--data <dir>]
 
     run prints a table, or csv/json with --out. Defaults: stage 1, 100 fights, seed 1,
@@ -36,6 +37,8 @@ const string Help = """
     --rolls also measures low, middle and high item values and N seeded throws (20). --out writes
     score.json and score.md to a folder.
     trial sets the same random builds bare, with stats, with items and with a companion.
+    weapons sets the weapons against each other on builds that differ in nothing else, and says whether
+    the targets of task 52 are met.
     bench times a fixed set of fights and counts the memory they take.
     enemies measures only the presets with counted enemies and the control skills, as markdown.
     compare shows what changed between two balance.json files.
@@ -85,6 +88,7 @@ try
         },
         "trial" => new[] { "--builds-per-line", "--fights", "--seed", "--threads", "--quick", "--out" },
         "bench" => new[] { "--seed", "--threads" },
+        "weapons" => new[] { "--builds-per-line", "--fights", "--seed", "--threads", "--quick", "--out" },
         "enemies" => new[] { "--out", "--study-builds", "--fights", "--seed", "--threads" },
         "compare" => new[] { "--before", "--after", "--out" },
         "snapshot" => new[] { "--out" },
@@ -181,7 +185,7 @@ try
     var seed = (ulong)Number("--seed", 1);
     var threads = Number("--threads", Environment.ProcessorCount);
 
-    if (command is "score" or "trial")
+    if (command is "score" or "trial" or "weapons")
     {
         var data = GameData.Load(dataPath);
         var version = ContentVersion.Of(new FileContentSource(dataPath));
@@ -204,6 +208,23 @@ try
                 said = watch.Elapsed;
                 Console.Error.WriteLine($"{watch.Elapsed.TotalSeconds:0}s {step.Done}/{step.Total}");
             }
+        }
+
+        if (command == "weapons")
+        {
+            var measured = WeaponStudy.Run(
+                data, settings, Number("--builds-per-line", 24), line => Console.Error.WriteLine(line));
+            if (options.TryGetValue("--out", out var weaponsFile))
+            {
+                File.WriteAllText(weaponsFile, measured);
+                Console.WriteLine($"Wrote {weaponsFile}.");
+            }
+            else
+            {
+                Console.WriteLine(measured);
+            }
+
+            return 0;
         }
 
         if (command == "trial")
