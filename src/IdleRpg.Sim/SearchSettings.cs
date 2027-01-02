@@ -11,6 +11,13 @@ public sealed record SearchSize(
         new SearchSize("night", 20000, 4000, 4, 10, 25, 10, 40),
     };
 
+    // Of a plan (task 53): the shape of the size nearest in builds a line, and forty throws for the champions.
+    public static SearchSize ForPerLine(int perLine)
+    {
+        var shape = All[perLine <= 70 ? 0 : perLine <= 330 ? 1 : 2];
+        return shape with { Name = perLine.ToString(System.Globalization.CultureInfo.InvariantCulture), RollThrows = 40 };
+    }
+
     public static SearchSize Of(string name) => All.FirstOrDefault(s => s.Name == name)
         ?? throw new ArgumentException($"--size must be one of: {string.Join(", ", All.Select(s => s.Name))}.");
 }
@@ -27,8 +34,30 @@ public sealed record SearchOptions(SearchSize Size, ulong Seed, int Threads)
     /// <summary>Enemy groups to search; null is all there are.</summary>
     public IReadOnlyList<string>? Presets { get; init; }
 
-    /// <summary>Lines to search; null is all fifteen.</summary>
+    /// <summary>Lines to search; null is every line of the classes and the most classes allowed.</summary>
     public IReadOnlyList<string>? Lines { get; init; }
+
+    /// <summary>The plan these come from, kept with the results; null for a search put together in code.</summary>
+    public RunPlan? Plan { get; init; }
+
+    /// <summary>Classes a build may have; null is all there are.</summary>
+    public IReadOnlyList<string>? Classes { get; init; }
+
+    /// <summary>The most classes of one build; 0 is no limit.</summary>
+    public int MaxClasses { get; init; } = RunPlan.StandardMaxClasses;
+
+    /// <summary>Character levels to search, from <see cref="LevelStep.All"/>; null is the highest.</summary>
+    public IReadOnlyList<int>? Levels { get; init; }
+
+    /// <summary>Companion types searched one by one; null is all, <see cref="BuildSearch.AnyType"/> mixes them.</summary>
+    public IReadOnlyList<string>? CompanionTypes { get; init; }
+
+    /// <summary>Measurements for each line of a search; 0 takes the size's budget as it is.</summary>
+    public int PerLine { get; init; }
+
+    public bool MinAvgMax { get; init; } = true;
+
+    public bool Removal { get; init; } = true;
 
     /// <summary>Spends the budget on random builds only, to hold the search against.</summary>
     public bool RandomOnly { get; init; }

@@ -27,7 +27,7 @@ public static partial class Glossary
     private static readonly CategoryName[] Categories =
     {
         new("mechanic", "กลไกของคลาส"), new("subclass", "สายย่อย"), new("status", "สถานะ"),
-        new("stat", "ค่าตัวละคร"), new("general", "คำทั่วไป"),
+        new("stat", "ค่าตัวละคร"), new("general", "คำทั่วไป"), new("report", "หน้ารายงาน balance"),
     };
 
     private static readonly string[] Roman = { "I", "II", "III", "IV", "V" };
@@ -136,6 +136,12 @@ public static partial class Glossary
                 all.TryAdd(key[..^2], value);
             }
         }
+
+        // What the words of the balance dashboard name (task 53).
+        all["report.levels"] = LevelStep.All.Select(s => s.CharacterLevel).ToList();
+        all["report.perLines"] = RunPlan.PerLines.ToList();
+        One("report.maxSeed", (int)SearchOptions.MaxSeed);
+        One("report.ownerHours", RunEstimate.OwnerOnlyAbove / 3600);
 
         var combat = data.Combat;
         One("combat.bossStatusImmunity", combat.BossStatusImmunityMs);

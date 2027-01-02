@@ -1,0 +1,66 @@
+<section>
+  <h2>เช็กผลกระทบ <app-help-tip term="report-impact" /></h2>
+  <p class="note">ใช้เมื่อเพิ่งแก้ตัวเลข อยากรู้ว่า build เดิมขึ้นหรือลง ไม่ค้นหา build ใหม่ วัดแชมป์ของรอบฐานกับทุกกลุ่มของรอบนั้นอีกครั้ง</p>
+  @if (list(); as l) {
+    <form class="filters" (submit)="$event.preventDefault(); start()">
+      @if (l.bases.length) {
+        <span class="field"><label>รอบฐาน
+          <select (change)="choose($event)">
+            @for (b of l.bases; track b.id) {
+              <option [value]="b.id" [selected]="b.id === chosen()?.id">{{ baseName(b.id) }}{{ b.pinned ? ' · ปักหมุด' : '' }}</option>
+            }
+          </select>
+        </label> <app-help-tip term="report-base" /></span>
+        <span class="note">ราว {{ duration(chosen()!.seconds) }}</span>
+      }
+      <button type="submit" class="primary" [disabled]="!!why()">เช็กผลกระทบ</button>
+      @if (why()) { <span class="note">{{ why() }}</span> }
+    </form>
+    <p role="status">{{ said() }}</p>
+    <ul>
+      @for (c of l.checks; track c.view.id) {
+        <li>
+          {{ c.view.at.slice(0, 16) }} โดย {{ c.view.by }} · ฐาน {{ baseName(c.base) }} · {{ STATUS[c.view.status] }}
+          @if (c.view.status === 'queued') { (คิวที่ {{ c.view.position }}) }
+          @if (c.view.status === 'running' && c.view.progress; as p) { · {{ p.done }}/{{ p.total }} }
+          @if (c.view.message) { <span class="note">{{ c.view.message }}</span> }
+          @if (c.view.status === 'done') { <button type="button" (click)="open(c.view.id)">ดูผลกระทบ</button> }
+          @if (c.view.mayCancel) { <button type="button" class="danger" (click)="cancel(c.view.id)">ยกเลิก</button> }
+        </li>
+      }
+    </ul>
+  }
+
+  @if (shown(); as s) {
+    @for (n of notes(); track n) { <p class="banner">{{ n }}</p> }
+    @for (g of groups(); track g.level + g.preset; let first = $first) {
+      <details [open]="first">
+        <summary><strong>เลเวล {{ g.level }} · {{ g.preset }}</strong> <span class="note">ขึ้น {{ g.up.length }} · ลง {{ g.down.length }}</span></summary>
+        <div class="scroll"><table>
+          <thead><tr><th scope="col">สาย <app-help-tip term="report-line" /></th><th scope="col" class="num">ก่อน → หลัง <app-help-tip term="report-change" /></th><th scope="col" class="num">ต่าง <app-help-tip term="report-change" /></th></tr></thead>
+          <tbody>
+            @for (r of g.up; track r.line) {
+              <tr><th scope="row">{{ line(r.line) }}</th><td class="num">{{ r.before }} → {{ r.after }}</td><td class="num up">▲ +{{ r.change }}</td></tr>
+            }
+            @for (r of g.down; track r.line) {
+              <tr><th scope="row">{{ line(r.line) }}</th><td class="num">{{ r.before }} → {{ r.after }}</td><td class="num down">▼ {{ r.change }}</td></tr>
+            }
+          </tbody>
+        </table></div>
+      </details>
+    } @empty {
+      <p>ไม่มีสายไหนเปลี่ยน ทุกสายได้ด่านเท่าเดิม</p>
+    }
+    @if (s.result.illegal.length) {
+      <h3>build ที่ผิดกติกาแล้ว (ไม่ได้วัด) <app-help-tip term="report-illegal" /></h3>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">สาย <app-help-tip term="report-line" /></th><th scope="col" class="num">เลเวล <app-help-tip term="report-levels" /></th><th scope="col">build <app-help-tip term="report-build" /></th><th scope="col">เหตุผล <app-help-tip term="report-reason" /></th></tr></thead>
+        <tbody>
+          @for (x of s.result.illegal; track x.level + x.build + x.companion) {
+            <tr><th scope="row">{{ line(x.line) }}</th><td class="num">{{ x.level }}</td><td>{{ x.build }}</td><td>{{ x.reason }}</td></tr>
+          }
+        </tbody>
+      </table></div>
+    }
+  }
+</section>

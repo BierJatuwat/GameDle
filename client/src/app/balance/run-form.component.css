@@ -1,0 +1,2 @@
+/* The file of the page is shared for its words and tables; only the page itself scrolls. */
+:host { height: auto; overflow: visible; }

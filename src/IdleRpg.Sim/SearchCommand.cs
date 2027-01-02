@@ -25,16 +25,17 @@ public static class SearchCommand
             throw new ArgumentException("--progress must be text or json.");
         }
 
-        var settings = new SearchOptions(
-            SearchSize.Of(options.GetValueOrDefault("--size", "normal")),
-            (ulong)number("--seed", 1),
-            number("--threads", Environment.ProcessorCount))
+        if (options.ContainsKey("--size"))
         {
-            Presets = options.TryGetValue("--presets", out var named)
-                ? named.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                : null,
-            RandomOnly = options.ContainsKey("--random-only"),
-        };
+            throw new ArgumentException("search no longer takes --size. Use --plan <plan.json>.");
+        }
+
+        if (!options.TryGetValue("--plan", out var planFile))
+        {
+            throw new ArgumentException("search needs --plan <plan.json>; {} is the standard plan.");
+        }
+
+        var dataFolder = options.GetValueOrDefault("--data", Path.Combine(AppContext.BaseDirectory, "data"));
 
         void Say(SearchProgress p)
         {
@@ -47,6 +48,11 @@ public static class SearchCommand
                 Console.Error.WriteLine(string.Create(
                     CultureInfo.InvariantCulture, $"{p.Step}: {p.Done}/{p.Total}, about {p.SecondsLeft / 60} min left"));
             }
+        }
+
+        if (!File.Exists(planFile))
+        {
+            throw new ArgumentException($"There is no plan file '{planFile}'.");
         }
 
         var broker = options.ContainsKey("--helpers") ? new HelpBroker() : null;
@@ -78,7 +84,12 @@ public static class SearchCommand
             : null;
         try
         {
-            var run = new SearchRun(options.GetValueOrDefault("--data", Path.Combine(AppContext.BaseDirectory, "data")), folder);
+            var run = new SearchRun(dataFolder, folder);
+            var settings = RunPlan.Read(File.ReadAllText(planFile), run.Data)
+                .Options(number("--threads", Environment.ProcessorCount)) with
+            {
+                RandomOnly = options.ContainsKey("--random-only"),
+            };
             var result = run.Execute(settings, options.ContainsKey("--restart"), Say, stop.Token, broker: broker);
             LeaderboardReport.Write(run.Data, result, folder);
             Console.Error.WriteLine($"Wrote {folder} after {result.ElapsedMs / 1000}s on {settings.Threads} threads.");
@@ -134,6 +145,38 @@ public static class SearchCommand
                 stop);
             Console.Error.WriteLine(result.Summary);
             Console.Error.WriteLine($"Wrote {folder} after {result.ElapsedMs / 1000}s on {settings.Threads} threads.");
+        });
+    }
+
+    /// <summary>impact: the champions of an earlier search measured again with the data as it is (task 53).</summary>
+    public static int Impact(IReadOnlyDictionary<string, string> options, Func<string, int, int> number)
+    {
+        if (!options.TryGetValue("--out", out var folder) || !options.TryGetValue("--base", out var found))
+        {
+            throw new ArgumentException("impact needs --base <search out dir> and --out <dir>.");
+        }
+
+        var json = options.GetValueOrDefault("--progress", "text") == "json";
+        return Stoppable(options, number, stop =>
+        {
+            var result = IdleRpg.Sim.Impact.Execute(
+                options.GetValueOrDefault("--data", Path.Combine(AppContext.BaseDirectory, "data")), found, folder,
+                number("--threads", Environment.ProcessorCount),
+                p =>
+                {
+                    if (json)
+                    {
+                        Console.WriteLine(JsonSerializer.Serialize(p, Lines));
+                    }
+                    else
+                    {
+                        Console.Error.WriteLine($"{p.Step}: {p.Done}/{p.Total}");
+                    }
+                },
+                stop);
+            Console.Error.WriteLine(
+                $"Wrote {folder} after {result.ElapsedMs / 1000}s: {result.Rows.Count(r => r.Change is not (null or 0))} "
+                + $"lines changed, {result.Illegal.Count} champions no longer legal.");
         });
     }
 

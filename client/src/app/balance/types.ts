@@ -1,6 +1,8 @@
 // results.json as the simulator writes it (docs/balance/leaderboard-format.md), and the runs the web lists.
 
-export const FORMAT = 2;
+export const FORMAT = 3;
+/** Format 2 is still read: it names a line after its two highest classes, and is of level 100 only. */
+export const OLDEST_FORMAT = 2;
 export const ANY = 'any';
 
 export interface Rolls { throws: number; min: number; avg: number; max: number; p10: number; p90: number }
@@ -17,7 +19,7 @@ export interface Entry {
   rolls?: Rolls;
 }
 
-export interface Board { preset: string; companion: string; entries: Entry[] }
+export interface Board { preset: string; companion: string; entries: Entry[]; level?: number }
 
 export interface Champion {
   preset: string;
@@ -30,6 +32,8 @@ export interface Champion {
   swingItem?: string;
   swingLow?: number;
   swingHigh?: number;
+  level?: number;
+  removals?: { kind: string; id: string; stage?: number; change?: number; illegal: boolean; note?: string }[];
 }
 
 export interface Card {
@@ -41,10 +45,13 @@ export interface Card {
   passives: string[];
   stats: Record<string, number>;
   items: Record<string, string>;
+  /** Since format 3: the levels of every class, and the level of the character. */
+  classLevels?: Record<string, number>;
+  level?: number;
 }
 
-export interface Across { build: string; from: string; companion: string; stages: Record<string, number> }
-export interface Gain { preset: string; line: string; alone: number; with: number; companion: string; stages: number }
+export interface Across { build: string; from: string; companion: string; stages: Record<string, number>; level?: number }
+export interface Gain { preset: string; line: string; alone: number; with: number; companion: string; stages: number; level?: number }
 export interface Use { kind: string; id: string; line?: string; count: number; share: number }
 export interface Watch { kind: string; id: string; detail: string; values?: Record<string, unknown> }
 
@@ -71,6 +78,8 @@ export interface Names {
 export interface Results {
   names?: Names | null;
   format: number;
+  levels?: number[];
+  plan?: Record<string, unknown>;
   note: string;
   contentVersion: string;
   size: string;
@@ -115,6 +124,8 @@ export interface Run {
   stale: boolean;
   mayCancel: boolean;
   mayResume: boolean;
+  /** What was asked; a run asked by size alone has none. */
+  plan?: import('./plan').Plan | null;
 }
 
 export interface RunList {

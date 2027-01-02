@@ -407,7 +407,7 @@ public sealed class WhatIfRun
             throw new ArgumentException($"{path} cannot be read: {e.Message}");
         }
 
-        if (results?.Format != LeaderboardResults.CurrentFormat)
+        if (results is null || !LeaderboardResults.Readable(results.Format))
         {
             throw new ArgumentException($"{path} is of another format. Run a new search.");
         }
@@ -425,7 +425,9 @@ public sealed class WhatIfRun
     {
         var companions = BuildGenerator.Companions(_before.Companions)
             .ToDictionary(BuildScorer.Label, c => c, StringComparer.Ordinal);
+        // Of a run over several levels, the champions of the highest level there is.
         var champions = found.Results.Champions
+            .Where(c => c.Level == LevelStep.Top.CharacterLevel)
             .Where(c => options.Presets?.Contains(c.Preset) != false)
             .Where(c => options.Lines?.Contains(c.Line) != false)
             .ToList();
@@ -451,7 +453,8 @@ public sealed class WhatIfRun
             var wore = build.Equipment.Values.Any(p => ids.Contains(p.DefId));
             var subject = new Subject
             {
-                Line = champion.Line,
+                // A file of format 2 names a line after two classes; the build may have more.
+                Line = BuildLines.Of(_before.ClassStats.Order, build.ClassLevels),
                 Preset = champion.Preset,
                 Champion = build,
                 Wore = wore,
@@ -637,6 +640,7 @@ public sealed class WhatIfRun
         {
             Presets = presets,
             Lines = lines,
+            CompanionTypes = new[] { BuildSearch.AnyType },
             Required = required,
             Start = start.Select(s => s.Build).DistinctBy(BuildGenerator.Key).ToList(),
             MaxStage = options.MaxStage,
@@ -644,7 +648,7 @@ public sealed class WhatIfRun
             KeepFights = options.Fights,
         };
         var states = saved?.Select(SearchCheckpoint.Restore).ToList()
-            ?? search.States(settings).Where(s => s.WithCompanion).ToList();
+            ?? search.States(settings).ToList();
         search.Run(settings, states, queue, all => between(all.Select(SearchCheckpoint.Save).ToList()));
         return states.Select(SearchCheckpoint.Save).ToList();
     }

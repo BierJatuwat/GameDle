@@ -50,3 +50,19 @@ td.down { background: var(--chart-down); }
 td.flat { background: var(--chart-flat); }
 .tag { background: var(--highest); border-radius: var(--round); padding: 0 8px; }
 .runs td a.button { color: var(--ink); border-color: var(--outline); padding: 4px 12px; font: 13px var(--body); display: inline-block; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.cards button.card { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left; padding: 12px; }
+.choice { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border: 0; margin: 12px 0; padding: 0; }
+.choice legend { color: var(--ink-soft); font-size: 12px; margin-bottom: 4px; padding: 0; }
+.choice .note { margin: 0; }
+.choice p.note { flex-basis: 100%; }
+.choice button { min-height: 36px; }
+.summary {
+  position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center;
+  background: var(--high); border-radius: var(--round-card); padding: 12px; margin-top: 12px; z-index: 2;
+}
+.levels { display: flex; flex-direction: column; gap: 4px; min-width: 150px; }
+.levelbar { display: flex; gap: 2px; height: 6px; width: 100%; max-width: 180px; }
+.levelbar i { display: block; border-radius: 2px; }
+.sub { display: block; color: var(--ink-soft); font-size: 11px; white-space: nowrap; }
+.field { display: inline-flex; align-items: flex-end; gap: 2px; min-width: 0; }

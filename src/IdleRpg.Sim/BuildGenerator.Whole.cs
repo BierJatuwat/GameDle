@@ -21,9 +21,22 @@ public sealed partial class BuildGenerator
     public IReadOnlyList<string> Lines =>
         Classes.Select(c => c.ToString()).Append(MixedLine).ToList();
 
-    private int TopClassLevel => _data.Combat.Progression.MaxClassLevel;
+    /// <summary>The level builds are made at; null is the highest there is.</summary>
+    public LevelStep? Step { get; init; }
 
-    private int TopCharacterLevel => _data.Stats.MaxCharacterLevel;
+    /// <summary>The classes a change may move levels into; null is all there are.</summary>
+    public IReadOnlyList<string>? Allowed { get; init; }
+
+    private int TopClassLevel => Step?.ClassLevels ?? _data.Combat.Progression.MaxClassLevel;
+
+    private int TopCharacterLevel => Step?.CharacterLevel ?? _data.Stats.MaxCharacterLevel;
+
+    private int TopTier => Step?.ItemTier ?? _data.Items.Tiers.Max(t => t.Rows);
+
+    // Below the highest tier only rolled pieces that have rows enough are had: a set piece and a one of a kind
+    // item come with every row they have, which is the highest tier's worth.
+    private bool HadAtLevel(ItemDef item) => TopTier >= _data.Items.Tiers.Max(t => t.Rows)
+        || (_data.Items.Kinds.First(k => k.Id == item.Kind).RollByTier && item.Rows.Count >= TopTier);
 
     /// <summary>
     /// No companion first, then every type with every set of its skills from one up to as many as it can
@@ -174,7 +187,7 @@ public sealed partial class BuildGenerator
         var budget = StatRules.Budget(_data.Stats, TopCharacterLevel);
         var heavy = false;
 
-        bool Free(ItemDef item) => chosen.Values.All(i => i.Id != item.Id)
+        bool Free(ItemDef item) => HadAtLevel(item) && chosen.Values.All(i => i.Id != item.Id)
             && StatRules.Spent(_data.Stats, Needed(chosen.Values.Append(item))) <= budget;
 
         bool Put(string key, SlotDef slot, IReadOnlyList<ItemDef> from)
@@ -258,7 +271,7 @@ public sealed partial class BuildGenerator
         return chosen;
     }
 
-    // The pieces themselves, at the top tier with every roll in the middle. Which row a rolled item lacks
+    // The pieces themselves, at the level's tier with every roll in the middle. Which row a rolled item lacks
     // is part of the build.
     private IReadOnlyDictionary<string, ItemInstance> Pieces(
         Pcg32 rng, string name, IReadOnlyDictionary<string, ItemDef> gear)
@@ -274,7 +287,7 @@ public sealed partial class BuildGenerator
             }
 
             var rolled = catalog.Kinds.First(k => k.Id == item.Kind).RollByTier;
-            var tier = rolled ? catalog.Tiers.Max(t => t.Rows) : 0;
+            var tier = rolled ? TopTier : 0;
             var rows = item.Rows.Select(r => r.Id).ToList();
             var taken = rolled
                 ? Shuffle(rng, rows.ToList()).Take(tier).ToHashSet(StringComparer.Ordinal)

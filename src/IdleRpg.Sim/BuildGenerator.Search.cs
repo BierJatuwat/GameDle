@@ -13,27 +13,47 @@ namespace IdleRpg.Sim;
 public sealed partial class BuildGenerator
 {
     /// <summary>A random class history whose line is this one.</summary>
-    public IReadOnlyList<ClassId> LineHistory(Pcg32 rng, string line)
+    public IReadOnlyList<ClassId> LineHistory(Pcg32 rng, string line, LoadoutStyle split = LoadoutStyle.Mixed)
     {
         var parts = BuildLines.Parts(line);
-        if (parts.Count == 1)
+        var levels = Split(rng, TopClassLevel, parts.Count, split);
+        return History(rng, parts.Select((c, i) => (c, levels[i])).ToArray());
+    }
+
+    // Levels for this many classes, adding up to the total, each at least one. Mixed takes any such split with
+    // the same chance; tall gives all but one class a single level; wide shares them as evenly as they go.
+    private static int[] Split(Pcg32 rng, int total, int count, LoadoutStyle split)
+    {
+        if (count > total)
         {
-            return History(rng, (parts[0], TopClassLevel));
+            throw new ArgumentException($"{count} classes cannot share {total} class levels.");
         }
 
-        // One time in four a few levels of a third class, fewer than of either of the two.
-        var third = 0;
-        var thirdClass = parts[0];
-        if (TopClassLevel >= 5 && rng.NextInt(0, 3) == 0)
+        var levels = new int[count];
+        if (split == LoadoutStyle.Tall)
         {
-            var others = Classes.Where(c => !parts.Contains(c)).ToList();
-            thirdClass = others[rng.NextInt(0, others.Count - 1)];
-            third = rng.NextInt(1, (TopClassLevel - 2) / 3);
+            Array.Fill(levels, 1);
+            levels[rng.NextInt(0, count - 1)] += total - count;
+        }
+        else if (split == LoadoutStyle.Wide)
+        {
+            Array.Fill(levels, total / count);
+            foreach (var i in Shuffle(rng, Enumerable.Range(0, count).ToList()).Take(total % count))
+            {
+                levels[i]++;
+            }
+        }
+        else
+        {
+            var cuts = Shuffle(rng, Enumerable.Range(1, total - 1).ToList()).Take(count - 1).Order().ToList();
+            cuts.Add(total);
+            for (var i = 0; i < count; i++)
+            {
+                levels[i] = cuts[i] - (i == 0 ? 0 : cuts[i - 1]);
+            }
         }
 
-        var rest = TopClassLevel - third;
-        var first = third == 0 ? rng.NextInt(1, rest - 1) : rng.NextInt(third + 1, rest - third - 1);
-        return History(rng, (parts[0], first), (parts[1], rest - first), (thirdClass, third));
+        return levels;
     }
 
     /// <summary>A random build of a line, with the required items when they fit and skills taken in a style.</summary>
@@ -41,7 +61,7 @@ public sealed partial class BuildGenerator
         Pcg32 rng, string line, CompanionChoice? companion, IReadOnlyList<string> required,
         LoadoutStyle style = LoadoutStyle.Mixed)
     {
-        var build = Assemble(rng, "s", LineHistory(rng, line), required) with { Companion = companion };
+        var build = Assemble(rng, "s", LineHistory(rng, line, style), required) with { Companion = companion };
         return required.All(id => build.Equipment.Values.Any(p => p.DefId == id))
             ? Settle(rng, build, null, style)
             : null;
@@ -116,21 +136,27 @@ public sealed partial class BuildGenerator
             : Respend(rng, build, build.ClassLevels, open[rng.NextInt(0, open.Count - 1)].Id, null, build.MagicalSecrets);
     }
 
-    /// <summary>One or two class levels move, or the order they were taken in changes. The line stays.</summary>
+    /// <summary>
+    /// A few class levels move, or the order they were taken in changes. The line can change with them; the
+    /// search keeps only lines it was asked for.
+    /// </summary>
     public CharacterBuild? Relevel(Pcg32 rng, CharacterBuild build)
     {
-        var line = BuildLines.Of(Classes, build.ClassLevels);
         var history = build.ClassLevels.ToList();
-        var move = rng.NextInt(1, 2);
+        var move = rng.NextInt(1, 3);
         var from = history[rng.NextInt(0, history.Count - 1)];
-        var to = Classes[rng.NextInt(0, Classes.Count - 1)];
+        var allowed = Classes.Where(c => Allowed?.Contains(c.ToString()) != false).ToList();
+        var own = allowed.Where(history.Contains).ToList();
+        // Mostly between the classes it has already, now and then into another.
+        var targets = own.Count > 1 && rng.NextInt(0, 3) > 0 ? own : allowed;
+        var to = targets[rng.NextInt(0, targets.Count - 1)];
         for (var i = 0; i < move && from != to && history.Contains(from); i++)
         {
             history[history.IndexOf(from)] = to;
         }
 
         history = Shuffle(rng, history);
-        return BuildLines.Of(Classes, history) != line || history.SequenceEqual(build.ClassLevels)
+        return history.SequenceEqual(build.ClassLevels)
             ? null
             : Respend(rng, build, history, null, null, build.MagicalSecrets);
     }
@@ -242,7 +268,7 @@ public sealed partial class BuildGenerator
         {
             var (key, slot) = positions[rng.NextInt(0, positions.Count - 1)];
             var open = catalog.Items
-                .Where(i => i.Slot == slot.Id && worn.Values.All(p => p.DefId != i.Id))
+                .Where(i => i.Slot == slot.Id && HadAtLevel(i) && worn.Values.All(p => p.DefId != i.Id))
                 .ToList();
             if (open.Count == 0)
             {

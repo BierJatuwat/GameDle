@@ -19,6 +19,7 @@ public static class RunKind
 {
     public const string Search = "search";
     public const string WhatIf = "whatif";
+    public const string Impact = "impact";
 }
 
 /// <summary>A drafted item a what-if tried, with what it was when asked.</summary>
@@ -54,6 +55,20 @@ public sealed record BalanceRun
     public string? Message { get; init; }
 
     public bool Pinned { get; init; }
+
+    /// <summary>The whole plan of a search, as the simulator is given it (task 53).</summary>
+    public string? Plan { get; init; }
+
+    /// <summary>The seconds it was expected to take when it was asked.</summary>
+    public int? Estimate { get; init; }
+
+    /// <summary>How many times it has been started; one that was taken up again says nothing of speed.</summary>
+    public int Sittings { get; init; }
+
+    /// <summary>A teammate's browser measured some of it.</summary>
+    public bool Helped { get; init; }
+
+    public RunTiming? Timing { get; init; }
 
     public RunProgress? Progress { get; init; }
 
@@ -260,9 +275,68 @@ public sealed class BalanceRuns : IDisposable
         }
     }
 
+    /// <summary>The champions of a finished search measured again with the data as it is now (task 53).</summary>
+    public BalanceRun? AddImpact(
+        string baseId, string by, string email, string at, string dataFolder, string dataVersion, out string? problem)
+    {
+        lock (_gate)
+        {
+            Open();
+            var results = ResultsFileOf(baseId);
+            problem = results is null || Get(baseId) is not { Kind: RunKind.Search, Status: RunStatus.Done }
+                ? "รอบฐานที่เลือกยังไม่มีผล"
+                : null;
+            if (problem != null)
+            {
+                return null;
+            }
+
+            if (Ask(RunKind.Impact, RunKind.Impact, _runs[baseId].Seed, by, email, at, dataVersion, out problem)
+                is not { } run)
+            {
+                return null;
+            }
+
+            var folder = Path.Combine(_folder, "runs", run.Id);
+            Copy(dataFolder, Path.Combine(folder, "data"));
+            Directory.CreateDirectory(Path.Combine(folder, "base"));
+            File.Copy(results!, Path.Combine(folder, "base", "results.json"));
+            Copy(Path.Combine(_folder, "runs", baseId, "out", "builds"), Path.Combine(folder, "base", "builds"));
+            return Line(run with { Base = baseId });
+        }
+    }
+
+    /// <summary>What an impact check of a finished search would measure: its champions against its groups.</summary>
+    public int ImpactSizeOf(string id)
+    {
+        try
+        {
+            if (ResultsFileOf(id) is not { } path)
+            {
+                return 0;
+            }
+
+            using var stream = File.OpenRead(path);
+            using var document = JsonDocument.Parse(stream);
+            var champions = document.RootElement.GetProperty("champions").EnumerateArray()
+                .Select(c => (
+                    Level: c.TryGetProperty("level", out var level) ? level.GetInt32() : 100,
+                    Build: c.GetProperty("build").GetString(), With: c.GetProperty("companion").GetString()))
+                .Distinct().Count();
+            return champions * document.RootElement.GetProperty("presets").GetArrayLength();
+        }
+        catch (Exception e) when (e is IOException or JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            return 0;
+        }
+    }
+
+    /// <summary>The impact check's impact.json, null while it has none.</summary>
+    public string? ImpactFileOf(string id) => FileOf(id, "impact.json");
+
     public BalanceRun? Add(
         string size, int seed, string by, string email, string at, string dataFolder, string dataVersion,
-        out string? problem)
+        out string? problem, string? plan = null, int? estimate = null)
     {
         lock (_gate)
         {
@@ -273,7 +347,7 @@ public sealed class BalanceRuns : IDisposable
             }
 
             Copy(dataFolder, Path.Combine(_folder, "runs", run.Id, "data"));
-            return Line(run);
+            return Line(run with { Plan = plan, Estimate = estimate });
         }
     }
 
@@ -409,6 +483,10 @@ public sealed class BalanceRuns : IDisposable
         lock (_gate)
         {
             running = id == _runningId ? _running : null;
+            if (running != null && (int?)request["workers"] > 0 && _runs.TryGetValue(id, out var helped) && !helped.Helped)
+            {
+                Save(helped with { Helped = true });
+            }
         }
 
         return running?.Ask(request) ?? Task.FromResult<JsonObject?>(null);
@@ -426,6 +504,10 @@ public sealed class BalanceRuns : IDisposable
             }
         }
     }
+
+    /// <summary>The folder of the data a run was asked with; null for a run that has none.</summary>
+    public string? DataFolderOf(string id) =>
+        FolderOf(id) is { } folder && Path.Combine(folder, "data") is var data && Directory.Exists(data) ? data : null;
 
     /// <summary>The run's copy of the data, by path under its folder, for a browser that helps to measure.</summary>
     public IReadOnlyDictionary<string, string>? DataOf(string id)
@@ -583,10 +665,19 @@ public sealed class BalanceRuns : IDisposable
         _cancelled = false;
         _paused = false;
         _runningId = run.Id;
-        run = run with { Status = RunStatus.Running, Started = Now(), Message = null };
+        run = run with
+        {
+            Status = RunStatus.Running, Started = Now(), Message = null, Sittings = run.Sittings + 1,
+        };
         Save(run);
         try
         {
+            if (run.Kind == RunKind.Search)
+            {
+                File.WriteAllText(
+                    Path.Combine(folder, SearchSpec.PlanFile), run.Plan ?? SearchSpec.PlanOfSize(run.Size, run.Seed));
+            }
+
             _running = _start(
                 new SearchSpec(folder, run.Size, run.Seed, Threads, run.Kind),
                 progress =>
@@ -661,11 +752,34 @@ public sealed class BalanceRuns : IDisposable
                 2 => (RunStatus.Failed, "รันหรือทำต่อไม่ได้ ถ้าโปรแกรมเปลี่ยนไปหลังงานนี้เริ่ม ให้สั่งรอบใหม่: " + last),
                 _ => (RunStatus.Failed, $"ตัวจำลองหยุดด้วยรหัส {code}: {last}"),
             };
-            Save(run with { Status = status, Message = message, Finished = Now() });
+            Save(run with
+            {
+                Status = status, Message = message, Finished = Now(),
+                Timing = code == 0 && run.Kind == RunKind.Search ? TimingOf(id) : null,
+            });
         }
 
         Prune();
         Next();
+    }
+
+    // What its results say of the time it took, the code it ran and the threads it had.
+    private RunTiming? TimingOf(string id)
+    {
+        try
+        {
+            var path = Path.Combine(_folder, "runs", id, "out", "results.json");
+            using var stream = File.OpenRead(path);
+            using var document = JsonDocument.Parse(stream);
+            var root = document.RootElement;
+            return new RunTiming(
+                root.GetProperty("codeVersion").GetString()!, root.GetProperty("elapsedMs").GetInt64(),
+                root.GetProperty("threads").GetInt32());
+        }
+        catch (Exception e) when (e is IOException or JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     // The oldest go first. Pinned ones, ones not finished with and the newest result are kept.

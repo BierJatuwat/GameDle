@@ -280,7 +280,9 @@ public sealed class BalanceRunQueueTests : IDisposable
         Assert.Equal("", info.Arguments);
         Assert.False(info.UseShellExecute);
         Assert.Contains(Path.Combine(_folder, "a folder; rm -rf", "data"), info.ArgumentList);
-        Assert.Equal("7", info.ArgumentList[info.ArgumentList.IndexOf("--seed") + 1]);
+        // A search is told everything in its plan (task 53), not by a size and a seed.
+        Assert.EndsWith("plan.json", info.ArgumentList[info.ArgumentList.IndexOf("--plan") + 1]);
+        Assert.DoesNotContain("--size", info.ArgumentList);
         Assert.Equal("3", info.ArgumentList[info.ArgumentList.IndexOf("--threads") + 1]);
     }
 

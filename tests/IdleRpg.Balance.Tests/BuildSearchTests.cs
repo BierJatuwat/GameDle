@@ -38,12 +38,13 @@ public sealed class BuildSearchTests : IDisposable
         ClassId[] Of(params (ClassId Class, int Levels)[] parts) =>
             parts.SelectMany(p => Enumerable.Repeat(p.Class, p.Levels)).ToArray();
 
-        Assert.Equal(15, BuildLines.All(Data.ClassStats.Order).Count);
+        // Task 53: a line is every class a build has, and three is the most unless a plan says otherwise.
+        Assert.Equal(25, BuildLines.All(Data.ClassStats.Order).Count);
         Assert.Equal("Bard", BuildLines.Of(Data.ClassStats.Order, Of((ClassId.Bard, 10))));
         Assert.Equal("Fighter+Cleric", BuildLines.Of(Data.ClassStats.Order, Of((ClassId.Cleric, 6), (ClassId.Fighter, 4))));
-        Assert.Equal("Rogue+Bard", BuildLines.Of(Data.ClassStats.Order, Of((ClassId.Fighter, 2), (ClassId.Rogue, 5), (ClassId.Bard, 3))));
-        // Two level as the second: the class listed first is taken.
-        Assert.Equal("Fighter+Bard", BuildLines.Of(Data.ClassStats.Order, Of((ClassId.Bard, 4), (ClassId.Cleric, 3), (ClassId.Fighter, 3))));
+        Assert.Equal("Fighter+Rogue+Bard", BuildLines.Of(Data.ClassStats.Order, Of((ClassId.Fighter, 2), (ClassId.Rogue, 5), (ClassId.Bard, 3))));
+        // A single level of a class names it too.
+        Assert.Equal("Fighter+Cleric+Bard", BuildLines.Of(Data.ClassStats.Order, Of((ClassId.Bard, 8), (ClassId.Cleric, 1), (ClassId.Fighter, 1))));
     }
 
     [Fact]
@@ -71,6 +72,8 @@ public sealed class BuildSearchTests : IDisposable
             .Select(line => generator.Seeded(rng, line, pets[0], Array.Empty<string>())!)
             .ToList();
         var made = 0;
+        static IEnumerable<string> Counts(CharacterBuild b) =>
+            b.ClassLevels.GroupBy(c => c).Select(g => $"{g.Key} {g.Count()}").Order();
 
         foreach (var parent in parents)
         {
@@ -91,7 +94,11 @@ public sealed class BuildSearchTests : IDisposable
                     made++;
                     Assert.Empty(generator.Problems(ItemRolls.With(Data.Items, child, RollMode.Low)));
                     Assert.Empty(generator.Problems(ItemRolls.With(Data.Items, child, RollMode.High)));
-                    Assert.Equal(BuildLines.Of(Data.ClassStats.Order, parent.ClassLevels), BuildLines.Of(Data.ClassStats.Order, child.ClassLevels));
+                    // Only moving class levels may change the line (task 53); the search counts it under the new one.
+                    if (Counts(child).SequenceEqual(Counts(parent)))
+                    {
+                        Assert.Equal(BuildLines.Of(Data.ClassStats.Order, parent.ClassLevels), BuildLines.Of(Data.ClassStats.Order, child.ClassLevels));
+                    }
                     Assert.Equal(BuildJson.Write(child), BuildJson.Write(BuildJson.Read(BuildJson.Write(child))));
                 }
             }

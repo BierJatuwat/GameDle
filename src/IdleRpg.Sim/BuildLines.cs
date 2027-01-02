@@ -4,27 +4,42 @@ using IdleRpg.Data;
 namespace IdleRpg.Sim;
 
 /// <summary>
-/// Which line a build belongs to (task 44): one class, or one pair of them. A build of three classes counts
-/// as its two highest; equals go to the class listed first in the data.
+/// Which line a build belongs to (task 53): every class it has at least one level of, in the order of the data.
 /// </summary>
 public static class BuildLines
 {
-    public static IReadOnlyList<string> All(IReadOnlyList<ClassId> classes) => classes.Select(c => c.ToString())
-        .Concat(classes.SelectMany((a, i) => classes.Skip(i + 1).Select(b => $"{a}+{b}")))
-        .ToList();
-
-    public static string Of(IReadOnlyList<ClassId> classes, IReadOnlyList<ClassId> history)
+    /// <summary>Every set of one class up to the most, smallest first; most 0 is no limit.</summary>
+    public static IReadOnlyList<string> All(IReadOnlyList<ClassId> classes, int most = RunPlan.StandardMaxClasses)
     {
-        var top = classes
-            .Select(c => (Class: c, Levels: history.Count(h => h == c)))
-            .Where(c => c.Levels > 0)
-            .OrderByDescending(c => c.Levels)
-            .Take(2)
-            .Select(c => c.Class)
-            .ToList();
-        // A pair is written in the order of the data, whichever has more levels.
-        return top.Count == 1 ? top[0].ToString() : string.Join('+', classes.Where(top.Contains));
+        most = most <= 0 ? classes.Count : Math.Min(most, classes.Count);
+        var lines = new List<string>();
+        var picked = new List<ClassId>();
+        void Pick(int from, int left)
+        {
+            if (left == 0)
+            {
+                lines.Add(string.Join('+', picked));
+                return;
+            }
+
+            for (var i = from; i <= classes.Count - left; i++)
+            {
+                picked.Add(classes[i]);
+                Pick(i + 1, left - 1);
+                picked.RemoveAt(picked.Count - 1);
+            }
+        }
+
+        for (var size = 1; size <= most; size++)
+        {
+            Pick(0, size);
+        }
+
+        return lines;
     }
+
+    public static string Of(IReadOnlyList<ClassId> classes, IReadOnlyList<ClassId> history) =>
+        string.Join('+', classes.Where(history.Contains));
 
     /// <summary>The classes a line is named after.</summary>
     public static IReadOnlyList<ClassId> Parts(string line) =>
