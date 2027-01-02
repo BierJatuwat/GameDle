@@ -13,7 +13,7 @@ namespace IdleRpg.Data;
 public static class TableConverter
 {
     /// <summary>Folders of the data folder that the game never reads: what is beside it, or only says how to draw it.</summary>
-    public static IReadOnlyList<string> Authoring { get; } = new[] { "drafts/", "history/", "definitions/looks/" };
+    public static IReadOnlyList<string> Authoring { get; } = new[] { "drafts/", "history/", "definitions/looks/", "definitions/glossary/" };
 
     // Documents that are one object of settings, kept whole.
     private static readonly string[] Settings =
@@ -56,7 +56,7 @@ public static class TableConverter
         var balance = new Dictionary<(string Id, string Param), int?>();
         var all = source.Keys("").Where(k => k != StableIds.LockKey && !k.EndsWith(".md", StringComparison.Ordinal))
             .ToList();
-        // Drafts, the history of editing and how things look are beside the data, not part of it: carried whole.
+        // Drafts, editing history, how things look and the glossary are beside the data, not part of it: carried whole.
         var keys = all.Where(k => !Authoring.Any(folder => k.StartsWith(folder, StringComparison.Ordinal))).ToList();
         foreach (var key in all.Except(keys))
         {

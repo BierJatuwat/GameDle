@@ -1,0 +1,147 @@
+<dialog #window class="detail" aria-label="build ที่เลือก" (close)="closed.emit()">
+  <header>
+    <h2>{{ name('line', detail().card.line) }} · {{ detail().card.name }}</h2>
+    <button type="button" (click)="shut()">ปิด</button>
+  </header>
+  @if (stale()) {
+    <p class="banner" role="status">ข้อมูลเกมเปลี่ยนไปแล้วหลังรอบนี้ ค่ารวมและผลจำลองใช้ข้อมูลปัจจุบัน จึงอาจไม่ตรงกับรายงาน</p>
+  }
+  <p class="actions">
+    <a class="button" [href]="link('editor.html')">นำไปหน้าจัด build</a>
+    <button type="button" (click)="copyCode()" [disabled]="!build()">คัดลอกโค้ด</button>
+    @if (detail().row; as row) {
+      @if (row.stage > 0) { <a class="button" [href]="link('index.html', row.stage)">ดูไฟต์ในรายงาน (ด่าน {{ row.stage }} กลุ่ม {{ preset() }})</a> }
+    }
+  </p>
+  @if (code()) { <textarea readonly rows="3" aria-label="โค้ด build" [value]="code()"></textarea> }
+  @if (said()) { <p role="status">{{ said() }}</p> }
+
+  <dl>
+    <dt>เลเวลคลาส</dt><dd>{{ detail().card.classes }}</dd>
+    <dt>stat</dt><dd>{{ stats(detail().card.stats) }}</dd>
+    <dt>คู่หู</dt><dd>{{ name('companion', detail().companion) }}</dd>
+    @if (detail().champion?.swingItem; as swing) {
+      <dt>ไอเทมที่ทำให้แกว่งมากสุด</dt>
+      <dd>{{ name('item', swing) }}: ค่าต่ำสุดได้ด่าน {{ detail().champion!.swingLow }} ค่าสูงสุดได้ {{ detail().champion!.swingHigh }}</dd>
+    }
+    @if (detail().row?.rolls; as rolls) { <dt>ด่าน Min–Avg–Max</dt><dd>{{ rolls.min }} – {{ rolls.avg }} – {{ rolls.max }}</dd> }
+  </dl>
+
+  @if (report(); as r) {
+    <h3>สกิลตามลำดับที่ใช้</h3>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">สกิล</th><th scope="col" class="num">เลเวล</th><th scope="col" class="num">แต้ม</th><th scope="col" class="num">ขั้น</th><th scope="col" class="num">ความจุ</th></tr></thead>
+      <tbody>
+        @for (s of skills().queue; track $index) {
+          <tr><th scope="row"><span class="named">{{ s.name }}<span appPreview kind="skill" [thing]="s.id" [name]="s.name" [weapon]="r.weapon"></span></span></th><td class="num">{{ s.level }}</td><td class="num">{{ s.points }}</td><td class="num">{{ s.rank }}</td><td class="num">{{ s.cost }}</td></tr>
+        }
+      </tbody>
+    </table></div>
+    <p class="note">ความจุที่ใช้ {{ r.capacity.used }} / {{ r.capacity.pool }}</p>
+    <p>สกิลติดตัว: @for (s of skills().passive; track s.name) { <span class="chip">{{ s.name }} {{ s.level }}</span> } @empty { – }</p>
+
+    <h3>ไอเทม</h3>
+    @for (p of pieces(); track p.key) {
+      <p class="piece"><strong>{{ p.where }}: {{ p.name }}</strong> (ระดับ {{ p.tier }}) <span appPreview kind="item" [thing]="p.item" [name]="p.name"></span>
+        <span class="note">@for (line of p.base; track $index) { {{ line.text }} · } @for (line of p.rows; track $index) { {{ line.text }} · } @for (line of p.powers; track $index) { {{ line }} }</span>
+      </p>
+    } @empty { <p>ไม่ใส่ไอเทม</p> }
+    @for (problem of r.equipment.problems; track $index) { <p class="note">{{ problem.message }}</p> }
+
+    <h3>ค่ารวม</h3>
+    <p class="note">กดค่าเพื่อดูที่มา</p>
+    <div class="values">
+      @for (v of values(); track v.key) {
+        <details>
+          <summary>{{ VALUES[v.key] }} <strong>{{ shown(v.key, v.value) }}</strong></summary>
+          <ul>
+            @for (part of v.parts; track $index) { <li>{{ part.label }} <span>{{ shown(v.key, part.amount) }}</span></li> }
+          </ul>
+          @if (v.fight.length) { <p class="note">เพิ่มระหว่างสู้: {{ v.fight.join(' · ') }}</p> }
+        </details>
+      }
+    </div>
+  }
+
+  @if (detail().against; as a) {
+    <h3>ด่านกับศัตรูทุกกลุ่มในรายงาน (คู่หู {{ name('companion', a.companion) }})</h3>
+    <div class="scroll"><table>
+      <tr>@for (p of results().presets; track p) { <th scope="col" class="num">{{ p }}</th> }</tr>
+      <tr>@for (p of results().presets; track p) { <td class="num">{{ a.stages[p] }}</td> }</tr>
+    </table></div>
+  } @else {
+    <p class="note">build นี้ไม่ได้ถูกวัดกับกลุ่มอื่น</p>
+  }
+
+  @if (lab(); as l) {
+    <section class="lab" aria-label="จำลองการต่อสู้">
+      <h3>จำลองการต่อสู้</h3>
+      <p class="note">ผลในส่วนนี้ไม่ถูกบันทึกลงรายงานหรือข้อมูลเกม</p>
+      <div class="fields">
+        <label>กลุ่มศัตรู
+          <select (change)="choose($event)">
+            <option value="" [selected]="group() === ''">กำหนดเอง</option>
+            @for (p of l.presets; track p.id) { <option [value]="p.id" [selected]="group() === p.id">{{ p.id }}</option> }
+          </select>
+        </label>
+        @if (changed()) { <span class="tag">แก้ไขแล้ว</span> }
+      </div>
+      @for (e of enemies(); track $index; let i = $index) {
+        <div class="fields enemy">
+          <label>มอน
+            <select (change)="kind(i, $event)">
+              @for (x of l.enemies; track x.id) { <option [value]="x.id" [selected]="e.enemy === x.id">{{ x.id }}</option> }
+            </select>
+          </label>
+          <label>จำนวน <input type="number" min="1" [max]="l.most" [value]="e.count" (change)="count(i, $event)"></label>
+          <button type="button" (click)="drop(i)" [attr.aria-label]="'เอา ' + e.enemy + ' ออก'">เอาออก</button>
+          <span class="note">{{ enemy(e.enemy) }}</span>
+        </div>
+      }
+      <p class="fields">
+        <button type="button" (click)="add()" [disabled]="total() >= l.most">เพิ่มชนิดมอน</button>
+        <span class="note">รวม {{ total() }} / {{ l.most }} ตัว</span>
+      </p>
+      @if (custom()) {
+        <p class="banner">มอนที่กำหนดเองใช้ค่าพลังของมอนเองตามระดับด่าน ผลจึงเทียบกับตัวเลขในรายงานไม่ได้</p>
+      }
+      <div class="fields">
+        <label>คู่หู
+          <select (change)="pet($event)">
+            <option value="" [selected]="!companion()">ไม่พาคู่หู</option>
+            @for (c of l.companions; track c.id) { <option [value]="c.id" [selected]="companion() === c.id">{{ c.id }}</option> }
+          </select>
+        </label>
+        @for (s of petChoices(); track s.id) {
+          <label class="check"><input type="checkbox" [checked]="petSkills().includes(s.id)"
+            [disabled]="!petSkills().includes(s.id) && petSkills().length >= l.companionSkills" (change)="petSkill(s.id, $event)"> {{ s.name }}</label>
+        }
+      </div>
+      <div class="fields">
+        <label>ด่าน <input type="number" min="1" [max]="l.maxStage" [value]="stage()" (change)="number($event, setStage)"></label>
+        <label>seed <input type="number" min="0" [value]="seed()" (change)="number($event, setSeed)"></label>
+      </div>
+      <p class="actions">
+        <button type="button" class="primary" (click)="watch()" [disabled]="!total()">ดูการต่อสู้</button>
+        <button type="button" (click)="measure(false)" [disabled]="!total() || job()?.status === 'running'">หาด่านสูงสุดกับชุดนี้</button>
+        <button type="button" (click)="measure(true)" [disabled]="job()?.status === 'running'">วัดทุกกลุ่มใหม่</button>
+        @if (job()?.status === 'running') { <button type="button" class="danger" (click)="cancel()">ยกเลิก</button> }
+      </p>
+      @if (job(); as j) {
+        <p role="status">{{ STATUS[j.status] }} {{ j.done }}/{{ j.total }} {{ j.message }}</p>
+        <progress [value]="j.done" [max]="j.total" aria-label="ความคืบหน้าของการวัด"></progress>
+        @if (j.rows.length) {
+          <h4>ผลจากการจำลอง (ไม่อยู่ในรายงาน)</h4>
+          <table>
+            <thead><tr><th scope="col">กลุ่ม</th><th scope="col" class="num">ด่านสูงสุด</th><th scope="col" class="num">เวลาเคลียร์</th></tr></thead>
+            <tbody>
+              @for (row of j.rows; track row.group) {
+                <tr><th scope="row">{{ row.group === 'custom' || ownGroup() ? 'กำหนดเอง' : row.group }}</th><td class="num">{{ row.stage }}</td><td class="num">{{ row.clearMs ? shown('Ms', row.clearMs) : '–' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        }
+      }
+    </section>
+  }
+</dialog>

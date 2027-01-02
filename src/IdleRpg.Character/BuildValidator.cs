@@ -24,6 +24,7 @@ public static class BuildErrorCodes
     public const string PointsExceeded = "POINTS_EXCEEDED";
     public const string NotUnlocked = "NOT_UNLOCKED";
     public const string PrereqNotMet = "PREREQ_NOT_MET";
+    public const string LowerTierPoints = "LOWER_TIER_POINTS";
     public const string AboveCap = "ABOVE_CAP";
     public const string TooManyActive = "TOO_MANY_ACTIVE";
     public const string RankNotUnlocked = "RANK_NOT_UNLOCKED";
@@ -68,7 +69,7 @@ public sealed class BuildValidator
     public BuildValidator(
         IReadOnlyList<SkillDef> skills, ClassTiers tiers, CombatConfig config, CompanionRules? companions = null,
         StatConfig? statRules = null, IReadOnlyList<WeaponDef>? weapons = null,
-        IReadOnlyList<SkillDef>? itemSkills = null)
+        IReadOnlyList<SkillDef>? itemSkills = null, bool lowerTiersFirst = true)
     {
         _itemSkills = itemSkills ?? Array.Empty<SkillDef>();
         _weapons = weapons ?? Array.Empty<WeaponDef>();
@@ -77,7 +78,7 @@ public sealed class BuildValidator
         _skills = skills;
         _tiers = tiers;
         _config = config;
-        _progression = new Progression(skills, config.Progression, tiers);
+        _progression = new Progression(skills, config.Progression, tiers) { LowerTiersFirst = lowerTiersFirst };
     }
 
     /// <param name="equipment">What the worn items come to; the items themselves are checked by Wearing.</param>
@@ -215,6 +216,33 @@ public sealed class BuildValidator
             {
                 add(BuildErrorCodes.PrereqNotMet,
                     $"'{skill.Id}' is missing a prerequisite in the {point.From} tree", skill.Id);
+            }
+        }
+
+        // Once for each skill and class that holds points in a tier not yet paid for below it.
+        foreach (var held in spent.Where(p => p.Points > 0).Select(p => (p.SkillId, p.From)).Distinct())
+        {
+            if (Find(held.SkillId) is not { } skill)
+            {
+                continue;
+            }
+
+            // A point that may not be there at all has been said so above; its tier is not the trouble.
+            var tree = skill.Classes.FirstOrDefault(c => c.Class == held.From);
+            var allowed = tree is null
+                ? _progression.IsSecret(build, skill) && _progression.SecretPayers(build, skill).Contains(held.From)
+                : Progression.Unlocked(build, tree);
+            if (!allowed)
+            {
+                continue;
+            }
+
+            var shortfall = _progression.LowerTierShortfall(build, skill, held.From);
+            if (shortfall > 0)
+            {
+                add(BuildErrorCodes.LowerTierPoints,
+                    $"'{skill.Id}' is tier {_progression.SkillTier(skill, held.From)} of {held.From}: {shortfall} more {held.From} points are needed in lower tiers",
+                    skill.Id);
             }
         }
 

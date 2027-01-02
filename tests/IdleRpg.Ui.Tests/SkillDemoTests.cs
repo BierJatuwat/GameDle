@@ -92,4 +92,25 @@ public sealed class SkillDemoTests
         Assert.Contains(effect, look.Effects);
         Assert.DoesNotContain("damage", look.Effects);
     }
+
+    [Fact]
+    public void A_weapon_that_is_only_an_item_is_worn_and_its_reach_is_seen()
+    {
+        var shown = Run("power-strike", "greatsword");
+
+        Assert.Equal("greatsword", shown.Replay.Units.Values.First().Weapon);
+        Assert.Contains(shown.Replay.Events, e => (string?)e["type"] == "weaponReach");
+    }
+
+    [Fact]
+    public void The_preview_lists_no_skill_that_can_not_be_played_alone()
+    {
+        var shown = Demo.Shown.ToList();
+
+        Assert.Contains("power-strike", shown);
+        Assert.All(shown, id => Assert.Null(Record.Exception(() => Demo.Skills.Single(s => s.Id == id))));
+        Assert.All(Demo.Skills.Where(s => s.Effects.Any(e => e is CustomEffect { Handler: "resetCooldowns" })),
+            s => Assert.DoesNotContain(s.Id, shown));
+    }
 }
+

@@ -49,8 +49,12 @@ public static class Snapshot
     // Pure builds of every class and mixed ones at each level, with the gauge uses they can open.
     private static IEnumerable<(string Id, int Stage, CharacterBuild Build, HexCell Start)> Generated(GameData data)
     {
-        var generator = new BuildGenerator(data);
-        var validator = new BuildValidator(data.Skills, data.ClassTiers, data.Combat, data.Companions, data.Stats, data.Weapons);
+        // These builds are what proves fights unchanged, so they are still drawn without the rule of task 52
+        // that lower tiers are paid for first.
+        var generator = new BuildGenerator(data, lowerTiersFirst: false);
+        var validator = new BuildValidator(
+            data.Skills, data.ClassTiers, data.Combat, data.Companions, data.Stats, data.Weapons,
+            lowerTiersFirst: false);
         var classes = data.ClassStats.Order;
         foreach (var (level, stage) in Levels)
         {

@@ -141,6 +141,7 @@ public static class WebSite
 
         // Read anew each time: a change to how things look needs no restart, only the page opened again.
         app.MapGet("/api/looks", () => Looks.Of(live.Now.Data, live.Content));
+        app.MapGet("/api/glossary", () => Glossary.Of(live.Now.Data, live.Content));
 
         app.MapGet("/api/presets", (BattleService battles) => new
         {
@@ -177,6 +178,14 @@ public static class WebSite
         {
             id = s.Id, name = s.Name, classes = s.Classes.Select(c => c.Class.ToString()),
         }));
+
+        // What the preview on a card can play, and the data it would play it with.
+        app.MapGet("/api/previews", () => new
+        {
+            version = live.Now.Battles.ContentVersion,
+            skills = live.Now.Demo.Shown,
+            items = live.Now.ItemDemo.Items.Where(i => i.Problem is null).Select(i => i.Id),
+        });
 
         app.MapGet("/api/skill-demo/{id}", (string id, string? weapon) =>
             live.Now.Demo.Run(id, weapon ?? "melee", out var problem) is { } shown
@@ -300,6 +309,7 @@ public static class WebSite
         app.MapCharts(app.Services.GetRequiredService<SavedCharts>(), records);
         app.MapWhatIf(runs, live, records, Guarded);
         app.MapTeam(records, live);
+        app.MapLab(runs, live);
         return app;
     }
 

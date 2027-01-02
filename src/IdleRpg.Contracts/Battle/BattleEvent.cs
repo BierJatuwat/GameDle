@@ -64,6 +64,9 @@ public sealed record CastEvent(
     public override int GetHashCode() => (T, UnitId, SkillId, TargetId).GetHashCode();
 }
 
+/// <summary>The tiles a weapon adds to a skill, beyond those the skill has itself. Before the damage on them.</summary>
+public sealed record WeaponReachEvent(int T, int UnitId, string SkillId, IReadOnlyList<HexCell> Cells) : BattleEvent(T);
+
 /// <summary>Item is a worn item or set doing what it does; Copy is a skill going out again after its first time.</summary>
 public enum AutoCastReason { Item, Copy }
 

@@ -12,9 +12,17 @@ public sealed record Report(
     string Id, string By, string At, string Page, string Message, string Link, string CodeVersion, string DataVersion,
     string? ClosedBy, string? ClosedAt);
 
+public enum CommentStatus { New, Doing, Done, Dropped }
+
+/// <summary>Email says who may change the words. It stays here and is never sent to a page.</summary>
+public sealed record Reply(string Id, string By, string? Email, string At, string Text, string? EditedAt);
+
+public sealed record Comment(
+    string Id, string By, string? Email, string At, string Title, string Detail, CommentStatus Status,
+    string? StatusBy, string? StatusAt, string? EditedAt, string CodeVersion, string DataVersion, List<Reply> Replies);
+
 /// <summary>
-/// What the team does beside the game's data: who changed what, shared fights and builds, reported
-/// problems. It holds emails, so it is kept with the server and never in the repository.
+/// What the team does beside the game's data: who changed what, shared fights and builds, comments. It holds emails, so it is kept with the server and never in the repository.
 /// </summary>
 public sealed class Records
 {
@@ -70,34 +78,82 @@ public sealed class Records
 
     public SharedView? Shared(string id) => Key("shares", id) is { } key ? Get<SharedView>(key) : null;
 
-    public Report Add(string page, string message, string link, Who who, string dataVersion)
+    public const int LongestTitle = 120;
+    public const int LongestText = 4000;
+
+    public Comment Add(string title, string detail, Who who, string dataVersion)
     {
-        var report = new Report(
-            Guid.NewGuid().ToString("N"), who.Name, Now, page, message, link, CodeVersion, dataVersion, null, null);
+        var comment = new Comment(
+            Guid.NewGuid().ToString("N"), who.Name, who.Email, Now, title, detail, CommentStatus.New,
+            null, null, null, CodeVersion, dataVersion, new List<Reply>());
         lock (_writing)
         {
-            Put("reports/" + report.Id + ".json", report);
+            Put("comments/" + comment.Id + ".json", comment);
         }
 
-        return report;
+        return comment;
     }
 
-    /// <summary>Open ones first, then the newest.</summary>
-    public IReadOnlyList<Report> Reports() => _store.Keys("reports").Select(Get<Report>).OfType<Report>()
-        .OrderBy(r => r.ClosedAt != null).ThenByDescending(r => r.At, StringComparer.Ordinal).ToList();
+    /// <summary>The newest first.</summary>
+    public IReadOnlyList<Comment> Comments() => _store.Keys("comments").Select(Get<Comment>).OfType<Comment>()
+        .OrderByDescending(c => c.At, StringComparer.Ordinal).ThenBy(c => c.Id, StringComparer.Ordinal).ToList();
 
-    public bool Close(string id, Who who)
+    /// <summary>
+    /// Reads a comment, changes it and writes it back while nobody else writes, so that two answers sent at
+    /// once are both kept. Null when there is no such comment; the change gives null to leave it as it is.
+    /// </summary>
+    public Comment? Change(string id, Func<Comment, string, Comment?> change)
     {
         lock (_writing)
         {
-            if (Key("reports", id) is not { } key || Get<Report>(key) is not { } report)
+            if (Key("comments", id) is not { } key || Get<Comment>(key) is not { } comment)
             {
-                return false;
+                return null;
             }
 
-            Put(key, report with { ClosedBy = who.Name, ClosedAt = Now });
-            return true;
+            if (change(comment, Now) is not { } changed)
+            {
+                return comment;
+            }
+
+            Put(key, changed);
+            return changed;
         }
+    }
+
+    /// <summary>
+    /// The problems reported before there were comments, each made into one. The old files stay where they
+    /// are; one that already has its comment is left alone, so this can run at every start.
+    /// </summary>
+    public int MoveReports()
+    {
+        var moved = 0;
+        lock (_writing)
+        {
+            foreach (var report in _store.Keys("reports").Select(Get<Report>).OfType<Report>())
+            {
+                if (Key("comments", report.Id) is not { } key || _store.Has(key))
+                {
+                    continue;
+                }
+
+                var message = report.Message.Replace("\r\n", "\n").Trim();
+                var line = message.IndexOf('\n');
+                var first = (line < 0 ? message : message.Substring(0, line)).Trim();
+                var cut = first.Length > LongestTitle;
+                // A first line too long for a title is kept whole in the detail.
+                var rest = cut ? message : line < 0 ? "" : message.Substring(line + 1).Trim();
+                var link = report.Link.Length == 0 ? "" : "ลิงก์: " + report.Link;
+                Put(key, new Comment(
+                    report.Id, report.By, null, report.At, cut ? first.Substring(0, LongestTitle) : first,
+                    string.Join("\n\n", new[] { rest, link }.Where(s => s.Length > 0)),
+                    report.ClosedAt == null ? CommentStatus.New : CommentStatus.Done,
+                    report.ClosedBy, report.ClosedAt, null, report.CodeVersion, report.DataVersion, new List<Reply>()));
+                moved++;
+            }
+        }
+
+        return moved;
     }
 
     // An id that could not be part of a key is one that is not there.

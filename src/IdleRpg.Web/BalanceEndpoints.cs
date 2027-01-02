@@ -1,8 +1,11 @@
 using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using IdleRpg.Core;
 using IdleRpg.Data;
 using IdleRpg.Sim;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.Extensions.FileProviders;
 
 namespace IdleRpg.Web;
 
@@ -10,9 +13,26 @@ public sealed record RunRequest(string? Size, int? Seed);
 
 public sealed record PinRequest(bool Pinned);
 
+/// <summary>One turn of a helping browser: what it measured of the last chunk, and that it asks for the next.</summary>
+public sealed record HelpRequest(
+    string? Machine, string? Code, string? Data, int Workers, long? Chunk, IReadOnlyList<HelpValue?>? Values);
+
 /// <summary>Asking for search runs and reading what came of them (task 45). Nothing here works out a score.</summary>
 public static class BalanceEndpoints
 {
+    // The code the browser helper was built from; null when it was not built.
+    private static string? BuiltFrom(IFileInfo version)
+    {
+        if (!version.Exists)
+        {
+            return null;
+        }
+
+        using var stream = version.CreateReadStream();
+        using var document = JsonDocument.Parse(stream);
+        return document.RootElement.TryGetProperty("code", out var code) ? code.GetString() : null;
+    }
+
     // Minutes on 12 threads: small was measured in task 44, the others are estimates from it.
     private static readonly (string Id, int Minutes, Role Role)[] Sizes =
     {
@@ -60,6 +80,54 @@ public static class BalanceEndpoints
             runs.Get(id) is { Kind: RunKind.Search } run
                 ? Results.Ok(new { run.Status, run.Progress })
                 : Missing()).Needs(Role.Tester);
+
+        // Helping a running search from a browser (task 52). The code of the helper must be the server's own, which
+        // is there only when it was built: see CONTRIBUTING.md.
+        var code = SearchCheckpoint.CodeVersion();
+        app.MapGet("/api/balance/help", (IWebHostEnvironment web) =>
+        {
+            var built = BuiltFrom(web.WebRootFileProvider.GetFileInfo("browser-helper/version.json"));
+            return new { available = built == code, stale = built is not null && built != code, code };
+        }).Needs(Role.Tester);
+
+        app.MapGet("/api/balance/runs/{id}/help/data", (string id) =>
+            runs.RunningSearch == id && runs.Get(id) is { } run && runs.DataOf(id) is { } files
+                ? Results.Json(new { version = run.DataVersion, files })
+                : Missing()).Needs(Role.Tester);
+
+        app.MapPost("/api/balance/runs/{id}/help", async (string id, HelpRequest body, HttpContext context) =>
+        {
+            if (runs.RunningSearch != id || runs.Get(id) is not { } run)
+            {
+                return Missing();
+            }
+
+            if (body.Code != code || body.Data != run.DataVersion)
+            {
+                return Results.Json(new { error = "เวอร์ชันของตัวช่วยไม่ตรงกับรอบที่รันอยู่" }, statusCode: 409);
+            }
+
+            if (body.Machine is not { Length: > 0 and <= 40 } machine || !machine.All(char.IsAsciiLetterOrDigit)
+                || body.Workers is < 0 or > 256 || body.Values is { Count: > 400 }
+                || body.Values?.Any(v => v is null) == true)
+            {
+                return Results.BadRequest(new { error = "คำขอช่วยรันไม่ถูกต้อง" });
+            }
+
+            var who = context.Who();
+            var reply = await runs.Help(id, new JsonObject
+            {
+                // One person's two computers are two machines, and two people's same id are two as well.
+                ["machine"] = $"{who.Email}/{machine}",
+                ["name"] = who.Name,
+                ["workers"] = body.Workers,
+                ["chunk"] = body.Chunk,
+                ["values"] = body.Values is null ? null : new JsonArray(body.Values
+                    .Select(v => (JsonNode?)new JsonObject { ["stage"] = v!.Stage, ["clearMs"] = v.ClearMs })
+                    .ToArray()),
+            });
+            return reply is null ? Missing() : Results.Content(reply.ToJsonString(), "application/json");
+        }).Needs(Role.Tester);
 
         app.MapGet("/api/balance/runs/{id}/export", (string id) =>
             runs.Export(id) is { } packed

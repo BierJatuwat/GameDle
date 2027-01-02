@@ -184,3 +184,5 @@ pinning-shot,awake2.choice2.evasion.duration,5000,,ms
 twin-fangs,offHand,4000,500,bp
 twin-fangs,capacity,0,,flat
 twin-fangs,capacityPerRank,0,,flat
+twin-fangs,mastery.skillLevel,5,,flat
+twin-fangs,mastery.classLevel,5,,flat

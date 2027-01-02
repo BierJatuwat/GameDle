@@ -74,7 +74,8 @@ public class WholeBuildTests
 
         Assert.All(Builds, build =>
         {
-            var twoHanded = Worn(build).Any(i => Wearing.TwoHanded(Data.Items, i));
+            // One two-handed weapon fills both hands; a pair of them is one in each (task 52).
+            var twoHanded = Worn(build).Count(i => Wearing.TwoHanded(Data.Items, i)) == 1;
             foreach (var (key, slot) in positions)
             {
                 Assert.Equal(!(slot.TakenByTwoHanded && twoHanded), build.Equipment.ContainsKey(key));

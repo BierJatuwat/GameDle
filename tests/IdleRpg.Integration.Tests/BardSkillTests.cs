@@ -334,6 +334,16 @@ public class BardSkillTests
     {
         var progression = new Progression(Game.Skills, Game.Combat.Progression, Game.ClassTiers);
         var build = Secrets(7, "fireball");
+        // The tiers below the secret's are paid for, so that it can be learned (task 52).
+        var tier = progression.SkillTier(Def("fireball"), ClassId.Bard);
+        build = build with
+        {
+            SpentPoints = Game.Skills
+                .Where(s => s.Classes.Any(c => c.Class == ClassId.Bard && c.UnlockLevel == 1))
+                .Take(progression.PointsNeededBelow(tier) / 10)
+                .Select(s => new SpentPoint(s.Id, ClassId.Bard, 10))
+                .ToList(),
+        };
 
         Assert.Equal(10, progression.Cap(build, Def("fireball")));
         Assert.Contains(new Learnable("fireball", ClassId.Bard), progression.LearnableNow(build));

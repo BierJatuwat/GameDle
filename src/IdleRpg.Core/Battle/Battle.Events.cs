@@ -206,6 +206,13 @@ internal sealed partial class Battle
             trigger.ReadyAt = ready;
         }
 
+        // A counter of the holder's own skill is a weapon attack like any other use of it.
+        if (TraitFor(holder, trigger.Skill.Def) is { Kind: WeaponTraitKind.Sweep or WeaponTraitKind.Pierce } trait
+            && other.Side != holder.Side && trigger.Effect.Effects.Any(e => e is DamageEffect))
+        {
+            WeaponReach(holder, trigger.Skill, trait, TargetExtra(holder, other, trait), new[] { other }, null);
+        }
+
         _origin = origin;
         _action = action;
         SwingingHand(swinging, hand);

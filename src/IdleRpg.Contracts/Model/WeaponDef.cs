@@ -21,6 +21,9 @@ public sealed record WeaponDef(
 
     /// <summary>How much of the target's defence its basic attacks ignore.</summary>
     public int ArmorPierceBp { get; init; }
+
+    /// <summary>What it does for skills that attack with it; null for none.</summary>
+    public WeaponTrait? Trait { get; init; }
 }
 
 /// <summary>Sweep: enemies beside both the target and the attacker. Line: the cells behind the target.</summary>

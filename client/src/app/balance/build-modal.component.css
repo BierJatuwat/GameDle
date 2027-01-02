@@ -1,0 +1,30 @@
+/* Colours are the variables of the pages' style.css; none is written here. */
+dialog { width: min(760px, calc(100vw - 16px)); max-height: 92vh; overflow: auto; box-sizing: border-box; background: var(--container); color: var(--ink); border: 1px solid var(--line); border-radius: var(--round-card); padding: 12px; }
+dialog::backdrop { background: var(--backdrop); }
+header { display: flex; gap: 8px; align-items: start; justify-content: space-between; position: sticky; top: -12px; background: var(--container); padding: 8px 0; }
+h2 { margin: 0; font: 700 20px/28px var(--display); overflow-wrap: anywhere; }
+textarea { width: 100%; box-sizing: border-box; background: var(--lowest); color: var(--ink); border: 1px solid var(--outline); border-radius: var(--round); }
+.actions, .fields { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.fields label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-soft); }
+.fields label.check { flex-direction: row; align-items: center; }
+.fields input[type='number'] { width: 90px; }
+.enemy { border-bottom: 1px solid var(--line); padding: 4px 0; }
+.note { color: var(--ink-soft); font-size: 12px; margin: 4px 0; }
+.banner { background: var(--warning-bg); border: 1px solid var(--warning); border-radius: var(--round); padding: 8px; }
+.button { border: 1px solid var(--accent-soft); border-radius: var(--round); padding: 8px 12px; text-decoration: none; color: var(--accent-soft); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { border-bottom: 1px solid var(--line); padding: 4px 8px; text-align: left; }
+th.num, td.num { text-align: right; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; }
+dt { color: var(--ink-soft); }
+dd { margin: 0; overflow-wrap: anywhere; }
+.chip { display: inline-block; border: 1px solid var(--line); border-radius: var(--round); padding: 0 8px; margin: 0 4px 4px 0; }
+.tag { background: var(--highest); border-radius: var(--round); padding: 0 8px; }
+.values { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; align-items: start; }
+.values ul { margin: 4px 0; padding-left: 16px; font-size: 12px; }
+.values li span { float: right; }
+.piece { margin: 4px 0; }
+.piece span { display: block; }
+progress { width: 100%; }
+@media (max-width: 640px) { dl { grid-template-columns: 1fr; } }

@@ -5,7 +5,17 @@ using IdleRpg.Data;
 namespace IdleRpg.Web;
 
 /// <summary>Code is the validator's, null when the skill is simply at its top level.</summary>
-public sealed record AddOption(ClassId From, string? Blocked, string? Code);
+public sealed record AddOption(ClassId From, string? Blocked, string? Code)
+{
+    /// <summary>
+    /// Skills of higher tiers that rest on this class's points here: one fewer and they would lack points
+    /// below them, so theirs have to come out first.
+    /// </summary>
+    public IReadOnlyList<string> HeldBy { get; init; } = Array.Empty<string>();
+}
+
+/// <summary>How far a class has paid for one of its tiers with points in the tiers below.</summary>
+public sealed record TierProgress(int Tier, int Below, int Needed);
 
 /// <summary>One upcast rank of a skill for this build: what it costs and the level it fights at (0 unlearned).</summary>
 public sealed record RankOption(int Rank, bool Open, int Cost, int Level);
@@ -42,6 +52,12 @@ public sealed record ClassReport(
 {
     /// <summary>Whether this class has Magical Secrets.</summary>
     public bool Secrets { get; init; }
+
+    /// <summary>The gauges the class brings.</summary>
+    public IReadOnlyList<string> Mechanics { get; init; } = Array.Empty<string>();
+
+    /// <summary>One for each tier its tree has, lowest first.</summary>
+    public IReadOnlyList<TierProgress> Tiers { get; init; } = Array.Empty<TierProgress>();
 }
 
 public sealed record GaugeOption(string Id, ClassId Class, bool IsBase);
@@ -60,12 +76,23 @@ public sealed record BuildReport(
 {
     public required StatReport Stats { get; init; }
 
+    public required IReadOnlyList<ValueSource> Values { get; init; }
+
     public required CapacityReport Capacity { get; init; }
 
     public required EquipmentReport Equipment { get; init; }
 
+    /// <summary>The kind of weapon in the first hand, from the item worn there or an old build's own.</summary>
+    public string? Weapon { get; init; }
+
+    /// <summary>The further pairs of weapons a passive offers beside the one in the first hand.</summary>
+    public IReadOnlyList<PairReport> Pairs { get; init; } = Array.Empty<PairReport>();
+
     public CompanionReport? Companion { get; init; }
 }
+
+/// <summary>Weapons that may go in the other hand once earned, and what earning them takes.</summary>
+public sealed record PairReport(IReadOnlyList<string> Weapons, bool Open, string Needs);
 
 /// <summary>The companion's attack as a share of its owner's, at the build's character level.</summary>
 public sealed record CompanionReport(int AtkBp, bool Grows);
@@ -80,12 +107,14 @@ public sealed class BuildAdvisor
     private readonly BuildValidator _validator;
     private readonly Progression _progression;
     private readonly ItemEditor _items;
+    private readonly ValueSources _sources;
 
     public BuildAdvisor(GameData data)
     {
         _data = data;
         _validator = new BuildValidator(data.Skills, data.ClassTiers, data.Combat, data.Companions, data.Stats, data.Weapons, data.ItemSkills);
         _items = new ItemEditor(data);
+        _sources = new ValueSources(data);
         _progression = new Progression(data.Skills, data.Combat.Progression, data.ClassTiers);
     }
 
@@ -115,11 +144,24 @@ public sealed class BuildAdvisor
                 && s.Effects.Any(e => e is ModifierEffect { Choice: "element" })))
         {
             Stats = Stats(build, worn, errors),
+            Values = Values(build, worn),
             Capacity = Capacity(build, worn),
             Equipment = _items.Report(build, outfit),
+            Weapon = worn.Weapon ?? build.Weapon,
+            Pairs = Pairs(build, worn.Weapon),
             Companion = Companion(build),
         };
     }
+
+    private IReadOnlyList<PairReport> Pairs(CharacterBuild build, string? mainHand) =>
+        _data.Skills
+            .Where(s => mainHand != null && (s.OffHand?.Mastery?.Main.Contains(mainHand) ?? false))
+            .Select(s => new PairReport(
+                s.OffHand!.Mastery!.Weapons,
+                s.Mastered(build) != null,
+                $"ต้องมี {s.Name} เลเวล {s.OffHand.Mastery.SkillLevel} และ {string.Join(" หรือ ", s.Classes.Select(c => c.Class.Name))}"
+                    + $" เลเวล {s.OffHand.Mastery.ClassLevel}"))
+            .ToList();
 
     private CompanionReport? Companion(CharacterBuild build) =>
         _data.Companions.Types.FirstOrDefault(t => t.Id == build.Companion?.Type) is { } type
@@ -157,6 +199,17 @@ public sealed class BuildAdvisor
             ranks);
     }
 
+    // Nothing to tell for a build with no class the game knows.
+    private IReadOnlyList<ValueSource> Values(CharacterBuild build, EquipmentEffects worn) =>
+        Stages(build, worn) is { } stages ? _sources.Of(build, worn, stages) : Array.Empty<ValueSource>();
+
+    private UnitStages? Stages(CharacterBuild build, EquipmentEffects worn) =>
+        build.ClassLevels.Count > 0 && build.ClassLevels.All(c => _data.ClassStats.Order.Contains(c))
+            ? UnitStages.Of(
+                new BaseStatCalculator(_data.ClassStats), _data.Stats, _data.Weapons,
+                EquipmentRules.Worn(build, worn), worn)
+            : null;
+
     private StatReport Stats(CharacterBuild build, EquipmentEffects worn, IReadOnlyList<BuildError> errors)
     {
         var rules = _data.Stats;
@@ -172,24 +225,14 @@ public sealed class BuildAdvisor
             })
             .ToList();
 
-        var known = build.ClassLevels.Count > 0 && build.ClassLevels.All(c => _data.ClassStats.Order.Contains(c));
-        var plain = known ? new BaseStatCalculator(_data.ClassStats).Calculate(build.ClassLevels) : null;
+        var stages = Stages(build, worn);
         return new StatReport(
             build.CharacterLevel,
             StatRules.Budget(rules, build.CharacterLevel),
             StatRules.Spent(rules, build.Stats),
             lines,
-            plain,
-            plain is null ? null : Held(build, plain));
-    }
-
-    // What the weapon and the stats together make of the class values.
-    private UnitStats Held(CharacterBuild build, UnitStats plain)
-    {
-        var weapon = WeaponRules.Held(_data.Weapons, build);
-        return StatRules.Apply(
-            _data.Stats, weapon is null ? plain : plain with { AttackRange = weapon.AttackRange }, build.Stats,
-            weapon?.PAtkStat ?? StatId.Str);
+            stages?.Plain,
+            stages?.Final);
     }
 
     private ClassReport Class(CharacterBuild build, ClassId id)
@@ -207,6 +250,11 @@ public sealed class BuildAdvisor
                 .ToList())
         {
             Secrets = _data.Combat.Progression.SecretClasses.Contains(id),
+            Mechanics = _data.ClassTiers.Gauges.Where(g => g.Class == id).Select(g => g.Id).ToList(),
+            Tiers = _data.Skills.SelectMany(s => s.Classes).Where(c => c.Class == id)
+                .Select(c => c.UnlockLevel).Distinct().OrderBy(u => u)
+                .Select(u => new TierProgress(u, _progression.PointsBelow(build, id, u), _progression.PointsNeededBelow(u)))
+                .ToList(),
         };
     }
 
@@ -276,7 +324,7 @@ public sealed class BuildAdvisor
             cap,
             fights > 0 ? Text(fights) : null,
             level < skill.MaxLevel ? Text(fights + 1) : null,
-            payers.Select(from => Option(build, skill, from)).ToList(),
+            payers.Select(from => Option(build, skill, from) with { HeldBy = HeldBy(build, skill, from) }).ToList(),
             choices,
             choiceAwake is not null && level >= awakeLevels[choiceAwake.Tier - 1])
         {
@@ -312,6 +360,23 @@ public sealed class BuildAdvisor
             _ => HexShapes.Single(board, away),
         };
         return cells.Where(c => c != from).Select(c => new AimCell(c.Q - from.Q, c.R - from.R)).ToList();
+    }
+
+    private IReadOnlyList<string> HeldBy(CharacterBuild build, SkillDef skill, ClassId from)
+    {
+        var spent = build.SpentPoints?.ToList();
+        var at = spent?.FindIndex(p => p.SkillId == skill.Id && p.From == from && p.Points > 0) ?? -1;
+        if (spent is null || at < 0)
+        {
+            return Array.Empty<string>();
+        }
+
+        spent[at] = spent[at] with { Points = spent[at].Points - 1 };
+        var less = build with { SpentPoints = spent };
+        return spent.Where(p => p.From == from && p.Points > 0).Select(p => p.SkillId).Distinct()
+            .Where(id => _data.Skills.FirstOrDefault(s => s.Id == id) is { } other
+                && _progression.LowerTierShortfall(less, other, from) > _progression.LowerTierShortfall(build, other, from))
+            .ToList();
     }
 
     // Why one more point from this class is not allowed, or nothing when it is.

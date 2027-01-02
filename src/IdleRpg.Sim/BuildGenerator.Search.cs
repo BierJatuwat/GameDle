@@ -220,7 +220,7 @@ public sealed partial class BuildGenerator
         if (choice == 0)
         {
             var offHand = build.LearnedSkillIds().Select(Def).FirstOrDefault(s => s.OffHand is not null);
-            var gear = Gear(rng, offHand, required);
+            var gear = Gear(rng, offHand, required, build);
             worn = new Dictionary<string, ItemInstance>(Pieces(rng, "s", gear), StringComparer.Ordinal);
         }
         else if (choice <= 2)

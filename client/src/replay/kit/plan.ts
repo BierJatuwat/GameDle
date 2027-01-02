@@ -241,13 +241,22 @@ export function buildPlan(fight: Fight, scripts: Scripts, colors: Colors): Plan 
   const apart = (steps: readonly Step[], unitId: number, item: string | null, nth: number, of: number) =>
     parted(steps, nth, of, wornAt(unitId, item), facings.get(unitId) ?? 0);
 
+  // The tiles the weapon added to this use of the skill, told right after it at the same moment.
+  const widened = (index: number, unitId: number, source: string): Cell[] => {
+    for (let i = index + 1; i < fight.events.length && fight.events[i].t === fight.events[index].t; i++) {
+      const e = fight.events[i];
+      if (e.type === 'weaponReach' && e.unitId === unitId && e.skillId === source) return e.cells ?? [];
+    }
+    return [];
+  };
+
   const used = (index: number, e: FightEvent, source: string): Scene => {
     const unitId = e.unitId!;
     const outcome = results(index, unitId, source);
     const targets = reached(outcome, unitId, source);
     if (e.targetId && !targets.includes(e.targetId)) targets.unshift(e.targetId);
     const moved = movedAt(index, unitId);
-    const covered = e.cells ?? [];
+    const covered = [...(e.cells ?? []), ...widened(index, unitId, source)];
     const fromCell = moved?.from ?? cells.get(unitId)!;
     const aim = targets.length > 0 ? cells.get(targets[0])! : covered[0] ?? fromCell;
     const pose = poseOf(source, unitId, distance(fromCell, aim));

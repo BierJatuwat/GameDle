@@ -1,6 +1,9 @@
 // The item list. Everything it shows and filters by comes from /api/items: nothing here names an item,
 // a slot, a kind or a weapon.
 
+import { previewButton } from './preview.js';
+import { linked } from './terms.js';
+
 const $ = (id) => document.getElementById(id);
 const STORE = 'build';
 let data;
@@ -88,17 +91,17 @@ function rows(item) {
   return groups.map((group) => {
     const here = item.rows.filter((r) => r.group === group);
     return el('div', { className: `rows ${group}` }, el('h4', { textContent: `แถว${here[0].groupName}` }),
-      ...here.map((r) => el('p', { textContent: r.text })));
+      ...here.map((r) => el('p', {}, ...linked(r.text))));
   });
 }
 
 function body(item) {
   return [
-    el('p', { className: 'muted', textContent: item.description }),
+    el('p', { className: 'muted' }, ...linked(item.description)),
     item.weapon && el('p', { className: 'muted', textContent: item.weapon }),
     el('p', { className: 'muted', textContent: item.requires.length ? `ต้องลง ${item.requires.join(', ')}` : 'ไม่มีเงื่อนไข' }),
-    ...item.base.map((t) => el('p', { className: 'base', textContent: t })),
-    ...item.powers.map((t) => el('p', { className: 'power', textContent: t })),
+    ...item.base.map((t) => el('p', { className: 'base' }, ...linked(t))),
+    ...item.powers.map((t) => el('p', { className: 'power' }, ...linked(t))),
     ...rows(item),
   ];
 }
@@ -146,7 +149,8 @@ function open(item) {
     ...item.set.bonuses.map((b) => el('p', { textContent: `${b.count} ชิ้น: ${b.text.join(', ')}` })));
   $('detail').replaceChildren(paint(el('article', {},
     head(item),
-    el('h3', { id: 'detailTitle', textContent: item.name }),
+    el('div', { className: 'named' },
+      el('h3', { id: 'detailTitle', textContent: item.name }), previewButton('item', item.id, item.name)),
     ...body(item), set,
     el('form', { method: 'dialog' }, seeLink(item), pickButton(item), el('button', { textContent: 'ปิด' }))), item));
   if (!$('detail').open) $('detail').showModal();
@@ -155,7 +159,9 @@ function open(item) {
 function card(item) {
   return paint(el('article', { className: 'item', onclick: (e) => { if (!e.target.closest('button')) open(item); } },
     head(item),
-    el('button', { type: 'button', className: 'name', textContent: item.name, onclick: () => open(item) }),
+    el('div', { className: 'named' },
+      el('button', { type: 'button', className: 'name', textContent: item.name, onclick: () => open(item) }),
+      previewButton('item', item.id, item.name)),
     ...body(item),
     item.set && el('p', { className: 'muted', textContent: `ชุด${item.set.name}` }),
     seeLink(item), pickButton(item)), item);

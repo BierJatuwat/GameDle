@@ -19,7 +19,18 @@ internal static class WeaponParser
             ItemOnly = o.OptionalBool("itemOnly"),
             Pattern = Pattern(o),
             ArmorPierceBp = o.OptionalInt("armorPierceBp"),
+            Trait = Trait(o),
         };
+
+    private static WeaponTrait? Trait(JsonObject owner)
+    {
+        if (!owner.Has("trait") || owner.Object("trait") is not { } o)
+        {
+            return null;
+        }
+
+        return new WeaponTrait(owner.String("id"), o.Enum<WeaponTraitKind>("kind"), o.Int("bp"));
+    }
 
     private static AttackPattern? Pattern(JsonObject owner)
     {

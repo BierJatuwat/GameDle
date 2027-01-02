@@ -216,3 +216,6 @@ arrow-rain,awake3.bonus,3000,,bp
 two-weapon-fighting,offHand,4000,500,bp
 two-weapon-fighting,capacity,0,,flat
 two-weapon-fighting,capacityPerRank,0,,flat
+two-weapon-fighting,mastery.skillLevel,5,,flat
+two-weapon-fighting,mastery.classLevel,9,,flat
+two-weapon-fighting,mastery.capacity,20,,flat

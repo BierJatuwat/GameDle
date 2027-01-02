@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <!-- The simulator's measuring code in a browser (task 51). Not in the solution: it needs the wasm-tools
+       workload, which building and testing the game must not. Publish it by itself, see CONTRIBUTING.md. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RunAOTCompilation>true</RunAOTCompilation>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Speed over size: the trial is judged by how fast it measures. -->
+    <OptimizationPreference>Speed</OptimizationPreference>
+    <EmccCompileOptimizationFlag>-O3</EmccCompileOptimizationFlag>
+    <EmccLinkOptimizationFlag>-O3</EmccLinkOptimizationFlag>
+    <!-- Keeps every generic instance that was compiled, so fewer calls fall back to the interpreter. -->
+    <WasmDedup>false</WasmDedup>
+    <WasmFingerprintAssets>false</WasmFingerprintAssets>
+    <!-- The simulator is a program as well as the library this takes from it. -->
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <!-- The whole of the game is kept below, so what trimming warns of cannot happen. -->
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\src\IdleRpg.Sim\IdleRpg.Sim.csproj" />
+    <!-- The data is read by reflection, so nothing of the game is trimmed away. -->
+    <TrimmerRootAssembly Include="IdleRpg.Contracts" />
+    <TrimmerRootAssembly Include="IdleRpg.Data" />
+    <TrimmerRootAssembly Include="IdleRpg.Core" />
+    <TrimmerRootAssembly Include="IdleRpg.Character" />
+    <TrimmerRootAssembly Include="IdleRpg.Stages" />
+    <TrimmerRootAssembly Include="IdleRpg.Items" />
+    <TrimmerRootAssembly Include="IdleRpg.Sim" />
+  </ItemGroup>
+
+</Project>

@@ -264,6 +264,9 @@ internal sealed class BattleUnit : IUnitView
 
     public int NextAttackAt { get; set; }
 
+    /// <summary>How much sooner the attack after the next one comes; 0 for no hurry. It does not stack.</summary>
+    public int FollowUpBp { get; set; }
+
     public int NextRetreatAt { get; set; }
 
     /// <summary>A flanker stops circling once it has been behind its target or has given up.</summary>

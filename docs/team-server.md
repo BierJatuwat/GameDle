@@ -57,7 +57,7 @@ Copy-Item C:\GameDle-team\repo\deploy\team.env.example C:\GameDle-team\config\te
 | `contact` | คนที่สมาชิกติดต่อเมื่อเข้าไม่ได้ |
 | `members` | `email`, `name` (ชื่อเล่น ห้ามเป็นอีเมล เพราะลงในประวัติที่ commit), `role` |
 
-role: `tester` ดู จัด build สู้ สร้างและลองร่าง · `gm` + บันทึกด่าน/แคมเปญ ใช้จริงไอเทม ดูรายการปัญหา · `owner` + ปลดระวาง ลบ และย้อนกลับ
+role: `tester` ดู จัด build สู้ สร้างและลองร่าง · `gm` + บันทึกด่าน/แคมเปญ ใช้จริงไอเทม ปรับสถานะคอมเมนต์ · `owner` + ปลดระวาง ลบ และย้อนกลับ
 
 ตั้งค่าไม่ครบ เว็บจะไม่เปิดและบอกว่าขาดอะไร (`docker compose ... logs web`)
 
@@ -97,6 +97,9 @@ powershell -ExecutionPolicy Bypass -File C:\GameDle-team\repo\deploy\update.ps1 
 **ข้อมูลชน** (`CONFLICT` ตอนรวม): เปิด `C:\GameDle-team\repo` รวม `origin/main` เอง แก้ไฟล์ที่ชนโดยถามเจ้าของงาน commit แล้วรันสคริปต์ใหม่
 
 **ส่งงานทีมเข้า main** ใช้สองคำสั่งที่สคริปต์พิมพ์ให้ (push `team-content` แล้วเปิด PR)
+
+ตั้งแต่งาน 52 การ build image จะติดตั้ง `wasm-tools` ใน image และ compile ตัวช่วยรันบนเบราว์เซอร์ด้วย
+ครั้งแรกจึงดาวน์โหลดเพิ่มหลายร้อย MB และช้าลงหลายนาที
 
 ## ย้อนรุ่นโค้ด
 ```powershell

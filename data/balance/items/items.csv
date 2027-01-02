@@ -402,7 +402,7 @@ warbreaker-greatsword/proc,min,500,,bp
 warbreaker-greatsword/proc,max,1000,,bp
 warbreaker-greatsword/proc,step,100,,bp
 warbreaker-greatsword,requires.str,30,,flat
-warbreaker-greatsword,base.pAtk,45,,flat
+warbreaker-greatsword,base.pAtk,60,,flat
 warbreaker-greatsword,base.attackSpeedBp,-1000,,bp
 warbreaker-greatsword/proc,proc.cooldown,3000,,ms
 headsman-greatsword/str,min,3,,flat
@@ -425,7 +425,7 @@ headsman-greatsword/proc,max,1000,,bp
 headsman-greatsword/proc,step,100,,bp
 headsman-greatsword,requires.str,20,,flat
 headsman-greatsword,requires.luk,15,,flat
-headsman-greatsword,base.pAtk,45,,flat
+headsman-greatsword,base.pAtk,60,,flat
 headsman-greatsword,base.attackSpeedBp,-1000,,bp
 headsman-greatsword/proc,proc.cooldown,3000,,ms
 vanguard-spear/vit,min,3,,flat

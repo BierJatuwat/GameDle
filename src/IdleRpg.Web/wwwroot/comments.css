@@ -1,0 +1,24 @@
+/* The team's comments (task 52). Colours are the variables of style.css. */
+.comment-fab { position: fixed; right: 12px; bottom: 24px; z-index: 10; width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; background: var(--high); color: var(--accent); border: 1px solid var(--outline); }
+.comment-count { margin-left: 4px; padding: 0 6px; border-radius: 10px; background: var(--primary); color: var(--on-primary); font-size: 11px; }
+.comment-box { background: var(--container); color: var(--ink); border: 1px solid transparent; border-radius: var(--round-card); width: min(520px, 92vw); }
+.comment-box::backdrop { background: var(--backdrop); }
+.comment-box label, .comments label { display: grid; gap: 4px; margin-bottom: 8px; }
+.comment-box input, .comment-box textarea, .comments form input, .comments form textarea { width: 100%; box-sizing: border-box; }
+.comment-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+/* Room under the last thing on a page, so that the button never stays over it. */
+body { padding-bottom: 72px; }
+
+.comments { max-width: 800px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+#list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.comments article { border-radius: var(--round-card); padding: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; background: var(--low); }
+.comments h2 { margin: 0; font-size: 16px; color: var(--heading); overflow-wrap: anywhere; }
+.comments p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.comments small { color: var(--ink-soft); }
+.comments .replies { display: grid; gap: 8px; padding-left: 16px; border-left: 2px solid var(--line); }
+.comments .status { justify-self: start; padding: 0 8px; border-radius: var(--round); background: var(--high); font-size: 12px; }
+.comments .status.new { color: var(--accent); }
+.comments .status.doing { color: var(--warning); }
+.comments .status.done { color: var(--success); }
+.comments .status.dropped { color: var(--ink-soft); }
+.comment-box textarea, .comments textarea { background: var(--lowest); color: var(--ink); border: 1px solid var(--outline); border-radius: var(--round); padding: 8px; font: inherit; resize: vertical; }

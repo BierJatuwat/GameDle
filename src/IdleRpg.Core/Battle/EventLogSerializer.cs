@@ -101,6 +101,12 @@ public static class EventLogSerializer
                 Field(text, "facing", cast.Facing);
                 Field(text, "cells", cast.Cells);
                 break;
+            case WeaponReachEvent reach:
+                Type(text, "weaponReach");
+                Field(text, "unit", reach.UnitId);
+                Field(text, "skill", Quote(reach.SkillId));
+                Field(text, "cells", reach.Cells);
+                break;
             case AutoCastEvent auto:
                 Type(text, "autoCast");
                 Field(text, "unit", auto.UnitId);

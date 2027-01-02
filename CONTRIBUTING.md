@@ -39,3 +39,16 @@ git diff --no-index before.txt after.txt
 7. **ui** (PR แยก) เฉพาะเมื่อต้องการคำอธิบายของ rule ใหม่
 
 item ไม่อ้าง engine ตรงๆ สองฝั่งคุยกันผ่าน type ใน contracts เท่านั้น
+
+## ตัวช่วยรันบนเบราว์เซอร์ (`browser/`)
+
+ให้เพื่อนในทีมช่วยวัดระหว่างที่ server ค้นหา build อยู่ ไม่อยู่ใน solution เพราะต้องมี workload เพิ่ม
+
+```
+dotnet workload install wasm-tools
+node browser/publish.mjs
+```
+
+คำสั่งหลังใช้ราว 3 นาที ผลไปอยู่ใน `src/IdleRpg.Web/wwwroot/browser-helper/` (ไม่เข้า git)
+**แก้โค้ดกติกาหรือตัวจำลองแล้วต้องรันใหม่** ไม่อย่างนั้นเว็บซ่อนปุ่ม "ช่วยรัน" และบอกว่าตัวช่วยเก่า
+`deploy/Dockerfile` และ CI build ส่วนนี้เอง

@@ -486,6 +486,40 @@ public sealed class BalanceRouteTests : IClassFixture<TeamSite>
         Assert.True(seen.GetProperty("status").GetString() == "running", seen.ToString());
         Assert.True(seen.GetProperty("progress").GetProperty("total").GetInt64() > 0, seen.ToString());
 
+        // A teammate helps (task 52): only with the server's own code and the run's own data.
+        var code = (await As("tester", HttpMethod.Get, "/api/balance/help")).Body.GetProperty("code").GetString();
+        var version = seen.GetProperty("dataVersion").GetString();
+        var (_, data) = await As("tester", HttpMethod.Get, path + "/help/data");
+        Assert.True(data.GetProperty("files").EnumerateObject().Any(), "no data files");
+        string Turn(string code, string more = "") =>
+            $$"""{ "machine": "m1", "code": "{{code}}", "data": "{{version}}", "workers": 2{{more}} }""";
+        Assert.Equal(HttpStatusCode.Conflict, (await As("tester", HttpMethod.Post, path + "/help", Turn("old"))).Status);
+        var bad = """{ "machine": "../x", "code": "CODE", "data": "DATA", "workers": 2 }"""
+            .Replace("CODE", code).Replace("DATA", version);
+        Assert.Equal(HttpStatusCode.BadRequest, (await As("tester", HttpMethod.Post, path + "/help", bad)).Status);
+
+        var answer = default(JsonElement);
+        clock.Restart();
+        while (clock.Elapsed < TimeSpan.FromSeconds(120))
+        {
+            (_, answer) = await As("tester", HttpMethod.Post, path + "/help", Turn(code!));
+            if (answer.GetProperty("chunk").ValueKind == JsonValueKind.Object)
+            {
+                break;
+            }
+
+            await Task.Delay(500);
+        }
+
+        var chunk = answer.GetProperty("chunk");
+        var jobs = chunk.GetProperty("jobs").GetArrayLength();
+        Assert.InRange(jobs, 1, 2);
+        // Numbers no measurement gave: the simulator finds out and asks no more of that machine.
+        var made = string.Join(',', Enumerable.Repeat("""{ "stage": 99, "clearMs": 1 }""", jobs));
+        var (_, after) = await As("tester", HttpMethod.Post, path + "/help",
+            Turn(code!, $$""", "chunk": {{chunk.GetProperty("id").GetInt64()}}, "values": [{{made}}]"""));
+        Assert.True(after.GetProperty("banned").GetBoolean(), after.ToString());
+
         Assert.Equal(HttpStatusCode.OK, (await As("owner", HttpMethod.Post, path + "/cancel")).Status);
         var runs = _site.App.Services.GetRequiredService<BalanceRuns>();
         clock.Restart();

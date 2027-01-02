@@ -15,15 +15,18 @@
 <body data-pane="tree">
   <header class="topbar">
     <span class="brand"><b>HX</b> HEXBOUND</span>
-    <nav class="modes"><a href="editor.html" aria-current="page"><span class="icon" aria-hidden="true">account_tree</span>จัด Build</a><a href="index.html"><span class="icon" aria-hidden="true">play_circle</span>ดู Replay</a><a href="items.html"><span class="icon" aria-hidden="true">inventory_2</span>ไอเทม</a><a href="gm.html"><span class="icon" aria-hidden="true">map</span>GM</a><a href="play/?view=balance"><span class="icon" aria-hidden="true">monitoring</span>แดชบอร์ด</a></nav>
+    <nav class="modes"><a href="editor.html" aria-current="page"><span class="icon" aria-hidden="true">account_tree</span>จัด Build</a><a href="index.html"><span class="icon" aria-hidden="true">play_circle</span>ดู Replay</a><a href="items.html"><span class="icon" aria-hidden="true">inventory_2</span>ไอเทม</a><a href="gm.html"><span class="icon" aria-hidden="true">map</span>GM</a><a href="glossary.html"><span class="icon" aria-hidden="true">menu_book</span>อภิธานศัพท์</a><a href="play/?view=balance"><span class="icon" aria-hidden="true">monitoring</span>แดชบอร์ด</a></nav>
     <span class="spacer"></span>
     <span id="error" role="alert"></span>
     <label class="boxed"><span>BUILD</span><input id="name" maxlength="30"></label>
     <button type="button" id="save"><span class="icon" aria-hidden="true">download</span>บันทึกไฟล์</button>
     <label class="file button"><span class="icon" aria-hidden="true">upload_file</span>โหลดไฟล์<input type="file" id="load" accept=".json,application/json"></label>
+    <button type="button" id="copyCode"><span class="icon" aria-hidden="true">content_copy</span>คัดลอกโค้ด</button>
+    <label class="boxed"><span>โค้ด</span><input id="pasteCode" placeholder="วางโค้ด build" aria-label="วางโค้ด build หรือรหัสจากรายงาน" autocomplete="off" spellcheck="false"></label>
     <button type="button" id="reset" class="reset"><span class="icon" aria-hidden="true">restart_alt</span>เริ่มใหม่</button>
   </header>
   <div id="problems" aria-live="polite"></div>
+  <div id="undo" role="status" hidden><span id="undoSaid">ล้างแล้ว</span><button type="button" id="undoButton">ย้อนกลับ</button></div>
   <nav id="panes" class="segmented" aria-label="ส่วนของหน้าจัด Build">
     <button type="button" data-pane="setup">ตั้งค่าตัว</button>
     <button type="button" data-pane="tree" class="on">ต้นไม้สกิล</button>
@@ -51,6 +54,7 @@
     <div class="canvas">
       <div class="toolbar">
         <nav id="tabs" class="segmented"></nav>
+        <button type="button" id="clearPoints" class="mini">ล้างแต้มสกิล</button>
         <div class="legend">
           <span class="dot" style="--dot: var(--success)"><i></i>เรียนแล้ว / เต็ม</span>
           <span class="dot" style="--dot: var(--accent)"><i></i>กำลังดู</span>
@@ -76,6 +80,7 @@
   </dialog>
   <script type="module" src="editor.js"></script>
   <script type="module" src="who.js"></script>
+  <script type="module" src="comment-box.js"></script>
   <script type="module" src="team.js"></script>
 </body>
 </html>

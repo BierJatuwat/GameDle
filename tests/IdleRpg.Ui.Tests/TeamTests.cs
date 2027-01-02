@@ -254,13 +254,21 @@ public sealed class TeamSiteTests : IClassFixture<TeamSite>
         ["POST /api/workshop/revert/{id}"] = Role.Owner,
         ["POST /api/workshop/try"] = Role.Tester,
         ["POST /api/share"] = Role.Tester,
-        ["POST /api/reports"] = Role.Tester,
-        ["POST /api/reports/{id}/close"] = Role.Gm,
+        ["POST /api/lab/jobs"] = Role.Tester,
+        ["POST /api/lab/jobs/{id}/cancel"] = Role.Tester,
+        ["POST /api/build-code/make"] = Role.Tester,
+        ["POST /api/build-code/read"] = Role.Tester,
+        ["POST /api/comments"] = Role.Tester,
+        ["PUT /api/comments/{id}"] = Role.Tester,
+        ["POST /api/comments/{id}/replies"] = Role.Tester,
+        ["PUT /api/comments/{id}/replies/{reply}"] = Role.Tester,
+        ["POST /api/comments/{id}/status"] = Role.Gm,
         ["POST /api/balance/runs"] = Role.Gm,
         ["POST /api/balance/import"] = Role.Gm,
         ["POST /api/balance/runs/{id}/cancel"] = Role.Gm,
         ["POST /api/balance/runs/{id}/resume"] = Role.Gm,
         ["POST /api/balance/runs/{id}/pin"] = Role.Owner,
+        ["POST /api/balance/runs/{id}/help"] = Role.Tester,
         ["DELETE /api/balance/runs/{id}"] = Role.Owner,
         ["POST /api/balance/charts"] = Role.Tester,
         ["DELETE /api/balance/charts/{id}"] = Role.Tester,
@@ -418,26 +426,97 @@ public sealed class TeamSiteTests : IClassFixture<TeamSite>
         Assert.Equal(HttpStatusCode.NotFound, (await As("gm@example.com", HttpMethod.Get, "/api/share/..%2F..%2Fteam")).Status);
     }
 
+    private async Task<JsonElement> Comment(string email, string title) =>
+        (await As(email, HttpMethod.Get, "/api/comments")).Body.EnumerateArray()
+            .Single(c => c.GetProperty("title").GetString() == title);
+
     [Fact]
-    public async Task A_reported_problem_is_listed_until_it_is_closed()
+    public async Task A_comment_is_seen_by_all_and_its_words_stay_words()
     {
-        var message = "<script>alert(1)</script> " + Guid.NewGuid().ToString("N");
-        var sent = await As(
-            "tester@example.com", HttpMethod.Post, "/api/reports", new { page = "index.html", message, link = "index.html" });
+        var title = "<b>x</b> " + Guid.NewGuid().ToString("N");
+        const string detail = "<script>alert(1)</script>";
+        var sent = await As("tester@example.com", HttpMethod.Post, "/api/comments", new { title, detail });
         Assert.Equal(HttpStatusCode.OK, sent.Status);
+        var id = sent.Body.GetProperty("id").GetString();
 
-        JsonElement Mine(JsonElement all) =>
-            all.EnumerateArray().Single(r => r.GetProperty("message").GetString() == message);
-        var report = Mine((await As("gm@example.com", HttpMethod.Get, "/api/reports")).Body);
-        Assert.Equal("Tester", report.GetProperty("by").GetString());
-        Assert.NotEqual("", report.GetProperty("codeVersion").GetString());
-        Assert.NotEqual("", report.GetProperty("dataVersion").GetString());
-        Assert.Equal(HttpStatusCode.Forbidden, (await As("tester@example.com", HttpMethod.Get, "/api/reports")).Status);
+        var seen = await Comment("gm@example.com", title);
 
-        await As("gm@example.com", HttpMethod.Post, $"/api/reports/{report.GetProperty("id").GetString()}/close", new { });
+        Assert.Equal(detail, seen.GetProperty("detail").GetString());
+        Assert.Equal("Tester", seen.GetProperty("by").GetString());
+        Assert.Equal("new", seen.GetProperty("status").GetString());
+        Assert.NotEqual("", seen.GetProperty("codeVersion").GetString());
+        Assert.NotEqual("", seen.GetProperty("dataVersion").GetString());
+        Assert.False(seen.GetProperty("mine").GetBoolean());
+        Assert.True((await Comment("tester@example.com", title)).GetProperty("mine").GetBoolean());
+        var all = (await As("owner@example.com", HttpMethod.Get, "/api/comments")).Body.GetRawText();
+        Assert.DoesNotContain("@example.com", all);
 
-        report = Mine((await As("gm@example.com", HttpMethod.Get, "/api/reports")).Body);
-        Assert.Equal("Gm", report.GetProperty("closedBy").GetString());
+        // Only the writer changes the words, however high the role.
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await As("owner@example.com", HttpMethod.Put, $"/api/comments/{id}", new { title, detail = "x" })).Status);
+        Assert.Equal(HttpStatusCode.OK,
+            (await As("tester@example.com", HttpMethod.Put, $"/api/comments/{id}", new { title, detail = "changed" })).Status);
+        seen = await Comment("gm@example.com", title);
+        Assert.Equal("changed", seen.GetProperty("detail").GetString());
+        Assert.NotEqual(JsonValueKind.Null, seen.GetProperty("editedAt").ValueKind);
+    }
+
+    [Fact]
+    public async Task Only_a_game_master_moves_a_comment_along()
+    {
+        var title = Guid.NewGuid().ToString("N");
+        var id = (await As("tester@example.com", HttpMethod.Post, "/api/comments", new { title, detail = "" }))
+            .Body.GetProperty("id").GetString();
+        var path = $"/api/comments/{id}/status";
+
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await As("tester@example.com", HttpMethod.Post, path, new { status = "done" })).Status);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await As("gm@example.com", HttpMethod.Post, path, new { status = "gone" })).Status);
+        Assert.Equal(HttpStatusCode.OK,
+            (await As("gm@example.com", HttpMethod.Post, path, new { status = "doing" })).Status);
+
+        var seen = await Comment("tester@example.com", title);
+        Assert.Equal("doing", seen.GetProperty("status").GetString());
+        Assert.Equal("Gm", seen.GetProperty("statusBy").GetString());
+    }
+
+    [Fact]
+    public async Task Answers_sent_at_once_are_all_kept()
+    {
+        var title = Guid.NewGuid().ToString("N");
+        var id = (await As("tester@example.com", HttpMethod.Post, "/api/comments", new { title, detail = "" }))
+            .Body.GetProperty("id").GetString();
+
+        var sent = await Task.WhenAll(Enumerable.Range(0, 12).Select(i => As(
+            i % 2 == 0 ? "tester@example.com" : "gm@example.com", HttpMethod.Post, $"/api/comments/{id}/replies",
+            new { text = "answer " + i })));
+
+        Assert.All(sent, s => Assert.Equal(HttpStatusCode.OK, s.Status));
+        var replies = (await Comment("gm@example.com", title)).GetProperty("replies").EnumerateArray().ToList();
+        Assert.Equal(12, replies.Count);
+        var testers = replies.First(r => r.GetProperty("by").GetString() == "Tester").GetProperty("id").GetString();
+        var path = $"/api/comments/{id}/replies/{testers}";
+        Assert.Equal(HttpStatusCode.Forbidden, (await As("gm@example.com", HttpMethod.Put, path, new { text = "x" })).Status);
+        Assert.Equal(HttpStatusCode.OK, (await As("tester@example.com", HttpMethod.Put, path, new { text = "x" })).Status);
+    }
+
+    [Theory]
+    [InlineData("", "")]
+    [InlineData("   ", "x")]
+    public async Task A_comment_without_a_title_is_refused(string title, string detail) =>
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await As("tester@example.com", HttpMethod.Post, "/api/comments", new { title, detail })).Status);
+
+    [Fact]
+    public async Task A_comment_that_is_too_long_is_refused()
+    {
+        var tooLong = new string('x', Records.LongestText + 1);
+        Assert.Equal(HttpStatusCode.BadRequest, (await As(
+            "tester@example.com", HttpMethod.Post, "/api/comments",
+            new { title = new string('x', Records.LongestTitle + 1), detail = "" })).Status);
+        Assert.Equal(HttpStatusCode.BadRequest, (await As(
+            "tester@example.com", HttpMethod.Post, "/api/comments", new { title = "x", detail = tooLong })).Status);
     }
 
     [Fact]

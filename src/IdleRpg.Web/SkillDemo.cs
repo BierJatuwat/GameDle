@@ -32,7 +32,7 @@ public sealed class SkillDemo
     {
         var skill = Skills.FirstOrDefault(s => s.Id == skillId);
         problem = skill is null ? "ไม่ใช่สกิลอาชีพแบบกดใช้"
-            : weapon is not ("melee" or "ranged") ? "weapon ต้องเป็น melee หรือ ranged"
+            : weapon is not ("melee" or "ranged") && _data.Weapons.All(w => w.Id != weapon) ? "weapon ต้องเป็น melee, ranged หรือ id ของอาวุธ"
             : null;
         if (problem is not null)
         {
@@ -50,6 +50,9 @@ public sealed class SkillDemo
         return shown ?? (problem is NeverCast ? Try(skill!, weapon, Poisoner(), out problem) : null);
     }
 
+    /// <summary>The skills the preview has something to play for.</summary>
+    public IEnumerable<string> Shown => Skills.Where(s => CannotBeShown(s) is null).Select(s => s.Id);
+
     private const string NeverCast = "ไม่มีการจัดไฟต์ใดที่ทำให้สกิลนี้ออก";
 
     // A skill that waits for another of its owner's skills can not be shown alone.
@@ -61,7 +64,7 @@ public sealed class SkillDemo
     private SkillDemoResponse? Try(SkillDef skill, string weapon, CharacterBuild ally, out string? problem)
     {
         var skillId = skill.Id;
-        var build = Build(skill, weapon);
+        var build = Arm(Build(skill, weapon), weapon);
         var json = JsonDocument.Parse(BuildJson.Write(build)).RootElement.Clone();
         var friend = JsonDocument.Parse(BuildJson.Write(ally)).RootElement.Clone();
         var heals = skill.Category == SkillCategory.Heal;
@@ -163,7 +166,45 @@ public sealed class SkillDemo
             CharacterLevel = _data.Stats.MaxCharacterLevel,
             Weapon = weapon == "ranged"
                 ? _data.Weapons.First(w => w.Group != WeaponGroups.Melee && !w.ItemOnly).Id
-                : null,
+                : _data.Weapons.Any(w => w.Id == weapon && !w.ItemOnly) ? weapon : null,
+        };
+    }
+
+    // A weapon only an item gives is worn as one: the plainest item of that kind, at its lowest tier, with the
+    // stats it asks for.
+    private CharacterBuild Arm(CharacterBuild build, string weapon)
+    {
+        var item = _data.Items.Items.Where(i => i.Weapon == weapon)
+            .OrderBy(i => i.Set is null ? 0 : 1).ThenBy(i => i.Powers.Count)
+            .ThenBy(i => i.Rows.Count(r => r.Effect is ItemTrigger or SkillGrant))
+            .FirstOrDefault();
+        if (item is null || !_data.Weapons.Any(w => w.Id == weapon && w.ItemOnly))
+        {
+            return build;
+        }
+
+        var kind = _data.Items.Kinds.First(k => k.Id == item.Kind);
+        var tier = kind.RollByTier ? _data.Items.Tiers.Min(t => t.Rows) : 0;
+        var rows = kind.RollByTier ? item.Rows.Take(tier) : item.Rows;
+        var stats = StatAllocation.None;
+        foreach (var (stat, value) in item.Requires)
+        {
+            stats = stats.With(stat, value);
+        }
+
+        var hand = Wearing.Positions(_data.Items).First(p => p.Slot.HoldsWeapon).Key;
+        return build with
+        {
+            Stats = stats,
+            Equipment = new Dictionary<string, ItemInstance>
+            {
+                [hand] = new ItemInstance("demo-weapon", item.Id)
+                {
+                    Tier = tier,
+                    Base = item.Base.Select(_ => ItemInstance.Positions / 2).ToList(),
+                    Rows = rows.Select(r => new ItemRowRoll(r.Id, ItemInstance.Positions / 2)).ToList(),
+                },
+            },
         };
     }
 

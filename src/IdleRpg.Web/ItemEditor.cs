@@ -46,6 +46,8 @@ public sealed class ItemEditor
             {
                 key = p.Key,
                 slot = p.Slot.Id,
+                holdsWeapon = p.Slot.HoldsWeapon,
+                takesSecondWeapon = p.Slot.TakesSecondWeapon,
                 // A position for a second weapon also offers the one-handed ones.
                 slots = p.Slot.TakesSecondWeapon
                     ? items.Slots.Where(s => s.HoldsWeapon).Select(s => s.Id).Prepend(p.Slot.Id).ToArray()
@@ -61,6 +63,7 @@ public sealed class ItemEditor
                     name = i.Name,
                     slot = i.Slot,
                     twoHanded = Wearing.TwoHanded(items, i),
+                    weaponKind = i.Weapon,
                     kind = kind.Name,
                     rolled = kind.RollByTier,
                     description = i.Description,

@@ -44,17 +44,21 @@ public sealed class EffectContext
     /// <summary>Added to the damage of each strike on this target.</summary>
     internal int BonusBp { get; init; }
 
+    /// <summary>A target the weapon reaches beyond the skill's own: the damage alone, without finishing bonuses.</summary>
+    internal bool Collateral { get; init; }
+
     /// <summary>One hit on the current target.</summary>
     public void Strike(AtkType atk, int skillBp, bool neverMiss = false, int damageDealtBp = 0, int hit = 0)
     {
-        if (Skill.Def.Trait(SkillTrait.DoubleBelowHp) is { } execute
+        if (!Collateral && Skill.Def.Trait(SkillTrait.DoubleBelowHp) is { } execute
             && (long)_target.Hp * Bp.One < (long)_target.MaxHp * execute.Value)
         {
             skillBp *= 2;
         }
 
         if (_battle.Strike(
-            _caster, _target, atk, Scaled(skillBp), SourceId, neverMiss, damageDealtBp + Skill.SynergyBp + BonusBp, Skill.Def, hit, Element))
+            _caster, _target, atk, Scaled(skillBp), SourceId, neverMiss, damageDealtBp + Skill.SynergyBp + BonusBp, Skill.Def, hit, Element,
+            collateral: Collateral))
         {
             _hits++;
         }
@@ -89,7 +93,8 @@ public sealed class EffectContext
     /// <summary>Moves to another living target in skill range, if the current one has fallen.</summary>
     public bool Retarget()
     {
-        var next = _battle.NextTargetInRange(_caster, Skill);
+        // A target the weapon reached is not swapped for another.
+        var next = Collateral ? null : _battle.NextTargetInRange(_caster, Skill);
         if (next is null)
         {
             return false;

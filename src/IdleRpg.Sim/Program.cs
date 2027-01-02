@@ -16,10 +16,13 @@ const string Help = """
       compare --before <balance.json> --after <balance.json> [--out <file>]
       snapshot [--out <file>]
       whole [--count N] [--seed N] --out <dir>
+      sample [--count N] [--seed N] [--threads N] --out <file>
       score --build <file> [--presets <name,name>] [--companion build|none|all|<type:skill+skill>]
             [--rolls [N]] [--fights N] [--seed N] [--threads N] [--quick] [--out <dir>]
       trial [--builds-per-line N] [--fights N] [--seed N] [--threads N] [--quick] [--out <file>]
       bench [--seed N] [--threads N]
+      version
+      weapons [--builds-per-line N] [--fights N] [--seed N] [--threads N] [--quick] [--out <file>]
       ids [--data <dir>]
 
     run prints a table, or csv/json with --out. Defaults: stage 1, 100 fights, seed 1,
@@ -36,6 +39,8 @@ const string Help = """
     --rolls also measures low, middle and high item values and N seeded throws (20). --out writes
     score.json and score.md to a folder.
     trial sets the same random builds bare, with stats, with items and with a companion.
+    weapons sets the weapons against each other on builds that differ in nothing else, and says whether
+    the targets of task 52 are met.
     bench times a fixed set of fights and counts the memory they take.
     enemies measures only the presets with counted enemies and the control skills, as markdown.
     compare shows what changed between two balance.json files.
@@ -70,6 +75,7 @@ try
             "--only", "--quick",
         },
         "whole" => new[] { "--count", "--seed", "--out" },
+        "sample" => new[] { "--count", "--seed", "--threads", "--out" },
         "score" => new[]
         {
             "--build", "--presets", "--companion", "--rolls", "--fights", "--seed", "--threads", "--quick", "--out",
@@ -81,10 +87,12 @@ try
         "search" => new[]
         {
             "--size", "--seed", "--out", "--data", "--progress", "--presets", "--threads", "--random-only", "--restart",
-            "--parent",
+            "--parent", "--helpers",
         },
         "trial" => new[] { "--builds-per-line", "--fights", "--seed", "--threads", "--quick", "--out" },
         "bench" => new[] { "--seed", "--threads" },
+        "version" => Array.Empty<string>(),
+        "weapons" => new[] { "--builds-per-line", "--fights", "--seed", "--threads", "--quick", "--out" },
         "enemies" => new[] { "--out", "--study-builds", "--fights", "--seed", "--threads" },
         "compare" => new[] { "--before", "--after", "--out" },
         "snapshot" => new[] { "--out" },
@@ -96,7 +104,7 @@ try
     for (var i = 1; i < args.Length; i += 2)
     {
         // The switches that take no value.
-        if (args[i] is "--quick" or "--random-only" or "--restart" && known.Contains(args[i]))
+        if (args[i] is "--quick" or "--random-only" or "--restart" or "--helpers" && known.Contains(args[i]))
         {
             options[args[i]] = "";
             i--;
@@ -176,12 +184,19 @@ try
         return SearchCommand.Run(options, Number);
     }
 
+    if (command == "version")
+    {
+        // What the browser helper is stamped with, so that the web can tell whether it fits (task 52).
+        Console.WriteLine(SearchCheckpoint.CodeVersion());
+        return 0;
+    }
+
     var dataPath = Path.Combine(AppContext.BaseDirectory, "data");
     var simulator = new Simulator(GameData.Load(dataPath));
     var seed = (ulong)Number("--seed", 1);
     var threads = Number("--threads", Environment.ProcessorCount);
 
-    if (command is "score" or "trial")
+    if (command is "score" or "trial" or "weapons")
     {
         var data = GameData.Load(dataPath);
         var version = ContentVersion.Of(new FileContentSource(dataPath));
@@ -204,6 +219,23 @@ try
                 said = watch.Elapsed;
                 Console.Error.WriteLine($"{watch.Elapsed.TotalSeconds:0}s {step.Done}/{step.Total}");
             }
+        }
+
+        if (command == "weapons")
+        {
+            var measured = WeaponStudy.Run(
+                data, settings, Number("--builds-per-line", 24), line => Console.Error.WriteLine(line));
+            if (options.TryGetValue("--out", out var weaponsFile))
+            {
+                File.WriteAllText(weaponsFile, measured);
+                Console.WriteLine($"Wrote {weaponsFile}.");
+            }
+            else
+            {
+                Console.WriteLine(measured);
+            }
+
+            return 0;
         }
 
         if (command == "trial")
@@ -281,6 +313,30 @@ try
         }
 
         Console.WriteLine($"Wrote {count} builds to {folder}.");
+        return 0;
+    }
+
+    if (command == "sample")
+    {
+        if (!options.TryGetValue("--out", out var sampleFile))
+        {
+            throw new ArgumentException("sample needs --out <file>.");
+        }
+
+        var data = GameData.Load(dataPath);
+        var measure = new SampleMeasure(data, seed);
+        var count = Number("--count", 200);
+        var lines = new string[count * measure.Presets];
+        var parallel = new ParallelOptions { MaxDegreeOfParallelism = Number("--threads", Environment.ProcessorCount) };
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        // A measurer of its own for every thread, as the browser has one for every worker.
+        Parallel.For(0, lines.Length, parallel, () => new SampleMeasure(data, seed), (i, _, own) =>
+        {
+            lines[i] = own.Measure(i / measure.Presets, i % measure.Presets);
+            return own;
+        }, _ => { });
+        File.WriteAllLines(sampleFile, lines);
+        Console.WriteLine($"{lines.Length} measurements in {watch.Elapsed.TotalSeconds:0.0}s.");
         return 0;
     }
 

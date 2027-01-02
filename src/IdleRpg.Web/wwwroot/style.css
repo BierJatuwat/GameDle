@@ -204,17 +204,35 @@ th:first-child, td:first-child { text-align: left; }
 /* Who is signed in, in team mode (task 41). */
 .who { color: var(--ink-soft); font-size: 12px; margin-left: 12px; white-space: nowrap; }
 
-/* Sharing and reporting (task 41). */
+/* Sharing (task 41). */
 .team-bar { display: inline-flex; gap: 8px; align-items: center; margin-left: 12px; white-space: nowrap; }
-.team-bar a { color: var(--accent-soft); }
 .team-box { background: var(--container); color: var(--ink); border: 1px solid transparent; border-radius: var(--round-card); width: min(520px, 92vw); }
 .team-box::backdrop { background: var(--backdrop); }
 .team-box input, .team-box textarea { width: 100%; margin-bottom: 8px; }
 .shared-note { color: var(--warning); margin: 0; padding: 4px 16px; }
-.reports { max-width: 800px; margin: 0 auto; padding: 16px; }
-.reports ul { list-style: none; padding: 0; display: grid; gap: 12px; }
-.reports li { border: 1px solid transparent; border-radius: var(--round-card); padding: 12px; display: grid; gap: 4px; justify-items: start; background: var(--low); }
-.reports li p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.reports li.closed { opacity: .65; }
-.reports a { color: var(--accent-soft); }
 .version-corner { position: fixed; right: 8px; bottom: 4px; color: var(--ink-soft); font: 11px var(--mono); pointer-events: none; }
+
+/* The box that explains a value or a word (popover.js). */
+.popover { position: fixed; z-index: 20; width: max-content; max-width: min(340px, calc(100vw - 16px)); overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--round-card); background: var(--high); color: var(--ink); font-size: 12px; text-align: left; }
+.popover[hidden] { display: none; }
+.popover h4, .popover p { margin: 0; }
+.popover table { border-collapse: collapse; }
+.popover td { padding: 4px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.popover td.num { padding-left: 12px; text-align: right; white-space: nowrap; }
+.popover tr:last-child td { border-bottom: 0; font-weight: 600; color: var(--accent); }
+.popover ul { margin: 0; padding-left: 16px; }
+button.sourced { min-height: 0; padding: 0; border: 0; border-bottom: 1px dotted var(--outline); border-radius: 0; background: none; color: inherit; font: inherit; text-align: right; justify-self: end; cursor: help; }
+/* A word that explains itself (terms.js). */
+button.term { display: inline; min-height: 0; margin: 0; padding: 0; border: 0; border-bottom: 1px dotted var(--outline); border-radius: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: help; }
+.terms button.term + button.term { margin-left: 8px; }
+.popover a { color: var(--accent); }
+
+/* ---- the ▶ on a card and the small screen it opens ---- */
+.preview-btn { min-height: 24px; width: 24px; padding: 0; flex: none; font-size: 10px; line-height: 1; border-radius: 50%; }
+.preview { position: fixed; z-index: 60; margin: 0; width: min(340px, calc(100vw - 16px)); display: flex; flex-direction: column; gap: 8px; padding: 8px; background: var(--container); border: 1px solid var(--outline); border-radius: var(--round-card); }
+.preview p { margin: 0; }
+.preview-view { position: relative; aspect-ratio: 4 / 3; background: var(--lowest); border-radius: var(--round); overflow: hidden; }
+.preview-view.empty { visibility: hidden; }
+.preview-3d, .preview-over, .preview-3d > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.preview-over { pointer-events: none; }
+.named { display: flex; align-items: center; gap: 8px; }

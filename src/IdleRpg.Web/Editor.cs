@@ -79,6 +79,13 @@ public sealed class Editor
             name = s.Name,
             passive = s.Kind == SkillKind.Passive,
             tags = TagText.Card(_data.Combat.Tags, s),
+            // What each kind of weapon adds to it; only skills that attack with the weapon have any.
+            byWeapon = _data.Weapons
+                .Where(w => w.Trait is not null)
+                .Select(w => (w.Id, w.Name, Text: SkillText.WeaponEffect(s, w.Trait!)))
+                .Where(x => x.Text is not null)
+                .ToDictionary(x => x.Id, x => $"ถือ{x.Name}: {x.Text}"),
+            withWeapon = s.WeaponAttack is not (null or "none"),
             trees = s.Classes.Select(c => new
             {
                 classId = c.Class.ToString(),

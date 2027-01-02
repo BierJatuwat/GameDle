@@ -2,10 +2,11 @@
 // to run it; it works nothing out itself.
 
 import { ChangeDetectionStrategy, Component, computed, OnDestroy, signal } from '@angular/core';
-import { KeysPipe } from './keys.pipe';
+import { BuildModalComponent } from './build-modal.component';
 import { BuilderComponent } from './builder.component';
 import { bars, ChartDirective, heat, paint, spreads } from './charts';
 import { ColourBook, seriesColour, SLOTS } from './colours';
+import { RunHelperComponent } from './helper.component';
 import { RunProgressComponent } from './progress.component';
 import { multiLine } from './series';
 import { lineName,
@@ -43,7 +44,7 @@ async function ask<T>(path: string, method = 'GET', body?: unknown): Promise<T> 
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BuilderComponent, ChartDirective, KeysPipe, RunProgressComponent, WhatIfComponent],
+  imports: [BuildModalComponent, BuilderComponent, ChartDirective, RunHelperComponent, RunProgressComponent, WhatIfComponent],
   templateUrl: './balance.component.html',
   styleUrl: './balance.component.css',
   host: { '(window:popstate)': 'back()' },
@@ -159,8 +160,6 @@ export class BalanceComponent implements OnDestroy {
   go(change: Partial<Filter>): void {
     this.filter.update((f) => ({ ...f, ...change }));
     history.replaceState(null, '', toAddress(this.filter()));
-    // What a build is opens above the ranking it was picked from, so it is brought into view.
-    if (change.build) setTimeout(() => document.querySelector('.detail')?.scrollIntoView({ block: 'nearest' }));
     void this.open();
   }
 

@@ -444,7 +444,14 @@ internal sealed partial class Battle
     private void BasicAttack(BattleUnit unit, BattleUnit target)
     {
         unit.Facing = unit.Cell.DirectionTo(target.Cell);
-        unit.NextAttackAt = _now + AttackInterval(unit);
+        var interval = AttackInterval(unit);
+        if (unit.FollowUpBp > 0)
+        {
+            interval = (int)Bp.Mul(interval, Bp.One - unit.FollowUpBp);
+            unit.FollowUpBp = 0;
+        }
+
+        unit.NextAttackAt = _now + interval;
         _events.Add(new BasicAttackEvent(_now, unit.Id, target.Id, unit.Facing));
         var action = new GaugeAction(unit) { FromStealth = unit.HasStatus(StatusId.Stealth) };
         var next = TakeNext(unit, BasicAttackSource, "basic");
@@ -536,10 +543,10 @@ internal sealed partial class Battle
     internal bool Strike(
         BattleUnit unit, BattleUnit target, AtkType atkType, int skillBp, string sourceId,
         bool neverMiss = false, int damageDealtBp = 0, SkillDef? skill = null, int hit = 0, string? element = null,
-        int atkDelta = 0)
+        int atkDelta = 0, bool collateral = false)
     {
         var sure = unit.Sum(Stat.SureStrike) > 0
-            || (skill?.Trait(SkillTrait.CritBeforeMs) is { } early && _now < early.Value);
+            || (!collateral && skill?.Trait(SkillTrait.CritBeforeMs) is { } early && _now < early.Value);
         neverMiss |= unit.Sum(Stat.SureStrike) > 0;
         var direct = _action is { Direct: true } swing && swing.Unit == unit;
         if (direct && (unit.NextHitBp > 0 || unit.NextHitCrit))
@@ -642,14 +649,25 @@ internal sealed partial class Battle
             takenBp += target.Sum(Stat.AreaTaken);
         }
 
-        var pierce = skill?.Trait(SkillTrait.ArmorPierce)?.Value
-            ?? (sourceId == BasicAttackSource ? unit.Spec.BasicPierceBp : 0);
+        // The weapon and the skill do not add up: the better of the two counts.
+        var weapon = TraitFor(unit, skill);
+        var pierce = Math.Max(
+            skill?.Trait(SkillTrait.ArmorPierce)?.Value ?? 0,
+            sourceId == BasicAttackSource ? unit.Spec.BasicPierceBp
+                : weapon?.Kind == WeaponTraitKind.ArmorBreak ? weapon.Bp
+                : 0);
         var tags = StrikeTags(unit, skill, sourceId, type, element);
         damageDealtBp += unit.Filtered(Stat.DamageDealt, tags);
         takenBp += target.Filtered(Stat.DamageTaken, tags);
         var atk = unit.Atk(type, type == AtkType.P ? atkDelta : 0) + CrossAtkBonus(unit, skill, type);
         var dealtBp = DamageDealtBp(unit, skill) + damageDealtBp + sneakBp;
         var critDamageBp = unit.Stats.CritDamageBp + unit.Sum(Stat.CritDamage);
+        var back = sourceId == BasicAttackSource && _hand != 2 ? unit.Spec.WeaponTrait : weapon;
+        if (back?.Kind == WeaponTraitKind.BackStrike && unit.Cell.IsBehind(target.Cell, target.Facing))
+        {
+            critDamageBp += back.Bp;
+        }
+
         var defense = (int)Bp.Mul(Defense(target, type), Bp.One - pierce);
         if (_probe is not null)
         {
@@ -664,22 +682,25 @@ internal sealed partial class Battle
             _config, atk, skillBp, dealtBp, takenBp, crit, critDamageBp, variance, defense);
 
         // Hits of one number count once, unless an awake counts each target.
-        CountPAtkHit(unit, type, skill?.Trait(SkillTrait.GaugePerTarget) is null ? hit : target.Id * 1000 + hit);
+        if (!collateral)
+        {
+            CountPAtkHit(unit, type, skill?.Trait(SkillTrait.GaugePerTarget) is null ? hit : target.Id * 1000 + hit);
+        }
         var broken = ApplyDamage(
             unit, target, sourceId, amount, crit, type, tags, skill?.Trait(SkillTrait.PiercesShields) is not null);
-        if (crit && skill?.Trait(SkillTrait.ResetCooldownOnCrit) is not null)
+        if (!collateral && crit && skill?.Trait(SkillTrait.ResetCooldownOnCrit) is not null)
         {
             ResetCooldown(unit, skill.Id);
         }
 
-        if (crit && skill?.Trait(SkillTrait.CooldownCutOnCrit) is { } cut
+        if (!collateral && crit && skill?.Trait(SkillTrait.CooldownCutOnCrit) is { } cut
             && _action is { CooldownCut: false } cast && cast.Unit == unit)
         {
             cast.CooldownCut = true;
             CutCooldown(unit, skill.Id, cut.Value);
         }
 
-        if (skill?.Trait(SkillTrait.Lifesteal) is { } drain && unit.Alive)
+        if (!collateral && skill?.Trait(SkillTrait.Lifesteal) is { } drain && unit.Alive)
         {
             Heal(unit, unit, skill.Id, (int)Bp.Mul(amount, drain.Value));
         }
@@ -701,7 +722,11 @@ internal sealed partial class Battle
             _action!.SneakTarget ??= target;
         }
 
-        RaiseDamage(unit, target, broken, true);
+        if (!collateral)
+        {
+            RaiseDamage(unit, target, broken, true);
+        }
+
         FireAttacked(direct, target, unit);
         GlowNote(unit, target);
         AfterDamage(unit, target, broken, killed, struck: true);

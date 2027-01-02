@@ -296,6 +296,8 @@ function draw() {
     const side = state.units.get(e.unitId)?.side;
     paintCells(e.cells, side === 'player' ? paint('lit-own') : looks.friendlySkills.includes(e.skillId) ? paint('lit-help') : paint('lit-foe'));
   }
+  // The tiles the weapon added to a skill, outlined apart from the skill's own.
+  for (const e of recent.filter((e) => e.type === 'weaponReach')) paintCells(e.cells, paint('lit-own'), paint('crit'), true);
   for (const cast of state.casts.values()) {
     const progress = Math.min(1, (time - cast.start) / cast.ms);
     const colour = looks.friendlySkills.includes(cast.skillId) ? paint('cast-help') : paint('cast-foe');
@@ -760,8 +762,12 @@ async function start(event) {
     return;
   }
   const own = samples.get($('build').value)?.play;
-  const preset = own ? { id: 'ของตัวอย่าง', count: headcount(own) } : presets.find((p) => p.id === $('preset').value);
-  show(`STAGE ${$('stage').value} // SEED ${$('seed').value}`, preset ? ` · ${preset.count} ศัตรู (${preset.id})` : '');
+  // A fight of chosen enemies is not a preset's, whatever the preset box happens to show.
+  const chosen = asking.path === '/api/gm/play';
+  const preset = chosen ? null
+    : own ? { id: 'ของตัวอย่าง', count: headcount(own) } : presets.find((p) => p.id === $('preset').value);
+  show(`STAGE ${$('stage').value} // SEED ${$('seed').value}`,
+    preset ? ` · ${preset.count} ศัตรู (${preset.id})` : chosen ? ' · ศัตรูที่กำหนดเอง' : '');
 }
 
 const showVersion = (content) => { $('version').textContent = content ? `DATA ${content.slice(0, 12)}` : ''; };

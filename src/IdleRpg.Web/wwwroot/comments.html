@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>คอมเมนต์ของทีม</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&family=Noto+Sans+Thai:wght@400;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&display=block">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <nav class="modes"><a href="editor.html"><span class="icon" aria-hidden="true">account_tree</span>จัด Build</a><a href="index.html"><span class="icon" aria-hidden="true">play_circle</span>ดู Replay</a><a href="items.html"><span class="icon" aria-hidden="true">inventory_2</span>ไอเทม</a><a href="gm.html"><span class="icon" aria-hidden="true">map</span>GM</a><a href="glossary.html"><span class="icon" aria-hidden="true">menu_book</span>อภิธานศัพท์</a><a href="play/?view=balance"><span class="icon" aria-hidden="true">monitoring</span>แดชบอร์ด</a></nav>
+  </header>
+  <main class="comments">
+    <h1>คอมเมนต์ของทีม</h1>
+    <label>แสดง<select id="filter"></select></label>
+    <p id="said" role="status">กำลังโหลด…</p>
+    <div id="list"></div>
+  </main>
+  <script type="module" src="who.js"></script>
+  <script type="module" src="comment-box.js"></script>
+  <script type="module" src="comments.js"></script>
+</body>
+</html>
