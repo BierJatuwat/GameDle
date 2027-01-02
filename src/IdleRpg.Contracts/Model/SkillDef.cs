@@ -59,6 +59,13 @@ public sealed record SkillDef(
     public bool UsesWeaponRange { get; init; }
 
     /// <summary>
+    /// Whether it attacks with the weapon held: "any", the id of the one weapon it does that with, or "none".
+    /// </summary>
+    public string? WeaponAttack { get; init; }
+
+    public bool AttacksWith(string weapon) => WeaponAttack == "any" || WeaponAttack == weapon;
+
+    /// <summary>
     /// Set where a skill does more than one thing for a friend; otherwise the engine reads it from the effects.
     /// </summary>
     public BuffPurpose? Purpose { get; init; }

@@ -72,6 +72,9 @@ public sealed record UnitSpec(
     /// <summary>Extra targets of its basic attacks.</summary>
     public AttackPattern? BasicPattern { get; init; }
 
+    /// <summary>The trait of the weapon in the first hand.</summary>
+    public WeaponTrait? WeaponTrait { get; init; }
+
     /// <summary>How much of a target's defence its basic attacks ignore.</summary>
     public int BasicPierceBp { get; init; }
 
