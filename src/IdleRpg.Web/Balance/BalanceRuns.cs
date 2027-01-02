@@ -587,6 +587,12 @@ public sealed class BalanceRuns : IDisposable
         Save(run);
         try
         {
+            if (run.Kind == RunKind.Search)
+            {
+                File.WriteAllText(
+                    Path.Combine(folder, SearchSpec.PlanFile), SearchSpec.PlanOfSize(run.Size, run.Seed));
+            }
+
             _running = _start(
                 new SearchSpec(folder, run.Size, run.Seed, Threads, run.Kind),
                 progress =>

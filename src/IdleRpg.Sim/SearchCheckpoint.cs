@@ -12,7 +12,7 @@ public sealed record SavedScore(int Stage, int? ClearMs);
 public sealed record SavedFound(string Build, int Stage, int? ClearMs);
 
 public sealed record SavedState(
-    string Preset, bool WithCompanion, int Index, int Generation, int Used, int Stale, bool Done,
+    string Preset, string Companion, int Level, int Index, int Generation, int Used, int Stale, bool Done,
     SortedDictionary<string, List<SavedFound>> Kept, List<string> Seen);
 
 /// <summary>
@@ -23,7 +23,7 @@ public sealed record SearchCheckpoint(
     int Format, string Fingerprint, long ElapsedMs, List<SavedState> States,
     SortedDictionary<string, SavedScore> Measured)
 {
-    public const int CurrentFormat = 1;
+    public const int CurrentFormat = 2;
 
     public const string FileName = "checkpoint.json";
 
@@ -47,6 +47,13 @@ public sealed record SearchCheckpoint(
                 options.Seed,
                 options.Presets,
                 options.Lines,
+                options.Classes,
+                options.MaxClasses,
+                options.Levels,
+                options.CompanionTypes,
+                options.PerLine,
+                options.MinAvgMax,
+                options.Removal,
                 options.RandomOnly,
                 options.Required,
                 Start = options.Start.Select(BuildGenerator.Key).ToList(),
@@ -62,7 +69,7 @@ public sealed record SearchCheckpoint(
     }
 
     public static SavedState Save(SearchState state) => new(
-        state.Preset, state.WithCompanion, state.Index, state.Generation, state.Used, state.Stale, state.Done,
+        state.Preset, state.Companion, state.Level, state.Index, state.Generation, state.Used, state.Stale, state.Done,
         new SortedDictionary<string, List<SavedFound>>(
             state.Kept.ToDictionary(
                 k => k.Key,
@@ -72,7 +79,7 @@ public sealed record SearchCheckpoint(
 
     public static SearchState Restore(SavedState saved)
     {
-        var state = new SearchState(saved.Preset, saved.WithCompanion, saved.Index)
+        var state = new SearchState(saved.Preset, saved.Companion, saved.Index, saved.Level)
         {
             Generation = saved.Generation,
             Used = saved.Used,

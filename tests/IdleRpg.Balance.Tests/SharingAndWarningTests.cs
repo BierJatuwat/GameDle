@@ -34,12 +34,12 @@ public sealed class SharingAndWarningTests : IDisposable
     public void A_search_is_given_the_best_build_of_every_other_group()
     {
         var states = Run("arrivals", Tiny).Searches;
-        var state = states.First(s => s.Preset == "swarm" && !s.WithCompanion);
-        var other = states.First(s => s.Preset == "single" && !s.WithCompanion);
+        var state = states.First(s => s.Preset == "swarm" && s.Companion == "guardian");
+        var other = states.First(s => s.Preset == "single" && s.Companion == "guardian");
         var every4 = Tiny with { ShareEvery = 4 };
         SearchState At(int generation)
         {
-            var at = new SearchState(state.Preset, false, state.Index) { Generation = generation };
+            var at = new SearchState(state.Preset, state.Companion, state.Index, state.Level) { Generation = generation };
             return at;
         }
 

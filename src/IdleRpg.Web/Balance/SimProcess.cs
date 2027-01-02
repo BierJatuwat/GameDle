@@ -7,7 +7,17 @@ using System.Text.Json.Nodes;
 namespace IdleRpg.Web;
 
 /// <summary>What one search is started with. Folder holds the copy of the data and takes the results.</summary>
-public sealed record SearchSpec(string Folder, string Size, int Seed, int Threads, string Kind = RunKind.Search);
+public sealed record SearchSpec(string Folder, string Size, int Seed, int Threads, string Kind = RunKind.Search)
+{
+    public const string PlanFile = "plan.json";
+
+    /// <summary>The plan of a search asked by size, as the old run page still does (task 53).</summary>
+    public static string PlanOfSize(string size, int seed) => JsonSerializer.Serialize(new
+    {
+        perLine = size == "small" ? 70 : size == "night" ? 1000 : 330,
+        seed,
+    });
+}
 
 /// <summary>Builds counts measurements made by this server; a what-if does not say it.</summary>
 public sealed record RunProgress(string Step, long Done, long Total, int? SecondsLeft, long Builds = 0, int Rejected = 0);
@@ -64,13 +74,14 @@ public sealed class SimProcess : IRunningSearch
         var from = whatIf
             ? new[] { "--base", Path.Combine(spec.Folder, "base"), "--drafts", Path.Combine(spec.Folder, "drafts.json") }
             : Array.Empty<string>();
+        var asked = whatIf
+            ? new[] { "--size", spec.Size, "--seed", spec.Seed.ToString(CultureInfo.InvariantCulture) }
+            : new[] { "--plan", Path.Combine(spec.Folder, SearchSpec.PlanFile) };
         foreach (var argument in new[]
         {
             simulator, spec.Kind,
             "--data", Path.Combine(spec.Folder, "data"),
             "--out", Path.Combine(spec.Folder, "out"),
-            "--size", spec.Size,
-            "--seed", spec.Seed.ToString(CultureInfo.InvariantCulture),
             "--threads", spec.Threads.ToString(CultureInfo.InvariantCulture),
             "--progress", "json",
             // Should the web die without stopping it, it stops itself.
@@ -80,7 +91,7 @@ public sealed class SimProcess : IRunningSearch
             info.ArgumentList.Add(argument);
         }
 
-        foreach (var argument in from)
+        foreach (var argument in asked.Concat(from))
         {
             info.ArgumentList.Add(argument);
         }

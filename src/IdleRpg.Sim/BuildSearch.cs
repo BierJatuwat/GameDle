@@ -9,19 +9,24 @@ public sealed record Found(CharacterBuild Build, int Stage, int? ClearMs)
     public Score Score => new(Stage, ClearMs);
 }
 
-/// <summary>One search: one enemy group, with or without a companion, over every line.</summary>
+/// <summary>One search: one level, one enemy group and one type of companion, over every line.</summary>
 public sealed class SearchState
 {
-    public SearchState(string preset, bool withCompanion, int index)
+    public SearchState(string preset, string companion, int index, int level)
     {
         Preset = preset;
-        WithCompanion = withCompanion;
+        Companion = companion;
         Index = index;
+        Level = level;
     }
 
     public string Preset { get; }
 
-    public bool WithCompanion { get; }
+    /// <summary>The companion type, or <see cref="BuildSearch.AnyType"/>.</summary>
+    public string Companion { get; }
+
+    /// <summary>The character level of its builds.</summary>
+    public int Level { get; }
 
     /// <summary>Which of all the searches there could be this is, so that a smaller run finds the same.</summary>
     public int Index { get; }
@@ -56,15 +61,16 @@ public sealed class BuildSearch
 
     private const int Tries = 8;
 
+    /// <summary>A search whose builds take whichever companion type.</summary>
+    public const string AnyType = "any";
+
     private readonly GameData _data;
-    private readonly BuildGenerator _generator;
     private readonly BuildScorer _scorer;
     private readonly IReadOnlyList<CompanionChoice> _companions;
 
     public BuildSearch(GameData data)
     {
         _data = data;
-        _generator = new BuildGenerator(data);
         _scorer = new BuildScorer(data);
         _companions = BuildGenerator.Companions(data.Companions).OfType<CompanionChoice>().ToList();
     }
@@ -109,6 +115,27 @@ public sealed class BuildSearch
         }
     }
 
+    /// <summary>The lines of one level: those asked for that its class levels can hold.</summary>
+    public static IReadOnlyList<string> LinesAt(GameData data, SearchOptions options, int level)
+    {
+        var classes = data.ClassStats.Order.Where(c => options.Classes?.Contains(c.ToString()) != false).ToList();
+        var room = level == LevelStep.Top.CharacterLevel
+            ? data.Combat.Progression.MaxClassLevel : LevelStep.Of(level).ClassLevels;
+        return (options.Lines ?? BuildLines.All(classes, options.MaxClasses))
+            .Where(l => BuildLines.Parts(l).Count <= room)
+            .ToList();
+    }
+
+    /// <summary>The measurements one search of a level may take.</summary>
+    public static int Budget(GameData data, SearchOptions options, int level) =>
+        options.PerLine > 0 ? options.PerLine * LinesAt(data, options, level).Count : options.Size.Budget;
+
+    public static IReadOnlyList<int> LevelsOf(SearchOptions options) =>
+        options.Levels ?? new[] { LevelStep.Top.CharacterLevel };
+
+    public static IReadOnlyList<string> TypesOf(GameData data, SearchOptions options) =>
+        options.CompanionTypes ?? data.Companions.Types.Select(t => t.Id).ToList();
+
     /// <summary>The searches of these options, not yet begun.</summary>
     public IReadOnlyList<SearchState> States(SearchOptions options)
     {
@@ -119,8 +146,7 @@ public sealed class BuildSearch
             throw new ArgumentException($"Unknown preset '{unknown}'. Presets: {string.Join(", ", all)}.");
         }
 
-        if ((options.Lines ?? BuildLines.All(_data.ClassStats.Order))
-            .FirstOrDefault(l => !BuildLines.All(_data.ClassStats.Order).Contains(l)) is { } line)
+        if (options.Lines?.FirstOrDefault(l => !BuildLines.All(_data.ClassStats.Order, 0).Contains(l)) is { } line)
         {
             throw new ArgumentException($"Unknown line '{line}'.");
         }
@@ -130,9 +156,16 @@ public sealed class BuildSearch
             throw new ArgumentException($"Unknown item '{item}'.");
         }
 
-        return asked
-            .SelectMany(p => new[] { false, true }.Select(pet =>
-                new SearchState(p, pet, (all.IndexOf(p) * 2) + (pet ? 1 : 0))))
+        var types = _data.Companions.Types.Select(t => t.Id).ToList();
+        // The index says which search of all there could be this is, whatever else is asked for.
+        return (
+            from level in LevelsOf(options)
+            let step = LevelStep.All.ToList().IndexOf(LevelStep.Of(level))
+            from preset in asked
+            from type in TypesOf(_data, options)
+            let which = type == AnyType ? types.Count : types.IndexOf(type)
+            select new SearchState(
+                preset, type, (step * 100_000) + (all.IndexOf(preset) * 10) + which, level))
             .ToList();
     }
 
@@ -188,7 +221,7 @@ public sealed class BuildSearch
                     ? 0
                     : state.Stale + 1;
                 state.Generation++;
-                state.Done = proposed[i].Count == 0 || state.Used >= options.Size.Budget
+                state.Done = proposed[i].Count == 0 || state.Used >= Budget(_data, options, state.Level)
                     || (!options.RandomOnly && state.Stale >= options.Size.Patience);
             }
 
@@ -209,7 +242,7 @@ public sealed class BuildSearch
             return Array.Empty<CharacterBuild>();
         }
 
-        return states.Where(o => o.WithCompanion == state.WithCompanion && o.Preset != state.Preset)
+        return states.Where(o => o.Companion == state.Companion && o.Level == state.Level && o.Preset != state.Preset)
             .Where(o => o.Kept.Count > 0)
             .Select(o => First(o).Build)
             .ToList();
@@ -276,12 +309,21 @@ public sealed class BuildSearch
         var rng = new Pcg32(options.Seed, Stream + ((ulong)state.Index * 1_000_000UL) + (ulong)state.Generation);
         var made = new List<CharacterBuild>();
         var keys = new HashSet<string>(StringComparer.Ordinal);
-        var room = options.Size.Budget - state.Used;
+        var budget = Budget(_data, options, state.Level);
+        var room = budget - state.Used;
+        var lines = LinesAt(_data, options, state.Level);
+        var allowed = lines.ToHashSet(StringComparer.Ordinal);
+        var generator = new BuildGenerator(_data)
+        {
+            Step = state.Level == LevelStep.Top.CharacterLevel ? null : LevelStep.Of(state.Level),
+            Allowed = options.Classes,
+        };
 
         bool Add(CharacterBuild? build)
         {
             cancel.ThrowIfCancellationRequested();
-            if (build is null || !BuildGenerator.Wears(build, options.Required))
+            if (build is null || !BuildGenerator.Wears(build, options.Required)
+                || !allowed.Contains(BuildLines.Of(_data.ClassStats.Order, build.ClassLevels)))
             {
                 return false;
             }
@@ -302,38 +344,40 @@ public sealed class BuildSearch
             Add(build);
         }
 
-        var lines = options.Lines ?? BuildLines.All(_data.ClassStats.Order);
         if (state.Generation == 0)
         {
             foreach (var build in options.Start)
             {
-                Add(_generator.Settle(rng, build with { Companion = state.WithCompanion ? build.Companion : null }, build.Loadout));
+                var kept = build.Companion is { } own && (state.Companion == AnyType || own.Type == state.Companion)
+                    ? own : Companion(rng, state);
+                Add(generator.Settle(rng, build with { Companion = kept }, build.Loadout));
             }
 
             if (!options.RandomOnly)
             {
-                foreach (var (line, required, style) in Plans(options, lines))
+                foreach (var (line, required, style) in Plans(options, state, lines))
                 {
-                    Add(_generator.Seeded(rng, line, Companion(rng, state), required, style));
+                    Add(generator.Seeded(rng, line, Companion(rng, state), required, style));
                 }
             }
 
-            var initial = Math.Min(room, Math.Max(options.Size.Initial, lines.Count));
+            var first = options.PerLine > 0 ? budget * options.Size.Initial / options.Size.Budget : options.Size.Initial;
+            var initial = Math.Min(room, Math.Max(first, lines.Count));
             for (var i = 0; made.Count < initial && i < initial * Tries; i++)
             {
-                Add(_generator.Seeded(rng, lines[i % lines.Count], Companion(rng, state), options.Required));
+                Add(generator.Seeded(rng, lines[i % lines.Count], Companion(rng, state), options.Required));
             }
         }
         else
         {
-            var step = state.Used * 2 < options.Size.Budget ? BuildGenerator.StatStep : BuildGenerator.StatStep / 4;
+            var step = state.Used * 2 < budget ? BuildGenerator.StatStep : BuildGenerator.StatStep / 4;
             foreach (var line in lines)
             {
                 for (var child = 0; child < options.Size.Children; child++)
                 {
                     for (var i = 0; i < Tries; i++)
                     {
-                        if (Add(Child(options, state, rng, line, step)))
+                        if (Add(Child(generator, options, state, rng, line, step)))
                         {
                             break;
                         }
@@ -347,7 +391,7 @@ public sealed class BuildSearch
 
     // Every line in a tall and a wide loadout, then each set and each piece that is one of a kind.
     private IEnumerable<(string Line, IReadOnlyList<string> Required, LoadoutStyle Style)> Plans(
-        SearchOptions options, IReadOnlyList<string> lines)
+        SearchOptions options, SearchState state, IReadOnlyList<string> lines)
     {
         foreach (var style in new[] { LoadoutStyle.Tall, LoadoutStyle.Wide })
         {
@@ -355,6 +399,12 @@ public sealed class BuildSearch
             {
                 yield return (line, options.Required, style);
             }
+        }
+
+        // Sets and one of a kind pieces are had at the highest tier only.
+        if (state.Level != LevelStep.Top.CharacterLevel)
+        {
+            yield break;
         }
 
         var catalog = _data.Items;
@@ -370,32 +420,39 @@ public sealed class BuildSearch
         }
     }
 
-    private CompanionChoice? Companion(Pcg32 rng, SearchState state) =>
-        state.WithCompanion && _companions.Count > 0 ? _companions[rng.NextInt(0, _companions.Count - 1)] : null;
+    private IReadOnlyList<CompanionChoice> CompanionsOf(SearchState state) =>
+        state.Companion == AnyType ? _companions : _companions.Where(c => c.Type == state.Companion).ToList();
+
+    private CompanionChoice? Companion(Pcg32 rng, SearchState state)
+    {
+        var choices = CompanionsOf(state);
+        return choices.Count > 0 ? choices[rng.NextInt(0, choices.Count - 1)] : null;
+    }
 
     // One kept build of the line changed once, or now and then a new one, so the search does not close in early.
-    private CharacterBuild? Child(SearchOptions options, SearchState state, Pcg32 rng, string line, int step)
+    private CharacterBuild? Child(
+        BuildGenerator generator, SearchOptions options, SearchState state, Pcg32 rng, string line, int step)
     {
         if (options.RandomOnly || !state.Kept.TryGetValue(line, out var kept) || rng.NextInt(0, 9) == 0)
         {
-            return _generator.Seeded(rng, line, Companion(rng, state), options.Required);
+            return generator.Seeded(rng, line, Companion(rng, state), options.Required);
         }
 
         var parent = kept[rng.NextInt(0, kept.Count - 1)].Build;
-        return rng.NextInt(0, state.WithCompanion ? 17 : 15) switch
+        return rng.NextInt(0, 17) switch
         {
-            0 => _generator.DropSkill(rng, parent),
-            1 or 2 => _generator.RaiseSkill(rng, parent),
-            3 => _generator.Relevel(rng, parent),
-            4 => _generator.Resecret(rng, parent),
-            5 => _generator.Rechoose(rng, parent),
-            6 or 7 => _generator.Reload(rng, parent),
-            8 or 9 or 10 => _generator.Restat(rng, parent, step),
-            11 or 12 or 13 => _generator.Regear(rng, parent, options.Required),
+            0 => generator.DropSkill(rng, parent),
+            1 or 2 => generator.RaiseSkill(rng, parent),
+            3 => generator.Relevel(rng, parent),
+            4 => generator.Resecret(rng, parent),
+            5 => generator.Rechoose(rng, parent),
+            6 or 7 => generator.Reload(rng, parent),
+            8 or 9 or 10 => generator.Restat(rng, parent, step),
+            11 or 12 or 13 => generator.Regear(rng, parent, options.Required),
             14 or 15 => kept.Count > 1
-                ? _generator.Cross(rng, parent, kept[rng.NextInt(0, kept.Count - 1)].Build)
+                ? generator.Cross(rng, parent, kept[rng.NextInt(0, kept.Count - 1)].Build)
                 : null,
-            _ => _generator.Accompany(rng, parent, _companions),
+            _ => generator.Accompany(rng, parent, CompanionsOf(state)),
         };
     }
 }

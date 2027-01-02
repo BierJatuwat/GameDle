@@ -47,7 +47,7 @@ const string Help = """
     ids adds the new ids of the data to ids.lock (default folder: data).
     snapshot prints a hash of the event log of a fixed set of fights, to prove behaviour did not change.
     search looks for the strongest builds against each enemy group, with and without a companion:
-        search --out <dir> [--size small|normal|night] [--seed 1] [--presets a,b] [--threads N]
+        search --plan <plan.json> --out <dir> [--data <dir>] [--threads N] [--restart]
                [--data <folder>] [--progress text|json] [--random-only] [--restart]
     A stopped search (Ctrl+C, or a file named "stop" in the result folder) goes on from where it was when run
     again. Exit codes of search: 0 finished, 130 stopped, 2 wrong use or changed data, 1 failed.
@@ -86,7 +86,7 @@ try
         },
         "search" => new[]
         {
-            "--size", "--seed", "--out", "--data", "--progress", "--presets", "--threads", "--random-only", "--restart",
+            "--size", "--plan", "--out", "--data", "--progress", "--threads", "--random-only", "--restart",
             "--parent", "--helpers",
         },
         "trial" => new[] { "--builds-per-line", "--fights", "--seed", "--threads", "--quick", "--out" },

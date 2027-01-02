@@ -46,8 +46,9 @@ public sealed class LeaderboardTests : IDisposable
         {
             Assert.Equal(2, board.Entries.Count);
             Assert.Equal(new int?[] { 1, 2 }, board.Entries.Select(e => e.Rank));
-            Assert.True(board.Entries[0].Rolls!.Avg >= board.Entries[1].Rolls!.Avg);
-            Assert.All(board.Entries, e => Assert.InRange(e.Rolls!.Avg, e.Rolls.Min, e.Rolls.Max));
+            // Task 53: ranked by the score at the middle values; only a champion is measured over many.
+            Assert.True(board.Entries[0].Stage >= board.Entries[1].Stage);
+            Assert.All(board.Entries.Where(e => e.Rolls is not null), e => Assert.InRange(e.Rolls!.Avg, e.Rolls.Min, e.Rolls.Max));
         });
         Assert.Equal(2, boards.Cross.Count);
         Assert.NotEmpty(boards.WatchList);
@@ -67,8 +68,7 @@ public sealed class LeaderboardTests : IDisposable
             var count = board.Entries.Count;
             var places = Enumerable.Range(1, count).Select(i => (int?)i).ToArray();
             Assert.Equal(places, board.Entries.Select(e => e.Rank));
-            Assert.Equal(places, board.Entries.Select(e => e.RankMin).Order());
-            Assert.Equal(places, board.Entries.Select(e => e.RankMax).Order());
+
         });
 
         var named = boards.Boards.SelectMany(b => b.Entries).Select(e => e.Build)
@@ -111,7 +111,7 @@ public sealed class LeaderboardTests : IDisposable
         File.WriteAllText(other, File.ReadAllText(file).Replace("\"seed\": 1,", "\"seed\": 2,"));
         Assert.Single(ResultsCompare.Of(file, other, out _)!.Warnings);
 
-        File.WriteAllText(other, File.ReadAllText(file).Replace("\"format\": 2,", "\"format\": 1,"));
+        File.WriteAllText(other, File.ReadAllText(file).Replace("\"format\": 3,", "\"format\": 1,"));
         Assert.Null(ResultsCompare.Of(other, file, out problem));
         Assert.NotNull(problem);
 
@@ -145,8 +145,11 @@ public sealed class LeaderboardTests : IDisposable
             Assert.Empty(measured.Illegal);
             var saved = measured.Variants.First(v => v.Variant == BuildScorer.Saved).Presets.Single();
             Assert.Equal((entry.Stage, entry.ClearMs), (saved.Stage, saved.ClearMs));
-            var rolls = measured.Rolls.First(r => r.Preset == board.Preset);
-            Assert.Equal((entry.Rolls!.Min, entry.Rolls.Avg, entry.Rolls.Max), (rolls.Min, rolls.Avg, rolls.Max));
+            if (entry.Rolls is { } spread)
+            {
+                var rolls = measured.Rolls.First(r => r.Preset == board.Preset);
+                Assert.Equal((spread.Min, spread.Avg, spread.Max), (rolls.Min, rolls.Avg, rolls.Max));
+            }
         }
     }
 

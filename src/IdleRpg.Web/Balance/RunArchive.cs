@@ -161,7 +161,7 @@ public static class RunArchive
 
         // The format first, so that a file of another one is told so rather than called broken.
         var format = FormatOf(files[Results]);
-        if (format != LeaderboardResults.CurrentFormat)
+        if (format is not { } read || !LeaderboardResults.Readable(read))
         {
             problem = format is null
                 ? "results.json อ่านไม่ได้"
@@ -178,7 +178,7 @@ public static class RunArchive
         }
 
         var run = Parse<ArchiveRun>(files[About]);
-        if (run is null || !Whole(run) || run.Format != Format || run.Size != results.Size || !sizes.Contains(run.Size)
+        if (run is null || !Whole(run) || run.Format != Format || (results.Plan is null && run.Size != results.Size) || !sizes.Contains(run.Size)
             || (ulong)run.Seed != results.Seed || run.By.Length > 80 || run.DataVersion.Length is 0 or > 100
             || !DateTimeOffset.TryParseExact(
                 run.At, "yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))

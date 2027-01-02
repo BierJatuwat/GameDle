@@ -51,6 +51,15 @@ public sealed class SearchRun
 
     public GameData Data => _data;
 
+    /// <summary>The units of work a run of these options counts, as its progress says them.</summary>
+    public static long Units(GameData data, SearchOptions options)
+    {
+        var searches = (long)(options.Presets?.Count ?? data.Stage.Presets.Count)
+            * BuildSearch.TypesOf(data, options).Count;
+        return (searches * BuildSearch.LevelsOf(options).Sum(l => (long)BuildSearch.Budget(data, options, l)))
+            + (FinalWeight * Leaderboards.Expected(data, options));
+    }
+
     private readonly ResultNames _names;
 
     /// <summary>
@@ -112,9 +121,9 @@ public sealed class SearchRun
             },
             null, 500, 500);
 
-        var presets = states.Select(s => s.Preset).Distinct().Count();
-        var searching = (long)options.Size.Budget * states.Count;
-        var total = searching + (FinalWeight * Leaderboards.Expected(_data, options, presets));
+        long Budget(SearchState s) => BuildSearch.Budget(_data, options, s.Level);
+        var searching = states.Sum(Budget);
+        var total = searching + (FinalWeight * Leaderboards.Expected(_data, options));
         var already = states.Sum(s => (long)s.Used) + (FinalWeight * (long)measured.Count);
         // Inside a generation the jobs done stand for its measurements, told every few seconds.
         var searched = states.Sum(s => (long)s.Used);
@@ -213,7 +222,7 @@ public sealed class SearchRun
                 }
 
                 // A search that stopped early counts in full.
-                searched = all.Sum(s => (long)(s.Done ? options.Size.Budget : s.Used));
+                searched = all.Sum(s => s.Done ? Budget(s) : s.Used);
                 jobsAtGeneration = jobs;
                 Tell("search", searched);
                 after?.Invoke(all);

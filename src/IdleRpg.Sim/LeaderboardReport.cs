@@ -92,21 +92,31 @@ public static class LeaderboardReport
         Line(string.Create(inv, $"On fresh seeds the builds the search picked lost {(fallen.Count == 0 ? 0 : (decimal)fallen.Sum() / fallen.Count):0.0} stages on average, {(fallen.Count == 0 ? 0 : fallen.Max())} at most."));
         Line();
 
-        foreach (var preset in r.Presets)
+        var levels = r.Levels ?? new[] { LevelStep.Top.CharacterLevel };
+        if (r.LevelSteps is { } steps)
         {
-            Line($"## {preset}");
+            Line("Assumed at each level: " + string.Join("; ", steps.Select(
+                s => $"level {s.CharacterLevel} = {s.ClassLevels} class levels, item tier {s.ItemTier}")) + ".");
             Line();
-            var alone = r.Boards.First(b => b.Preset == preset && b.Companion == "none").Entries
+        }
+
+        foreach (var (level, preset) in levels.SelectMany(l => r.Presets.Select(p => (l, p))))
+        {
+            Line(levels.Count == 1 ? $"## {preset}" : $"## level {level} · {preset}");
+            Line();
+            var alone = r.Boards.First(b => b.Level == level && b.Preset == preset && b.Companion == "none").Entries
                 .ToDictionary(e => e.Line, StringComparer.Ordinal);
             Table(
                 "| line | best stage | companion | avg | min–max | 80% | without | build | sways most |",
-                r.Champions.Where(c => c.Preset == preset)
+                r.Champions.Where(c => c.Level == level && c.Preset == preset)
                     .OrderByDescending(c => c.Stage)
                     .ThenBy(c => c.ClearMs ?? int.MaxValue)
                     .Select(c => $"| {c.Line} | {c.Stage} | {c.Companion} {Spread(c.Rolls)} "
                         + $"{(alone.TryGetValue(c.Line, out var a) ? a.Stage.ToString(inv) : "")} | {c.Build} | "
                         + $"{(c.SwingItem is null ? "" : $"{c.SwingItem} {c.SwingLow}→{c.SwingHigh}")} |"));
-            var missing = r.Lines.Where(l => r.Champions.All(c => c.Preset != preset || c.Line != l)).ToList();
+            var missing = r.Lines
+                .Where(l => r.Champions.All(c => c.Level != level || c.Preset != preset || c.Line != l))
+                .ToList();
             if (missing.Count > 0)
             {
                 Line($"No build of: {string.Join(", ", missing)} (the search made no legal one in its budget).");
@@ -126,12 +136,14 @@ public static class LeaderboardReport
         Line();
         Table(
             "| build | first of | " + string.Join(" | ", r.Presets) + " |",
-            r.Cross.Select(c => $"| {c.Build} | {c.From} | {string.Join(" | ", r.Presets.Select(p => c.Stages[p]))} |"));
+            r.Cross.Select(c => $"| {c.Build} | {c.From}{(levels.Count == 1 ? "" : $" {c.Level}")} | "
+                + $"{string.Join(" | ", r.Presets.Select(p => c.Stages[p]))} |"));
         Line("## Search");
         Line();
         Table(
-            "| enemy group | companion | measurements | generations |",
-            r.Searches.Select(s => $"| {s.Preset} | {(s.WithCompanion ? "yes" : "no")} | {s.Measurements} | {s.Generations} |"));
+            "| level | enemy group | companion | measurements | generations |",
+            r.Searches.Select(
+                s => $"| {s.Level} | {s.Preset} | {s.Companion} | {s.Measurements} | {s.Generations} |"));
         Line($"Boards for every group and companion are in {ResultsFile}. A build is checked with "
             + $"`score --build builds/<name>.json --presets <group> --companion <label> --seed {r.FinalFightSeed} "
             + $"--fights {r.Fights}`.");

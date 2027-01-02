@@ -27,7 +27,7 @@ public static class ResultsCompare
         var old = Read(before);
         var now = Read(after);
         problem = old is null || now is null ? "อ่านไฟล์ผลไม่ได้"
-            : old.Format != now.Format || old.Format != LeaderboardResults.CurrentFormat
+            : old.Format != now.Format || !LeaderboardResults.Readable(old.Format)
                 ? $"รูปแบบผลต่างกัน ({old.Format} กับ {now.Format}) เทียบไม่ได้"
                 : null;
         return problem is null ? Of(old!, now!) : null;
