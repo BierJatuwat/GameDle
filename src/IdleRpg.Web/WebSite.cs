@@ -179,6 +179,14 @@ public static class WebSite
             id = s.Id, name = s.Name, classes = s.Classes.Select(c => c.Class.ToString()),
         }));
 
+        // What the preview on a card can play, and the data it would play it with.
+        app.MapGet("/api/previews", () => new
+        {
+            version = live.Now.Battles.ContentVersion,
+            skills = live.Now.Demo.Shown,
+            items = live.Now.ItemDemo.Items.Where(i => i.Problem is null).Select(i => i.Id),
+        });
+
         app.MapGet("/api/skill-demo/{id}", (string id, string? weapon) =>
             live.Now.Demo.Run(id, weapon ?? "melee", out var problem) is { } shown
                 ? Results.Ok(shown)

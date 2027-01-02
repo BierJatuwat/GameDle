@@ -226,3 +226,13 @@ button.sourced { min-height: 0; padding: 0; border: 0; border-bottom: 1px dotted
 button.term { display: inline; min-height: 0; margin: 0; padding: 0; border: 0; border-bottom: 1px dotted var(--outline); border-radius: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: help; }
 .terms button.term + button.term { margin-left: 8px; }
 .popover a { color: var(--accent); }
+
+/* ---- the ▶ on a card and the small screen it opens ---- */
+.preview-btn { min-height: 24px; width: 24px; padding: 0; flex: none; font-size: 10px; line-height: 1; border-radius: 50%; }
+.preview { position: fixed; z-index: 60; margin: 0; width: min(340px, calc(100vw - 16px)); display: flex; flex-direction: column; gap: 8px; padding: 8px; background: var(--container); border: 1px solid var(--outline); border-radius: var(--round-card); }
+.preview p { margin: 0; }
+.preview-view { position: relative; aspect-ratio: 4 / 3; background: var(--lowest); border-radius: var(--round); overflow: hidden; }
+.preview-view.empty { visibility: hidden; }
+.preview-3d, .preview-over, .preview-3d > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.preview-over { pointer-events: none; }
+.named { display: flex; align-items: center; gap: 8px; }

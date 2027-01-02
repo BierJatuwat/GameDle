@@ -1,6 +1,7 @@
 // The build editor. It holds the build exactly as the JSON file spells it and shows what the server
 // says about it; every rule lives in the server.
 
+import { previewButton } from './preview.js';
 import { offer, shared } from './team.js';
 import { buildCodes } from './codes.js';
 import { groupHint, loadLooks, looks } from './looks.js';
@@ -473,6 +474,7 @@ function card(entry, treeClass, unlock) {
   },
   el('header', {},
     el('button', { type: 'button', className: 'name', textContent: nameOf(entry.id) + (s.passive ? ' (Passive)' : ''), onclick: () => show(entry.id) }),
+    s.passive ? null : previewButton('skill', entry.id, nameOf(entry.id), () => report.weapon),
     span('badge', badge)),
   line,
   s.tags.length || s.withWeapon ? el('div', { className: 'tags' },
@@ -689,7 +691,8 @@ function pieceCard(position) {
     (v) => (v ? itemOf(v)?.name ?? v : 'ไม่ใส่'));
   pick.ariaLabel = `ไอเทมช่อง ${position.name}`;
   const card = el('article', { className: `piece${problem ? ' bad' : ''}${worn ? ' worn' : ''}` },
-    el('header', {}, span('eyebrow', position.name), item && span('tag', item.rolled ? `${item.kind} · ${worn.tier} แถว` : item.kind)),
+    el('header', {}, span('eyebrow', position.name), item && previewButton('item', item.id, item.name),
+      item && span('tag', item.rolled ? `${item.kind} · ${worn.tier} แถว` : item.kind)),
     pick);
   card.dataset.key = position.key;
   card.append(el('a', { className: 'browse', href: `items.html?pick=${encodeURIComponent(position.key)}&${position.slots.map((s) => `slot=${encodeURIComponent(s)}`).join('&')}&wear=1`,

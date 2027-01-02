@@ -33,7 +33,7 @@
       <thead><tr><th scope="col">สกิล</th><th scope="col" class="num">เลเวล</th><th scope="col" class="num">แต้ม</th><th scope="col" class="num">ขั้น</th><th scope="col" class="num">ความจุ</th></tr></thead>
       <tbody>
         @for (s of skills().queue; track $index) {
-          <tr><th scope="row">{{ s.name }}</th><td class="num">{{ s.level }}</td><td class="num">{{ s.points }}</td><td class="num">{{ s.rank }}</td><td class="num">{{ s.cost }}</td></tr>
+          <tr><th scope="row"><span class="named">{{ s.name }}<span appPreview kind="skill" [thing]="s.id" [name]="s.name" [weapon]="r.weapon"></span></span></th><td class="num">{{ s.level }}</td><td class="num">{{ s.points }}</td><td class="num">{{ s.rank }}</td><td class="num">{{ s.cost }}</td></tr>
         }
       </tbody>
     </table></div>
@@ -42,7 +42,7 @@
 
     <h3>ไอเทม</h3>
     @for (p of pieces(); track p.key) {
-      <p class="piece"><strong>{{ p.where }}: {{ p.name }}</strong> (ระดับ {{ p.tier }})
+      <p class="piece"><strong>{{ p.where }}: {{ p.name }}</strong> (ระดับ {{ p.tier }}) <span appPreview kind="item" [thing]="p.item" [name]="p.name"></span>
         <span class="note">@for (line of p.base; track $index) { {{ line.text }} · } @for (line of p.rows; track $index) { {{ line.text }} · } @for (line of p.powers; track $index) { {{ line }} }</span>
       </p>
     } @empty { <p>ไม่ใส่ไอเทม</p> }

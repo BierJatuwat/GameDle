@@ -4,6 +4,7 @@
 import {
   ChangeDetectionStrategy, Component, computed, effect, ElementRef, input, OnDestroy, output, signal, viewChild,
 } from '@angular/core';
+import { PreviewDirective } from './preview.directive';
 import type { detail } from './model';
 import type { Results } from './types';
 
@@ -13,8 +14,9 @@ interface Part { label: string; amount: number }
 interface Source { key: string; value: number; parts: Part[]; fight: string[] }
 interface Rank { rank: number; cost: number }
 interface Skill { id: string; level: number; bonus?: number; capacity: { chosen: number; ranks: Rank[] } }
-interface Piece { key: string; name: string; tier: number; base: { text: string }[]; rows: { text: string }[]; powers: string[] }
+interface Piece { key: string; item: string; name: string; tier: number; base: { text: string }[]; rows: { text: string }[]; powers: string[] }
 interface Report {
+  weapon?: string | null;
   values: Source[];
   skills: Skill[];
   capacity: { used: number; pool: number };
@@ -80,6 +82,7 @@ export function counted(preset: LabData['presets'][number]): Enemy[] {
 
 @Component({
   selector: 'app-build-modal',
+  imports: [PreviewDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './build-modal.component.html',
   styleUrl: './build-modal.component.css',
@@ -134,6 +137,7 @@ export class BuildModalComponent implements OnDestroy {
     if (!report || !build || !data) return { queue: [], passive: [] };
     const named = (id: string) => data.skills.find((s) => s.id === id);
     const row = (s: Skill) => ({
+      id: s.id,
       name: named(s.id)?.name ?? s.id,
       level: s.level + (s.bonus ?? 0),
       points: (build.spentPoints ?? []).filter((p) => p.skill === s.id).reduce((sum, p) => sum + p.points, 0),

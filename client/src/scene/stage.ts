@@ -208,7 +208,11 @@ export class FightStage {
     // still be looking for shadows that are gone.
     if (this.changing > 0 && !this.scene.isReady() && performance.now() - this.changing < READY_MS) return;
     this.changing = 0;
+    // A frame is told to the engine from start to end: what it puts off until the end of one is only done
+    // then, and would otherwise pile up for every fight shown.
+    this.engine.beginFrame();
     this.scene.render();
+    this.engine.endFrame();
     this.write(t, state);
   }
 
