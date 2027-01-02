@@ -52,13 +52,16 @@ public sealed class SearchRun
     public GameData Data => _data;
 
     /// <summary>The units of work a run of these options counts, as its progress says them.</summary>
-    public static long Units(GameData data, SearchOptions options)
-    {
-        var searches = (long)(options.Presets?.Count ?? data.Stage.Presets.Count)
-            * BuildSearch.TypesOf(data, options).Count;
-        return (searches * BuildSearch.LevelsOf(options).Sum(l => (long)BuildSearch.Budget(data, options, l)))
-            + (FinalWeight * Leaderboards.Expected(data, options));
-    }
+    public static long Units(GameData data, SearchOptions options) =>
+        Searching(data, options) + (FinalWeight * Leaderboards.Expected(data, options));
+
+    /// <summary>The measurements such a run may make, one build against one enemy group each.</summary>
+    public static long Builds(GameData data, SearchOptions options) =>
+        Searching(data, options) + Leaderboards.Expected(data, options);
+
+    private static long Searching(GameData data, SearchOptions options) =>
+        (long)(options.Presets?.Count ?? data.Stage.Presets.Count) * BuildSearch.TypesOf(data, options).Count
+        * BuildSearch.LevelsOf(options).Sum(l => (long)BuildSearch.Budget(data, options, l));
 
     private readonly ResultNames _names;
 

@@ -9,7 +9,7 @@ using Microsoft.Extensions.FileProviders;
 
 namespace IdleRpg.Web;
 
-public sealed record RunRequest(string? Size, int? Seed);
+public sealed record RunRequest(string? Size, int? Seed, JsonElement? Plan = null);
 
 public sealed record PinRequest(bool Pinned);
 
@@ -33,11 +33,8 @@ public static class BalanceEndpoints
         return document.RootElement.TryGetProperty("code", out var code) ? code.GetString() : null;
     }
 
-    // Minutes on 12 threads: small was measured in task 44, the others are estimates from it.
-    private static readonly (string Id, int Minutes, Role Role)[] Sizes =
-    {
-        ("small", 20, Role.Gm), ("normal", 75, Role.Owner), ("night", 240, Role.Owner),
-    };
+    // What the page before task 53 asks for; each is a plan now.
+    private static readonly string[] Sizes = { "small", "normal", "night" };
 
     private const int MostSeed = 100_000;
 
@@ -52,8 +49,12 @@ public static class BalanceEndpoints
             stale = run.DataVersion != live.Now.Battles.ContentVersion,
             mayCancel = run.Status is RunStatus.Queued or RunStatus.Running && May(who, run),
             mayResume = run.Status is RunStatus.Cancelled or RunStatus.Interrupted or RunStatus.Failed
-                && who.Role >= Least(run.Size),
+                && who.Role >= Least(run.Estimate),
+            estimateSeconds = run.Estimate,
+            actualSeconds = run.Timing is { } timing ? (int?)(timing.ElapsedMs / 1000) : null,
         };
+
+        Estimate Guess(GameData data, RunPlan plan) => RunEstimate.Of(data, plan, runs.List(), runs.Threads);
 
         app.MapGet("/api/balance/runs", (HttpContext context) =>
         {
@@ -62,9 +63,11 @@ public static class BalanceEndpoints
             {
                 ready = runs.Ours,
                 threads = runs.Threads,
-                sizes = Sizes.Select(s => new
+                sizes = Sizes.Select(id => (Id: id, Estimate: Guess(live.Now.Data, RunPlan.Read(
+                    SearchSpec.PlanOfSize(id, 1), live.Now.Data)))).Select(s => new
                 {
-                    id = s.Id, minutes = s.Minutes * 12 / runs.Threads, allowed = who.Role >= s.Role,
+                    id = s.Id, minutes = (s.Estimate.Seconds + 59) / 60,
+                    allowed = who.Role >= Least(s.Estimate.Seconds),
                 }),
                 owner = who.Role >= Role.Owner,
                 mayImport = who.Role >= Role.Gm,
@@ -183,7 +186,9 @@ public static class BalanceEndpoints
                 }
 
                 packed.Position = 0;
-                if (RunArchive.Read(packed, Sizes.Select(s => s.Id).ToList(), out var problem) is not { } upload)
+                if (RunArchive.Read(
+                    packed, Sizes.Concat(RunPlan.PerLines.Select(n => n.ToString(CultureInfo.InvariantCulture))).ToList(),
+                    out var problem) is not { } upload)
                 {
                     return Bad(problem!);
                 }
@@ -242,24 +247,62 @@ public static class BalanceEndpoints
                 : Results.Conflict(new { error = problem });
         }).Needs(Role.Tester);
 
+        // Reading only, so a tester may see what a plan would take (task 53).
+        app.MapGet("/api/balance/estimate", (string? plan, HttpContext context) =>
+        {
+            try
+            {
+                var estimate = Guess(live.Now.Data, RunPlan.Read(plan ?? "{}", live.Now.Data));
+                return Results.Ok(new { estimate, allowed = context.Who().Role >= Least(estimate.Seconds) });
+            }
+            catch (PlanException e)
+            {
+                return Results.BadRequest(new { error = e.Message, field = e.Field });
+            }
+        }).Needs(Role.Tester);
+
         app.MapPost("/api/balance/runs", (RunRequest body, HttpContext context) =>
         {
             var who = context.Who();
-            // Only what is on the list reaches the simulator.
-            if (!Sizes.Any(s => s.Id == body.Size) || body.Seed is < 1 or > MostSeed)
+            var data = live.Now.Data;
+            // Only what is on the list reaches the simulator, and it is given the plan as read here, never as sent.
+            RunPlan plan;
+            try
             {
-                return Bad($"ขนาดต้องเป็น {string.Join(", ", Sizes.Select(s => s.Id))} และ seed 1–{MostSeed}");
+                if (body.Plan is { } asked)
+                {
+                    if (body.Size is not null || body.Seed is not null)
+                    {
+                        return Bad("ส่ง plan หรือ size อย่างใดอย่างหนึ่ง");
+                    }
+
+                    plan = RunPlan.Read(asked, data);
+                }
+                else
+                {
+                    if (!Sizes.Contains(body.Size) || body.Seed is < 1 or > MostSeed)
+                    {
+                        return Bad($"ขนาดต้องเป็น {string.Join(", ", Sizes)} และ seed 1–{MostSeed}");
+                    }
+
+                    plan = RunPlan.Read(SearchSpec.PlanOfSize(body.Size!, body.Seed ?? 1), data);
+                }
+            }
+            catch (PlanException e)
+            {
+                return Results.BadRequest(new { error = e.Message, field = e.Field });
             }
 
-            if (who.Role < Least(body.Size!))
+            var estimate = Guess(data, plan);
+            if (who.Role < Least(estimate.Seconds))
             {
-                return Forbidden($"ขนาด {body.Size} ต้องมีสิทธิ์ {Least(body.Size!).ToString().ToLowerInvariant()}");
+                return TooLong(estimate.Seconds);
             }
 
             var run = runs.Add(
-                body.Size!, body.Seed ?? 1, who.Name, who.Email,
+                body.Size ?? plan.PerLine.ToString(CultureInfo.InvariantCulture), (int)plan.Seed, who.Name, who.Email,
                 DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture),
-                live.DataFolder, live.Now.Battles.ContentVersion, out var problem);
+                live.DataFolder, live.Now.Battles.ContentVersion, out var problem, plan.Write(), estimate.Seconds);
             if (run is null)
             {
                 return Results.Conflict(new { error = problem });
@@ -293,9 +336,25 @@ public static class BalanceEndpoints
                 return Missing();
             }
 
-            if (who.Role < Least(run.Size))
+            // Worked out again from the run's own plan and data: what was said when it was asked is not taken for it.
+            if (runs.DataFolderOf(id) is not { } folder)
             {
-                return Forbidden($"ขนาด {run.Size} ต้องมีสิทธิ์ {Least(run.Size).ToString().ToLowerInvariant()}");
+                return Results.Conflict(new { error = "งานนี้ทำต่อไม่ได้" });
+            }
+
+            try
+            {
+                var data = GameData.Load(folder);
+                var plan = RunPlan.Read(run.Plan ?? SearchSpec.PlanOfSize(run.Size, run.Seed), data);
+                var estimate = Guess(data, plan);
+                if (who.Role < Least(estimate.Seconds))
+                {
+                    return TooLong(estimate.Seconds);
+                }
+            }
+            catch (Exception e) when (e is PlanException or GameDataException or IOException)
+            {
+                return Results.Conflict(new { error = "งานนี้ทำต่อไม่ได้: " + e.Message });
             }
 
             return Done(runs.Resume(id), id, who, "resume", "งานนี้ทำต่อไม่ได้");
@@ -325,9 +384,10 @@ public static class BalanceEndpoints
         }
     }
 
-    private static Role Least(string size) => Sizes.FirstOrDefault(s => s.Id == size) is { Id: not null } found
-        ? found.Role
-        : Role.Owner;
+    private static Role Least(int? seconds) => seconds > RunEstimate.OwnerOnlyAbove ? Role.Owner : Role.Gm;
+
+    private static IResult TooLong(int seconds) =>
+        Forbidden($"แผนนี้ประมาณ {seconds / 3600} ชั่วโมง {seconds % 3600 / 60} นาที เกิน 2 ชั่วโมงต้องมีสิทธิ์ owner");
 
     // The owner's own port and a team member have different emails; the owner may stop anyone's.
     private static bool May(Who who, BalanceRun run) =>
