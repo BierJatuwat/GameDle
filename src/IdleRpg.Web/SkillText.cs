@@ -280,6 +280,38 @@ public static class SkillText
     };
 
     /// <summary>What changes for a build that holds this weapon.</summary>
+    /// <summary>What a weapon's trait does for one skill that attacks with it; null when it does nothing for it.</summary>
+    public static string? WeaponEffect(SkillDef skill, WeaponTrait trait)
+    {
+        if (!skill.AttacksWith(trait.Weapon) || skill.Targeting is not { } targeting)
+        {
+            return null;
+        }
+
+        var shape = targeting.Shape.Type;
+        var percent = trait.Bp / 100;
+        return trait.Kind switch
+        {
+            WeaponTraitKind.ArmorBreak => $"เจาะเกราะ {percent}% (ใช้ค่าที่มากกว่า ไม่บวกกับของสกิล)",
+            WeaponTraitKind.FollowUp => $"ใช้แล้วตีปกติครั้งถัดไปเร็วขึ้น {percent}%",
+            WeaponTraitKind.BackStrike => $"ตีจากด้านหลังเป้า ดาเมจคริ +{percent}%",
+            WeaponTraitKind.Sweep => shape switch
+            {
+                ShapeType.Single => $"โดนตัวข้างเป้าด้วย {percent}%",
+                ShapeType.Circle or ShapeType.Cone or ShapeType.Line =>
+                    $"พื้นที่กว้างขึ้น 1 ช่อง ช่องที่เพิ่มแรง {percent}%",
+                _ => null,
+            },
+            _ => shape switch
+            {
+                ShapeType.Single => $"โดนช่องหลังเป้าด้วย {percent}%",
+                ShapeType.Cone or ShapeType.Line => $"ไกลขึ้น 1 ช่อง ช่องที่เพิ่มแรง {percent}%",
+                ShapeType.Circle when targeting.Range > 0 => "วางได้ไกลขึ้น 1 ช่อง",
+                _ => null,
+            },
+        };
+    }
+
     public static string Weapon(WeaponDef weapon)
     {
         var penalty = weapon.CrowdedPenaltyBp / 100;

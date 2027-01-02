@@ -72,6 +72,12 @@ internal static class SkillParser
         var maxLevel = o.Int("maxLevel");
         var effects = o.Objects("effects", EffectParser.Parse);
         var tags = o.Has("tags") ? o.StringList("tags") : Array.Empty<string>();
+        var weaponAttack = o.Has("weaponAttack") ? o.String("weaponAttack") : null;
+        // A tag as well, so that items and rules can pick these skills out.
+        if (weaponAttack != null && weaponAttack != "none")
+        {
+            tags = tags.Concat(new[] { "weaponSkill" }).ToList();
+        }
 
         var capacity = o.Int("capacity");
         var capacityPerRank = o.Int("capacityPerRank");
@@ -126,6 +132,7 @@ internal static class SkillParser
             Mobility = mobility,
             Purpose = o.Has("purpose") ? o.Enum<BuffPurpose>("purpose") : (BuffPurpose?)null,
             UsesWeaponRange = o.OptionalBool("usesWeaponRange"),
+            WeaponAttack = weaponAttack,
             ExtraTargets = o.Has("extraTargets") ? Extra(o) : null,
             Awakes = awakes,
             Forms = o.Has("forms") ? o.Objects("forms", Form) : (IReadOnlyList<SkillForm>)Array.Empty<SkillForm>(),

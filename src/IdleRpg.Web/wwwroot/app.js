@@ -296,6 +296,8 @@ function draw() {
     const side = state.units.get(e.unitId)?.side;
     paintCells(e.cells, side === 'player' ? paint('lit-own') : looks.friendlySkills.includes(e.skillId) ? paint('lit-help') : paint('lit-foe'));
   }
+  // The tiles the weapon added to a skill, outlined apart from the skill's own.
+  for (const e of recent.filter((e) => e.type === 'weaponReach')) paintCells(e.cells, paint('lit-own'), paint('crit'), true);
   for (const cast of state.casts.values()) {
     const progress = Math.min(1, (time - cast.start) / cast.ms);
     const colour = looks.friendlySkills.includes(cast.skillId) ? paint('cast-help') : paint('cast-foe');

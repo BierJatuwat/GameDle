@@ -21,3 +21,8 @@ scepter,range,1,,flat
 scepter,crowdedPenalty,0,,bp
 wand,range,3,,flat
 wand,crowdedPenalty,0,,bp
+greatsword,traitBp,5000,,bp
+spear,traitBp,5000,,bp
+hammer,traitBp,2500,,bp
+sword,traitBp,3000,,bp
+dagger,traitBp,2500,,bp

@@ -113,7 +113,7 @@ internal sealed partial class Battle
                     .Where(line => line.Any(_board.IsFree))
                     .Select(line => (To: line.Last(_board.IsFree), Cells: line)));
             case MobilityMode.LeapToCluster:
-                return BestEngage(caster, skill, byDefault, FreeCellsAround(caster.Cell, targeting.Range)
+                return BestEngage(caster, skill, byDefault, FreeCellsAround(caster.Cell, targeting.Range + AimBonus(caster, skill.Def))
                     .Select(c => (To: c, Cells: HexShapes.Circle(_board, c, targeting.Shape.Radius))));
             default:
                 return PullAim(caster, skill, checkConditions);

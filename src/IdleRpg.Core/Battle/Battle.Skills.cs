@@ -259,6 +259,14 @@ internal sealed partial class Battle
         var spent = SpendOnSpell(
             unit, skill.Def, aim.Primary ?? (aim.Targets.Count > 0 ? aim.Targets[0] : null));
 
+        // A wider area is measured from where the skill was aimed, before its own move.
+        var trait = TraitFor(unit, skill.Def);
+        var areaExtra = AreaExtra(unit, skill.Def, aim);
+        if (trait?.Kind == WeaponTraitKind.FollowUp)
+        {
+            unit.FollowUpBp = trait.Bp;
+        }
+
         if (skill.Def.Mobility is not null)
         {
             aim = PerformMobility(unit, skill, aim);
@@ -335,6 +343,16 @@ internal sealed partial class Battle
             {
                 CancelCast(target, CastInterruptReason.Interrupted);
             }
+        }
+
+        if (trait?.Kind is WeaponTraitKind.Sweep or WeaponTraitKind.Pierce && !action.Intercepted)
+        {
+            var primary = aim.Primary ?? (targets.Count > 0 ? targets[0] : null);
+            var extra = areaExtra
+                ?? (skill.Def.Targeting!.Shape.Type == ShapeType.Single && primary is { } one && one.Side != unit.Side
+                    ? TargetExtra(unit, one, trait)
+                    : Array.Empty<HexCell>());
+            WeaponReach(unit, skill, trait, extra, targets, action);
         }
 
         if (copies is not null && skill.Def.Mobility is null && !action.Intercepted)
@@ -476,7 +494,7 @@ internal sealed partial class Battle
 
         // With nobody near enough there is nothing to choose, so no list is built and no area drawn.
         if (targeting.Affects != Affects.Self && Reach(skill.Def, preferred) is { } reach
-            && !AnyoneWithin(caster, targeting.Affects, reach))
+            && !AnyoneWithin(caster, targeting.Affects, reach + AimBonus(caster, skill.Def)))
         {
             return null;
         }
@@ -520,7 +538,9 @@ internal sealed partial class Battle
                 return null;
             }
 
-            var centers = CentersInRange(caster.Cell, targeting.Range, targeting.LockCellAtCastStart ? currentCell : null);
+            var centers = CentersInRange(
+                caster.Cell, targeting.Range + AimBonus(caster, skill.Def),
+                targeting.LockCellAtCastStart ? currentCell : null);
             if (centers.Count == 0)
             {
                 return null;

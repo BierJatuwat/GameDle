@@ -35,6 +35,8 @@ dotnet test -c Release
 
 **ต้องเขียนโค้ดเมื่อ** ใช้ effect หรือ `custom` handler ที่ยังไม่มี (`src/IdleRpg.Core`), trigger หรือ stat ใหม่ (และคำอธิบายใน `SkillText.cs`), หรือต้องการชิ้นส่วนภาพใหม่ (`client/src/replay/kit/pieces.ts`)
 
+สกิลที่ใช้ท่าทางกายภาพหรือทำดาเมจจาก P.atk **ต้องใส่ `weaponAttack`** (มี test บังคับ): `any` ตีด้วยอาวุธ ได้คุณสมบัติของอาวุธที่ถือ, id ของอาวุธ (เช่น `hammer`) ได้เฉพาะอาวุธนั้น, `none` ไม่ได้
+
 ## ศัตรูและกลุ่มศัตรู
 
 - ศัตรู: `definitions/stages/enemies.json` กับ `balance/stages/enemies.csv` ช่อง `id`, `name`, `tags`, `about`, ค่าพลัง, `attackRange`, `behavior`, `skills`
@@ -53,6 +55,8 @@ dotnet test -c Release
 ## อาวุธ
 
 `definitions/character/weapons.json` กับ `balance/character/weapons.csv` ช่อง `id`, `name`, `group`, `twoHanded`, `attackRange`, `basicAttackAtk`, `behavior`, `pAtkStat`, `crowdedPenaltyBp` หน้าตาใน `looks.json` `weapons.<id>`
+
+`trait` (ไม่ใส่ก็ได้) คือคุณสมบัติที่ใช้กับสกิลที่ตีด้วยอาวุธ: `{ "kind": "sweep" | "pierce" | "armorBreak" | "followUp" | "backStrike", "bp": { "$bal": "traitBp" } }` อธิบายคำในอภิธานศัพท์ด้วย **ต้องเขียนโค้ดเมื่อ** ต้องการคุณสมบัติชนิดใหม่ (`WeaponTraitKind`, `Battle.Weapons.cs`, `SkillText.WeaponEffect`)
 
 ## ไอเทมและชุด
 

@@ -475,8 +475,11 @@ function card(entry, treeClass, unlock) {
     el('button', { type: 'button', className: 'name', textContent: nameOf(entry.id) + (s.passive ? ' (Passive)' : ''), onclick: () => show(entry.id) }),
     span('badge', badge)),
   line,
-  s.tags.length ? el('div', { className: 'tags' },
-    ...s.tags.map((t) => el('span', { className: 'tag', title: t.axisName, textContent: t.name }))) : null,
+  s.tags.length || s.withWeapon ? el('div', { className: 'tags' },
+    s.withWeapon ? el('span', { className: 'tag weapon', title: 'ได้คุณสมบัติของอาวุธที่ถือ', textContent: 'อาวุธ' }) : null,
+    ...s.tags.filter((t) => t.name !== 'ตีด้วยอาวุธ')
+      .map((t) => el('span', { className: 'tag', title: t.axisName, textContent: t.name }))) : null,
+  s.byWeapon[report.weapon] ? el('div', { className: 'muted weapon-effect', textContent: s.byWeapon[report.weapon] }) : null,
   room,
   others ? el('div', { className: 'muted', textContent: `${others} แต้มมาจากคลาสอื่น` }) : null,
   holding ? el('div', { className: 'muted', textContent: holding }) : null,
@@ -684,6 +687,10 @@ function pieceCard(position) {
   if (item) {
     card.append(el('p', { className: 'muted' }, ...linked(item.description)));
     if (item.weapon) card.append(el('p', { className: 'muted', textContent: item.weapon }));
+    if (item.weapon && position.holdsWeapon && !position.takesSecondWeapon) {
+      const helped = (build.loadout ?? []).filter((id) => skill(id)?.byWeapon[report.weapon]).length;
+      card.append(el('p', { className: 'muted weapon-count', textContent: `สกิลที่ใส่อยู่ ${helped} ตัวได้ผลจากอาวุธนี้` }));
+    }
     if (item.requires.length) card.append(el('p', { className: 'muted', textContent: `ต้องลง ${item.requires.join(', ')}` }));
   }
   const all = item && choicesOf(item.id);

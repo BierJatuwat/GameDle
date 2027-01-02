@@ -82,6 +82,9 @@ public sealed record BuildReport(
 
     public required EquipmentReport Equipment { get; init; }
 
+    /// <summary>The kind of weapon in the first hand, from the item worn there or an old build's own.</summary>
+    public string? Weapon { get; init; }
+
     public CompanionReport? Companion { get; init; }
 }
 
@@ -138,6 +141,7 @@ public sealed class BuildAdvisor
             Values = Values(build, worn),
             Capacity = Capacity(build, worn),
             Equipment = _items.Report(build, outfit),
+            Weapon = worn.Weapon ?? build.Weapon,
             Companion = Companion(build),
         };
     }

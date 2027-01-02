@@ -61,6 +61,7 @@ public sealed class UnitFactory
             WeaponId = weapon?.Id,
             BasicPattern = weapon?.Pattern,
             BasicPierceBp = weapon?.ArmorPierceBp ?? 0,
+            WeaponTrait = weapon?.Trait,
             OffHand = OffHand(build, worn, (stat, extra) => Grown(before, grows, stat, extra)),
             Skills = Skills(build, worn, (stat, extra) => Grown(before, grows, stat, extra)),
             Gauges = Gauges(build),

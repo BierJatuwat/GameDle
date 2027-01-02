@@ -92,6 +92,7 @@
     {"id": "scepter", "axis": "weapon", "name": "คทา", "description": "ถือคทา", "in": ["melee"]},
     {"id": "bow", "axis": "weapon", "name": "ธนู", "description": "ถือธนู", "in": ["ranged"]},
     {"id": "wand", "axis": "weapon", "name": "ไม้กายสิทธิ์", "description": "ถือไม้กายสิทธิ์", "in": ["magic"]},
-    {"id": "staff", "axis": "weapon", "name": "ไม้เท้า", "description": "ถือไม้เท้า", "in": ["magic"]}
+    {"id": "staff", "axis": "weapon", "name": "ไม้เท้า", "description": "ถือไม้เท้า", "in": ["magic"]},
+    {"id": "weaponSkill", "axis": "keyword", "name": "ตีด้วยอาวุธ", "description": "สกิลที่ได้คุณสมบัติของอาวุธที่ถือ"}
   ]
 }
