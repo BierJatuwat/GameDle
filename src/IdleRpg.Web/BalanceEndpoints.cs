@@ -142,12 +142,14 @@ public static class BalanceEndpoints
             // site out: it cannot send this type without asking first, which this server never grants.
             if (context.Request.ContentType != "application/zip")
             {
+                await TeamGate.Discard(context);
                 return Results.Json(new { error = "ต้องส่งเป็นไฟล์ zip" }, statusCode: StatusCodes.Status415UnsupportedMediaType);
             }
 
             var tooBig = Results.Json(new { error = "ไฟล์ใหญ่เกิน 20 MB" }, statusCode: StatusCodes.Status413PayloadTooLarge);
             if (context.Request.ContentLength > RunArchive.MostPacked)
             {
+                await TeamGate.Discard(context);
                 return tooBig;
             }
 

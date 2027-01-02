@@ -264,7 +264,9 @@ public sealed class RunArchiveRouteTests : IClassFixture<TeamSite>, IClassFixtur
         Assert.Equal("balance-small-seed1-2026-12-31.zip", download.Content.Headers.ContentDisposition!.FileName);
         Assert.NotNull(RunArchive.Read(await download.Content.ReadAsStreamAsync(), new[] { "small" }, out _));
 
-        var (big, _) = await Upload("gm", new byte[RunArchive.MostPacked + 1]);
+        // The sender is still sending when it is refused, and must hear why all the same.
+        var (big, why) = await Upload("gm", new byte[RunArchive.MostPacked + 1]);
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, big);
+        Assert.Contains("20 MB", JsonDocument.Parse(why).RootElement.GetProperty("error").GetString());
     }
 }
