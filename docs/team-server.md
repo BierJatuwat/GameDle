@@ -120,7 +120,7 @@ powershell -ExecutionPolicy Bypass -File C:\GameDle-team\repo\deploy\restore.ps1
 ของที่อยู่ก่อนกู้ถูกย้ายไป `before-restore-<เวลา>` ไม่ถูกลบ
 
 ## รันค้นหา build (งาน 45)
-สั่งจากแท็บ "สั่งรัน" ของหน้าแดชบอร์ด `gm` สั่ง `small` ได้ ส่วน `normal` กับ `night` ต้องเป็น `owner`
+สั่งจากแท็บ "สั่งรัน" ของหน้าแดชบอร์ด `gm` สั่งแผนที่ประมาณไม่เกิน 2 ชั่วโมงได้ (ปกติคือ `small`) ที่นานกว่านั้น รวมถึง `normal` และ `night` ต้องเป็น `owner`
 
 - ผลอยู่ใน `C:\GameDle-team\balance` เก็บ 30 รอบหรือ 2 GB แล้วลบรอบเก่าสุด ยกเว้นรอบที่ปักหมุด
   ปรับได้ด้วย `--balanceKeep=<จำนวนรอบ>` และ `--balanceMb=<MB>` ใน `command` ของ `compose.yml`
@@ -152,7 +152,7 @@ docker compose --env-file C:\GameDle-team\config\team.env -f C:\GameDle-team\rep
 ## แดชบอร์ด balance (งาน 45)
 
 - เปิดที่ `/play/?view=balance` หรือเมนู "แดชบอร์ด" ของทุกหน้า
-- tester ดูผลได้ gm สั่งรัน `small` owner สั่งทุกขนาด ปักหมุด และลบ
+- tester ดูผลและเวลาโดยประมาณได้ gm สั่งรันแผนที่ประมาณไม่เกิน 2 ชั่วโมง owner สั่งได้ทุกแผน ปักหมุด และลบ
 - เครื่อง server ต้องมีที่ว่างสำหรับ `balance/` (ค่าตั้งต้นเก็บ 30 รอบ ไม่เกิน 2 GB) และ RAM ว่างราว 1 GB ตอนรัน
 - `small` ใช้ราว 22 นาทีบน 10 คอร์ เว็บใช้งานได้ตามปกติระหว่างรัน
 - หลังอัปเดตโค้ดต้อง build image ใหม่ (`deploy/update.ps1`)
