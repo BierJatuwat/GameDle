@@ -50,11 +50,33 @@ public static class BalanceEndpoints
             mayCancel = run.Status is RunStatus.Queued or RunStatus.Running && May(who, run),
             mayResume = run.Status is RunStatus.Cancelled or RunStatus.Interrupted or RunStatus.Failed
                 && who.Role >= Least(run.Estimate),
+            plan = PlanOf(run),
             estimateSeconds = run.Estimate,
             actualSeconds = run.Timing is { } timing ? (int?)(timing.ElapsedMs / 1000) : null,
         };
 
         Estimate Guess(GameData data, RunPlan plan) => RunEstimate.Of(data, plan, runs.List(), runs.Threads);
+
+        // What the run page offers: every list comes from the data of the game.
+        app.MapGet("/api/balance/plan-options", () =>
+        {
+            var data = live.Now.Data;
+            var standard = RunPlan.Standard(data);
+            return new
+            {
+                classes = standard.Classes,
+                presets = standard.Presets,
+                companions = standard.Companions,
+                levels = LevelStep.All,
+                perLines = RunPlan.PerLines,
+                maxSeed = MostSeed,
+                ownerAbove = RunEstimate.OwnerOnlyAbove,
+                shapes = RunPlan.Shapes(data).Select(s => new
+                {
+                    s.Id, s.Name, s.When, plan = Json(s.Plan.Write()), seconds = Guess(data, s.Plan).Seconds,
+                }),
+            };
+        }).Needs(Role.Tester);
 
         app.MapGet("/api/balance/runs", (HttpContext context) =>
         {
@@ -383,6 +405,15 @@ public static class BalanceEndpoints
             return Results.Ok(new { });
         }
     }
+
+    private static JsonElement Json(string text)
+    {
+        using var document = JsonDocument.Parse(text);
+        return document.RootElement.Clone();
+    }
+
+    // A run from before plans has none to show, and none to ask for again.
+    private static JsonElement? PlanOf(BalanceRun run) => run.Plan is null ? null : Json(run.Plan);
 
     private static Role Least(int? seconds) => seconds > RunEstimate.OwnerOnlyAbove ? Role.Owner : Role.Gm;
 

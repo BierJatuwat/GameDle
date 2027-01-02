@@ -25,6 +25,9 @@ public sealed record LevelStep(int CharacterLevel, int ClassLevels, int ItemTier
 }
 
 /// <summary>A plan that cannot be run, with the field that is wrong.</summary>
+/// <summary>A ready plan: what it is called and when to use it.</summary>
+public sealed record PlanShape(string Id, string Name, string When, RunPlan Plan);
+
 public sealed class PlanException : ArgumentException
 {
     public PlanException(string field, string why)
@@ -56,6 +59,26 @@ public sealed record RunPlan(
     };
 
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
+    /// <summary>The ready plans of the run page (task 53). A group one names that the game no longer has is left out.</summary>
+    public static IReadOnlyList<PlanShape> Shapes(GameData data)
+    {
+        var standard = Standard(data);
+        var quick = standard with { PerLine = PerLines[0], MinAvgMax = false, Removal = false };
+        return new[]
+        {
+            new PlanShape("quick", "เช็กเร็ว", "ดูภาพรวมคร่าวๆ", quick),
+            new PlanShape("levels", "ทุกช่วงเลเวล", "ดูว่าต้นเกมกับท้ายเกมต่างกันไหม", quick with
+            {
+                Levels = LevelStep.All.Select(s => s.CharacterLevel).ToList(),
+                Presets = standard.Presets.Where(LevelShapeGroups.Contains).ToList(),
+            }),
+            new PlanShape("standard", "มาตรฐาน", "ต้องตัดสินใจปรับสมดุล", standard),
+        };
+    }
+
+    /// <summary>The enemy groups the shape over every level fights.</summary>
+    public static readonly IReadOnlyList<string> LevelShapeGroups = new[] { "swarm", "squad", "single" };
 
     public static RunPlan Standard(GameData data) => new(
         ClassesOf(data), StandardMaxClasses, new[] { LevelStep.Top.CharacterLevel }, PresetsOf(data), TypesOf(data),

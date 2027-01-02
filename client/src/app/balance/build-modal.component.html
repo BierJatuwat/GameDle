@@ -27,6 +27,22 @@
     @if (detail().row?.rolls; as rolls) { <dt>ด่าน Min–Avg–Max</dt><dd>{{ rolls.min }} – {{ rolls.avg }} – {{ rolls.max }}</dd> }
   </dl>
 
+  @if (removals().length) {
+    <h3>ถอดแล้วตกกี่ด่าน</h3>
+    <p class="note">ถอดทีละอย่างจากตัวที่ได้ด่าน {{ detail().champion!.stage }} กับกลุ่ม {{ preset() }} ไม่ใส่อะไรแทน</p>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">ถอด</th><th scope="col" class="num">ด่านที่เหลือ</th><th scope="col" class="num">ตก</th></tr></thead>
+      <tbody>
+        @for (x of removals(); track x.kind + x.id) {
+          <tr><th scope="row">{{ removed(x.kind, x.id) }}@if (x.illegal) { <span class="tag">ผิดกติกา</span> }@if (x.note) { <span class="sub">{{ x.note }}</span> }</th>
+            <td class="num">{{ x.stage ?? '–' }}</td><td class="num">{{ x.change ?? 'วัดไม่ได้' }}</td></tr>
+        }
+      </tbody>
+    </table></div>
+  } @else if (results().format >= 3) {
+    <p class="note">ไม่มีตารางถอดทีละอย่างของ build นี้: วัดเฉพาะแชมป์ และเฉพาะรอบที่เลือกวัด</p>
+  }
+
   @if (report(); as r) {
     <h3>สกิลตามลำดับที่ใช้</h3>
     <div class="scroll"><table>

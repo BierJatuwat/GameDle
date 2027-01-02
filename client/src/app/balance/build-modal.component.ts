@@ -6,6 +6,7 @@ import {
 } from '@angular/core';
 import { PreviewDirective } from './preview.directive';
 import type { detail } from './model';
+import { removalRows } from './model';
 import type { Results } from './types';
 
 export type Detail = NonNullable<ReturnType<typeof detail>>;
@@ -126,6 +127,7 @@ export class BuildModalComponent implements OnDestroy {
   readonly shown = shownValue;
 
   readonly values = computed(() => (this.report()?.values ?? []).filter((v) => VALUES[v.key]));
+  readonly removals = computed(() => removalRows(this.detail().champion));
   readonly custom = computed(() => this.group() === '' || this.changed());
   readonly total = computed(() => this.enemies().reduce((sum, e) => sum + e.count, 0));
   readonly petChoices = computed(() => this.lab()?.companions.find((c) => c.id === this.companion())?.skills ?? []);
@@ -178,6 +180,13 @@ export class BuildModalComponent implements OnDestroy {
 
   name(kind: string, id: string): string {
     return this.names()(kind, id);
+  }
+
+  removed(kind: string, id: string): string {
+    if (kind === 'item') return this.name('item', id);
+    if (kind === 'skill') return this.name('skill', id);
+    if (kind === 'passives') return `สกิลติดตัวของ ${this.name('class', id)}`;
+    return `คู่หู ${id}`;
   }
 
   link(page: 'index.html' | 'editor.html', stage?: number): string {

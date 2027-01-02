@@ -170,3 +170,53 @@ public sealed class RunPlanRouteTests : IClassFixture<TeamSite>
         }
     }
 }
+
+// Task 53 PR 4: what the run page offers.
+public sealed class RunShapeTests : IClassFixture<TeamSite>
+{
+    private static readonly GameData Data = GameData.Load(TestPaths.GameData);
+
+    private readonly TeamSite _site;
+
+    public RunShapeTests(TeamSite site) => _site = site;
+
+    [Fact]
+    public void Every_group_a_ready_plan_names_is_still_in_the_game()
+    {
+        var groups = RunPlan.Standard(Data).Presets;
+
+        var gone = RunPlan.LevelShapeGroups.Where(g => !groups.Contains(g)).ToList();
+
+        Assert.True(gone.Count == 0, "A ready plan names groups the game no longer has: " + string.Join(", ", gone));
+    }
+
+    [Fact]
+    public void The_ready_plans_are_plans_the_server_takes()
+    {
+        var shapes = RunPlan.Shapes(Data);
+
+        Assert.Equal(new[] { "quick", "levels", "standard" }, shapes.Select(s => s.Id));
+        Assert.All(shapes, s => Assert.Equal(3, s.Plan.MaxClasses));
+        Assert.All(shapes, s => Assert.Equal(s.Plan.Write(), RunPlan.Read(s.Plan.Write(), Data).Write()));
+        var quick = shapes[0].Plan;
+        Assert.Equal((70, false, false), (quick.PerLine, quick.MinAvgMax, quick.Removal));
+        Assert.Equal(LevelStep.All.Count, shapes[1].Plan.Levels.Count);
+        Assert.Equal(RunPlan.Standard(Data).Write(), shapes[2].Plan.Write());
+    }
+
+    [Fact]
+    public async Task The_page_gets_every_list_from_the_game()
+    {
+        var response = await _site.Send(
+            HttpMethod.Get, "/api/balance/plan-options", _site.Tunnel, _site.Access.Token("tester@example.com"));
+        var said = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var standard = RunPlan.Standard(Data);
+        Assert.Equal(standard.Classes, said.GetProperty("classes").EnumerateArray().Select(x => x.GetString()!));
+        Assert.Equal(standard.Presets, said.GetProperty("presets").EnumerateArray().Select(x => x.GetString()!));
+        Assert.Equal(3, said.GetProperty("shapes").GetArrayLength());
+        Assert.All(
+            said.GetProperty("shapes").EnumerateArray(), s => Assert.True(s.GetProperty("seconds").GetInt32() > 0));
+    }
+}

@@ -7,10 +7,13 @@ import { BuilderComponent } from './builder.component';
 import { bars, ChartDirective, heat, paint, spreads } from './charts';
 import { ColourBook, seriesColour, SLOTS } from './colours';
 import { RunHelperComponent } from './helper.component';
+import { summary, type Plan, type PlanOptions } from './plan';
 import { RunProgressComponent } from './progress.component';
+import { RunFormComponent } from './run-form.component';
 import { multiLine } from './series';
 import { lineName,
-  clear, detail, fromAddress, gains, grid, lineBests, picked, ranking, say, watched, toAddress, trend, unreadable, uses, watches, atTopLevel, runNotes, samePlan,
+  clear, detail, fromAddress, gains, grid, lineBests, picked, ranking, say, watched, toAddress, trend, unreadable, uses, watches, atLevel, classLevels,
+  growth, grown, levelShown, runNotes, samePlan,
   type Filter, type Sort, type Tab,
 } from './model';
 import { WhatIfComponent } from './whatif.component';
@@ -44,7 +47,7 @@ async function ask<T>(path: string, method = 'GET', body?: unknown): Promise<T> 
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BuildModalComponent, BuilderComponent, ChartDirective, RunHelperComponent, RunProgressComponent, WhatIfComponent],
+  imports: [BuildModalComponent, BuilderComponent, ChartDirective, RunHelperComponent, RunProgressComponent, RunFormComponent, WhatIfComponent],
   templateUrl: './balance.component.html',
   styleUrl: './balance.component.css',
   host: { '(window:popstate)': 'back()' },
@@ -52,15 +55,17 @@ async function ask<T>(path: string, method = 'GET', body?: unknown): Promise<T> 
 export class BalanceComponent implements OnDestroy {
   readonly filter = signal<Filter>(fromAddress(location.search));
   readonly list = signal<RunList | null>(null);
-  readonly results = signal<Results | null>(null);
+  /** The run shown with every level, and the level of it on the page. */
+  private readonly full = signal<Results | null>(null);
+  readonly results = computed(() => (this.full() ? atLevel(this.full()!, this.filter().level) : null));
+  readonly options = signal<PlanOptions | null>(null);
+  readonly reuse = signal<Plan | null>(null);
   readonly loading = signal(true);
   readonly problem = signal('');
   readonly said = signal('');
   readonly comparison = signal<Comparison | null>(null);
   readonly compareWith = signal('');
   readonly history = signal<{ run: Run; results: Results }[]>([]);
-  readonly seed = signal(1);
-  readonly size = signal('small');
   readonly deleting = signal('');
   private readonly gameNames = signal<Record<string, string>>({});
   /** As the run shown called them, and for what it does not say, as the game calls them now. */
@@ -97,7 +102,27 @@ export class BalanceComponent implements OnDestroy {
   });
 
   readonly weapons = computed(() => [...new Set(this.results()?.builds.map((b) => b.weapon) ?? [])].sort());
-  readonly runNotes = computed(() => (this.results() ? runNotes(this.results()!) : []));
+  readonly runNotes = computed(() => (this.full() ? runNotes(this.full()!, this.filter().level) : []));
+  readonly levels = computed(() => this.full()?.levels ?? []);
+  readonly level = computed(() => (this.full() ? levelShown(this.full()!, this.filter().level) : 100));
+  readonly counts = computed(() => [...new Set(this.results()?.builds.map((b) => classLevels(b).length) ?? [])].sort());
+  readonly classesSeen = computed(() =>
+    [...new Set(this.results()?.builds.flatMap((b) => classLevels(b).map((c) => c.id)) ?? [])].sort());
+  readonly sortable = computed(() => this.results()?.overall.some((b) => b.entries.some((e) => e.rankMin !== undefined)));
+  private readonly growthRows = computed(() =>
+    (this.full() && this.levels().length > 1 ? growth(this.full()!, this.now().preset, this.now().companion) : []));
+  readonly growPicks = computed(() => grown(this.now(),
+    ranking(this.results()!, { ...this.now(), line: '', weapon: '', count: '', cls: '' }).map((r) => r.line),
+    this.growthRows().map((g) => g.line)));
+  readonly growChoices = computed(() => this.growthRows().map((g) => g.line));
+  private readonly growColours = new ColourBook();
+  private readonly growSlots = computed(() => this.growColours.slots(this.growPicks(), this.classColours()));
+  readonly growOption = computed(() => multiLine(
+    paint, this.levels().map((l) => `เลเวล ${l}`),
+    this.growthRows().filter((g) => this.growPicks().includes(g.line))
+      .map((g) => ({ name: this.line(g.line), values: g.stages, slot: this.growSlots().get(g.line) ?? null })),
+    'ด่าน (ไม่เริ่มจาก 0)'));
+  readonly growTable = computed(() => this.growthRows().filter((g) => this.growPicks().includes(g.line)));
   readonly rows = computed(() => (this.results() ? ranking(this.results()!, this.now()) : []));
   readonly spreadRows = computed(() => this.rows().filter((r) => r.rolls));
   readonly spreadOption = computed(() => spreads(this.spreadRows(), this.spreadRows().map((r) => `${r.place}. ${this.line(r.line)}`)));
@@ -270,8 +295,41 @@ export class BalanceComponent implements OnDestroy {
     }
   }
 
-  async add(): Promise<void> {
-    await this.act('POST', '/api/balance/runs', { size: this.size(), seed: this.seed() }, 'สั่งรันแล้ว');
+  async ran(): Promise<void> {
+    this.said.set('');
+    await this.refresh();
+  }
+
+  addGrow(event: Event): void {
+    const line = (event.target as HTMLSelectElement).value;
+    if (line) this.go({ grow: [...this.growPicks(), line].join(',') });
+    (event.target as HTMLSelectElement).value = '';
+  }
+
+  dropGrow(line: string): void {
+    this.go({ grow: this.growPicks().filter((l) => l !== line).join(',') || '-' });
+  }
+
+  growSwatch(line: string): string {
+    return `var(--${seriesColour(this.growSlots().get(line))})`;
+  }
+
+  /** The classes of a row of the ranking, each with its colour and its share of the levels. */
+  classBar(card: Parameters<typeof classLevels>[0] | undefined) {
+    if (!card) return [];
+    return classLevels(card).map((c) => ({
+      ...c, name: this.line(c.id), colour: `var(--${seriesColour(this.classColours().get(c.id))})`,
+    }));
+  }
+
+  /** What was asked of a run, short; a run asked by size has only the size. */
+  asked(run: Run): string {
+    return run.plan ? summary(run.plan, this.options()) : run.size;
+  }
+
+  useAgain(run: Run): void {
+    this.reuse.set({ ...run.plan! });
+    document.querySelector('app-run-form')?.scrollIntoView();
   }
 
   async cancel(run: Run): Promise<void> {
@@ -342,7 +400,7 @@ export class BalanceComponent implements OnDestroy {
     const read = await ask<Results>(`/api/balance/runs/${run.id}/results`);
     const bad = unreadable(read);
     if (bad) throw new Error(bad);
-    const results = atTopLevel(read);
+    const results = read;
     this.files.set(run.id, results);
     return results;
   }
@@ -350,8 +408,11 @@ export class BalanceComponent implements OnDestroy {
   // Reads what the tab in view needs.
   private async open(): Promise<void> {
     const run = this.run();
+    if (!this.options() && this.filter().tab === 'runs') {
+      this.options.set(await ask<PlanOptions>('/api/balance/plan-options'));
+    }
     if (!run) {
-      this.results.set(null);
+      this.full.set(null);
       this.shown = '';
       return;
     }
@@ -359,9 +420,9 @@ export class BalanceComponent implements OnDestroy {
       this.shown = run.id;
       this.problem.set('');
       try {
-        this.results.set(await this.file(run));
+        this.full.set(await this.file(run));
       } catch (error) {
-        this.results.set(null);
+        this.full.set(null);
         this.problem.set((error as Error).message);
       }
     }
@@ -380,7 +441,8 @@ export class BalanceComponent implements OnDestroy {
       }
     }));
     const mine = await this.file(run);
-    this.history.set(read.filter((r) => r !== null).filter((r) => samePlan(r.results, mine)));
+    this.history.set(read.filter((r) => r !== null).filter((r) => samePlan(r.results, mine))
+      .map((r) => ({ run: r.run, results: atLevel(r.results, this.filter().level) })));
   }
 
   private async loadComparison(): Promise<void> {

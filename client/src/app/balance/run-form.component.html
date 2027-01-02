@@ -1,0 +1,73 @@
+@if (plan(); as p) {
+  <div class="cards" role="group" aria-label="แบบสำเร็จรูป">
+    @for (s of options().shapes; track s.id) {
+      <button type="button" class="card" [class.on]="shape() === s.id" [attr.aria-pressed]="shape() === s.id" (click)="pick(s)">
+        <strong>{{ s.name }}</strong> <span>ใช้เมื่อ{{ s.when }}</span> <span class="note">ราว {{ duration(s.seconds) }}</span>
+      </button>
+    }
+  </div>
+  <p class="note">ตอนนี้: <strong>{{ shapeName() }}</strong></p>
+
+  <fieldset class="choice">
+    <legend>อาชีพที่ให้ใช้</legend>
+    @for (c of options().classes; track c) {
+      <button type="button" [class.on]="has(p.classes, c)" [attr.aria-pressed]="has(p.classes, c)" (click)="flip('classes', c, options().classes)">{{ names()('class', c) }}</button>
+    }
+  </fieldset>
+  <fieldset class="choice">
+    <legend>อาชีพสูงสุดต่อตัวละคร</legend>
+    @for (n of [1, 2, 3, 0]; track n) {
+      <button type="button" [class.on]="p.maxClasses === n" [attr.aria-pressed]="p.maxClasses === n" (click)="change({ maxClasses: n })">{{ n || 'ไม่จำกัด' }}</button>
+    }
+  </fieldset>
+  <fieldset class="choice">
+    <legend>เลเวลตัวละคร</legend>
+    @for (l of options().levels; track l.characterLevel) {
+      <button type="button" [class.on]="has(p.levels, l.characterLevel)" [attr.aria-pressed]="has(p.levels, l.characterLevel)"
+        (click)="flip('levels', l.characterLevel, levelIds())">{{ l.characterLevel }} <span class="note">คลาส {{ l.classLevels }} · ไอเทม tier {{ l.itemTier }}</span></button>
+    }
+    <p class="note">ระดับไอเทมของแต่ละเลเวลเป็นข้อสมมติ</p>
+  </fieldset>
+  <fieldset class="choice">
+    <legend>กลุ่มศัตรู</legend>
+    @for (g of options().presets; track g) {
+      <button type="button" [class.on]="has(p.presets, g)" [attr.aria-pressed]="has(p.presets, g)" (click)="flip('presets', g, options().presets)">{{ g }}</button>
+    }
+  </fieldset>
+  <fieldset class="choice">
+    <legend>ชนิดคู่หูที่ค้น</legend>
+    @for (c of options().companions; track c) {
+      <button type="button" [class.on]="has(p.companions, c)" [attr.aria-pressed]="has(p.companions, c)" (click)="flip('companions', c, options().companions)">{{ c }}</button>
+    }
+  </fieldset>
+  <fieldset class="choice">
+    <legend>build ต่อสาย ต่อการค้น</legend>
+    @for (n of options().perLines; track n) {
+      <button type="button" [class.on]="p.perLine === n" [attr.aria-pressed]="p.perLine === n" (click)="change({ perLine: n })">{{ n }}</button>
+    }
+  </fieldset>
+  <fieldset class="choice">
+    <legend>วัดเพิ่ม</legend>
+    <button type="button" [class.on]="p.minAvgMax" [attr.aria-pressed]="p.minAvgMax" (click)="change({ minAvgMax: !p.minAvgMax })">Min/Avg/Max</button>
+    <button type="button" [class.on]="p.removal" [attr.aria-pressed]="p.removal" (click)="change({ removal: !p.removal })">ถอดแล้วตกกี่ด่าน</button>
+  </fieldset>
+  <details>
+    <summary>ขั้นสูง</summary>
+    <label>seed <input type="number" min="1" [max]="options().maxSeed" [value]="p.seed" (change)="seed($event)"></label>
+  </details>
+
+  @for (c of cautions(); track c) { <p class="banner">{{ c }}</p> }
+
+  <div class="summary" aria-live="polite">
+    <span>
+      @if (estimate(); as e) {
+        <strong>ราว {{ duration(e.low) }} – {{ duration(e.high) }}</strong>{{ waiting() ? ' (กำลังคำนวณใหม่)' : '' }}
+        · วัดไม่เกินราว {{ e.builds.toLocaleString('th-TH') }} build · กินเวลามากสุด: {{ e.heaviest }}
+        @if (e.rough) { <span class="tag">ประมาณหยาบ ยังไม่เคยรันบนเครื่องนี้</span> }
+      } @else { กำลังคำนวณ… }
+    </span>
+    <button type="button" class="primary" [disabled]="!!why()" (click)="send()">สั่งรัน</button>
+    @if (why()) { <span class="note">{{ why() }}</span> }
+    <span role="status">{{ said() }}</span>
+  </div>
+}

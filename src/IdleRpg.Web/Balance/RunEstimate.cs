@@ -10,7 +10,11 @@ public sealed record RunTiming(string Code, long ElapsedMs, int Threads);
 /// What a plan is likely to take. Builds is how many measurements it may make; Seconds is the middle guess and Low
 /// and High a quarter to each side. Rough means no run of this machine and code was there to go by.
 /// </summary>
-public sealed record Estimate(long Builds, int Seconds, int Low, int High, bool Rough, bool NeedsOwner);
+public sealed record Estimate(long Builds, int Seconds, int Low, int High, bool Rough, bool NeedsOwner)
+{
+    /// <summary>The part of the run that takes the most of it, in words for the page.</summary>
+    public string Heaviest { get; init; } = "";
+}
 
 public static class RunEstimate
 {
@@ -50,6 +54,27 @@ public static class RunEstimate
 
         var middle = (int)Math.Ceiling(seconds);
         return new Estimate(
-            SearchRun.Builds(data, options), middle, middle * 3 / 4, middle * 5 / 4, rough, middle > OwnerOnlyAbove);
+            SearchRun.Builds(data, options), middle, middle * 3 / 4, middle * 5 / 4, rough, middle > OwnerOnlyAbove)
+        {
+            Heaviest = Heaviest(data, plan, threads),
+        };
+    }
+
+    // What each part adds, told apart by asking the same formula about the plan without it.
+    private static string Heaviest(GameData data, RunPlan plan, int threads)
+    {
+        long Units(RunPlan p) => SearchRun.Units(data, p.Options(threads));
+        var all = Units(plan);
+        var bare = plan with { MinAvgMax = false, Removal = false };
+        var searching = (2 * SearchRun.Builds(data, bare.Options(threads))) - Units(bare);
+        var parts = new (string Name, long Size)[]
+        {
+            ("การค้นหา build", searching),
+            ("รอบสุดท้าย (ทุกสาย × คู่หู × กลุ่มศัตรู)", Units(bare) - searching),
+            ("Min/Avg/Max", all - Units(plan with { MinAvgMax = false })),
+            ("ถอดแล้วตกกี่ด่าน", all - Units(plan with { Removal = false })),
+        };
+        var (name, size) = parts.MaxBy(p => p.Size);
+        return $"{name} ราว {100 * size / Math.Max(1, all)}%";
     }
 }

@@ -45,6 +45,9 @@ export interface Card {
   passives: string[];
   stats: Record<string, number>;
   items: Record<string, string>;
+  /** Since format 3: the levels of every class, and the level of the character. */
+  classLevels?: Record<string, number>;
+  level?: number;
 }
 
 export interface Across { build: string; from: string; companion: string; stages: Record<string, number>; level?: number }
@@ -121,6 +124,8 @@ export interface Run {
   stale: boolean;
   mayCancel: boolean;
   mayResume: boolean;
+  /** What was asked; a run asked by size alone has none. */
+  plan?: import('./plan').Plan | null;
 }
 
 export interface RunList {

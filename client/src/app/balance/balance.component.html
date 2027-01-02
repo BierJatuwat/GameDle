@@ -33,11 +33,30 @@
         <label>รอบที่ดู
           <select (change)="set('run', $event)">
             @for (r of done(); track r.id) {
-              <option [value]="r.id" [selected]="r.id === run()?.id">{{ r.at.slice(0, 16) }} · {{ r.size }} · seed {{ r.seed }}{{ r.pinned ? ' · ปักหมุด' : '' }}{{ r.importedBy ? ' · นำเข้า' : '' }}</option>
+              <option [value]="r.id" [selected]="r.id === run()?.id">{{ r.at.slice(0, 16) }} · {{ r.plan ? r.plan.perLine + ' ต่อสาย · เลเวล ' + r.plan.levels.join('/') : r.size }} · seed {{ r.seed }}{{ r.pinned ? ' · ปักหมุด' : '' }}{{ r.importedBy ? ' · นำเข้า' : '' }}</option>
             }
           </select>
         </label>
         @if (now().tab !== 'build' ? results() : null; as r) {
+          @if (levels().length > 1) {
+            <label>เลเวล
+              <select (change)="set('level', $event)">
+                @for (l of levels(); track l) { <option [value]="l" [selected]="l === level()">{{ l }}</option> }
+              </select>
+            </label>
+          }
+          <label>จำนวนอาชีพ
+            <select (change)="set('count', $event)">
+              <option value="" [selected]="!now().count">ทุกจำนวน</option>
+              @for (n of counts(); track n) { <option [value]="n" [selected]="'' + n === now().count">{{ n }} อาชีพ</option> }
+            </select>
+          </label>
+          <label>มีอาชีพ
+            <select (change)="set('cls', $event)">
+              <option value="" [selected]="!now().cls">ทุกอาชีพ</option>
+              @for (c of classesSeen(); track c) { <option [value]="c" [selected]="c === now().cls">{{ line(c) }}</option> }
+            </select>
+          </label>
           <label>กลุ่มศัตรู
             <select (change)="set('preset', $event)">
               @for (p of r.presets; track p) { <option [value]="p" [selected]="p === now().preset">{{ p }}</option> }
@@ -61,13 +80,15 @@
               @for (w of weapons(); track w) { <option [value]="w" [selected]="w === now().weapon">{{ w || 'มือเปล่า' }}</option> }
             </select>
           </label>
-          <label>เรียงตาม
-            <select (change)="sort($event)">
-              <option value="avg" [selected]="now().sort === 'avg'">Avg</option>
-              <option value="min" [selected]="now().sort === 'min'">Min</option>
-              <option value="max" [selected]="now().sort === 'max'">Max</option>
-            </select>
-          </label>
+          @if (sortable()) {
+            <label>เรียงตาม
+              <select (change)="sort($event)">
+                <option value="avg" [selected]="now().sort === 'avg'">Avg</option>
+                <option value="min" [selected]="now().sort === 'min'">Min</option>
+                <option value="max" [selected]="now().sort === 'max'">Max</option>
+              </select>
+            </label>
+          }
         }
       </form>
     }
@@ -150,31 +171,61 @@
             }
             <div class="scroll"><table class="ranking">
               <thead>
-                <tr><th scope="col" class="num">อันดับ</th><th scope="col">สาย</th><th scope="col">อาวุธ</th><th scope="col">สกิลหลัก</th><th scope="col">stat</th><th scope="col">คู่หู</th><th scope="col" class="num">ด่าน</th><th scope="col" class="num">เวลาเคลียร์</th><th scope="col" class="num">Min</th><th scope="col" class="num">Avg</th><th scope="col" class="num">Max</th><th scope="col" class="num">80%</th></tr>
+                <tr><th scope="col" class="num">อันดับ</th><th scope="col">สาย (เลเวลอาชีพ)</th><th scope="col">อาวุธ</th><th scope="col">สกิลหลัก</th><th scope="col">stat</th><th scope="col">คู่หู</th><th scope="col" class="num">ด่าน</th><th scope="col" class="num">เวลาเคลียร์</th><th scope="col" class="num">80%</th></tr>
               </thead>
               <tbody>
                 @for (row of rows(); track row.line + row.build) {
                   <tr [class.chosen]="row.build === now().build" [attr.data-build]="row.build">
                     <td class="num" data-label="อันดับ">{{ row.place ?? '–' }}</td>
-                    <th scope="row" data-label="สาย"><button type="button" class="link" (click)="go({ build: row.build })">{{ line(row.line) }}</button></th>
+                    <th scope="row" data-label="สาย">
+                      <span class="levels">
+                        <button type="button" class="link" (click)="go({ build: row.build })">@for (c of classBar(row.card); track c.id; let last = $last) {{{ c.name }} {{ c.levels }}{{ last ? '' : ' · ' }}} @empty {{{ line(row.line) }}}</button>
+                        <span class="levelbar" aria-hidden="true">@for (c of classBar(row.card); track c.id) {<i [style.flex]="c.levels" [style.background]="c.colour"></i>}</span>
+                      </span>
+                    </th>
                     <td data-label="อาวุธ">{{ row.card?.weapon || 'มือเปล่า' }}</td>
                     <td data-label="สกิลหลัก">{{ skills(row.card?.skills ?? []) }}</td>
                     <td data-label="stat">{{ stats(row.card?.stats ?? {}) }}</td>
                     <td data-label="คู่หู">{{ companion(row.companion) }}</td>
-                    <td class="num" data-label="ด่าน">{{ row.stage }}</td>
+                    <td class="num" data-label="ด่าน"><strong>{{ row.stage }}</strong>@if (row.rolls; as x) {<span class="sub">{{ x.min }} – {{ x.avg }} – {{ x.max }}</span>}</td>
                     <td class="num" data-label="เวลาเคลียร์">{{ clear(row.clearMs) }}</td>
-                    <td class="num" data-label="Min">{{ row.rolls?.min ?? '–' }}</td>
-                    <td class="num" data-label="Avg">{{ row.rolls?.avg ?? '–' }}</td>
-                    <td class="num" data-label="Max">{{ row.rolls?.max ?? '–' }}</td>
                     <td class="num" data-label="80%">{{ row.rolls ? row.rolls.p10 + '–' + row.rolls.p90 : '–' }}</td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="12">ไม่มี build ตรงตัวกรอง</td></tr>
+                  <tr><td colspan="9">ไม่มี build ตรงตัวกรอง</td></tr>
                 }
               </tbody>
             </table></div>
-            <p class="note">แถวที่ไม่มีอันดับวัดด้วยค่ากลางของไอเทมอย่างเดียว</p>
+            <p class="note">ด่าน = ด่านที่ผ่านเมื่อไอเทมได้ค่ากลาง ใต้ลงมาคือ Min – Avg – Max · แถวที่ไม่มีอันดับวัดด้วยค่ากลางอย่างเดียว</p>
+            @if (now().companion === 'none') { <p class="note">แถวในกระดานนี้คือ build นั้นเมื่อไม่พาคู่หู ไม่ใช่ build ที่ดีที่สุดเมื่อไม่มีคู่หู</p> }
           </section>
+
+          @if (levels().length > 1) {
+            <section>
+              <h2>ด่านตามเลเวล ({{ now().preset }})</h2>
+              <div class="picks">
+                @for (l of growPicks(); track l) {
+                  <span class="chip"><i [style.background]="growSwatch(l)" aria-hidden="true"></i> {{ line(l) }}
+                    <button type="button" class="link" (click)="dropGrow(l)" [attr.aria-label]="'เอา ' + line(l) + ' ออกจากกราฟ'">เอาออก</button></span>
+                }
+                @if (growPicks().length < SLOTS) {
+                  <select aria-label="เพิ่มสายในกราฟ" (change)="addGrow($event)">
+                    <option value="">เพิ่มสาย…</option>
+                    @for (l of growChoices(); track l) { @if (!growPicks().includes(l)) { <option [value]="l">{{ line(l) }}</option> } }
+                  </select>
+                }
+              </div>
+              <div class="scroll"><div class="chart" [appChart]="growOption()" [style.height.px]="380" style="min-width: 520px" role="img" aria-label="ด่านของแต่ละสายในแต่ละเลเวล ตัวเลขอยู่ในตารางด้านล่าง"></div></div>
+              <details><summary>ตารางตัวเลข</summary>
+                <div class="scroll"><table>
+                  <tr><th scope="col">สาย</th>@for (l of levels(); track l) { <th scope="col" class="num">เลเวล {{ l }}</th> }</tr>
+                  @for (g of growTable(); track g.line) {
+                    <tr><th scope="row">{{ line(g.line) }}</th>@for (s of g.stages; track $index) { <td class="num">{{ s ?? '–' }}</td> }</tr>
+                  }
+                </table></div>
+              </details>
+            </section>
+          }
 
           <section>
             <h2>ความต่างระหว่างสาย ({{ now().preset }})</h2>
@@ -300,17 +351,9 @@
       <section>
         <h2>สั่งรัน</h2>
         @if (!l.ready) { <p class="banner bad">มีเว็บอีกตัวใช้โฟลเดอร์ผลอยู่ สั่งรันจากเว็บนี้ไม่ได้</p> }
-        <form class="filters" (submit)="$event.preventDefault(); add()">
-          <label>ขนาด
-            <select (change)="size.set($any($event.target).value)">
-              @for (s of l.sizes; track s.id) {
-                <option [value]="s.id" [disabled]="!s.allowed" [selected]="s.id === size()">{{ s.id }} · ราว {{ s.minutes }} นาที{{ s.allowed ? '' : ' (ไม่มีสิทธิ์)' }}</option>
-              }
-            </select>
-          </label>
-          <label>seed <input type="number" min="1" max="100000" [value]="seed()" (input)="seed.set(+$any($event.target).value)"></label>
-          <button type="submit" class="primary" [disabled]="!l.ready || !l.sizes[0].allowed">สั่งรัน</button>
-        </form>
+        @if (options(); as o) {
+          <app-run-form [options]="o" [ready]="l.ready" [reuse]="reuse()" [names]="namer" (ran)="ran()" />
+        }
         <p class="note">รันทีละงาน ใช้ {{ l.threads }} คอร์ ปิดหน้านี้ได้ งานเดินต่อ เวลาเป็นการประมาณ</p>
         @if (l.mayImport) {
           <p><label>นำเข้าผล (ไฟล์ zip ที่ดาวน์โหลดจากเครื่องอื่น) <input type="file" accept=".zip,application/zip" (change)="importRun($event)"></label></p>
@@ -323,12 +366,12 @@
 
         <h2>คิวและประวัติ</h2>
         <div class="scroll"><table class="runs">
-          <thead><tr><th scope="col">สั่งเมื่อ</th><th scope="col">ขนาด</th><th scope="col">seed</th><th scope="col">โดย</th><th scope="col">สถานะ</th><th scope="col">ทำอะไรได้</th></tr></thead>
+          <thead><tr><th scope="col">สั่งเมื่อ</th><th scope="col">แผน</th><th scope="col">seed</th><th scope="col">โดย</th><th scope="col">สถานะ</th><th scope="col">ทำอะไรได้</th></tr></thead>
           <tbody>
             @for (r of l.runs; track r.id) {
               <tr>
                 <td data-label="สั่งเมื่อ">{{ r.at.slice(0, 16) }}</td>
-                <td data-label="ขนาด">{{ r.size }}</td>
+                <td data-label="แผน">{{ asked(r) }}</td>
                 <td class="num" data-label="seed">{{ r.seed }}</td>
                 <td data-label="โดย">
                   {{ r.by }}
@@ -342,6 +385,7 @@
                 </td>
                 <td data-label="ทำอะไรได้">
                   @if (r.status === 'done') { <button type="button" (click)="go({ tab: 'board', run: r.id })">ดูผล</button> <a class="button" [href]="'/api/balance/runs/' + r.id + '/export'" download>ดาวน์โหลดผล</a> }
+                  @if (r.plan) { <button type="button" (click)="useAgain(r)">ใช้แผนนี้อีก</button> }
                   @if (r.mayCancel) { <button type="button" class="danger" (click)="cancel(r)">ยกเลิก</button> }
                   @if (r.mayResume) { <button type="button" (click)="resume(r)">ทำต่อ</button> }
                   @if (l.owner) {

@@ -2,7 +2,7 @@
 // number and every rank is one the simulator wrote.
 
 import { SLOTS } from './colours';
-import { ANY, FORMAT, type Board, type Card, type Entry, type Names, type Results, type Run, type Watch, OLDEST_FORMAT } from './types';
+import { ANY, FORMAT, type Board, type Card, type Champion, type Entry, type Names, type Results, type Run, type Watch, OLDEST_FORMAT } from './types';
 
 export type Sort = 'avg' | 'min' | 'max';
 export type Tab = 'board' | 'compare' | 'trend' | 'whatif' | 'build' | 'runs';
@@ -21,10 +21,18 @@ export interface Filter {
   picks: string;
   /** The graph of the builder, as builder.ts writes it. */
   chart: string;
+  /** The level shown; empty is the highest of the run. */
+  level: string;
+  /** How many classes a build has, and one class it must have; empty is any. */
+  count: string;
+  cls: string;
+  /** The lines of the graph over levels, with commas; empty is the first five, '-' is none. */
+  grow: string;
 }
 
 export const FIRST: Filter = {
   tab: 'board', run: '', preset: '', companion: ANY, line: '', weapon: '', sort: 'avg', build: '', picks: '', chart: '',
+  level: '', count: '', cls: '', grow: '',
 };
 
 export function fromAddress(search: string): Filter {
@@ -54,11 +62,15 @@ export function unreadable(results: unknown): string | null {
   return r.format! >= OLDEST_FORMAT && r.format! <= FORMAT ? null : `ไฟล์ผลเป็นรูปแบบ ${r.format} หน้านี้อ่านรูปแบบ ${FORMAT}`;
 }
 
-/** The highest level of a run. Levels are never added together: the page shows one at a time. */
-export function atTopLevel(r: Results): Results {
+/** The level of a run that is shown: the one asked when the run has it, else the highest. */
+export const levelShown = (r: Results, asked = ''): number =>
+  r.levels?.includes(Number(asked)) ? Number(asked) : Math.max(...(r.levels ?? [100]));
+
+/** One level of a run. Levels are never added together: the page shows one at a time. */
+export function atLevel(r: Results, asked = ''): Results {
   if (!r.levels || r.levels.length < 2) return r;
-  const top = Math.max(...r.levels);
-  const only = <T extends { level?: number }>(list: T[]) => list.filter((x) => (x.level ?? 100) === top);
+  const level = levelShown(r, asked);
+  const only = <T extends { level?: number }>(list: T[]) => list.filter((x) => (x.level ?? 100) === level);
   return {
     ...r, boards: only(r.boards), overall: only(r.overall), champions: only(r.champions), cross: only(r.cross),
     profiles: only(r.profiles), gains: only(r.gains),
@@ -66,14 +78,44 @@ export function atTopLevel(r: Results): Results {
 }
 
 /** What the reader of a run has to know besides its numbers. */
-export function runNotes(r: Results): string[] {
+export function runNotes(r: Results, level = ''): string[] {
   const notes: string[] = [];
   if (r.format === OLDEST_FORMAT) notes.push('รอบนี้นับสายจากสองอาชีพหลัก');
-  if (r.levels && r.levels.length > 1) {
-    notes.push(`รอบนี้มีเลเวล ${r.levels.join(', ')} หน้านี้แสดงเลเวล ${Math.max(...r.levels)}`);
+  if (r.levels?.some((l) => l < 100)) notes.push('ระดับไอเทมของแต่ละเลเวลเป็นข้อสมมติ');
+  if (r.levels && r.levels.length > 1 && levelShown(r, level) !== Math.max(...r.levels)) {
+    notes.push(`"ของที่ตัวท็อปใช้" และ "รายการที่ควรดู" เป็นของเลเวล ${Math.max(...r.levels)} เท่านั้น`);
   }
   return notes;
 }
+
+/** The levels of every class of a build, highest first. Format 2 writes them only as words: "Cleric 5 / Bard 4". */
+export function classLevels(card: Card): { id: string; levels: number }[] {
+  const written = card.classLevels
+    ? Object.entries(card.classLevels)
+    : card.classes.split(' / ').map((part) => {
+      const at = part.lastIndexOf(' ');
+      return [part.slice(0, at), Number(part.slice(at + 1))] as [string, number];
+    });
+  return written.map(([id, levels]) => ({ id, levels })).sort((a, b) => b.levels - a.levels || a.id.localeCompare(b.id));
+}
+
+/** The stage of the best of each line at every level of the run, on one board. */
+export function growth(r: Results, preset: string, companion: string): { line: string; stages: (number | null)[] }[] {
+  const boards = (r.levels ?? []).map((level) => boardOf(atLevel(r, String(level)), preset, companion)?.entries ?? []);
+  return r.lines.map((line) => ({ line, stages: boards.map((b) => b.find((e) => e.line === line)?.stage ?? null) }));
+}
+
+export const GROWTH_LINES = 5;
+
+/** The lines the graph over levels shows: those asked, or else the first five of the ranking. */
+export function grown(f: Filter, ranked: string[], lines: string[]): string[] {
+  const asked = f.grow === '-' ? [] : f.grow ? f.grow.split(',') : [...new Set(ranked)].slice(0, GROWTH_LINES);
+  return asked.filter((line) => lines.includes(line)).slice(0, SLOTS);
+}
+
+/** What a champion loses without each thing, the biggest fall first; what could not be measured comes last. */
+export const removalRows = (champion: Champion | undefined) =>
+  [...(champion?.removals ?? [])].sort((a, b) => (b.change ?? -Infinity) - (a.change ?? -Infinity));
 
 /** Two runs whose plans differ in nothing but the seed belong to one trend. */
 export function samePlan(a: Results, b: Results): boolean {
@@ -108,6 +150,11 @@ export function ranking(r: Results, f: Filter): Row[] {
   return board.entries
     .map((e) => ({ ...e, place: place(e), companion: e.companion ?? board.companion, card: cardOf(r, e.build) }))
     .filter((e) => (!f.line || e.line === f.line) && (!f.weapon || e.card?.weapon === f.weapon))
+    .filter((e) => {
+      if (!f.count && !f.cls) return true;
+      const classes = e.card ? classLevels(e.card).map((c) => c.id) : [];
+      return (!f.count || classes.length === Number(f.count)) && (!f.cls || classes.includes(f.cls));
+    })
     // The ranked ones by the simulator's numbers; the rest stay in the order of the file.
     .sort((a, b) => (a.place ?? Number.MAX_SAFE_INTEGER) - (b.place ?? Number.MAX_SAFE_INTEGER));
 }
@@ -148,7 +195,7 @@ export function trend(runs: { run: Run; results: Results }[], preset: string) {
 export function detail(r: Results, f: Filter) {
   const card = cardOf(r, f.build);
   if (!card) return null;
-  const row = ranking(r, { ...f, line: '', weapon: '' }).find((e) => e.build === f.build);
+  const row = ranking(r, { ...f, line: '', weapon: '', count: '', cls: '' }).find((e) => e.build === f.build);
   const champion = r.champions.find((c) => c.preset === f.preset && c.build === f.build);
   const companion = row?.companion ?? champion?.companion ?? 'none';
   const against = r.profiles.find((p) => p.build === f.build && p.companion === companion)
