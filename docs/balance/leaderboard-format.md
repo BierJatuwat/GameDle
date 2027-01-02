@@ -170,3 +170,19 @@ dotnet run -c Release --project src/IdleRpg.Sim -- score --build balance-lab/sma
 - `rankMin`, `rankMax` ไม่ถูกเขียนแล้ว และ `rolls` มีเฉพาะแชมป์
 
 **เทียบสองรอบ:** จับคู่ด้วย (เลเวล, กลุ่ม, สาย) และบอกช่องของแผนที่ต่างกัน format 2 กับ 3 เทียบเฉพาะสายอาชีพเดียวที่เลเวล 100 กราฟแนวโน้มต่อเฉพาะรอบที่แผนเหมือนกัน (ไม่นับ seed)
+
+## เช็กผลกระทบ (`impact.json`)
+
+```
+dotnet run -c Release --project src/IdleRpg.Sim -- impact --base <out dir ของ search> --out <dir>
+```
+
+วัดแชมป์ของรอบฐานอีกครั้งด้วยข้อมูลปัจจุบัน ไม่ค้นหา build ใหม่ อ่านรอบฐานได้ทั้ง format 2 และ 3
+
+| ช่อง | ความหมาย |
+|---|---|
+| `format` | 1 |
+| `sameData`, `sameCode` | ข้อมูลเกมและโค้ดตรงกับรอบฐานหรือไม่ |
+| `levels`, `presets`, `gonePresets` | เลเวลและกลุ่มที่วัด และกลุ่มของรอบฐานที่ไม่มีแล้ว |
+| `rows` | ต่อ (เลเวล, กลุ่ม, สาย): `before`, `after`, `change`, `build`, `companion` เรียงตาม \|change\| |
+| `illegal` | แชมป์ที่ผิดกติกาแล้ว พร้อม `reason` |

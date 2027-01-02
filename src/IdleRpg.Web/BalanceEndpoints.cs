@@ -11,6 +11,8 @@ namespace IdleRpg.Web;
 
 public sealed record RunRequest(string? Size, int? Seed, JsonElement? Plan = null);
 
+public sealed record ImpactRequest(string? Base);
+
 public sealed record PinRequest(bool Pinned);
 
 /// <summary>One turn of a helping browser: what it measured of the last chunk, and that it asks for the next.</summary>
@@ -269,6 +271,48 @@ public static class BalanceEndpoints
                 : Results.Conflict(new { error = problem });
         }).Needs(Role.Tester);
 
+        // Measuring the champions of a finished run again with the numbers as they are (task 53).
+        app.MapGet("/api/balance/impact", (HttpContext context) =>
+        {
+            var who = context.Who();
+            var all = runs.List();
+            var bases = all.Where(r => r.Kind == RunKind.Search && r.Status == RunStatus.Done).ToList();
+            return new
+            {
+                mayStart = who.Role >= Role.Gm,
+                // The newest pinned result, or else the newest.
+                suggested = (bases.FirstOrDefault(r => r.Pinned) ?? bases.FirstOrDefault())?.Id,
+                bases = bases.Select(r => new
+                {
+                    r.Id, r.At, r.Size, r.Seed, r.Pinned,
+                    seconds = RunEstimate.OfImpact(runs.ImpactSizeOf(r.Id), runs.Threads),
+                }),
+                checks = all.Where(r => r.Kind == RunKind.Impact).Select(r => new
+                {
+                    view = View(r, who), @base = r.Base,
+                }),
+            };
+        }).Needs(Role.Tester);
+
+        app.MapGet("/api/balance/impact/{id}", (string id) =>
+            runs.ImpactFileOf(id) is { } path ? Results.File(path, "application/json") : Missing()).Needs(Role.Tester);
+
+        app.MapPost("/api/balance/impact", (ImpactRequest body, HttpContext context) =>
+        {
+            var who = context.Who();
+            var run = runs.AddImpact(
+                body.Base ?? "", who.Name, who.Email,
+                DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture),
+                live.DataFolder, live.Now.Battles.ContentVersion, out var problem);
+            if (run is null)
+            {
+                return Results.Conflict(new { error = problem });
+            }
+
+            records.Changed("balance", run.Id, who, $"impact of {body.Base}");
+            return Results.Ok(new { run.Id });
+        }).Needs(Role.Gm);
+
         // Reading only, so a tester may see what a plan would take (task 53).
         app.MapGet("/api/balance/estimate", (string? plan, HttpContext context) =>
         {
@@ -337,7 +381,7 @@ public static class BalanceEndpoints
         app.MapPost("/api/balance/runs/{id}/cancel", (string id, HttpContext context) =>
         {
             var who = context.Who();
-            if (runs.Get(id) is not { Kind: RunKind.Search } run)
+            if (runs.Get(id) is not { Kind: RunKind.Search or RunKind.Impact } run)
             {
                 return Missing();
             }

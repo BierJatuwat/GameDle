@@ -19,6 +19,7 @@ public static class RunKind
 {
     public const string Search = "search";
     public const string WhatIf = "whatif";
+    public const string Impact = "impact";
 }
 
 /// <summary>A drafted item a what-if tried, with what it was when asked.</summary>
@@ -273,6 +274,65 @@ public sealed class BalanceRuns : IDisposable
             return Line(run);
         }
     }
+
+    /// <summary>The champions of a finished search measured again with the data as it is now (task 53).</summary>
+    public BalanceRun? AddImpact(
+        string baseId, string by, string email, string at, string dataFolder, string dataVersion, out string? problem)
+    {
+        lock (_gate)
+        {
+            Open();
+            var results = ResultsFileOf(baseId);
+            problem = results is null || Get(baseId) is not { Kind: RunKind.Search, Status: RunStatus.Done }
+                ? "รอบฐานที่เลือกยังไม่มีผล"
+                : null;
+            if (problem != null)
+            {
+                return null;
+            }
+
+            if (Ask(RunKind.Impact, RunKind.Impact, _runs[baseId].Seed, by, email, at, dataVersion, out problem)
+                is not { } run)
+            {
+                return null;
+            }
+
+            var folder = Path.Combine(_folder, "runs", run.Id);
+            Copy(dataFolder, Path.Combine(folder, "data"));
+            Directory.CreateDirectory(Path.Combine(folder, "base"));
+            File.Copy(results!, Path.Combine(folder, "base", "results.json"));
+            Copy(Path.Combine(_folder, "runs", baseId, "out", "builds"), Path.Combine(folder, "base", "builds"));
+            return Line(run with { Base = baseId });
+        }
+    }
+
+    /// <summary>What an impact check of a finished search would measure: its champions against its groups.</summary>
+    public int ImpactSizeOf(string id)
+    {
+        try
+        {
+            if (ResultsFileOf(id) is not { } path)
+            {
+                return 0;
+            }
+
+            using var stream = File.OpenRead(path);
+            using var document = JsonDocument.Parse(stream);
+            var champions = document.RootElement.GetProperty("champions").EnumerateArray()
+                .Select(c => (
+                    Level: c.TryGetProperty("level", out var level) ? level.GetInt32() : 100,
+                    Build: c.GetProperty("build").GetString(), With: c.GetProperty("companion").GetString()))
+                .Distinct().Count();
+            return champions * document.RootElement.GetProperty("presets").GetArrayLength();
+        }
+        catch (Exception e) when (e is IOException or JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            return 0;
+        }
+    }
+
+    /// <summary>The impact check's impact.json, null while it has none.</summary>
+    public string? ImpactFileOf(string id) => FileOf(id, "impact.json");
 
     public BalanceRun? Add(
         string size, int seed, string by, string email, string at, string dataFolder, string dataVersion,

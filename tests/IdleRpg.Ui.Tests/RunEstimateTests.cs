@@ -204,6 +204,19 @@ public sealed class RunShapeTests : IClassFixture<TeamSite>
         Assert.Equal(RunPlan.Standard(Data).Write(), shapes[2].Plan.Write());
     }
 
+    [Theory]
+    [InlineData("""{"base":"nothing"}""")]
+    [InlineData("""{"base":"../../x"}""")]
+    [InlineData("{}")]
+    public async Task An_impact_check_needs_a_finished_run_to_start_from(string body)
+    {
+        var response = await _site.Send(
+            HttpMethod.Post, "/api/balance/impact", _site.Tunnel, _site.Access.Token("gm@example.com"), body: body,
+            headers: new[] { ("Origin", "https://" + TeamSite.Domain), (GmGuard.Header, "1") });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
     [Fact]
     public async Task The_page_gets_every_list_from_the_game()
     {

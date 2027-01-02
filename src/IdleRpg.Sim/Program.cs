@@ -84,6 +84,7 @@ try
         {
             "--base", "--drafts", "--out", "--data", "--size", "--seed", "--threads", "--progress", "--parent",
         },
+        "impact" => new[] { "--base", "--out", "--data", "--threads", "--progress", "--parent" },
         "search" => new[]
         {
             "--size", "--plan", "--out", "--data", "--progress", "--threads", "--random-only", "--restart",
@@ -177,6 +178,11 @@ try
     if (command == "whatif")
     {
         return SearchCommand.WhatIf(options, Number);
+    }
+
+    if (command == "impact")
+    {
+        return SearchCommand.Impact(options, Number);
     }
 
     if (command == "search")

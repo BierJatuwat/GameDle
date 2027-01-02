@@ -60,6 +60,10 @@ public static class RunEstimate
         };
     }
 
+    /// <summary>An impact check measures as the final round does, and searches nothing.</summary>
+    public static int OfImpact(int measurements, int threads) =>
+        (int)Math.Ceiling(measurements * 2 * Unmeasured / threads);
+
     // What each part adds, told apart by asking the same formula about the plan without it.
     private static string Heaviest(GameData data, RunPlan plan, int threads)
     {

@@ -364,6 +364,8 @@
           @if (r.status === 'running') { <app-run-progress [run]="r" /> <app-run-helper [run]="r" /> }
         }
 
+        <app-impact [names]="namer" />
+
         <h2>คิวและประวัติ</h2>
         <div class="scroll"><table class="runs">
           <thead><tr><th scope="col">สั่งเมื่อ</th><th scope="col">แผน</th><th scope="col">seed</th><th scope="col">โดย</th><th scope="col">สถานะ</th><th scope="col">ทำอะไรได้</th></tr></thead>

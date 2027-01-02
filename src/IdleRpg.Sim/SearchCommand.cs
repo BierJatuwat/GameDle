@@ -148,6 +148,38 @@ public static class SearchCommand
         });
     }
 
+    /// <summary>impact: the champions of an earlier search measured again with the data as it is (task 53).</summary>
+    public static int Impact(IReadOnlyDictionary<string, string> options, Func<string, int, int> number)
+    {
+        if (!options.TryGetValue("--out", out var folder) || !options.TryGetValue("--base", out var found))
+        {
+            throw new ArgumentException("impact needs --base <search out dir> and --out <dir>.");
+        }
+
+        var json = options.GetValueOrDefault("--progress", "text") == "json";
+        return Stoppable(options, number, stop =>
+        {
+            var result = IdleRpg.Sim.Impact.Execute(
+                options.GetValueOrDefault("--data", Path.Combine(AppContext.BaseDirectory, "data")), found, folder,
+                number("--threads", Environment.ProcessorCount),
+                p =>
+                {
+                    if (json)
+                    {
+                        Console.WriteLine(JsonSerializer.Serialize(p, Lines));
+                    }
+                    else
+                    {
+                        Console.Error.WriteLine($"{p.Step}: {p.Done}/{p.Total}");
+                    }
+                },
+                stop);
+            Console.Error.WriteLine(
+                $"Wrote {folder} after {result.ElapsedMs / 1000}s: {result.Rows.Count(r => r.Change is not (null or 0))} "
+                + $"lines changed, {result.Illegal.Count} champions no longer legal.");
+        });
+    }
+
     // Runs work that a signal, or the end of the program that started this one, stops.
     private static int Stoppable(
         IReadOnlyDictionary<string, string> options, Func<string, int, int> number, Action<CancellationToken> work)

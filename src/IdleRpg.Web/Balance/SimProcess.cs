@@ -73,9 +73,12 @@ public sealed class SimProcess : IRunningSearch
         var whatIf = spec.Kind == RunKind.WhatIf;
         var from = whatIf
             ? new[] { "--base", Path.Combine(spec.Folder, "base"), "--drafts", Path.Combine(spec.Folder, "drafts.json") }
+            // An impact check only reads the search it starts from.
+            : spec.Kind == RunKind.Impact ? new[] { "--base", Path.Combine(spec.Folder, "base") }
             : Array.Empty<string>();
         var asked = whatIf
             ? new[] { "--size", spec.Size, "--seed", spec.Seed.ToString(CultureInfo.InvariantCulture) }
+            : spec.Kind == RunKind.Impact ? Array.Empty<string>()
             : new[] { "--plan", Path.Combine(spec.Folder, SearchSpec.PlanFile) };
         foreach (var argument in new[]
         {
@@ -97,7 +100,7 @@ public sealed class SimProcess : IRunningSearch
         }
 
         // A search takes the help of teammates' browsers (task 52).
-        if (!whatIf)
+        if (spec.Kind == RunKind.Search)
         {
             info.ArgumentList.Add("--helpers");
         }

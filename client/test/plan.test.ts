@@ -3,6 +3,7 @@ import {
   atLevel, classLevels, detail, FIRST, fromAddress, growth, grown, ranking, removalRows, toAddress,
 } from '../src/app/balance/model';
 import { cautions, duration, latestOnly, shapeOf, summary, toggled, type Plan, type PlanOptions } from '../src/app/balance/plan';
+import { about, moved, type ImpactResults } from '../src/app/balance/impact';
 import type { Card, Champion, Results } from '../src/app/balance/types';
 
 const plan: Plan = {
@@ -111,5 +112,26 @@ describe('the ranking by classes and levels', () => {
     expect(removalRows(champion).map((r) => r.id)).toEqual(['c', 'a', 'b']);
     expect(removalRows(undefined)).toEqual([]);
     expect(detail(file, { ...FIRST, preset, build: 'nothing' })).toBeNull();
+  });
+});
+
+describe('the impact check', () => {
+  const row = (line: string, change: number | null, preset = 'x') =>
+    ({ level: 100, preset, line, before: 10, after: change === null ? null : 10 + change, change });
+  const result: ImpactResults = {
+    format: 1, note: 'n', sameData: false, sameCode: true, levels: [100], presets: ['x', 'y'], gonePresets: [],
+    rows: [row('a', -2), row('b', -9), row('c', 3), row('d', 0), row('e', null), row('a', 0, 'y')], illegal: [],
+  };
+
+  it('lists what rose and fell of each level and group, the biggest first', () => {
+    const [group, ...rest] = moved(result);
+    expect(rest).toEqual([]);
+    expect([group.up.map((r) => r.line), group.down.map((r) => r.line)]).toEqual([['c'], ['b', 'a']]);
+  });
+
+  it('says that an old build is all it can tell of, and when nothing changed', () => {
+    expect(about(result)).toEqual(['n']);
+    expect(about({ ...result, sameData: true, sameCode: false })[1]).toContain('โค้ดต่าง');
+    expect(about({ ...result, sameData: true, sameCode: true })[1]).toContain('ไม่มีอะไรเปลี่ยน');
   });
 });
